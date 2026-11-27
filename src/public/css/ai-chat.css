@@ -83,9 +83,24 @@ html.ai-chat-open #ai-chat-panel,
     display: flex;
     align-items: center;
     gap: 8px;
+    /* A narrow panel cuts the title with "…" instead of wrapping it onto
+       two lines, the buttons keep their place */
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.ai-chat-title > i {
+    flex-shrink: 0;
+}
+
+.ai-chat-title > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .ai-chat-header-btn {
+    flex-shrink: 0;
     width: 26px;
     height: 26px;
     border: none;
