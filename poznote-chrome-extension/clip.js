@@ -319,13 +319,19 @@
     const selected = selectionRoot();
     const source = selected ? { root: selected, title: '' } : articleRoot();
     const root = clean(source.root);
+    // Addresses of the images the text shows, once each, for the extension to
+    // store them in the note (discussion #1840)
+    const images = Array.from(new Set(Array.from(root.querySelectorAll('img[src]'))
+      .map(img => img.getAttribute('src'))
+      .filter(src => /^https?:/i.test(src))));
     const markdown = markdownOf(root);
     const html = spaceParagraphs(flattenForHtml(root.cloneNode(true))).innerHTML.trim();
     return {
       selection: Boolean(selected),
       title: source.title || document.title || '',
       markdown,
-      html
+      html,
+      images
     };
   };
 

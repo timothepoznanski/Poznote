@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Modifier les raccourcis"
+  },
+  "imagesTitle": {
+    "message": "Images des pages enregistrées"
+  },
+  "saveImages": {
+    "message": "Enregistrer les images dans la note"
+  },
+  "saveImagesHint": {
+    "message": "Quand vous enregistrez le texte d'une page, ses images sont stockées avec la note, elles restent donc même si le site les retire. Désactivé, la note les affiche depuis le site."
+  },
+  "maxImageSize": {
+    "message": "Taille maximale par image (Ko)"
+  },
+  "maxImageSizeHint": {
+    "message": "Une image plus grande garde son lien vers le site. 10240 Ko au plus."
+  },
+  "otherSitesImages": {
+    "message": "Beaucoup de sites servent leurs images depuis une autre adresse. Chrome doit autoriser l'extension à les lire, sinon ces images gardent leur lien vers le site."
+  },
+  "allowOtherSites": {
+    "message": "Autoriser les images des autres sites"
+  },
+  "otherSitesAllowed": {
+    "message": "Les images des autres sites sont autorisées."
+  },
+  "savingImages": {
+    "message": "Enregistrement de la page et de ses images…"
+  },
+  "imagesNeedPermission": {
+    "message": "Certaines images ont gardé leur lien vers le site. Pour les enregistrer aussi, autorisez les images des autres sites dans les réglages de l'extension."
   }
 }

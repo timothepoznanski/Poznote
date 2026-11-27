@@ -203,6 +203,43 @@
       font-size: 12.5px;
     }
 
+    /* Images of saved pages */
+    .card .switch-row {
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .images-fields[hidden],
+    .other-sites[hidden] {
+      display: none;
+    }
+
+    #maxImageSize {
+      width: 140px;
+    }
+
+    .other-sites {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .other-sites .allowed {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    .other-sites .allowed .icon {
+      color: var(--success);
+    }
+
+    .other-sites .form-actions {
+      justify-content: flex-start;
+    }
+
     .footer {
       color: var(--text-muted);
       font-size: 13px;
@@ -273,6 +310,33 @@
         </div>
         <div class="saved-note" id="savedNote" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section class="card" id="imagesCard">
+      <h2><span data-i18n="imagesTitle"></span></h2>
+      <p class="hint" data-i18n="saveImagesHint"></p>
+      <label class="switch-row">
+        <input type="checkbox" id="saveImages" role="switch">
+        <span class="switch" aria-hidden="true"></span>
+        <span data-i18n="saveImages"></span>
+      </label>
+      <div class="fields images-fields" id="imageFields">
+        <div class="field">
+          <label for="maxImageSize" data-i18n="maxImageSize"></label>
+          <input type="number" id="maxImageSize" min="10" max="10240" step="10" inputmode="numeric">
+          <span class="hint" data-i18n="maxImageSizeHint"></span>
+        </div>
+        <div class="other-sites" id="otherSitesAsk" hidden>
+          <p class="hint" data-i18n="otherSitesImages"></p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="allowOtherSites" data-i18n="allowOtherSites"></button>
+          </div>
+        </div>
+        <div class="other-sites" id="otherSitesAllowed" hidden>
+          <span class="allowed"><svg class="icon"><use href="#i-success"/></svg><span data-i18n="otherSitesAllowed"></span></span>
+        </div>
+      </div>
+      <div class="saved-note" id="imagesSavedNote" aria-live="polite"></div>
     </section>
 
     <section class="card" id="shortcutsCard">

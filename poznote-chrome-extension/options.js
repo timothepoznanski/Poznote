@@ -159,6 +159,62 @@ document.addEventListener('DOMContentLoaded', async () => {
     flashSaved();
   });
 
+  // --- Images of saved pages (discussion #1840) ------------------------------
+
+  const saveImagesToggle = $('saveImages');
+  const maxImageSize = $('maxImageSize');
+  let imagesSavedTimer = null;
+
+  function flashImagesSaved() {
+    const note = $('imagesSavedNote');
+    note.innerHTML = '<svg class="icon"><use href="#i-check"/></svg>';
+    const label = document.createElement('span');
+    label.textContent = t('saved');
+    note.appendChild(label);
+    clearTimeout(imagesSavedTimer);
+    imagesSavedTimer = setTimeout(() => note.replaceChildren(), 2000);
+  }
+
+  async function renderImageOptions() {
+    const options = await loadImageOptions();
+    saveImagesToggle.checked = options.enabled;
+    maxImageSize.value = String(options.maxKb);
+    $('imageFields').hidden = !options.enabled;
+    const allowed = await hasOtherSitesPermission();
+    $('otherSitesAsk').hidden = allowed;
+    $('otherSitesAllowed').hidden = !allowed;
+  }
+
+  saveImagesToggle.addEventListener('change', async () => {
+    const options = await loadImageOptions();
+    await storeImageOptions({ ...options, enabled: saveImagesToggle.checked });
+    await renderImageOptions();
+    flashImagesSaved();
+  });
+
+  // Out of range or not a number: brought back in range, and the field shows
+  // what was saved
+  maxImageSize.addEventListener('change', async () => {
+    const options = await loadImageOptions();
+    await storeImageOptions({ ...options, maxKb: clampImageSizeKb(maxImageSize.value) });
+    await renderImageOptions();
+    flashImagesSaved();
+  });
+
+  $('allowOtherSites').addEventListener('click', async () => {
+    try {
+      await chrome.permissions.request({ origins: OTHER_SITES_ORIGINS });
+    } catch (e) {
+      // Refused or closed: the button stays
+    }
+    await renderImageOptions();
+  });
+
+  // Granted or removed from Chrome's extension settings
+  chrome.permissions.onAdded.addListener(renderImageOptions);
+  chrome.permissions.onRemoved.addListener(renderImageOptions);
+  renderImageOptions();
+
   // --- Keyboard shortcuts ---------------------------------------------------
 
   // Chrome owns the keys: they are set, or changed, on its own shortcuts page

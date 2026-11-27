@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Cambiar los atajos"
+  },
+  "imagesTitle": {
+    "message": "Imágenes de las páginas guardadas"
+  },
+  "saveImages": {
+    "message": "Guardar las imágenes en la nota"
+  },
+  "saveImagesHint": {
+    "message": "Cuando guardas el texto de una página, sus imágenes se almacenan con la nota, así que siguen ahí aunque el sitio las retire. Desactivado, la nota las muestra desde el sitio."
+  },
+  "maxImageSize": {
+    "message": "Tamaño máximo por imagen (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "Una imagen más grande conserva su enlace al sitio. 10240 KB como máximo."
+  },
+  "otherSitesImages": {
+    "message": "Muchos sitios sirven sus imágenes desde otra dirección. Chrome tiene que permitir que la extensión las lea; si no, esas imágenes conservan su enlace al sitio."
+  },
+  "allowOtherSites": {
+    "message": "Permitir imágenes de otros sitios"
+  },
+  "otherSitesAllowed": {
+    "message": "Las imágenes de otros sitios están permitidas."
+  },
+  "savingImages": {
+    "message": "Guardando la página y sus imágenes…"
+  },
+  "imagesNeedPermission": {
+    "message": "Algunas imágenes conservaron su enlace al sitio. Para guardarlas también, permite las imágenes de otros sitios en la configuración de la extensión."
   }
 }

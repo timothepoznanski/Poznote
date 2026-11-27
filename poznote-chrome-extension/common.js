@@ -192,3 +192,56 @@ function savedAtNow() {
   const pad = n => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
+
+// ---------------------------------------------------------------------------
+// Images of a saved page (discussion #1840): stored as attachments of the
+// note so they stay when the site removes them. On by default, with a size
+// cap per image. Images on another site than the page can only be read with
+// Chrome's permission for every site, asked from the settings page.
+// ---------------------------------------------------------------------------
+
+const IMAGE_SIZE_MIN_KB = 10;
+const IMAGE_SIZE_MAX_KB = 10240;
+const OTHER_SITES_ORIGINS = ['http://*/*', 'https://*/*'];
+
+function clampImageSizeKb(value) {
+  const number = Math.round(Number(value));
+  if (!Number.isFinite(number) || number <= 0) {
+    return IMAGE_SIZE_MAX_KB;
+  }
+  return Math.min(IMAGE_SIZE_MAX_KB, Math.max(IMAGE_SIZE_MIN_KB, number));
+}
+
+/**
+ * { enabled, maxKb }: saving images is on unless it was turned off
+ */
+async function loadImageOptions() {
+  const { poznoteImages } = await chrome.storage.local.get(['poznoteImages']);
+  const stored = poznoteImages || {};
+  return {
+    enabled: stored.enabled !== false,
+    maxKb: clampImageSizeKb(stored.maxKb)
+  };
+}
+
+async function storeImageOptions(options) {
+  await chrome.storage.local.set({
+    poznoteImages: { enabled: options.enabled !== false, maxKb: clampImageSizeKb(options.maxKb) }
+  });
+}
+
+async function hasOtherSitesPermission() {
+  try {
+    return await chrome.permissions.contains({ origins: OTHER_SITES_ORIGINS });
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * A success message, followed by a pointer to the settings when some images
+ * stayed links only for want of the permission for other sites
+ */
+function withImagesHint(message, result) {
+  return result && result.imagesNeedPermission ? `${message} ${t('imagesNeedPermission')}` : message;
+}
