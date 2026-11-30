@@ -2737,8 +2737,8 @@
           "other": "{{count}} Zeilen"
         }
       },
-      "missing": "Die Notiz #{{id}} existiert nicht oder wurde gelöscht.",
-      "missing_trashed": "Die Notiz #{{id}} liegt im Papierkorb. Stelle sie wieder her, um sie erneut zu öffnen.",
+      "missing": "Die geöffnete Adresse verweist auf die Notiz #{{id}}, die nicht existiert oder gelöscht wurde.",
+      "missing_trashed": "Die geöffnete Adresse verweist auf die Notiz #{{id}}, die im Papierkorb liegt. Stelle sie wieder her, um sie erneut zu öffnen.",
       "copy_id": "Notiz-ID kopieren",
       "id_copied": "Notiz-ID {{id}} kopiert",
       "copy_created": "Erstellungsdatum kopieren",

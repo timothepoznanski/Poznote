@@ -2732,8 +2732,8 @@
           "other": "{{count}} 行"
         }
       },
-      "missing": "笔记 #{{id}} 不存在，或者已被删除。",
-      "missing_trashed": "笔记 #{{id}} 在回收站中。请先恢复它才能打开。",
+      "missing": "打开的地址指向笔记 #{{id}}，但该笔记不存在或已被删除。",
+      "missing_trashed": "打开的地址指向笔记 #{{id}}，但该笔记在回收站中。请先恢复它才能打开。",
       "copy_id": "复制笔记 ID",
       "id_copied": "已复制笔记 ID {{id}}",
       "copy_created": "复制创建日期",

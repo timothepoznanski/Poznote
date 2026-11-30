@@ -2192,8 +2192,8 @@
           "other": "{{count}} lines"
         }
       },
-      "missing": "Note #{{id}} does not exist, or it was deleted.",
-      "missing_trashed": "Note #{{id}} is in the trash. Restore it to open it again.",
+      "missing": "The address you opened points to note #{{id}}, which does not exist or was deleted.",
+      "missing_trashed": "The address you opened points to note #{{id}}, which is in the trash. Restore it to open it again.",
       "copy_id": "Copy the note id",
       "id_copied": "Note id {{id}} copied",
       "copy_created": "Copy the creation date",

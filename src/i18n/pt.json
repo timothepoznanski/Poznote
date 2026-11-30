@@ -2737,8 +2737,8 @@
           "other": "{{count}} linhas"
         }
       },
-      "missing": "A nota #{{id}} não existe ou foi excluída.",
-      "missing_trashed": "A nota #{{id}} está na lixeira. Restaure-a para abri-la novamente.",
+      "missing": "O endereço aberto aponta para a nota #{{id}}, que não existe ou foi excluída.",
+      "missing_trashed": "O endereço aberto aponta para a nota #{{id}}, que está na lixeira. Restaure-a para abri-la novamente.",
       "copy_id": "Copiar o identificador da nota",
       "id_copied": "Identificador da nota {{id}} copiado",
       "copy_created": "Copiar a data de criação",

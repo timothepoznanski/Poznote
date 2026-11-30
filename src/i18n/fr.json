@@ -2739,8 +2739,8 @@
           "other": "{{count}} lignes"
         }
       },
-      "missing": "La note #{{id}} n'existe pas, ou elle a été supprimée.",
-      "missing_trashed": "La note #{{id}} est dans la corbeille. Restaurez-la pour l'ouvrir à nouveau.",
+      "missing": "L'adresse ouverte désigne la note #{{id}}, qui n'existe pas ou a été supprimée.",
+      "missing_trashed": "L'adresse ouverte désigne la note #{{id}}, qui est dans la corbeille. Restaurez-la pour l'ouvrir à nouveau.",
       "copy_id": "Copier l'identifiant de la note",
       "id_copied": "Identifiant de note {{id}} copié",
       "copy_created": "Copier la date de création",

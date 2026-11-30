@@ -885,8 +885,8 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
             'missingNote' => $missing_note === null ? null : [
                 'id' => $missing_note['id'],
                 'message' => $missing_note['trashed']
-                    ? t('index.note.missing_trashed', ['id' => $missing_note['id']], 'Note #{{id}} is in the trash. Restore it from the trash to open it again.')
-                    : t('index.note.missing', ['id' => $missing_note['id']], 'Note #{{id}} does not exist, or it was deleted.'),
+                    ? t('index.note.missing_trashed', ['id' => $missing_note['id']], 'The address you opened points to note #{{id}}, which is in the trash. Restore it to open it again.')
+                    : t('index.note.missing', ['id' => $missing_note['id']], 'The address you opened points to note #{{id}}, which does not exist or was deleted.'),
             ]
         ], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?: '{}';
     ?></script>

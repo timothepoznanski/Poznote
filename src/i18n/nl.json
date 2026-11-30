@@ -2192,8 +2192,8 @@
           "other": "{{count}} regels"
         }
       },
-      "missing": "Notitie #{{id}} bestaat niet, of is verwijderd.",
-      "missing_trashed": "Notitie #{{id}} staat in de prullenbak. Herstel ze om haar weer te openen.",
+      "missing": "Het geopende adres verwijst naar notitie #{{id}}, die niet bestaat of is verwijderd.",
+      "missing_trashed": "Het geopende adres verwijst naar notitie #{{id}}, die in de prullenbak staat. Herstel de notitie om haar weer te openen.",
       "copy_id": "Notitie-ID kopiëren",
       "id_copied": "Notitie-ID {{id}} gekopieerd",
       "copy_created": "Aanmaakdatum kopiëren",

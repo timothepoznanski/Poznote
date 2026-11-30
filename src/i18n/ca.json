@@ -2192,8 +2192,8 @@
           "other": "{{count}} línies"
         }
       },
-      "missing": "La nota #{{id}} no existeix o s'ha eliminat.",
-      "missing_trashed": "La nota #{{id}} és a la paperera. Restaura-la per tornar-la a obrir.",
+      "missing": "L'adreça que heu obert apunta a la nota #{{id}}, que no existeix o s'ha eliminat.",
+      "missing_trashed": "L'adreça que heu obert apunta a la nota #{{id}}, que és a la paperera. Restaureu-la per tornar-la a obrir.",
       "copy_id": "Copia l'identificador de la nota",
       "id_copied": "Identificador de nota {{id}} copiat",
       "copy_created": "Copia la data de creació",
