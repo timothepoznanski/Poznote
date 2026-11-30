@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Sneltoetsen wijzigen"
+  },
+  "imagesTitle": {
+    "message": "Afbeeldingen van bewaarde pagina's"
+  },
+  "saveImages": {
+    "message": "Afbeeldingen in de notitie opslaan"
+  },
+  "saveImagesHint": {
+    "message": "Als je de tekst van een pagina bewaart, worden de afbeeldingen met de notitie opgeslagen, zodat ze blijven ook als de site ze verwijdert. Uitgeschakeld toont de notitie ze vanaf de site."
+  },
+  "maxImageSize": {
+    "message": "Maximale grootte per afbeelding (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "Een grotere afbeelding houdt haar link naar de site. Hoogstens 10240 KB."
+  },
+  "otherSitesImages": {
+    "message": "Veel sites leveren hun afbeeldingen vanaf een ander adres. Chrome moet de extensie toestaan ze te lezen, anders houden die afbeeldingen hun link naar de site."
+  },
+  "allowOtherSites": {
+    "message": "Afbeeldingen van andere sites toestaan"
+  },
+  "otherSitesAllowed": {
+    "message": "Afbeeldingen van andere sites zijn toegestaan."
+  },
+  "savingImages": {
+    "message": "Pagina en afbeeldingen worden opgeslagen…"
+  },
+  "imagesNeedPermission": {
+    "message": "Sommige afbeeldingen hebben hun link naar de site gehouden. Sta afbeeldingen van andere sites toe in de instellingen van de extensie om ze ook op te slaan."
   }
 }

@@ -1191,7 +1191,7 @@
       "no_folder": "Geen map"
     },
     "move_note_folder": {
-      "title": "Notitie naar map verplaatsen",
+      "title": "Notitie verplaatsen",
       "workspace_destination": "Kies de doelwerkruimte:",
       "target_folder": "Kies de doelmap:",
       "recent_folders": "Recente mappen",
@@ -2192,8 +2192,8 @@
           "other": "{{count}} regels"
         }
       },
-      "missing": "Notitie #{{id}} bestaat niet, of is verwijderd.",
-      "missing_trashed": "Notitie #{{id}} staat in de prullenbak. Herstel ze om haar weer te openen.",
+      "missing": "Het geopende adres verwijst naar notitie #{{id}}, die niet bestaat of is verwijderd.",
+      "missing_trashed": "Het geopende adres verwijst naar notitie #{{id}}, die in de prullenbak staat. Herstel de notitie om haar weer te openen.",
       "copy_id": "Notitie-ID kopiëren",
       "id_copied": "Notitie-ID {{id}} gekopieerd",
       "copy_created": "Aanmaakdatum kopiëren",
@@ -2307,7 +2307,6 @@
       "add_title": "Link toevoegen",
       "title": "Link beheren",
       "url_label": "URL:",
-      "url_placeholder": "https://example.com",
       "text_label": "Linktekst (optioneel):",
       "text_placeholder": "Weergegeven tekst",
       "remove": "Link verwijderen",
@@ -3846,7 +3845,8 @@
       "two_factor_recovery_regenerated": "Herstelcodes opnieuw aangemaakt",
       "oauth_app_authorized": "App verbonden (MCP)",
       "oauth_app_revoked": "App losgekoppeld (MCP)",
-      "session_revoked": "Apparaat uitgelogd"
+      "session_revoked": "Apparaat uitgelogd",
+      "note_transferred": "Notitie overgedragen"
     },
     "filters": {
       "all_actions": "Alle acties",
@@ -3870,7 +3870,11 @@
       "s3_cleanup_failed": "S3-opschoning mislukt",
       "expires_at": "verloopt {{date}}",
       "recovery_codes_remaining": "nog {{count}}",
-      "shared_with": "gedeeld met {{users}}"
+      "shared_with": "gedeeld met {{users}}",
+      "transferred_to": "aan {{user}}",
+      "transfer_moved": "verplaatst",
+      "transfer_copied": "kopie",
+      "transferred_notes": "{{count}} notities"
     },
     "destinations": {
       "download": "download",
@@ -6126,5 +6130,44 @@
   },
   "idle_signout": {
     "unit": "minuten"
+  },
+  "transfer": {
+    "destination_label": "Bestemming",
+    "tab_here": "In mijn account",
+    "tab_account": "Naar een ander account",
+    "recipient_label": "Account",
+    "recipient_placeholder": "Kies een account...",
+    "name_label": "Gebruikersnaam van de ontvanger",
+    "name_placeholder": "Zijn of haar gebruikersnaam",
+    "name_hint": "Accounts worden niet getoond en je krijgt niet te horen of deze naam bestaat: controleer de spelling bij de persoon.",
+    "mode_label": "Wat er met het origineel gebeurt",
+    "mode_move": "Verplaatsen",
+    "mode_move_help": "Het origineel gaat naar je prullenbak, waar je het kunt terugzetten.",
+    "mode_copy": "Een kopie sturen",
+    "mode_copy_help": "Het origineel blijft waar het is.",
+    "copy_only_note": "Er wordt een kopie gestuurd: de notitie blijft in je account.",
+    "copy_only_folder": "Er wordt een kopie gestuurd: de map blijft in je account.",
+    "help": "Het komt aan in een map \"Ontvangen van\" in de standaardwerkruimte van de ontvanger, met de bijlagen. Openbare links, herinneringen en revisies worden niet overgedragen, en links naar notities die bij jou blijven worden gewone tekst.",
+    "send": "Versturen",
+    "done_move": "Overgedragen aan {{user}}",
+    "done_copy": "Er is een kopie naar {{user}} gestuurd",
+    "done_unconfirmed": "Verstuurd naar {{user}}. Het komt alleen aan als er een account met deze naam bestaat.",
+    "received_folder": "Ontvangen van {{user}}",
+    "notification_note": "{{user}} heeft je \"{{title}}\" gestuurd",
+    "notification_folder": "{{user}} heeft je de map \"{{title}}\" gestuurd",
+    "errors": {
+      "same_account": "Kies een ander account dan je eigen account.",
+      "recipient_not_found": "Dit account bestaat niet of is uitgeschakeld.",
+      "recipients": "De lijst met accounts kon niet worden geladen.",
+      "shortcut": "Een snelkoppeling kan niet worden overgedragen: draag de notitie over waarnaar ze verwijst.",
+      "too_many": "Deze map bevat meer dan {{max}} notities: draag de submappen een voor een over.",
+      "locked": "\"{{title}}\" wordt bewerkt door {{user}}: probeer het later opnieuw of stuur een kopie.",
+      "failed": "De overdracht is mislukt. Er is niets gewijzigd.",
+      "original_kept": "De kopie is afgeleverd, maar het origineel kon niet naar de prullenbak worden verplaatst.",
+      "recipient_note_quota": "De ontvanger heeft zijn limiet voor notities bereikt ({{max}} notities).",
+      "recipient_storage_quota": "De ontvanger heeft niet genoeg opslagruimte meer ({{max}} MB toegestaan).",
+      "copy_only": "Alleen een beheerder kan een notitie naar een ander account verplaatsen: stuur een kopie.",
+      "no_recipient": "Geef het account van de ontvanger op."
+    }
   }
 }

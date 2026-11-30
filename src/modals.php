@@ -505,7 +505,9 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
     </div>
 </div>
 
-<!-- Modal for moving note to folder from toolbar -->
+<!-- Modal for moving note to folder from toolbar, or to another account
+     (the destination tabs, modals/transfer_destination.php) -->
+<?php require_once __DIR__ . '/modals/transfer_destination.php'; ?>
 <div id="moveNoteFolderModal" class="modal">
     <div class="modal-content">
         <h3><?php echo t_h('modals.move_note_folder.title'); ?></h3>
@@ -518,6 +520,9 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
         </p>
         <p id="moveNoteFolderCurrent" class="move-note-subject-current"></p>
 
+        <?php poznoteRenderMoveDestinationTabs('note'); ?>
+
+        <div class="move-destination-panel" data-destination-panel="here">
         <!-- Workspace selection (hidden while the account has a single workspace) -->
         <div class="form-group" id="moveNoteWorkspaceGroup">
             <div class="move-note-label-row">
@@ -567,11 +572,15 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                 <!-- Options will be populated dynamically -->
             </select>
         </div>
+        </div>
+
+        <?php poznoteRenderTransferPanel('note'); ?>
         
         <!-- Action buttons -->
         <div class="modal-buttons">
             <button type="button" class="btn-cancel" data-action="close-modal" data-modal="moveNoteFolderModal"><?php echo t_h('common.cancel'); ?></button>
             <button type="button" id="moveActionButton" class="btn-primary" data-action="move-note-to-folder"><?php echo t_h('common.move'); ?></button>
+            <?php poznoteRenderTransferSendButton(); ?>
         </div>
         
         <!-- Error message display -->
@@ -658,8 +667,15 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
 <div id="moveFolderModal" class="modal">
     <div class="modal-content">
         <h3><?php echo t_h('modals.move_folder.title', [], 'Move Folder'); ?></h3>
-        <p><?php echo t_h('modals.move_folder.prompt_prefix', [], 'Move folder'); ?> "<span id="moveFolderSourceName"></span>" <?php echo t_h('modals.move_folder.prompt_suffix', [], 'into:'); ?></p>
-        
+        <!-- Which folder is moving (js/utils-move-folder.js fills the name) -->
+        <p class="move-note-subject">
+            <i class="lucide lucide-folder" aria-hidden="true"></i>
+            <span id="moveFolderSourceName" class="move-note-subject-title"></span>
+        </p>
+
+        <?php poznoteRenderMoveDestinationTabs('folder'); ?>
+
+        <div class="move-destination-panel" data-destination-panel="here">
         <div class="form-group" style="margin-bottom: 15px;">
             <label for="moveFolderWorkspaceSelect" style="display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9em;"><?php echo t_h('modals.move_folder.workspace', [], 'Target Workspace'); ?></label>
             <select id="moveFolderWorkspaceSelect" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; background-color: var(--card-bg, #fff); color: var(--text-color, #333); display: block; -webkit-appearance: menulist; -moz-appearance: menulist; appearance: menulist;">
@@ -673,10 +689,14 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                 <option value=""><?php echo t_h('modals.move_folder.select_target', [], 'Select parent folder...'); ?></option>
             </select>
         </div>
+        </div>
+
+        <?php poznoteRenderTransferPanel('folder'); ?>
 
         <div class="modal-buttons">
             <button type="button" class="btn-cancel" data-action="close-modal" data-modal="moveFolderModal"><?php echo t_h('common.cancel'); ?></button>
             <button type="button" class="btn-primary" data-action="execute-move-folder-to-subfolder"><?php echo t_h('modals.move_folder.move', [], 'Move Folder'); ?></button>
+            <?php poznoteRenderTransferSendButton(); ?>
         </div>
     </div>
 </div>

@@ -1385,7 +1385,6 @@
       "add_title": "Link hinzufügen",
       "title": "Link verwalten",
       "url_label": "URL:",
-      "url_placeholder": "https://beispiel.com",
       "text_label": "Link-Text (optional):",
       "text_placeholder": "Angezeigter Text",
       "remove": "Link entfernen",
@@ -1734,7 +1733,7 @@
       "no_folder": "Kein Ordner"
     },
     "move_note_folder": {
-      "title": "Notiz in Ordner verschieben",
+      "title": "Notiz verschieben",
       "workspace_destination": "Arbeitsbereich-Ziel auswählen:",
       "target_folder": "Zielordner auswählen:",
       "recent_folders": "Zuletzt verwendete Ordner",
@@ -2738,8 +2737,8 @@
           "other": "{{count}} Zeilen"
         }
       },
-      "missing": "Die Notiz #{{id}} existiert nicht oder wurde gelöscht.",
-      "missing_trashed": "Die Notiz #{{id}} liegt im Papierkorb. Stelle sie wieder her, um sie erneut zu öffnen.",
+      "missing": "Die geöffnete Adresse verweist auf die Notiz #{{id}}, die nicht existiert oder gelöscht wurde.",
+      "missing_trashed": "Die geöffnete Adresse verweist auf die Notiz #{{id}}, die im Papierkorb liegt. Stelle sie wieder her, um sie erneut zu öffnen.",
       "copy_id": "Notiz-ID kopieren",
       "id_copied": "Notiz-ID {{id}} kopiert",
       "copy_created": "Erstellungsdatum kopieren",
@@ -4359,7 +4358,8 @@
       "two_factor_recovery_regenerated": "Wiederherstellungscodes neu erzeugt",
       "oauth_app_authorized": "App verbunden (MCP)",
       "oauth_app_revoked": "App getrennt (MCP)",
-      "session_revoked": "Gerät abgemeldet"
+      "session_revoked": "Gerät abgemeldet",
+      "note_transferred": "Notiz übertragen"
     },
     "filters": {
       "all_actions": "Alle Aktionen",
@@ -4383,7 +4383,11 @@
       "s3_cleanup_failed": "S3-Bereinigung fehlgeschlagen",
       "expires_at": "läuft ab am {{date}}",
       "recovery_codes_remaining": "{{count}} übrig",
-      "shared_with": "geteilt mit {{users}}"
+      "shared_with": "geteilt mit {{users}}",
+      "transferred_to": "an {{user}}",
+      "transfer_moved": "verschoben",
+      "transfer_copied": "Kopie",
+      "transferred_notes": "{{count}} Notizen"
     },
     "destinations": {
       "download": "Download",
@@ -6281,5 +6285,44 @@
   },
   "idle_signout": {
     "unit": "Minuten"
+  },
+  "transfer": {
+    "destination_label": "Ziel",
+    "tab_here": "In meinem Konto",
+    "tab_account": "An ein anderes Konto",
+    "recipient_label": "Konto",
+    "recipient_placeholder": "Konto auswählen...",
+    "name_label": "Benutzername des Empfängers",
+    "name_placeholder": "Sein Benutzername",
+    "name_hint": "Konten werden nicht aufgelistet, und du erfährst nicht, ob dieser Name existiert: prüfe die Schreibweise mit der Person.",
+    "mode_label": "Was mit dem Original passiert",
+    "mode_move": "Verschieben",
+    "mode_move_help": "Das Original kommt in deinen Papierkorb, wo du es wiederherstellen kannst.",
+    "mode_copy": "Eine Kopie senden",
+    "mode_copy_help": "Das Original bleibt, wo es ist.",
+    "copy_only_note": "Eine Kopie wird gesendet: die Notiz bleibt in deinem Konto.",
+    "copy_only_folder": "Eine Kopie wird gesendet: der Ordner bleibt in deinem Konto.",
+    "help": "Es landet in einem Ordner „Erhalten von“ in seinem Standard-Arbeitsbereich, mit seinen Anhängen. Öffentliche Links, Erinnerungen und Revisionen werden nicht übertragen, und Links zu Notizen, die bei dir bleiben, werden zu einfachem Text.",
+    "send": "Senden",
+    "done_move": "An {{user}} übertragen",
+    "done_copy": "Eine Kopie wurde an {{user}} gesendet",
+    "done_unconfirmed": "An {{user}} gesendet. Es kommt nur an, wenn ein Konto diesen Namen trägt.",
+    "received_folder": "Erhalten von {{user}}",
+    "notification_note": "{{user}} hat dir „{{title}}“ gesendet",
+    "notification_folder": "{{user}} hat dir den Ordner „{{title}}“ gesendet",
+    "errors": {
+      "same_account": "Wähle ein anderes Konto als dein eigenes.",
+      "recipient_not_found": "Dieses Konto existiert nicht oder ist deaktiviert.",
+      "recipients": "Die Kontenliste konnte nicht geladen werden.",
+      "shortcut": "Eine Verknüpfung kann nicht übertragen werden: übertrage die Notiz, auf die sie zeigt.",
+      "too_many": "Dieser Ordner enthält mehr als {{max}} Notizen: übertrage seine Unterordner einzeln.",
+      "locked": "„{{title}}“ wird gerade von {{user}} bearbeitet: versuche es später erneut oder sende eine Kopie.",
+      "failed": "Die Übertragung ist fehlgeschlagen. Es wurde nichts geändert.",
+      "original_kept": "Die Kopie wurde zugestellt, aber das Original konnte nicht in den Papierkorb verschoben werden.",
+      "recipient_note_quota": "Der Empfänger hat sein Notizlimit erreicht ({{max}} Notizen).",
+      "recipient_storage_quota": "Der Empfänger hat nicht mehr genug Speicherplatz ({{max}} MB erlaubt).",
+      "copy_only": "Nur ein Administrator kann eine Notiz in ein anderes Konto verschieben: sende stattdessen eine Kopie.",
+      "no_recipient": "Gib das Zielkonto an."
+    }
   }
 }

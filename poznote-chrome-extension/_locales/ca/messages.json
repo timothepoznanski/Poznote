@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Canvia les dreceres"
+  },
+  "imagesTitle": {
+    "message": "Imatges de les pàgines desades"
+  },
+  "saveImages": {
+    "message": "Desa les imatges a la nota"
+  },
+  "saveImagesHint": {
+    "message": "Quan deseu el text d'una pàgina, les seves imatges es guarden amb la nota, de manera que hi continuen encara que el lloc les retiri. Desactivat, la nota les mostra des del lloc."
+  },
+  "maxImageSize": {
+    "message": "Mida màxima per imatge (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "Una imatge més gran conserva el seu enllaç al lloc. 10240 KB com a màxim."
+  },
+  "otherSitesImages": {
+    "message": "Molts llocs serveixen les imatges des d'una altra adreça. Chrome ha de permetre que l'extensió les llegeixi; si no, aquestes imatges conserven el seu enllaç al lloc."
+  },
+  "allowOtherSites": {
+    "message": "Permet les imatges d'altres llocs"
+  },
+  "otherSitesAllowed": {
+    "message": "Les imatges d'altres llocs estan permeses."
+  },
+  "savingImages": {
+    "message": "S'està desant la pàgina i les seves imatges…"
+  },
+  "imagesNeedPermission": {
+    "message": "Algunes imatges han conservat el seu enllaç al lloc. Per desar-les també, permeteu les imatges d'altres llocs a la configuració de l'extensió."
   }
 }

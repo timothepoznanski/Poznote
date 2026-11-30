@@ -608,6 +608,78 @@ curl -X POST -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/notes/123/duplicate
 ```
 
+### Transfer Note to Another Account
+
+```
+POST /notes/{id}/transfer
+```
+
+Send a note to another account of the instance. It arrives in a `Received from <sender>` folder at the root of the recipient's default workspace (created on first use), with its attachments, and one line appears in the recipient's notification bell. In the app, this is the "To another account" tab of the Move dialog.
+
+What travels: title, content, type, tags, icon and colors, width, title size and color, the lock, the creation and modification dates, the attachments. What does not: public share links, reminders, snapshots and revisions, favorite, pinned, speed dial and offline marks. A link to a note that is not transferred becomes plain text (it would otherwise open whatever note carries that id in the recipient's account); `[[Title]]` references are kept. A shortcut cannot be transferred, the note it points to can.
+
+Every account owner may transfer, but not from an account opened through Note access, nor from a shared workspace. What the caller learns depends on who they are:
+
+- **Administrators** name the recipient by `user_id` (see `GET /users/profiles`) or `username`, may move or copy, and are told whether it arrived (`delivery: "delivered"`, or an error such as `recipient_not_found`).
+- **Everyone else** names the recipient by `username` and can only send a copy. The answer is the same `200` whether an account goes by that name or not (`delivery: "unconfirmed"`), so the endpoint cannot be used to find out who has an account: an unknown or disabled account, or a recipient over quota, simply receives nothing. The name is matched exactly, or whatever the case when only one account matches.
+
+The recipient's note and storage quotas apply.
+
+**Request Body (JSON):**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `user_id` | integer | One of the two | Recipient account id |
+| `username` | string | One of the two | Recipient username |
+| `mode` | string | No | `move` or `copy`. Defaults to `move` for an administrator, `copy` for anyone else, who gets `403 move_requires_admin` for `move` |
+
+```bash
+curl -X POST -u 'username:password' -H "X-User-ID: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "alice", "mode": "copy"}' \
+  http://YOUR_SERVER/api/v1/notes/123/transfer
+```
+
+**Response (200), administrator:**
+
+```json
+{
+  "success": true,
+  "mode": "copy",
+  "kind": "note",
+  "delivery": "delivered",
+  "recipient": { "id": 12, "username": "alice" },
+  "workspace": "Poznote",
+  "folder": "Received from bob",
+  "notes": 1,
+  "folders": 0,
+  "skipped_shortcuts": 0,
+  "original_trashed": false,
+  "trashed_note_ids": [],
+  "warning": null
+}
+```
+
+**Response (200), anyone else, delivered or not:**
+
+```json
+{
+  "success": true,
+  "mode": "copy",
+  "kind": "note",
+  "delivery": "unconfirmed",
+  "recipient": { "username": "alice" },
+  "notes": 1,
+  "folders": 0,
+  "skipped_shortcuts": 0,
+  "original_trashed": false,
+  "trashed_note_ids": [],
+  "warning": null
+}
+```
+
+Errors carry a `code`. These depend on the sender alone and are reported to everyone: `invalid_recipient` (400, no recipient, or your own account), `invalid_mode` (400), `shortcut` (400), `not_account_owner`, `shared_workspace` and `move_requires_admin` (403), `not_found` (404), `too_many_notes` (413, more than 2000 notes), `note_locked` (423, a move while someone edits one of the notes). These depend on the recipient and are reported to administrators only: `recipient_not_found` (404), `recipient_quota` (403), `transfer_failed` (500, nothing was changed). `warning` is set when the copy was delivered but the original could not be moved to the trash.
+
 ### Convert Note Type
 
 ```
@@ -2473,6 +2545,21 @@ curl -X POST -u 'username:password' -H "X-User-ID: 1" \
 ```
 
 Returns `403` when the copy would exceed the note or storage quota, and `404` when the folder does not exist.
+
+### Transfer Folder to Another Account
+
+```
+POST /folders/{id}/transfer
+```
+
+Send a folder, with its subfolders and their notes, to another account. Same body, rules and responses as [Transfer Note to Another Account](#transfer-note-to-another-account): the folder tree is recreated inside the recipient's `Received from <sender>` folder (renamed `Name (1)` if a folder of that name is already there), links between the transferred notes point at the copies, and a shortcut whose note is not in the folder is left out (`skipped_shortcuts`). With `mode: "move"` the notes go to the sender's trash and the folders are removed, as when the folder is deleted; `trashed_note_ids` lists the notes that went.
+
+```bash
+curl -X POST -u 'username:password' -H "X-User-ID: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 12, "mode": "move"}' \
+  http://YOUR_SERVER/api/v1/folders/34/transfer
+```
 
 ### Move Files Between Folders
 

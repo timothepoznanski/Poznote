@@ -438,7 +438,12 @@ document.addEventListener('DOMContentLoaded', async () => {
           return;
         }
         entry.savedAt = savedAtNow();
+        entry.tabId = tab.id;
+        entry.frameId = 0;
       }
+      // Storing the images of the page takes a moment more (discussion #1840)
+      const withImages = Boolean(entry.clip && entry.clip.images && entry.clip.images.length
+        && (await loadImageOptions()).enabled);
       if (contentType === 'screenshot') {
         showStatus(t('capturing'), 'loading');
         try {
@@ -450,7 +455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (saveMode === 'append') {
-        showStatus(t('addingTo', [targetNote.heading]), 'loading');
+        showStatus(withImages ? t('savingImages') : t('addingTo', [targetNote.heading]), 'loading');
         const response = await chrome.runtime.sendMessage({
           type: 'appendToNote',
           config,
@@ -464,11 +469,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (response.heading && response.heading !== targetNote.heading) {
           selectTargetNote({ ...targetNote, heading: response.heading });
         }
-        showStatus(t('addedTo', [response.heading]), 'success', { href: noteUrl(config, response.id), label: t('open') });
+        showStatus(withImagesHint(t('addedTo', [response.heading]), response), 'success', { href: noteUrl(config, response.id), label: t('open') });
         return;
       }
 
-      showStatus(t('creatingNote'), 'loading');
+      showStatus(withImages ? t('savingImages') : t('creatingNote'), 'loading');
       const response = await chrome.runtime.sendMessage({
         type: 'createNote',
         config,
@@ -485,7 +490,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
       const created = response.note || response;
-      showStatus(t('noteCreated'), 'success', created.id ? { href: noteUrl(config, created.id), label: t('open') } : null);
+      showStatus(withImagesHint(t('noteCreated'), response), 'success', created.id ? { href: noteUrl(config, created.id), label: t('open') } : null);
     } catch (error) {
       showStatus(error.message, 'error');
       console.error(error);

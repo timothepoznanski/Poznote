@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Change the shortcuts"
+  },
+  "imagesTitle": {
+    "message": "Images of saved pages"
+  },
+  "saveImages": {
+    "message": "Save images in the note"
+  },
+  "saveImagesHint": {
+    "message": "When you save the text of a page, its images are stored with the note, so they stay even if the site removes them. Turned off, the note shows them from the site."
+  },
+  "maxImageSize": {
+    "message": "Maximum size per image (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "A larger image keeps its link to the site. 10240 KB at most."
+  },
+  "otherSitesImages": {
+    "message": "Many sites serve their images from another address. Chrome has to let the extension read them, or those images keep their link to the site."
+  },
+  "allowOtherSites": {
+    "message": "Allow images from other sites"
+  },
+  "otherSitesAllowed": {
+    "message": "Images from other sites are allowed."
+  },
+  "savingImages": {
+    "message": "Saving the page and its images…"
+  },
+  "imagesNeedPermission": {
+    "message": "Some images kept their link to the site. To save them too, allow images from other sites in the extension's settings."
   }
 }

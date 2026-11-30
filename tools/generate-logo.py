@@ -12,7 +12,7 @@ joins, and everything below is rendered from that drawing:
   images/poznote.svg, poznote-black.svg, poznote-white.svg   the mark alone
   images/poznote.png, poznote-icon.png                       the mark alone, PNG
   images/poznote-logo-text.png                               mark redrawn, text kept
-  src/public/favicon.svg, favicon.ico                        the tile
+  src/public/favicon.svg, favicon.ico                        the tab icon (no tile)
   src/public/pwa/poznote-192.png, poznote-512.png            the tile ("any")
   src/public/pwa/poznote-maskable-192.png, -512.png          full bleed ("maskable")
   src/public/pwa/poznote.png                                 iOS home screen
@@ -25,6 +25,11 @@ their own backdrop (Nova) picked a light blue one under a dark blue mark. The
 maskable icon is a full white square with the mark inside the safe circle, so
 Android draws its own shape around it instead of wrapping a transparent icon.
 iOS fills transparency with black, so its icon is a full square too.
+
+The browser tab icon (favicon.svg, favicon.ico) is the mark alone on a
+transparent background, as large as the tab allows (asked for by the dev: a
+white square in the tab bar looked like a sticker). The tile stays for the
+icons an operating system or a launcher draws.
 
 The logo in the app's icon rail is still a CSS mask painted with the theme's
 accent colour: only its shape comes from here.
@@ -106,6 +111,17 @@ def tile_svg(size: int = 512, scale: float = 0.76, radius: float = 104) -> str:
     corner = f' rx="{radius:g}"' if radius else ''
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 512 512">'
             f'<rect width="512" height="512"{corner} fill="{WHITE}"/>'
+            f'<path transform="translate({offset + OPTICAL_SHIFT * scale:g} {offset:g}) scale({scale:g})" d="{mark_path()}" '
+            f'fill="none" stroke="{BLUE}" stroke-width="{STROKE}" '
+            f'stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+
+
+def favicon_svg(size: int = 512, scale: float = 0.96) -> str:
+    """The browser tab icon: the mark alone, transparent, placed as in the tile
+    (same optical shift) but as large as fits. At 0.96 the pencil tip ends at
+    about x 490 and the bottom stroke at y 501."""
+    offset = 256 * (1 - scale)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 512 512">'
             f'<path transform="translate({offset + OPTICAL_SHIFT * scale:g} {offset:g}) scale({scale:g})" d="{mark_path()}" '
             f'fill="none" stroke="{BLUE}" stroke-width="{STROKE}" '
             f'stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
@@ -217,10 +233,10 @@ def main() -> None:
     save_png(render(mark_svg(BLUE, margin=82), 676), 'images/poznote-icon.png')
     patch_text_logo()
 
-    write('src/public/favicon.svg', tile_svg())
+    write('src/public/favicon.svg', favicon_svg())
     # favicon.ico has always been a 512 px PNG (the pages declare it as such);
     # nginx also serves it for the browser's own /favicon.ico request.
-    save_png(render(tile_svg(), 512), 'src/public/favicon.ico')
+    save_png(render(favicon_svg(), 512), 'src/public/favicon.ico')
     for size in (192, 512):
         save_png(render(tile_svg(), size), f'src/public/pwa/poznote-{size}.png')
         maskable = render(tile_svg(scale=MASKABLE_SCALE, radius=0), size)

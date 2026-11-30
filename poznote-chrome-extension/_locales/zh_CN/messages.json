@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "更改快捷键"
+  },
+  "imagesTitle": {
+    "message": "已保存页面中的图片"
+  },
+  "saveImages": {
+    "message": "将图片保存到笔记中"
+  },
+  "saveImagesHint": {
+    "message": "保存页面文本时，其中的图片会随笔记一起存储，即使网站删除了它们也会保留。关闭后，笔记从网站显示这些图片。"
+  },
+  "maxImageSize": {
+    "message": "每张图片的最大大小（KB）"
+  },
+  "maxImageSizeHint": {
+    "message": "更大的图片保留指向网站的链接。最大 10240 KB。"
+  },
+  "otherSitesImages": {
+    "message": "许多网站从其他地址提供图片。Chrome 必须允许扩展读取它们，否则这些图片会保留指向网站的链接。"
+  },
+  "allowOtherSites": {
+    "message": "允许其他网站的图片"
+  },
+  "otherSitesAllowed": {
+    "message": "已允许其他网站的图片。"
+  },
+  "savingImages": {
+    "message": "正在保存页面及其图片…"
+  },
+  "imagesNeedPermission": {
+    "message": "部分图片保留了指向网站的链接。要同时保存它们，请在扩展设置中允许其他网站的图片。"
   }
 }

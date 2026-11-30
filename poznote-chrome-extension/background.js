@@ -186,7 +186,22 @@ async function createNote(config, noteData) {
     throw await apiError(response);
   }
 
-  return await response.json();
+  const created = await response.json();
+  const note = created.note || created;
+  if (noteData.entry.clip && note.id) {
+    // The note exists with the images' own addresses; each one stored is
+    // pointed at its attachment afterwards. A failure there leaves the links.
+    try {
+      const stored = await storeClipImages(config, note.id, noteData.entry);
+      if (stored.map.size) {
+        await rewriteNoteContent(config, note.id, content => replaceImageUrls(content, stored.map, 'markdown'));
+      }
+      created.imagesNeedPermission = stored.needPermission;
+    } catch (error) {
+      console.error('Saving the images of the page failed:', error);
+    }
+  }
+  return created;
 }
 
 /**
@@ -273,12 +288,12 @@ async function searchNotes(config, query, workspace) {
  * Store a data: image as an attachment of the note
  * @param {Object} config - Configuration object
  * @param {number} noteId - Note receiving the attachment
- * @param {string} dataUrl - The image as a data: URL
+ * @param {string|Blob} dataUrl - The image as a data: URL, or its bytes
  * @param {string} fileName - Name given to the attachment
  * @returns {Promise<string>} Address of the attachment, as Markdown notes reference it
  */
 async function uploadImageAttachment(config, noteId, dataUrl, fileName) {
-  const blob = await (await fetch(dataUrl)).blob();
+  const blob = dataUrl instanceof Blob ? dataUrl : await (await fetch(dataUrl)).blob();
   const form = new FormData();
   form.append('file', blob, fileName);
   const response = await apiFetch(`${config.appUrl}/api/v1/notes/${noteId}/attachments`, {
@@ -323,6 +338,26 @@ async function appendToNote(config, noteId, entry) {
     throw new Error(t('unsupportedNoteType'));
   }
 
+  let needPermission = false;
+  if (entry.clip) {
+    try {
+      const stored = await storeClipImages(config, noteId, entry);
+      needPermission = stored.needPermission;
+      if (stored.map.size) {
+        entry = {
+          ...entry,
+          clip: {
+            ...entry.clip,
+            markdown: replaceImageUrls(entry.clip.markdown, stored.map, 'markdown'),
+            html: replaceImageUrls(entry.clip.html, stored.map, 'html')
+          }
+        };
+      }
+    } catch (error) {
+      console.error('Saving the images of the page failed:', error);
+    }
+  }
+
   let block;
   if (note.type === 'markdown') {
     // Markdown has no room for a data: image, so a screenshot or a saved
@@ -357,7 +392,7 @@ async function appendToNote(config, noteId, entry) {
     });
 
     if (patch.ok) {
-      return { id: note.id, heading: note.heading };
+      return { id: note.id, heading: note.heading, imagesNeedPermission: needPermission };
     }
 
     if (patch.status !== 409) {
@@ -439,6 +474,269 @@ function buildMarkdownEntry(entry, pictureSrc) {
     md += `\n\n<br>\n\n![${picture.alt}](${markdownTarget(pictureSrc)})`;
   }
   return md;
+}
+
+// --- Images of a saved page (discussion #1840) -------------------------------
+//
+// The text of a page keeps its images as links to the site, which disappear
+// with it. When the setting is on (the default), each image is read and stored
+// as an attachment of the note, and the text points at the attachment.
+// An image is read from inside the page first, with the site's cookies and
+// its own rules; one on another site that does not allow it is read from here,
+// which takes Chrome's permission for every site. Anything that cannot be
+// read, is too large or is not a picture keeps its link.
+
+const MAX_IMAGES_PER_SAVE = 30;
+const MAX_IMAGES_TOTAL_BYTES = 25 * 1024 * 1024;
+
+/**
+ * The format of an image, from its first bytes: the type a server announces
+ * is often wrong (image/jpg, application/octet-stream)
+ * @returns {string|null} The file extension, or null for anything else
+ */
+function sniffImageExtension(bytes) {
+  const b = new Uint8Array(bytes);
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    return 'png';
+  }
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+    return 'jpg';
+  }
+  if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) {
+    return 'gif';
+  }
+  if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46
+    && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+    return 'webp';
+  }
+  return null;
+}
+
+/**
+ * A file name for the attachment, from the image's address
+ */
+function imageFileName(url, extension) {
+  let base = 'image';
+  try {
+    const last = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
+    const stem = last.replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    if (stem) {
+      base = stem.slice(0, 60);
+    }
+  } catch (e) {
+    // Keep "image"
+  }
+  return `${base}.${extension}`;
+}
+
+/**
+ * Read images from inside the page, as data: URLs. One the page may not read
+ * (another site without CORS), or larger than maxBytes, comes back null with
+ * the reason.
+ */
+async function readImagesInPage(tabId, frameId, urls, maxBytes) {
+  if (tabId === undefined || tabId === null || tabId < 0 || !urls.length) {
+    return urls.map(() => ({ data: null, reason: 'unread' }));
+  }
+  try {
+    const [frame] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId || 0] },
+      args: [urls, maxBytes],
+      func: async (list, max) => {
+        const read = async (src) => {
+          try {
+            const response = await fetch(src);
+            if (!response.ok) {
+              return { data: null, reason: 'unread' };
+            }
+            const announced = Number(response.headers.get('content-length') || 0);
+            if (announced > max) {
+              return { data: null, reason: 'tooLarge' };
+            }
+            const blob = await response.blob();
+            if (blob.size > max) {
+              return { data: null, reason: 'tooLarge' };
+            }
+            const data = await new Promise(resolve => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => resolve(null);
+              reader.readAsDataURL(blob);
+            });
+            return { data, reason: data ? '' : 'unread' };
+          } catch (e) {
+            return { data: null, reason: 'unread' };
+          }
+        };
+        const results = new Array(list.length);
+        let next = 0;
+        const worker = async () => {
+          while (next < list.length) {
+            const index = next++;
+            results[index] = await read(list[index]);
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        return results;
+      }
+    });
+    if (frame && Array.isArray(frame.result)) {
+      return frame.result;
+    }
+  } catch (e) {
+    // The page cannot be scripted any more (closed, navigated away)
+  }
+  return urls.map(() => ({ data: null, reason: 'unread' }));
+}
+
+/**
+ * Read an image from the extension itself, which needs the host permission.
+ * No cookies: the page has already tried with its own.
+ * @returns {Promise<Blob|null>}
+ */
+async function readImageHere(url, maxBytes) {
+  try {
+    const response = await fetch(url, { credentials: 'omit' });
+    if (!response.ok) {
+      return null;
+    }
+    if (Number(response.headers.get('content-length') || 0) > maxBytes) {
+      return null;
+    }
+    const blob = await response.blob();
+    return blob.size > maxBytes ? null : blob;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Store the images of a text clip as attachments of a note.
+ * @param {Object} config
+ * @param {number} noteId
+ * @param {Object} entry - With clip.images, tabId and frameId
+ * @returns {Promise<{map: Map<string, string>, needPermission: boolean}>}
+ *   Image address to attachment address; needPermission when some images
+ *   stayed links only because the permission for other sites is missing
+ */
+async function storeClipImages(config, noteId, entry) {
+  const map = new Map();
+  const urls = (entry.clip && Array.isArray(entry.clip.images) ? entry.clip.images : [])
+    .filter(url => /^https?:/i.test(url))
+    .slice(0, MAX_IMAGES_PER_SAVE);
+  const options = await loadImageOptions();
+  if (!options.enabled || !urls.length) {
+    return { map, needPermission: false };
+  }
+
+  const maxBytes = options.maxKb * 1024;
+  const inPage = await readImagesInPage(entry.tabId, entry.frameId, urls, maxBytes);
+  const allowed = await hasOtherSitesPermission();
+  let pageOrigin = '';
+  try {
+    pageOrigin = new URL(entry.url).origin;
+  } catch (e) {
+    pageOrigin = '';
+  }
+
+  let total = 0;
+  let needPermission = false;
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
+    let blob = null;
+    const result = inPage[i] || { data: null, reason: 'unread' };
+    if (result.data) {
+      blob = await (await fetch(result.data)).blob();
+    } else if (result.reason !== 'tooLarge') {
+      if (allowed) {
+        blob = await readImageHere(url, maxBytes);
+      } else {
+        let origin = '';
+        try {
+          origin = new URL(url).origin;
+        } catch (e) {
+          origin = '';
+        }
+        if (origin && origin !== pageOrigin) {
+          needPermission = true;
+        }
+      }
+    }
+    if (!blob || total + blob.size > MAX_IMAGES_TOTAL_BYTES) {
+      continue;
+    }
+    const extension = sniffImageExtension(await blob.slice(0, 16).arrayBuffer());
+    if (!extension) {
+      continue; // Not a picture every browser shows (SVG, AVIF, an HTML error page...)
+    }
+    try {
+      const typed = new Blob([blob], { type: extension === 'jpg' ? 'image/jpeg' : `image/${extension}` });
+      map.set(url, await uploadImageAttachment(config, noteId, typed, imageFileName(url, extension)));
+      total += blob.size;
+    } catch (error) {
+      console.error('Storing an image failed:', url, error);
+    }
+  }
+  return { map, needPermission };
+}
+
+/**
+ * Point the images of a text at their attachments.
+ * In Markdown the address is what Turndown wrote between the parentheses of
+ * the image; in HTML it is the src attribute as innerHTML serializes it.
+ */
+function replaceImageUrls(text, map, format) {
+  let result = String(text || '');
+  map.forEach((path, url) => {
+    if (format === 'html') {
+      const serialized = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      result = result.split(`src="${serialized}"`).join(`src="${path}"`);
+    } else {
+      result = result.split(`](${url})`).join(`](${path})`)
+        .split(`](${url} "`).join(`](${path} "`);
+    }
+  });
+  return result;
+}
+
+/**
+ * Rewrite the content of a note with if_version, so an edit made meanwhile is
+ * never overwritten: on a conflict the change is made again on the content
+ * the server returns, three times at most.
+ */
+async function rewriteNoteContent(config, noteId, transform) {
+  const response = await apiFetch(`${config.appUrl}/api/v1/notes/${noteId}`, {
+    headers: getHeaders(config)
+  });
+  if (!response.ok) {
+    throw await apiError(response);
+  }
+  const { note } = await response.json();
+  let content = note.content || '';
+  let version = note.version;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const changed = transform(content);
+    if (changed === content) {
+      return;
+    }
+    const patch = await apiFetch(`${config.appUrl}/api/v1/notes/${noteId}`, {
+      method: 'PATCH',
+      headers: { ...getHeaders(config), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: changed, if_version: version })
+    });
+    if (patch.ok) {
+      return;
+    }
+    if (patch.status !== 409) {
+      throw await apiError(patch);
+    }
+    const conflict = await patch.json();
+    if (!conflict.current || typeof conflict.current.content !== 'string' || !conflict.current.version) {
+      return;
+    }
+    content = conflict.current.content;
+    version = conflict.current.version;
+  }
 }
 
 // --- Right-click menu and keyboard shortcuts ---------------------------------
@@ -620,23 +918,25 @@ async function quickSave(tab, kind, info) {
       }
       entry.clip = clip;
       entry.savedAt = savedAtNow();
+      entry.tabId = tab.id;
+      entry.frameId = info.frameId || 0;
     }
 
     const { poznoteAppend } = await chrome.storage.local.get(['poznoteAppend']);
     const target = poznoteAppend && poznoteAppend.mode === 'append' ? poznoteAppend.note : null;
     if (target && target.id) {
       const note = await appendToNote(config, target.id, entry);
-      flagTab(tab.id, 'success', t('addedTo', [note.heading]));
+      flagTab(tab.id, 'success', withImagesHint(t('addedTo', [note.heading]), note));
       return;
     }
 
-    await createNote(config, {
+    const created = await createNote(config, {
       heading: `🌐 ${heading}`,
       entry,
       workspace: config.workspace || 'Poznote',
       folder_id: config.folder_id || ''
     });
-    flagTab(tab.id, 'success', t('noteCreated'));
+    flagTab(tab.id, 'success', withImagesHint(t('noteCreated'), created));
   } catch (error) {
     flagTab(tab.id, 'error', error.message);
   }

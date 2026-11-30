@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Alterar os atalhos"
+  },
+  "imagesTitle": {
+    "message": "Imagens das páginas salvas"
+  },
+  "saveImages": {
+    "message": "Salvar as imagens na nota"
+  },
+  "saveImagesHint": {
+    "message": "Quando você salva o texto de uma página, as imagens dela são guardadas com a nota, então continuam lá mesmo que o site as remova. Desativado, a nota as mostra a partir do site."
+  },
+  "maxImageSize": {
+    "message": "Tamanho máximo por imagem (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "Uma imagem maior mantém o link para o site. No máximo 10240 KB."
+  },
+  "otherSitesImages": {
+    "message": "Muitos sites servem as imagens a partir de outro endereço. O Chrome precisa permitir que a extensão as leia; caso contrário, essas imagens mantêm o link para o site."
+  },
+  "allowOtherSites": {
+    "message": "Permitir imagens de outros sites"
+  },
+  "otherSitesAllowed": {
+    "message": "As imagens de outros sites estão permitidas."
+  },
+  "savingImages": {
+    "message": "Salvando a página e as imagens…"
+  },
+  "imagesNeedPermission": {
+    "message": "Algumas imagens mantiveram o link para o site. Para salvá-las também, permita as imagens de outros sites nas configurações da extensão."
   }
 }

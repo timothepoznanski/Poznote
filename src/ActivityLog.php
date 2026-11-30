@@ -31,6 +31,7 @@ const ACTIVITY_BACKUP_CREATED     = 'backup.created';
 const ACTIVITY_BACKUP_RESTORED    = 'backup.restored';
 const ACTIVITY_TRASH_EMPTIED      = 'trash.emptied';
 const ACTIVITY_NOTE_DELETED       = 'note.deleted';
+const ACTIVITY_NOTE_TRANSFERRED   = 'note.transferred';
 const ACTIVITY_WORKSPACE_CREATED  = 'workspace.created';
 const ACTIVITY_WORKSPACE_DELETED  = 'workspace.deleted';
 const ACTIVITY_WORKSPACE_SHARED   = 'workspace.shared';
@@ -99,6 +100,7 @@ function activityLogActions(): array {
         ACTIVITY_BACKUP_RESTORED,
         ACTIVITY_TRASH_EMPTIED,
         ACTIVITY_NOTE_DELETED,
+        ACTIVITY_NOTE_TRANSFERRED,
     ];
 }
 

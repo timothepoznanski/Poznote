@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "ショートカットを変更"
+  },
+  "imagesTitle": {
+    "message": "保存したページの画像"
+  },
+  "saveImages": {
+    "message": "画像をノートに保存"
+  },
+  "saveImagesHint": {
+    "message": "ページのテキストを保存すると、その画像もノートと一緒に保存されるため、サイトから削除されても残ります。オフにすると、ノートは画像をサイトから表示します。"
+  },
+  "maxImageSize": {
+    "message": "画像1枚あたりの最大サイズ (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "これより大きい画像はサイトへのリンクのままになります。最大 10240 KB。"
+  },
+  "otherSitesImages": {
+    "message": "多くのサイトは画像を別のアドレスから配信しています。Chrome が拡張機能にその読み取りを許可しないと、それらの画像はサイトへのリンクのままになります。"
+  },
+  "allowOtherSites": {
+    "message": "他のサイトの画像を許可"
+  },
+  "otherSitesAllowed": {
+    "message": "他のサイトの画像は許可されています。"
+  },
+  "savingImages": {
+    "message": "ページと画像を保存しています…"
+  },
+  "imagesNeedPermission": {
+    "message": "一部の画像はサイトへのリンクのままです。それらも保存するには、拡張機能の設定で他のサイトの画像を許可してください。"
   }
 }

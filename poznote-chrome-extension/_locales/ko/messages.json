@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "단축키 변경"
+  },
+  "imagesTitle": {
+    "message": "저장한 페이지의 이미지"
+  },
+  "saveImages": {
+    "message": "이미지를 노트에 저장"
+  },
+  "saveImagesHint": {
+    "message": "페이지의 텍스트를 저장하면 이미지도 노트와 함께 저장되므로 사이트에서 삭제되어도 남아 있습니다. 끄면 노트는 이미지를 사이트에서 불러와 표시합니다."
+  },
+  "maxImageSize": {
+    "message": "이미지당 최대 크기(KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "이보다 큰 이미지는 사이트 링크로 남습니다. 최대 10240KB."
+  },
+  "otherSitesImages": {
+    "message": "많은 사이트가 이미지를 다른 주소에서 제공합니다. Chrome이 확장 프로그램에 읽기를 허용해야 하며, 그렇지 않으면 해당 이미지는 사이트 링크로 남습니다."
+  },
+  "allowOtherSites": {
+    "message": "다른 사이트의 이미지 허용"
+  },
+  "otherSitesAllowed": {
+    "message": "다른 사이트의 이미지가 허용되었습니다."
+  },
+  "savingImages": {
+    "message": "페이지와 이미지를 저장하는 중…"
+  },
+  "imagesNeedPermission": {
+    "message": "일부 이미지는 사이트 링크로 남았습니다. 이 이미지도 저장하려면 확장 프로그램 설정에서 다른 사이트의 이미지를 허용하세요."
   }
 }

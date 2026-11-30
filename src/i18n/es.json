@@ -1385,7 +1385,6 @@
       "add_title": "Agregar enlace",
       "title": "Administrar enlace",
       "url_label": "URL:",
-      "url_placeholder": "https://ejemplo.com",
       "text_label": "Texto del enlace (opcional):",
       "text_placeholder": "Texto mostrado",
       "remove": "Eliminar enlace",
@@ -1734,7 +1733,7 @@
       "no_folder": "Sin carpeta"
     },
     "move_note_folder": {
-      "title": "Mover nota a carpeta",
+      "title": "Mover nota",
       "workspace_destination": "Seleccionar destino del espacio de trabajo:",
       "target_folder": "Seleccionar carpeta de destino:",
       "recent_folders": "Carpetas recientes",
@@ -2738,8 +2737,8 @@
           "other": "{{count}} líneas"
         }
       },
-      "missing": "La nota #{{id}} no existe o se ha eliminado.",
-      "missing_trashed": "La nota #{{id}} está en la papelera. Restáurala para volver a abrirla.",
+      "missing": "La dirección que abriste apunta a la nota #{{id}}, que no existe o se ha eliminado.",
+      "missing_trashed": "La dirección que abriste apunta a la nota #{{id}}, que está en la papelera. Restáurala para volver a abrirla.",
       "copy_id": "Copiar el identificador de la nota",
       "id_copied": "Identificador de nota {{id}} copiado",
       "copy_created": "Copiar la fecha de creación",
@@ -4360,7 +4359,8 @@
       "two_factor_recovery_regenerated": "Códigos de recuperación regenerados",
       "oauth_app_authorized": "Aplicación conectada (MCP)",
       "oauth_app_revoked": "Aplicación desconectada (MCP)",
-      "session_revoked": "Dispositivo desconectado"
+      "session_revoked": "Dispositivo desconectado",
+      "note_transferred": "Nota transferida"
     },
     "filters": {
       "all_actions": "Todas las acciones",
@@ -4384,7 +4384,11 @@
       "s3_cleanup_failed": "falló la limpieza de S3",
       "expires_at": "caduca el {{date}}",
       "recovery_codes_remaining": "quedan {{count}}",
-      "shared_with": "compartido con {{users}}"
+      "shared_with": "compartido con {{users}}",
+      "transferred_to": "a {{user}}",
+      "transfer_moved": "movida",
+      "transfer_copied": "copia",
+      "transferred_notes": "{{count}} notas"
     },
     "destinations": {
       "download": "descarga",
@@ -6282,5 +6286,44 @@
   },
   "idle_signout": {
     "unit": "minutos"
+  },
+  "transfer": {
+    "destination_label": "Destino",
+    "tab_here": "En mi cuenta",
+    "tab_account": "A otra cuenta",
+    "recipient_label": "Cuenta",
+    "recipient_placeholder": "Elige una cuenta...",
+    "name_label": "Nombre de usuario del destinatario",
+    "name_placeholder": "Su nombre de usuario",
+    "name_hint": "Las cuentas no se listan y no sabrás si este nombre existe: comprueba la ortografía con la persona.",
+    "mode_label": "Qué pasa con el original",
+    "mode_move": "Mover",
+    "mode_move_help": "El original va a tu papelera, desde donde puedes restaurarlo.",
+    "mode_copy": "Enviar una copia",
+    "mode_copy_help": "El original se queda donde está.",
+    "copy_only_note": "Se envía una copia: la nota se queda en tu cuenta.",
+    "copy_only_folder": "Se envía una copia: la carpeta se queda en tu cuenta.",
+    "help": "Llega a una carpeta «Recibido de» de su espacio de trabajo predeterminado, con sus archivos adjuntos. Los enlaces públicos, los recordatorios y las revisiones no se transfieren, y los enlaces a notas que se quedan contigo pasan a ser texto simple.",
+    "send": "Enviar",
+    "done_move": "Transferido a {{user}}",
+    "done_copy": "Se envió una copia a {{user}}",
+    "done_unconfirmed": "Enviado a {{user}}. Solo llegará si existe una cuenta con ese nombre.",
+    "received_folder": "Recibido de {{user}}",
+    "notification_note": "{{user}} te envió «{{title}}»",
+    "notification_folder": "{{user}} te envió la carpeta «{{title}}»",
+    "errors": {
+      "same_account": "Elige una cuenta distinta de la tuya.",
+      "recipient_not_found": "Esta cuenta no existe o está desactivada.",
+      "recipients": "No se pudo cargar la lista de cuentas.",
+      "shortcut": "Un acceso directo no se puede transferir: transfiere la nota a la que apunta.",
+      "too_many": "Esta carpeta contiene más de {{max}} notas: transfiere sus subcarpetas una a una.",
+      "locked": "{{user}} está editando «{{title}}»: inténtalo más tarde o envía una copia.",
+      "failed": "La transferencia falló. No se cambió nada.",
+      "original_kept": "La copia se entregó, pero el original no pudo moverse a la papelera.",
+      "recipient_note_quota": "El destinatario ha alcanzado su límite de notas ({{max}} notas).",
+      "recipient_storage_quota": "Al destinatario no le queda suficiente almacenamiento ({{max}} MB permitidos).",
+      "copy_only": "Solo un administrador puede mover una nota a otra cuenta: envía una copia.",
+      "no_recipient": "Indica la cuenta de destino."
+    }
   }
 }

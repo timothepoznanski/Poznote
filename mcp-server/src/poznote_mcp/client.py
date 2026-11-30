@@ -1214,8 +1214,14 @@ class PoznoteClient:
         response.raise_for_status()
         data = response.json()
         if data.get("success"):
+            # The bell also carries "a note was sent to you" lines (type
+            # "transfer", lib/account-transfer.php): they are not reminders.
+            notifications = [
+                n for n in data.get("notifications", [])
+                if not (isinstance(n, dict) and n.get("type") == "transfer")
+            ]
             result = {
-                "notifications": data.get("notifications", []),
+                "notifications": notifications,
                 "unread_count": data.get("unread_count", 0),
                 "total_count": data.get("total_count", 0),
                 "scope": data.get("scope", scope or "fired"),

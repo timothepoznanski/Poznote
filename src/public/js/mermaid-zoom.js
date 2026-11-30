@@ -16,6 +16,7 @@
     var MIN_SCALE = 0.05;
     var MAX_SCALE = 10;
     var STEP = 1.25;
+    var DOUBLE_CLICK_STEP = 1.5; // #1830: x2 jumped past the detail people aimed at
     var FIT_PADDING = 24;
     var KEY_PAN = 60;
 
@@ -325,7 +326,7 @@
     function onDoubleClick(event) {
         if (event.target.closest('.mermaid-viewer-toolbar')) return;
         var point = stagePoint(event);
-        zoomTo(viewer.scale * (event.shiftKey ? 1 / 2 : 2), point.x, point.y);
+        zoomTo(viewer.scale * (event.shiftKey ? 1 / DOUBLE_CLICK_STEP : DOUBLE_CLICK_STEP), point.x, point.y);
     }
 
     function onKeyDown(event) {
@@ -535,6 +536,13 @@
 
     document.addEventListener('mousedown', function (event) {
         pressed = null;
+        // The right button opens the diagram's menu (contextmenu below): it
+        // must not place the caret either, which would bring the source back
+        // in place of the diagram the menu is about
+        if (event.button === 2 && !event.shiftKey && menuDiagramUnder(event)) {
+            event.preventDefault();
+            return;
+        }
         if (event.button !== 0) return;
         var node = diagramUnder(event);
         if (node) {
@@ -574,6 +582,61 @@
         if (event.key !== 'Escape' || !selected || viewer) return;
         deselect();
         event.stopPropagation();
+    }, true);
+
+    // A right click on a drawn diagram opens the small menu of the toolbar
+    // buttons (window.PoznoteIconContextMenu, js/icon-sidebar-colors.js):
+    // Enlarge, and Edit where the diagram has its Edit button (Live preview
+    // and rich text views, note editable). Capture phase, ahead of the
+    // note's own right-click menus (slash menu, Element visibility). Pages
+    // without that menu (public share) keep the browser's, and so does
+    // Shift + right click, as everywhere in a note.
+    function canEdit(node) {
+        var edit = node.querySelector(':scope > .mermaid-edit-btn');
+        if (!edit) return null;
+        if (node.closest('.cm-content[contenteditable="false"], .notecard[data-note-locked="1"]')) return null;
+        return edit;
+    }
+
+    // The drawn diagram under a right click, buttons included, on a page
+    // that has the menu
+    function menuDiagramUnder(event) {
+        var menu = window.PoznoteIconContextMenu;
+        if (viewer || !menu || typeof menu.open !== 'function') return null;
+        var target = event.target && event.target.nodeType === 1 ? event.target : (event.target && event.target.parentElement);
+        var node = target && target.closest ? target.closest('.mermaid.mermaid-zoomable') : null;
+        return node && renderedSvg(node) ? node : null;
+    }
+
+    document.addEventListener('contextmenu', function (event) {
+        if (event.shiftKey) return;
+        var node = menuDiagramUnder(event);
+        if (!node) return;
+        var menu = window.PoznoteIconContextMenu;
+        event.preventDefault();
+        event.stopPropagation();
+        if (clickSelects(node)) select(node);
+
+        var items = [{
+            icon: 'lucide-maximize-2',
+            label: tl('mermaid_zoom.open', 'Enlarge diagram'),
+            run: function () { if (node.isConnected) open(node); }
+        }];
+        var edit = canEdit(node);
+        if (edit) {
+            items.push({
+                icon: 'lucide-pencil',
+                label: tl('mermaid_zoom.edit', 'Edit diagram'),
+                // The editor reads the Edit button on mousedown
+                // (build/markdown-editor/src/live-preview.js)
+                run: function () {
+                    if (!edit.isConnected) return;
+                    deselect();
+                    edit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+                }
+            });
+        }
+        menu.open(event, node, { items: items });
     }, true);
 
     window.poznoteMermaidZoom = {

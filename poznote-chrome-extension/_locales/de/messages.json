@@ -295,5 +295,35 @@
   },
   "changeShortcuts": {
     "message": "Tastenkürzel ändern"
+  },
+  "imagesTitle": {
+    "message": "Bilder gespeicherter Seiten"
+  },
+  "saveImages": {
+    "message": "Bilder in der Notiz speichern"
+  },
+  "saveImagesHint": {
+    "message": "Wenn Sie den Text einer Seite speichern, werden ihre Bilder mit der Notiz abgelegt und bleiben erhalten, auch wenn die Website sie entfernt. Ausgeschaltet zeigt die Notiz sie von der Website an."
+  },
+  "maxImageSize": {
+    "message": "Maximale Größe pro Bild (KB)"
+  },
+  "maxImageSizeHint": {
+    "message": "Ein größeres Bild behält seinen Link zur Website. Höchstens 10240 KB."
+  },
+  "otherSitesImages": {
+    "message": "Viele Websites liefern ihre Bilder von einer anderen Adresse aus. Chrome muss der Erweiterung erlauben, sie zu lesen, sonst behalten diese Bilder ihren Link zur Website."
+  },
+  "allowOtherSites": {
+    "message": "Bilder anderer Websites erlauben"
+  },
+  "otherSitesAllowed": {
+    "message": "Bilder anderer Websites sind erlaubt."
+  },
+  "savingImages": {
+    "message": "Seite und Bilder werden gespeichert…"
+  },
+  "imagesNeedPermission": {
+    "message": "Einige Bilder haben ihren Link zur Website behalten. Um sie ebenfalls zu speichern, erlauben Sie Bilder anderer Websites in den Einstellungen der Erweiterung."
   }
 }
