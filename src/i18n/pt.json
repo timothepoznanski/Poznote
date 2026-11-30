@@ -1733,7 +1733,7 @@
       "no_folder": "Nenhuma pasta"
     },
     "move_note_folder": {
-      "title": "Mover Nota para Pasta",
+      "title": "Mover nota",
       "workspace_destination": "Selecione o espaço de trabalho de destino:",
       "target_folder": "Selecione a pasta de destino:",
       "recent_folders": "Pastas recentes",
@@ -4359,7 +4359,8 @@
       "two_factor_recovery_regenerated": "Códigos de recuperação gerados novamente",
       "oauth_app_authorized": "Aplicativo conectado (MCP)",
       "oauth_app_revoked": "Aplicativo desconectado (MCP)",
-      "session_revoked": "Dispositivo desconectado"
+      "session_revoked": "Dispositivo desconectado",
+      "note_transferred": "Nota transferida"
     },
     "filters": {
       "all_actions": "Todas as ações",
@@ -4383,7 +4384,11 @@
       "s3_cleanup_failed": "falha na limpeza do S3",
       "expires_at": "expira em {{date}}",
       "recovery_codes_remaining": "restam {{count}}",
-      "shared_with": "compartilhado com {{users}}"
+      "shared_with": "compartilhado com {{users}}",
+      "transferred_to": "para {{user}}",
+      "transfer_moved": "movida",
+      "transfer_copied": "cópia",
+      "transferred_notes": "{{count}} notas"
     },
     "destinations": {
       "download": "transferência",
@@ -6281,5 +6286,44 @@
   },
   "idle_signout": {
     "unit": "minutos"
+  },
+  "transfer": {
+    "destination_label": "Destino",
+    "tab_here": "Na minha conta",
+    "tab_account": "Para outra conta",
+    "recipient_label": "Conta",
+    "recipient_placeholder": "Escolha uma conta...",
+    "name_label": "Nome de utilizador do destinatário",
+    "name_placeholder": "O nome de utilizador",
+    "name_hint": "As contas não são listadas e não saberá se este nome existe: confirme a ortografia com a pessoa.",
+    "mode_label": "O que acontece ao original",
+    "mode_move": "Mover",
+    "mode_move_help": "O original vai para a sua lixeira, de onde pode restaurá-lo.",
+    "mode_copy": "Enviar uma cópia",
+    "mode_copy_help": "O original fica onde está.",
+    "copy_only_note": "É enviada uma cópia: a nota fica na sua conta.",
+    "copy_only_folder": "É enviada uma cópia: a pasta fica na sua conta.",
+    "help": "Chega a uma pasta «Recebido de» na área de trabalho predefinida do destinatário, com os anexos. Links públicos, lembretes e revisões não são transferidos, e os links para notas que ficam consigo passam a texto simples.",
+    "send": "Enviar",
+    "done_move": "Transferido para {{user}}",
+    "done_copy": "Foi enviada uma cópia para {{user}}",
+    "done_unconfirmed": "Enviado para {{user}}. Só chega se existir uma conta com este nome.",
+    "received_folder": "Recebido de {{user}}",
+    "notification_note": "{{user}} enviou-lhe «{{title}}»",
+    "notification_folder": "{{user}} enviou-lhe a pasta «{{title}}»",
+    "errors": {
+      "same_account": "Escolha uma conta diferente da sua.",
+      "recipient_not_found": "Esta conta não existe ou está desativada.",
+      "recipients": "Não foi possível carregar a lista de contas.",
+      "shortcut": "Um atalho não pode ser transferido: transfira a nota para onde ele aponta.",
+      "too_many": "Esta pasta contém mais de {{max}} notas: transfira as subpastas uma a uma.",
+      "locked": "«{{title}}» está a ser editada por {{user}}: tente mais tarde ou envie uma cópia.",
+      "failed": "A transferência falhou. Nada foi alterado.",
+      "original_kept": "A cópia foi entregue, mas não foi possível mover o original para a lixeira.",
+      "recipient_note_quota": "O destinatário atingiu o limite de notas ({{max}} notas).",
+      "recipient_storage_quota": "O destinatário já não tem armazenamento suficiente ({{max}} MB permitidos).",
+      "copy_only": "Só um administrador pode mover uma nota para outra conta: envie uma cópia.",
+      "no_recipient": "Indique a conta de destino."
+    }
   }
 }

@@ -484,6 +484,9 @@ function showMoveEntireFolderDialog(folderId, folderName) {
     document.getElementById('moveFolderSourceName').textContent = folderName;
     document.getElementById('moveFolderSourceName').dataset.folderId = folderId;
 
+    // Back on "In my account", the other tab sends to another account (js/account-transfer.js)
+    if (window.PoznoteTransfer) window.PoznoteTransfer.prepare('moveFolderModal', folderId);
+
     // Populate target elements
     var wsSelect = document.getElementById('moveFolderWorkspaceSelect');
     var folderSelect = document.getElementById('moveFolderTargetSelect');

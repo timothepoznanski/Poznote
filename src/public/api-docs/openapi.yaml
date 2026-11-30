@@ -1188,6 +1188,89 @@ paths:
                   new_note_id:
                     type: integer
 
+  /notes/{id}/transfer:
+    post:
+      tags: [Notes]
+      summary: Transfer a note to another account
+      description: >
+        Copies the note, with its attachments, into a "Received from <sender>" folder of the recipient's default workspace and notifies them. With mode "move" the original then goes to the sender's trash. Links to notes left behind become plain text. Owner of the account only. Administrators name the recipient by id or username and are told whether it arrived; anyone else names it by username, can only copy, and gets the same answer whether the account exists or not.
+      parameters:
+        - $ref: '#/components/parameters/UserIdHeader'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: user_id or username. Non-administrators get the same answer whether the account exists or not, and can only copy.
+              properties:
+                user_id:
+                  type: integer
+                  description: Recipient account id
+                username:
+                  type: string
+                  description: Recipient username
+                mode:
+                  type: string
+                  enum: [move, copy]
+                  description: Defaults to move for an administrator, copy for anyone else
+      responses:
+        '200':
+          description: Delivered to the recipient's "Received from" folder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  mode:
+                    type: string
+                  kind:
+                    type: string
+                  delivery:
+                    type: string
+                    enum: [delivered, unconfirmed]
+                  recipient:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      username:
+                        type: string
+                  workspace:
+                    type: string
+                  folder:
+                    type: string
+                  notes:
+                    type: integer
+                  folders:
+                    type: integer
+                  skipped_shortcuts:
+                    type: integer
+                  original_trashed:
+                    type: boolean
+                  trashed_note_ids:
+                    type: array
+                    items:
+                      type: integer
+                  warning:
+                    type: string
+                    nullable: true
+        '400':
+          description: Invalid recipient or mode, or a shortcut
+        '403':
+          description: Not the account owner, shared workspace, a move by a non-administrator, or recipient quota (administrators only)
+        '404':
+          description: Note or folder not found, or recipient not found (administrators only)
+        '423':
+          description: A move while someone edits one of the notes
+
   /notes/reorder:
     post:
       tags: [Notes]
@@ -4002,6 +4085,89 @@ paths:
       responses:
         '200':
           description: Folder deleted
+
+  /folders/{id}/transfer:
+    post:
+      tags: [Folders]
+      summary: Transfer a folder to another account
+      description: >
+        Same as transferring a note, for a folder with its subfolders and notes. With mode "move" the notes go to the sender's trash and the folders are removed.
+      parameters:
+        - $ref: '#/components/parameters/UserIdHeader'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: user_id or username. Non-administrators get the same answer whether the account exists or not, and can only copy.
+              properties:
+                user_id:
+                  type: integer
+                  description: Recipient account id
+                username:
+                  type: string
+                  description: Recipient username
+                mode:
+                  type: string
+                  enum: [move, copy]
+                  description: Defaults to move for an administrator, copy for anyone else
+      responses:
+        '200':
+          description: Delivered to the recipient's "Received from" folder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  mode:
+                    type: string
+                  kind:
+                    type: string
+                  delivery:
+                    type: string
+                    enum: [delivered, unconfirmed]
+                  recipient:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      username:
+                        type: string
+                  workspace:
+                    type: string
+                  folder:
+                    type: string
+                  notes:
+                    type: integer
+                  folders:
+                    type: integer
+                  skipped_shortcuts:
+                    type: integer
+                  original_trashed:
+                    type: boolean
+                  trashed_note_ids:
+                    type: array
+                    items:
+                      type: integer
+                  warning:
+                    type: string
+                    nullable: true
+        '400':
+          description: Invalid recipient or mode, or a shortcut
+        '403':
+          description: Not the account owner, shared workspace, a move by a non-administrator, or recipient quota (administrators only)
+        '404':
+          description: Note or folder not found, or recipient not found (administrators only)
+        '423':
+          description: A move while someone edits one of the notes
 
   /folders/{id}/move:
     post:

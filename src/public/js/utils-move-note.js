@@ -56,6 +56,9 @@ function showMoveFolderDialog(noteId, forcedFolderId, forcedFolderName) {
 
     // Name the note and the folder it is in: that folder is left out of the list below
     setMoveNoteModalSubject(noteId, currentFolder);
+
+    // Back on "In my account", the other tab sends to another account (js/account-transfer.js)
+    if (window.PoznoteTransfer) window.PoznoteTransfer.prepare('moveNoteFolderModal', noteId);
     resetMoveNoteFolderFilter();
 
     // Load workspaces first

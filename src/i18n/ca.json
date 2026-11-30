@@ -1191,7 +1191,7 @@
       "no_folder": "Sense carpeta"
     },
     "move_note_folder": {
-      "title": "Moure la nota a una carpeta",
+      "title": "Mou la nota",
       "workspace_destination": "Seleccioneu l'espai de treball de destinació:",
       "target_folder": "Seleccioneu la carpeta de destinació:",
       "recent_folders": "Carpetes recents",
@@ -3845,7 +3845,8 @@
       "two_factor_recovery_regenerated": "Codis de recuperació regenerats",
       "oauth_app_authorized": "Aplicació connectada (MCP)",
       "oauth_app_revoked": "Aplicació desconnectada (MCP)",
-      "session_revoked": "Dispositiu desconnectat"
+      "session_revoked": "Dispositiu desconnectat",
+      "note_transferred": "Nota transferida"
     },
     "filters": {
       "all_actions": "Totes les accions",
@@ -3869,7 +3870,11 @@
       "s3_cleanup_failed": "no s'ha pogut netejar S3",
       "expires_at": "caduca el {{date}}",
       "recovery_codes_remaining": "en queden {{count}}",
-      "shared_with": "compartit amb {{users}}"
+      "shared_with": "compartit amb {{users}}",
+      "transferred_to": "a {{user}}",
+      "transfer_moved": "moguda",
+      "transfer_copied": "còpia",
+      "transferred_notes": "{{count}} notes"
     },
     "destinations": {
       "download": "baixada",
@@ -6125,5 +6130,44 @@
   },
   "idle_signout": {
     "unit": "minuts"
+  },
+  "transfer": {
+    "destination_label": "Destinació",
+    "tab_here": "Al meu compte",
+    "tab_account": "A un altre compte",
+    "recipient_label": "Compte",
+    "recipient_placeholder": "Trieu un compte...",
+    "name_label": "Nom d'usuari del destinatari",
+    "name_placeholder": "El seu nom d'usuari",
+    "name_hint": "Els comptes no es llisten i no sabreu si aquest nom existeix: comproveu-ne l'ortografia amb la persona.",
+    "mode_label": "Què passa amb l'original",
+    "mode_move": "Mou",
+    "mode_move_help": "L'original va a la vostra paperera, des d'on el podeu restaurar.",
+    "mode_copy": "Envia una còpia",
+    "mode_copy_help": "L'original es queda on és.",
+    "copy_only_note": "S'envia una còpia: la nota es queda al vostre compte.",
+    "copy_only_folder": "S'envia una còpia: la carpeta es queda al vostre compte.",
+    "help": "Arriba a una carpeta «Rebut de» del seu espai de treball per defecte, amb els fitxers adjunts. Els enllaços públics, els recordatoris i les revisions no es transfereixen, i els enllaços a notes que es queden amb vosaltres passen a ser text simple.",
+    "send": "Envia",
+    "done_move": "Transferit a {{user}}",
+    "done_copy": "S'ha enviat una còpia a {{user}}",
+    "done_unconfirmed": "Enviat a {{user}}. Només arribarà si hi ha un compte amb aquest nom.",
+    "received_folder": "Rebut de {{user}}",
+    "notification_note": "{{user}} us ha enviat «{{title}}»",
+    "notification_folder": "{{user}} us ha enviat la carpeta «{{title}}»",
+    "errors": {
+      "same_account": "Trieu un compte diferent del vostre.",
+      "recipient_not_found": "Aquest compte no existeix o està desactivat.",
+      "recipients": "No s'ha pogut carregar la llista de comptes.",
+      "shortcut": "Una drecera no es pot transferir: transferiu la nota a la qual apunta.",
+      "too_many": "Aquesta carpeta conté més de {{max}} notes: transferiu-ne les subcarpetes una per una.",
+      "locked": "{{user}} està editant «{{title}}»: torneu-ho a provar més tard o envieu una còpia.",
+      "failed": "La transferència ha fallat. No s'ha canviat res.",
+      "original_kept": "La còpia s'ha lliurat, però l'original no s'ha pogut moure a la paperera.",
+      "recipient_note_quota": "El destinatari ha arribat al seu límit de notes ({{max}} notes).",
+      "recipient_storage_quota": "Al destinatari no li queda prou emmagatzematge ({{max}} MB permesos).",
+      "copy_only": "Només un administrador pot moure una nota a un altre compte: envieu-ne una còpia.",
+      "no_recipient": "Indiqueu el compte de destinació."
+    }
   }
 }

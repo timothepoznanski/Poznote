@@ -126,6 +126,7 @@ require_once __DIR__ . '/../../../api/v1/controllers/SnapshotsController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/RemindersController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/TasksController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/MentionsController.php';
+require_once __DIR__ . '/../../../api/v1/controllers/TransferController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/OfflineController.php';
 
 /**
@@ -275,6 +276,7 @@ $snapshotsController = new SnapshotsController($con);
 $remindersController = new RemindersController($con);
 $tasksController = new TasksController($con);
 $mentionsController = new MentionsController($con);
+$transferController = new TransferController($con);
 $offlineController = new OfflineController($con, $notesController);
 
 // ======================
@@ -530,6 +532,11 @@ $router->post('/notes/{id}/duplicate', function($params) use ($notesController) 
     $notesController->duplicate($params['id']);
 });
 
+// Send a note to another account of the instance (move or copy)
+$router->post('/notes/{id}/transfer', function($params) use ($transferController) {
+    $transferController->transfer('note', $params['id']);
+});
+
 // Convert note type (markdown <-> html)
 $router->post('/notes/{id}/convert', function($params) use ($notesController) {
     $notesController->convert($params['id']);
@@ -731,6 +738,11 @@ $router->post('/folders/{id}/move', function($params) use ($foldersController) {
 });
 
 // Duplicate a folder with all its notes and subfolders
+// Send a folder, with its subfolders and notes, to another account
+$router->post('/folders/{id}/transfer', function($params) use ($transferController) {
+    $transferController->transfer('folder', $params['id']);
+});
+
 $router->post('/folders/{id}/duplicate', function($params) use ($foldersController) {
     $foldersController->duplicate($params['id']);
 });

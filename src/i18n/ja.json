@@ -1191,7 +1191,7 @@
       "no_folder": "フォルダーなし"
     },
     "move_note_folder": {
-      "title": "ノートをフォルダーに移動",
+      "title": "ノートを移動",
       "workspace_destination": "移動先のワークスペースを選択：",
       "target_folder": "移動先のフォルダーを選択：",
       "recent_folders": "最近使ったフォルダー",
@@ -3845,7 +3845,8 @@
       "two_factor_recovery_regenerated": "リカバリーコードの再生成",
       "oauth_app_authorized": "アプリの接続（MCP）",
       "oauth_app_revoked": "アプリの接続の解除（MCP）",
-      "session_revoked": "デバイスをログアウト"
+      "session_revoked": "デバイスをログアウト",
+      "note_transferred": "ノートの転送"
     },
     "filters": {
       "all_actions": "すべての操作",
@@ -3869,7 +3870,11 @@
       "s3_cleanup_failed": "S3のクリーンアップに失敗",
       "expires_at": "期限：{{date}}",
       "recovery_codes_remaining": "残り{{count}}件",
-      "shared_with": "{{users}}と共有"
+      "shared_with": "{{users}}と共有",
+      "transferred_to": "{{user}} へ",
+      "transfer_moved": "移動",
+      "transfer_copied": "コピー",
+      "transferred_notes": "{{count}} 件のノート"
     },
     "destinations": {
       "download": "ダウンロード",
@@ -6125,5 +6130,44 @@
   },
   "idle_signout": {
     "unit": "分"
+  },
+  "transfer": {
+    "destination_label": "移動先",
+    "tab_here": "自分のアカウント内",
+    "tab_account": "別のアカウントへ",
+    "recipient_label": "アカウント",
+    "recipient_placeholder": "アカウントを選択...",
+    "name_label": "受信者のユーザー名",
+    "name_placeholder": "相手のユーザー名",
+    "name_hint": "アカウントは一覧表示されず、この名前が存在するかどうかも通知されません。綴りを相手に確認してください。",
+    "mode_label": "元のノートの扱い",
+    "mode_move": "移動",
+    "mode_move_help": "元のノートはゴミ箱に移動し、そこから復元できます。",
+    "mode_copy": "コピーを送信",
+    "mode_copy_help": "元のノートはそのまま残ります。",
+    "copy_only_note": "コピーが送信され、ノートはあなたのアカウントに残ります。",
+    "copy_only_folder": "コピーが送信され、フォルダーはあなたのアカウントに残ります。",
+    "help": "相手のデフォルトのワークスペースにある「受信元」フォルダーに、添付ファイルとともに届きます。公開リンク、リマインダー、リビジョンは転送されず、あなたの手元に残るノートへのリンクはプレーンテキストになります。",
+    "send": "送信",
+    "done_move": "{{user}} に転送しました",
+    "done_copy": "{{user}} にコピーを送信しました",
+    "done_unconfirmed": "{{user}} に送信しました。この名前のアカウントが存在する場合にのみ届きます。",
+    "received_folder": "{{user}} から受信",
+    "notification_note": "{{user}} から「{{title}}」が届きました",
+    "notification_folder": "{{user}} からフォルダー「{{title}}」が届きました",
+    "errors": {
+      "same_account": "自分以外のアカウントを選択してください。",
+      "recipient_not_found": "このアカウントは存在しないか、無効になっています。",
+      "recipients": "アカウントの一覧を読み込めませんでした。",
+      "shortcut": "ショートカットは転送できません。リンク先のノートを転送してください。",
+      "too_many": "このフォルダーには {{max}} 件を超えるノートがあります。サブフォルダーを 1 つずつ転送してください。",
+      "locked": "「{{title}}」は {{user}} が編集中です。後でもう一度試すか、コピーを送信してください。",
+      "failed": "転送に失敗しました。何も変更されていません。",
+      "original_kept": "コピーは届きましたが、元のノートをゴミ箱に移動できませんでした。",
+      "recipient_note_quota": "受信者はノートの上限（{{max}} 件）に達しています。",
+      "recipient_storage_quota": "受信者のストレージが不足しています（上限 {{max}} MB）。",
+      "copy_only": "ノートを別のアカウントに移動できるのは管理者だけです。コピーを送信してください。",
+      "no_recipient": "送信先のアカウントを指定してください。"
+    }
   }
 }

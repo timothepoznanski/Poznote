@@ -1191,7 +1191,7 @@
       "no_folder": "폴더 없음"
     },
     "move_note_folder": {
-      "title": "노트를 폴더로 이동",
+      "title": "노트 이동",
       "workspace_destination": "작업 공간 대상 선택:",
       "target_folder": "대상 폴더 선택:",
       "recent_folders": "최근 폴더",
@@ -3845,7 +3845,8 @@
       "two_factor_recovery_regenerated": "복구 코드가 재생성되었습니다.",
       "oauth_app_authorized": "앱 연결됨 (MCP)",
       "oauth_app_revoked": "앱 연결 해제됨 (MCP)",
-      "session_revoked": "기기 로그아웃됨"
+      "session_revoked": "기기 로그아웃됨",
+      "note_transferred": "노트 보내기"
     },
     "filters": {
       "all_actions": "모든 작업",
@@ -3869,7 +3870,11 @@
       "s3_cleanup_failed": "S3 정리 실패",
       "expires_at": "{{date}} 만료",
       "recovery_codes_remaining": "{{count}}개 남음",
-      "shared_with": "{{users}}와 공유됨"
+      "shared_with": "{{users}}와 공유됨",
+      "transferred_to": "받는 사람: {{user}}",
+      "transfer_moved": "이동",
+      "transfer_copied": "사본",
+      "transferred_notes": "노트 {{count}}개"
     },
     "destinations": {
       "download": "다운로드",
@@ -6125,5 +6130,44 @@
   },
   "idle_signout": {
     "unit": "분"
+  },
+  "transfer": {
+    "destination_label": "대상",
+    "tab_here": "내 계정 안에서",
+    "tab_account": "다른 계정으로",
+    "recipient_label": "계정",
+    "recipient_placeholder": "계정 선택...",
+    "name_label": "받는 사람의 사용자 이름",
+    "name_placeholder": "상대방의 사용자 이름",
+    "name_hint": "계정 목록은 표시되지 않으며, 이 이름이 존재하는지도 알려 주지 않습니다. 철자를 상대방에게 확인하세요.",
+    "mode_label": "원본 처리",
+    "mode_move": "이동",
+    "mode_move_help": "원본은 휴지통으로 이동하며, 거기서 복원할 수 있습니다.",
+    "mode_copy": "사본 보내기",
+    "mode_copy_help": "원본은 그대로 남습니다.",
+    "copy_only_note": "사본이 전송되며 노트는 내 계정에 남습니다.",
+    "copy_only_folder": "사본이 전송되며 폴더는 내 계정에 남습니다.",
+    "help": "받는 사람의 기본 작업 공간에 있는 \"받은 항목\" 폴더에 첨부 파일과 함께 도착합니다. 공개 링크, 알림, 수정 기록은 보내지지 않으며, 내게 남는 노트로 향하는 링크는 일반 텍스트가 됩니다.",
+    "send": "보내기",
+    "done_move": "{{user}}에게 보냈습니다",
+    "done_copy": "{{user}}에게 사본을 보냈습니다",
+    "done_unconfirmed": "{{user}}에게 보냈습니다. 이 이름의 계정이 있을 때만 도착합니다.",
+    "received_folder": "{{user}}에게서 받음",
+    "notification_note": "{{user}}님이 \"{{title}}\"을(를) 보냈습니다",
+    "notification_folder": "{{user}}님이 \"{{title}}\" 폴더를 보냈습니다",
+    "errors": {
+      "same_account": "내 계정이 아닌 다른 계정을 선택하세요.",
+      "recipient_not_found": "이 계정은 존재하지 않거나 비활성화되었습니다.",
+      "recipients": "계정 목록을 불러올 수 없습니다.",
+      "shortcut": "바로 가기는 보낼 수 없습니다. 바로 가기가 가리키는 노트를 보내세요.",
+      "too_many": "이 폴더에는 노트가 {{max}}개보다 많습니다. 하위 폴더를 하나씩 보내세요.",
+      "locked": "{{user}}님이 \"{{title}}\"을(를) 편집 중입니다. 나중에 다시 시도하거나 사본을 보내세요.",
+      "failed": "보내기에 실패했습니다. 아무것도 변경되지 않았습니다.",
+      "original_kept": "사본은 전달되었지만 원본을 휴지통으로 옮기지 못했습니다.",
+      "recipient_note_quota": "받는 사람이 노트 한도({{max}}개)에 도달했습니다.",
+      "recipient_storage_quota": "받는 사람의 저장 공간이 부족합니다({{max}}MB 허용).",
+      "copy_only": "노트를 다른 계정으로 이동할 수 있는 사람은 관리자뿐입니다. 사본을 보내세요.",
+      "no_recipient": "받을 계정을 입력하세요."
+    }
   }
 }

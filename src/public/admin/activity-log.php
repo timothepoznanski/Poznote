@@ -244,6 +244,7 @@ function activityActionIcon(string $action): string {
         case ACTIVITY_BACKUP_RESTORED:    return 'lucide-history';
         case ACTIVITY_TRASH_EMPTIED:      return 'lucide-trash-2';
         case ACTIVITY_NOTE_DELETED:       return 'lucide-file-minus';
+        case ACTIVITY_NOTE_TRANSFERRED:   return 'lucide-send';
         case ACTIVITY_WORKSPACE_CREATED:  return 'lucide-layers';
         case ACTIVITY_WORKSPACE_DELETED:  return 'lucide-layers';
         case ACTIVITY_WORKSPACE_SHARED:   return 'lucide-share-2';
@@ -284,6 +285,8 @@ function activityActionTone(string $action): string {
         case ACTIVITY_WORKSPACE_SHARED:
         case ACTIVITY_ACCESS_GRANTED:
         case ACTIVITY_QUOTA_UPDATED:
+        // Content leaving one account for another
+        case ACTIVITY_NOTE_TRANSFERRED:
         // Granting admin and locking an account out are the directions worth
         // spotting in a scan; their opposites are routine.
         case ACTIVITY_ADMIN_GRANTED:
@@ -374,6 +377,19 @@ function activityDetailsText(string $action, ?string $json): string {
             }
             if (!empty($d['linked_notes_deleted'])) {
                 $parts[] = t('activity_log.details.linked_deleted', ['count' => (int)$d['linked_notes_deleted']], '+{{count}} linked notes');
+            }
+            return implode(' · ', $parts);
+
+        case ACTIVITY_NOTE_TRANSFERRED:
+            $parts = ['"' . ($d['title'] ?? '?') . '"'];
+            if (!empty($d['recipient'])) {
+                $parts[] = t('activity_log.details.transferred_to', ['user' => $d['recipient']], 'to {{user}}');
+            }
+            $parts[] = ($d['mode'] ?? '') === 'copy'
+                ? t('activity_log.details.transfer_copied', [], 'copy')
+                : t('activity_log.details.transfer_moved', [], 'moved');
+            if (($d['kind'] ?? '') === 'folder') {
+                $parts[] = t('activity_log.details.transferred_notes', ['count' => (int)($d['notes'] ?? 0)], '{{count}} notes');
             }
             return implode(' · ', $parts);
 

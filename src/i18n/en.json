@@ -1191,7 +1191,7 @@
       "no_folder": "No folder"
     },
     "move_note_folder": {
-      "title": "Move Note to Folder",
+      "title": "Move note",
       "workspace_destination": "Select Workspace destination:",
       "target_folder": "Select target folder:",
       "recent_folders": "Recent folders",
@@ -3845,7 +3845,8 @@
       "two_factor_recovery_regenerated": "Recovery codes regenerated",
       "oauth_app_authorized": "App connected (MCP)",
       "oauth_app_revoked": "App disconnected (MCP)",
-      "session_revoked": "Device signed out"
+      "session_revoked": "Device signed out",
+      "note_transferred": "Note transferred"
     },
     "filters": {
       "all_actions": "All actions",
@@ -3869,7 +3870,11 @@
       "s3_cleanup_failed": "S3 cleanup failed",
       "expires_at": "expires {{date}}",
       "recovery_codes_remaining": "{{count}} left",
-      "shared_with": "shared with {{users}}"
+      "shared_with": "shared with {{users}}",
+      "transferred_to": "to {{user}}",
+      "transfer_moved": "moved",
+      "transfer_copied": "copy",
+      "transferred_notes": "{{count}} notes"
     },
     "destinations": {
       "download": "download",
@@ -6125,5 +6130,44 @@
   },
   "idle_signout": {
     "unit": "minutes"
+  },
+  "transfer": {
+    "destination_label": "Destination",
+    "tab_here": "In my account",
+    "tab_account": "To another account",
+    "recipient_label": "Account",
+    "recipient_placeholder": "Choose an account...",
+    "name_label": "Username of the recipient",
+    "name_placeholder": "Their username",
+    "name_hint": "Account names are not listed, and you will not be told whether this one exists: check the spelling with the person.",
+    "mode_label": "What happens to the original",
+    "mode_move": "Move",
+    "mode_move_help": "The original goes to your trash, where you can restore it.",
+    "mode_copy": "Send a copy",
+    "mode_copy_help": "The original stays where it is.",
+    "copy_only_note": "A copy is sent: the note stays in your account.",
+    "copy_only_folder": "A copy is sent: the folder stays in your account.",
+    "help": "It arrives in a \"Received from\" folder in their default workspace, with its attachments. Public links, reminders and revisions are not transferred, and links to notes that stay with you become plain text.",
+    "send": "Send",
+    "done_move": "Transferred to {{user}}",
+    "done_copy": "A copy was sent to {{user}}",
+    "done_unconfirmed": "Sent to {{user}}. It only arrives if an account goes by this name.",
+    "received_folder": "Received from {{user}}",
+    "notification_note": "{{user}} sent you \"{{title}}\"",
+    "notification_folder": "{{user}} sent you the folder \"{{title}}\"",
+    "errors": {
+      "same_account": "Choose another account than your own.",
+      "recipient_not_found": "This account does not exist or is disabled.",
+      "recipients": "The list of accounts could not be loaded.",
+      "shortcut": "A shortcut cannot be transferred: transfer the note it points to.",
+      "too_many": "This folder holds more than {{max}} notes: transfer its subfolders one by one.",
+      "locked": "\"{{title}}\" is being edited by {{user}}: try again later, or send a copy.",
+      "failed": "The transfer failed. Nothing was changed.",
+      "original_kept": "The copy was delivered, but the original could not be moved to the trash.",
+      "recipient_note_quota": "The recipient has reached their note limit ({{max}} notes).",
+      "recipient_storage_quota": "The recipient does not have enough storage left ({{max}} MB allowed).",
+      "copy_only": "Only an administrator can move a note to another account: send a copy instead.",
+      "no_recipient": "Name the account to send it to."
+    }
   }
 }

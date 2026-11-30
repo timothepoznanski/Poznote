@@ -391,5 +391,13 @@
     "saved": "Anzeigeprofil «{{name}}» gespeichert",
     "applied": "Anzeigeprofil «{{name}}» angewendet",
     "updated": "Anzeigeprofil «{{name}}» aktualisiert"
+  },
+  "transfer": {
+    "help": "Es landet in einem Ordner «Erhalten von» in seinem Standard-Arbeitsbereich, mit seinen Anhängen. Öffentliche Links, Erinnerungen und Revisionen werden nicht übertragen, und Links zu Notizen, die bei dir bleiben, werden zu einfachem Text.",
+    "notification_note": "{{user}} hat dir «{{title}}» gesendet",
+    "notification_folder": "{{user}} hat dir den Ordner «{{title}}» gesendet",
+    "errors": {
+      "locked": "«{{title}}» wird gerade von {{user}} bearbeitet: versuche es später erneut oder sende eine Kopie."
+    }
   }
 }

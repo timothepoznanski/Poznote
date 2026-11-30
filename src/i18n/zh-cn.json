@@ -1731,7 +1731,7 @@
       "no_folder": "无文件夹"
     },
     "move_note_folder": {
-      "title": "将笔记移动到文件夹",
+      "title": "移动笔记",
       "workspace_destination": "选择目标工作区:",
       "target_folder": "选择目标文件夹:",
       "recent_folders": "最近的文件夹",
@@ -4455,7 +4455,8 @@
       "two_factor_recovery_regenerated": "已重新生成恢复代码",
       "oauth_app_authorized": "已连接应用（MCP）",
       "oauth_app_revoked": "已断开应用（MCP）",
-      "session_revoked": "设备已退出登录"
+      "session_revoked": "设备已退出登录",
+      "note_transferred": "笔记已转移"
     },
     "filters": {
       "all_actions": "所有操作",
@@ -4479,7 +4480,11 @@
       "s3_cleanup_failed": "S3 清理失败",
       "expires_at": "过期于 {{date}}",
       "recovery_codes_remaining": "剩余 {{count}} 个",
-      "shared_with": "共享给 {{users}}"
+      "shared_with": "共享给 {{users}}",
+      "transferred_to": "给 {{user}}",
+      "transfer_moved": "移动",
+      "transfer_copied": "副本",
+      "transferred_notes": "{{count}} 条笔记"
     },
     "destinations": {
       "download": "下载",
@@ -6377,5 +6382,44 @@
   },
   "idle_signout": {
     "unit": "分钟"
+  },
+  "transfer": {
+    "destination_label": "目的地",
+    "tab_here": "在我的账户内",
+    "tab_account": "到另一个账户",
+    "recipient_label": "账户",
+    "recipient_placeholder": "选择一个账户...",
+    "name_label": "接收者的用户名",
+    "name_placeholder": "对方的用户名",
+    "name_hint": "账户不会被列出，也不会告诉你这个名称是否存在：请与对方确认拼写。",
+    "mode_label": "原件如何处理",
+    "mode_move": "移动",
+    "mode_move_help": "原件会进入你的回收站，可以从那里恢复。",
+    "mode_copy": "发送副本",
+    "mode_copy_help": "原件保留在原处。",
+    "copy_only_note": "将发送一份副本：笔记仍保留在你的账户中。",
+    "copy_only_folder": "将发送一份副本：文件夹仍保留在你的账户中。",
+    "help": "它会连同附件一起出现在对方默认工作区的“来自”文件夹中。公开链接、提醒和修订记录不会转移，指向留在你这里的笔记的链接会变成纯文本。",
+    "send": "发送",
+    "done_move": "已转移给 {{user}}",
+    "done_copy": "已向 {{user}} 发送副本",
+    "done_unconfirmed": "已发送给 {{user}}。只有存在该名称的账户时才会送达。",
+    "received_folder": "来自 {{user}}",
+    "notification_note": "{{user}} 向你发送了“{{title}}”",
+    "notification_folder": "{{user}} 向你发送了文件夹“{{title}}”",
+    "errors": {
+      "same_account": "请选择你自己以外的账户。",
+      "recipient_not_found": "该账户不存在或已停用。",
+      "recipients": "无法加载账户列表。",
+      "shortcut": "快捷方式无法转移：请转移它指向的笔记。",
+      "too_many": "此文件夹包含超过 {{max}} 条笔记：请逐个转移其子文件夹。",
+      "locked": "{{user}} 正在编辑“{{title}}”：请稍后再试，或发送副本。",
+      "failed": "转移失败，未做任何更改。",
+      "original_kept": "副本已送达，但原件未能移入回收站。",
+      "recipient_note_quota": "接收者已达到笔记数量上限（{{max}} 条）。",
+      "recipient_storage_quota": "接收者的存储空间不足（上限 {{max}} MB）。",
+      "copy_only": "只有管理员才能把笔记移动到另一个账户：请改为发送副本。",
+      "no_recipient": "请填写接收账户。"
+    }
   }
 }
