@@ -2567,15 +2567,16 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
 
 /* Space below the note (discussion 1564, css/notes/noteentry.css): in the
    split view each pane scrolls on its own, so each gets the room under its
-   last line. Kept last: the framed view and the preview on the left set
-   their paddings with the shorthand. */
+   last line, once that line is low in the pane (pz-room-idle-*,
+   updatePaneRoom in js/index-events.js). Kept last: the framed view and the
+   preview on the left set their paddings with the shorthand. */
 @media screen and (min-width: 801px) {
-    body.note-virtual-space .noteentry.markdown-split-mode .markdown-codemirror-host .cm-content {
+    body.note-virtual-space .noteentry.markdown-split-mode:not(.pz-room-idle-editor) .markdown-codemirror-host .cm-content {
         padding-bottom: var(--pz-note-virtual-space);
     }
 
     body.note-virtual-space .noteentry.markdown-split-mode .markdown-editor:not(.markdown-codemirror-host),
-    body.note-virtual-space .noteentry.markdown-split-mode .markdown-preview {
+    body.note-virtual-space .noteentry.markdown-split-mode:not(.pz-room-idle-preview) .markdown-preview {
         padding-bottom: var(--pz-note-virtual-space) !important;
     }
 }

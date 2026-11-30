@@ -284,22 +284,16 @@
     }
 
     /**
-     * Whether #right_col needs no scrollbar although it overflows: it scrolls
-     * by a few lines at most (NOTE_SLIGHT_OVERFLOW_LINES), or by empty room
-     * only, the last thing there is to see (text, an image, a diagram, the
-     * editor...) being inside the column and what scrolls blank lines and
-     * bottom margins, like the empty line under an Excalidraw diagram
-     * (#1544). The note then shows no scrollbar (body.note-col-fits,
-     * css/layout.css) and no arrows; the wheel still scrolls those pixels.
+     * Viewport y of the bottom of the last thing there is to see in a note
+     * (text, an image, a diagram, the editor...), walking back from its end:
+     * null when there is nothing, undefined when the note is too big to scan.
+     * The CodeMirror editor counts as one block, it renders the lines off
+     * screen as empty gaps: its box, or with `lastLine` the bottom of its last
+     * line (or of the gap standing for the lines after the screen), so that
+     * its minimum height and bottom padding do not count as text.
      */
-    function noteColumnContentFits(rightCol) {
-        if (!rightCol) return false;
-        var overflow = rightCol.scrollHeight - rightCol.clientHeight;
-        if (overflow <= 2 || !/^(auto|scroll)$/.test(getComputedStyle(rightCol).overflowY)) return false;
-        if (overflow <= NOTE_SLIGHT_OVERFLOW_LINES * getNoteLineHeight(rightCol)) return true;
-
-        var inner = rightCol.querySelector('.innernote');
-        if (!inner || !inner.lastChild) return false;
+    function findNoteContentBottom(inner, lastLine) {
+        if (!inner || !inner.lastChild) return undefined;
 
         var last = inner;
         while (last.lastChild) last = last.lastChild;
@@ -308,14 +302,14 @@
 
         var bottom = null;
         for (var node = last, seen = 0; node && node !== inner; node = walker.previousNode()) {
-            if (++seen > NOTE_CONTENT_SCAN_LIMIT) return false;
+            if (++seen > NOTE_CONTENT_SCAN_LIMIT) return undefined;
             var element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
             if (!element || element.closest('.note-scroll-edge-controls')) continue;
 
             var editor = element.closest('.cm-editor');
             if (editor) {
-                bottom = editor.getBoundingClientRect().bottom;
-                break;
+                var lastRow = lastLine ? editor.querySelector('.cm-content > :last-child') : null;
+                return (lastRow || editor).getBoundingClientRect().bottom;
             }
 
             var rects = null;
@@ -334,10 +328,29 @@
             for (var i = 0; i < rects.length; i++) {
                 if (rects[i].height > 0) bottom = Math.max(bottom === null ? -Infinity : bottom, rects[i].bottom);
             }
-            if (bottom !== null) break;
+            if (bottom !== null) return bottom;
         }
+        return null;
+    }
 
-        if (bottom === null) return false;
+    /**
+     * Whether #right_col needs no scrollbar although it overflows: it scrolls
+     * by a few lines at most (NOTE_SLIGHT_OVERFLOW_LINES), or by empty room
+     * only, the last thing there is to see (text, an image, a diagram, the
+     * editor...) being inside the column and what scrolls blank lines and
+     * bottom margins, like the empty line under an Excalidraw diagram
+     * (#1544). The note then shows no scrollbar (body.note-col-fits,
+     * css/layout.css) and no arrows; the wheel still scrolls those pixels.
+     */
+    function noteColumnContentFits(rightCol) {
+        if (!rightCol) return false;
+        var overflow = rightCol.scrollHeight - rightCol.clientHeight;
+        if (overflow <= 2 || !/^(auto|scroll)$/.test(getComputedStyle(rightCol).overflowY)) return false;
+        if (overflow <= NOTE_SLIGHT_OVERFLOW_LINES * getNoteLineHeight(rightCol)) return true;
+
+        var inner = rightCol.querySelector('.innernote');
+        var bottom = findNoteContentBottom(inner, false);
+        if (bottom === null || bottom === undefined) return false;
         // Measured from the top of the note, not from where it is scrolled to:
         // at the bottom of a long note the last line is on screen too.
         var contentBottom = bottom - rightCol.getBoundingClientRect().top + rightCol.scrollTop;
@@ -365,8 +378,85 @@
         };
     }
 
+    /**
+     * The "Space below the note" room only once the text has gone down the
+     * screen (discussion 1564, css/notes/noteentry.css). It is there to bring
+     * the end of a long note up from the bottom edge; under an empty or short
+     * note, whose text is high on the screen anyway, it only made the note
+     * scroll (on a short window the header, the editor's minimum height and
+     * 50vh are taller than the column). So it is given in full once the last
+     * line reaches the bottom quarter of what scrolls (NOTE_ROOM_FROM). Above
+     * that, the div below the note only fills what is left of the column, so
+     * nothing scrolls and a click or a drag down there still lands on it, and
+     * a split pane keeps its own bottom padding (pz-room-idle-editor and
+     * pz-room-idle-preview on the entry, css/markdown.css). The last line is
+     * measured, not the editor's box, whose minimum height is empty.
+     */
+    var NOTE_ROOM_FROM = 0.75;
+
+    function isTextHighInScroller(scroller, viewportBottom) {
+        var top = viewportBottom - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+        return top <= scroller.clientHeight * NOTE_ROOM_FROM;
+    }
+
+    function updateColumnRoom(rightCol, enabled) {
+        var space = rightCol ? rightCol.querySelector('.note-bottom-space') : null;
+        if (!space) return;
+        var inner = space.parentElement;
+        var entry = inner.querySelector('.noteentry');
+        var idle = false;
+        if (enabled && entry && !entry.classList.contains('markdown-split-mode')) {
+            var bottom = findNoteContentBottom(inner, true);
+            if (bottom === null) bottom = entry.getBoundingClientRect().top;
+            idle = bottom !== undefined && isTextHighInScroller(rightCol, bottom);
+        }
+        if (!idle) {
+            if (space.style.height) space.style.height = '';
+            return;
+        }
+
+        var spaceTop = space.getBoundingClientRect().top - rightCol.getBoundingClientRect().top - rightCol.clientTop + rightCol.scrollTop;
+        var fill = Math.max(0, Math.floor(rightCol.clientHeight - spaceTop));
+        // What closes the column under the div (the note's bottom padding and
+        // margin), measured once per note: what overflows when it fills
+        if (typeof space._pzRoomTrail !== 'number') {
+            space.style.height = fill + 'px';
+            space._pzRoomTrail = Math.max(0, rightCol.scrollHeight - rightCol.clientHeight);
+        }
+        var height = Math.max(0, fill - space._pzRoomTrail) + 'px';
+        if (space.style.height !== height) space.style.height = height;
+    }
+
+    function updatePaneRoom(entry, enabled) {
+        var split = enabled && entry.classList.contains('markdown-split-mode');
+
+        var scroller = split ? entry.querySelector('.markdown-codemirror-host .cm-scroller') : null;
+        var lastLine = scroller ? scroller.querySelector('.cm-content > :last-child') : null;
+        entry.classList.toggle('pz-room-idle-editor', !!lastLine && isTextHighInScroller(scroller, lastLine.getBoundingClientRect().bottom));
+
+        var preview = split ? entry.querySelector('.markdown-preview') : null;
+        var previewIdle = false;
+        if (preview && preview.offsetParent !== null) {
+            var bottom = null;
+            for (var child = preview.lastElementChild; child && bottom === null; child = child.previousElementSibling) {
+                var rect = child.getBoundingClientRect();
+                if (rect.height > 0) bottom = rect.bottom;
+            }
+            if (bottom === null) bottom = preview.getBoundingClientRect().top;
+            previewIdle = isTextHighInScroller(preview, bottom);
+        }
+        entry.classList.toggle('pz-room-idle-preview', previewIdle);
+    }
+
     function updateNoteScrollButtons() {
         var rightCol = document.getElementById('right_col');
+        var roomEnabled = document.body.classList.contains('note-virtual-space');
+        updateColumnRoom(rightCol, roomEnabled);
+        if (rightCol) {
+            rightCol.querySelectorAll('.noteentry').forEach(function (entry) {
+                updatePaneRoom(entry, roomEnabled);
+            });
+        }
         var colFits = noteColumnContentFits(rightCol);
         document.body.classList.toggle('note-col-fits', colFits);
 
@@ -517,8 +607,11 @@
         document.addEventListener('poznote-ui-customization-updated', scheduleUpdateNoteScrollButtons);
 
         // Size changes that fire no scroll: the split view opening, images and
-        // diagrams rendering, the outline docking (updateNoteScrollbarClearance)
-        var resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleUpdateNoteScrollButtons) : null;
+        // diagrams rendering, the outline docking (updateNoteScrollbarClearance).
+        // Run at once, before the frame is painted, not on the next one: a note
+        // just swapped in would show a frame with the full room below it, and
+        // its scrollbar. The room changes no size observed here.
+        var resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () { updateNoteScrollButtons(); }) : null;
         function observeNoteBoxes() {
             if (!resizeObserver || !rightCol) return;
             resizeObserver.disconnect();

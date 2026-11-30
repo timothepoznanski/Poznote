@@ -113,7 +113,11 @@ p.code-block-placeholder-after[data-ph]:empty:before {
    pair stays at the desktop width, where split mode is the only place it
    opens (js/markdown-view-modes.js).
    The arrow to the bottom stops at the last line, not under this room
-   (getNoteVirtualSpace, js/index-events.js). */
+   (getNoteVirtualSpace, js/index-events.js).
+   The full room is only given once the last line is in the bottom quarter
+   of the column: above that the div just fills what is left of it (inline
+   height, updateColumnRoom in js/index-events.js), so an empty or short note
+   does not scroll on a short window. */
 body.note-virtual-space {
     --pz-note-virtual-space: 50vh;
 }
