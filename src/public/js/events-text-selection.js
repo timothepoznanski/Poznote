@@ -608,21 +608,22 @@ function initTextSelectionHandlers() {
         });
 
         // The Title button, lit in a heading like Bold on bold text (issue
-        // #1580). Rich-text notes: a Markdown heading is a "#" in the source.
-        var inHeading = !isMarkdown && typeof getHtmlSelectionHeading === 'function' && !!getHtmlSelectionHeading();
-        // Markdown: the caret's line starts with one to six "#"
-        if (markdownHost && typeof markdownApi.getSelectionOffsets === 'function' && typeof markdownApi.getValue === 'function') {
-            var headingOffsets = markdownApi.getSelectionOffsets(markdownHost);
-            var headingSource = markdownApi.getValue(markdownHost) || '';
-            if (headingOffsets) {
-                var headingLineStart = headingSource.lastIndexOf('\n', headingOffsets.start - 1) + 1;
-                inHeading = /^ {0,3}#{1,6}[ \t]/.test(headingSource.slice(headingLineStart, headingLineStart + 10));
-            }
+        // #1580), its icon saying which level (H1 to H6). Rich-text notes: a
+        // Markdown heading is a "#" in the source. Markdown: the caret's line
+        // starts with one to six "#" (getSelectionHeadingLevel()).
+        var headingLevel = 0;
+        if ((markdownHost || !isMarkdown) && typeof getSelectionHeadingLevel === 'function') {
+            headingLevel = getSelectionHeadingLevel() || 0;
         }
+        var inHeading = headingLevel > 0;
         var titleBtn = document.querySelector('.btn-text-height.show-on-selection');
         var titleBarButton = document.querySelector('#mobileEditorBar [data-action="change-font-size"]');
         if (titleBtn) titleBtn.classList.toggle('is-format-active', inHeading);
         if (titleBarButton) titleBarButton.classList.toggle('is-format-active', inHeading && isMobileFormattingViewport());
+        if (typeof paintTitleButtonIcon === 'function') {
+            paintTitleButtonIcon(titleBtn, headingLevel);
+            paintTitleButtonIcon(titleBarButton, isMobileFormattingViewport() ? headingLevel : 0);
+        }
 
         // The Quote button, lit in a quote or a callout
         var quoteBtn = document.querySelector('.btn-quote.show-on-selection');
@@ -635,6 +636,10 @@ function initTextSelectionHandlers() {
     function clearFormatActiveStates() {
         document.querySelectorAll('.btn-bold, .btn-italic, .btn-underline, .btn-strikethrough, .btn-inline-code, .btn-highlight, .btn-color, .btn-text-height, .btn-quote, #mobileEditorBar .is-format-active')
             .forEach(function (btn) { btn.classList.remove('is-format-active'); });
+        if (typeof paintTitleButtonIcon === 'function') {
+            document.querySelectorAll('.btn-text-height, #mobileEditorBar [data-action="change-font-size"]')
+                .forEach(function (btn) { paintTitleButtonIcon(btn, 0); });
+        }
     }
 
     // A phone, the caret in a note with nothing selected: the buttons of the

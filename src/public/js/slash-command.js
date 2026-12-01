@@ -6830,6 +6830,13 @@
             return;
         }
 
+        // A heading under the pointer: the heading menu of the Title button,
+        // to change its level (js/toolbar-format.js)
+        if (typeof window.openHeadingMenuFromContextMenu === 'function' && window.openHeadingMenuFromContextMenu(e)) {
+            e.preventDefault();
+            return;
+        }
+
         const pointer = { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 };
         if (showSlashMenuForSelection(e.target, pointer)) {
             e.preventDefault();
