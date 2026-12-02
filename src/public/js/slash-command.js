@@ -1752,13 +1752,20 @@
     // either side working. A step is only taken back while the note reads
     // exactly as the step left it: anything typed since is undone first by
     // the browser, then the step comes next.
+    //
+    // state(), when given, reads only the part of the note the step changes
+    // (a checklist, js/checklist.js): serializing the whole note twice per
+    // Enter is felt on a long one. The state after is read once the input
+    // event has run, since its handlers may still tidy the part up.
     const HTML_UNDO_LIMIT = 50;
     const htmlUndoHistories = new WeakMap();
 
-    function performHtmlUndoableStep(noteEntry, apply, revert) {
-        const step = { apply: apply, revert: revert, before: noteEntry.innerHTML, after: '' };
+    function performHtmlUndoableStep(noteEntry, apply, revert, state) {
+        const read = typeof state === 'function' ? state : function () { return noteEntry.innerHTML; };
+        const step = { apply: apply, revert: revert, read: read, before: read(), after: '' };
         apply();
-        step.after = noteEntry.innerHTML;
+        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
+        step.after = read();
         let history = htmlUndoHistories.get(noteEntry);
         if (!history) {
             history = { undo: [], redo: [] };
@@ -1767,7 +1774,6 @@
         history.undo.push(step);
         if (history.undo.length > HTML_UNDO_LIMIT) history.undo.shift();
         history.redo = [];
-        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     // Takes back (or replays) the latest step of this note when the note is
@@ -1777,7 +1783,7 @@
         if (!history) return false;
         const from = isUndo ? history.undo : history.redo;
         const step = from[from.length - 1];
-        if (!step || noteEntry.innerHTML !== (isUndo ? step.after : step.before)) return false;
+        if (!step || step.read() !== (isUndo ? step.after : step.before)) return false;
         from.pop();
         if (isUndo) {
             step.revert();

@@ -204,6 +204,9 @@ function initializeTaskList(noteId, noteType) {
         const workspace = typeof getSelectedWorkspace === 'function' ? getSelectedWorkspace() : (window.selectedWorkspace || '');
         window.processNoteReferences(tasksList, workspace);
     }
+
+    // Building the list is not a step Ctrl+Z takes back (js/tasklist-undo.js)
+    if (window.poznoteTasklistUndo) window.poznoteTasklistUndo.forget(noteEntry);
 }
 
 // Extract tasks from existing HTML (recovery function)
