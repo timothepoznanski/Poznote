@@ -137,10 +137,25 @@ function focusNoteBodyFromTitle(titleInput) {
 
 /**
  * Handle title field keyboard shortcuts
- * Enter: Move to note content, Escape: Blur field
+ * Enter or Tab: Move to note content, Escape: Blur field
  * @param {Event} e - The keyboard event
  */
 function handleTitleKeydown(e) {
+    // Tab goes straight to the content, like Enter (discussion #1843): the
+    // line under the title is made of buttons (id, dates, counts, info), and
+    // Tab would otherwise walk through each of them first. Shift+Tab keeps its
+    // usual meaning. When the content takes no caret (a markdown note showing
+    // its preview, a drawing), Tab is left to the browser; leaving the field
+    // saves it (handleTitleBlur).
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
+        if (window.updateidhead) {
+            window.updateidhead(e.target);
+        }
+        if (focusNoteBodyFromTitle(e.target)) {
+            e.preventDefault();
+        }
+        return;
+    }
     if (e.key === 'Enter') {
         e.preventDefault();
         // Update noteid before saving and moving to content
