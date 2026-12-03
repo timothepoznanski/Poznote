@@ -6315,6 +6315,40 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
   }
 })
 
+// A caret nobody placed (a note just opened, focused from its title) sits at
+// the very start of the document. In the rich text view, a line that starts
+// with hidden syntax (# , **, > ) has that syntax squeezed to nothing and
+// crossed as one piece, and a caret at its start is drawn nowhere: the editor
+// has the focus and shows no caret. Step it past the hidden start, onto the
+// first character that shows. Not a user event: nothing was chosen.
+export function stepCaretPastHiddenStart(view) {
+  if (isSyntaxRevealed()) return false
+  const range = view.state.selection.main
+  if (!range.empty || view.state.selection.ranges.length !== 1) return false
+  const plugin = view.plugin(livePreviewPlugin)
+  if (!plugin || !plugin.atomic) return false
+  const line = view.state.doc.lineAt(range.head)
+  let pos = range.head
+  for (let guard = 0; guard < 8; guard++) {
+    let next = -1
+    plugin.atomic.between(line.from, line.to, (from, to) => {
+      if (from <= pos && pos < to && to > next) next = to
+    })
+    if (next <= pos) break
+    pos = next
+  }
+  if (pos === range.head || pos > line.to) return false
+  // (the hidden stretch must open the line: in the middle of a line the
+  // caret before it is drawn after the visible text)
+  let opensLine = false
+  plugin.atomic.between(line.from, line.from, (from) => {
+    if (from === line.from) opensLine = true
+  })
+  if (!opensLine) return false
+  view.dispatch({ selection: { anchor: pos } })
+  return true
+}
+
 export const livePreview = [
   codeLineNumbersField,
   codeCollapsedField,
