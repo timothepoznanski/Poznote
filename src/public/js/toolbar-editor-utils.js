@@ -108,6 +108,61 @@ function getHtmlSelectionHeading() {
   return heading && heading.isContentEditable && heading.closest('.noteentry') ? heading : null;
 }
 
+// The heading level of the Markdown line holding `offset`: 1 to 6 for a line
+// of "#" markers or a sized toggle title (<summary class="toggle-hN">), 0
+// for any other line
+function markdownHeadingLevelAt(source, offset) {
+  source = source || '';
+  var lineStart = source.lastIndexOf('\n', Math.max(0, offset) - 1) + 1;
+  var lineEnd = source.indexOf('\n', lineStart);
+  var line = source.slice(lineStart, lineEnd === -1 ? source.length : lineEnd);
+  var hashes = /^ {0,3}(#{1,6})(?:[ \t]|$)/.exec(line);
+  if (hashes) return hashes[1].length;
+  var summary = /^\s*<summary\b[^>]*\bclass\s*=\s*["'][^"']*\btoggle-h([1-6])\b/i.exec(line);
+  return summary ? parseInt(summary[1], 10) : 0;
+}
+
+// The heading level where the selection starts: 1 to 6 in a heading (an
+// h1-h6 or a sized toggle title of a rich-text note, a "#" line or a sized
+// toggle title of a Markdown note), 0 in normal text, null outside a note's
+// text. The Title button shows it, and its menu marks it.
+function getSelectionHeadingLevel() {
+  var sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  var node = sel.getRangeAt(0).startContainer;
+  if (node && node.nodeType === 3) node = node.parentNode;
+  if (!node || !node.closest) return null;
+
+  var markdownHost = node.closest('.markdown-editor');
+  if (markdownHost) {
+    var api = window.PoznoteMarkdownCodeMirror;
+    if (!api || typeof api.getSelectionOffsets !== 'function' || typeof api.getValue !== 'function') return null;
+    if (typeof api.isCodeMirrorEditor === 'function' && !api.isCodeMirrorEditor(markdownHost)) return null;
+    var offsets = api.getSelectionOffsets(markdownHost);
+    if (!offsets) return null;
+    return markdownHeadingLevelAt(api.getValue(markdownHost), Math.min(offsets.start, offsets.end));
+  }
+
+  if (!node.closest('.noteentry') || !node.isContentEditable) return null;
+  var heading = getHtmlSelectionHeading();
+  if (heading) return parseInt(heading.tagName.charAt(1), 10);
+  var summary = node.closest('summary');
+  var sized = summary && summary.isContentEditable ? /\btoggle-h([1-6])\b/.exec(summary.className || '') : null;
+  return sized ? parseInt(sized[1], 10) : 0;
+}
+
+// The Title button's icon says the level of the heading the selection is in
+// (H1 to H6), and the plain Title icon in normal text
+function paintTitleButtonIcon(button, level) {
+  var icon = button && button.querySelector ? button.querySelector('i.lucide') : null;
+  if (!icon) return;
+  var wanted = level >= 1 && level <= 6 ? 'lucide-heading-' + level : 'lucide-type-height';
+  if (icon.classList.contains(wanted)) return;
+  icon.classList.remove('lucide-type-height', 'lucide-heading-1', 'lucide-heading-2', 'lucide-heading-3',
+    'lucide-heading-4', 'lucide-heading-5', 'lucide-heading-6');
+  icon.classList.add(wanted);
+}
+
 // True when the selection covers the heading: a caret inside it, or a
 // selection holding some of its text (a triple click ends at the start of the
 // next block, which must stay as it is)

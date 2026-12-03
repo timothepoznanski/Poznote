@@ -86,6 +86,7 @@ $scripts = [
     poznoteAsset('js/tasklist-actions.js'),
     poznoteAsset('js/tasklist-edit-modal.js'),
     poznoteAsset('js/tasklist-order-drag.js'),
+    poznoteAsset('js/tasklist-undo.js'),
     // The dialogs of the toolbar (link, videos) and the slash / right-click
     // menu, which leaves out what needs the server on this page
     poznoteAsset('js/request-errors.js'),

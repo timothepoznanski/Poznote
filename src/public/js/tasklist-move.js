@@ -231,12 +231,18 @@ async function executeMoveTask() {
 
         sourceTasks.splice(taskIndex, 1);
         saveAndRenderTasks(sourceNoteId, sourceTasks);
+        // The task now lives in the other note: taking the move back here, or
+        // any step before it, would make a copy of it (js/tasklist-undo.js)
+        if (window.poznoteTasklistUndo) {
+            window.poznoteTasklistUndo.forget(document.getElementById('entry' + sourceNoteId));
+        }
 
         markTaskListAsModified(sourceNoteId);
 
         const targetEntry = document.getElementById('entry' + targetNoteId);
         if (targetEntry && targetEntry.getAttribute('data-note-type') === 'tasklist') {
             saveAndRenderTasks(targetNoteId, targetTasks);
+            if (window.poznoteTasklistUndo) window.poznoteTasklistUndo.forget(targetEntry);
         }
 
         if (typeof closeModal === 'function') {

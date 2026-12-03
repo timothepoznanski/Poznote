@@ -169,6 +169,7 @@ function poznoteGetIndexJsGroups(): array {
         'js/tasklist-actions.js',
         'js/tasklist-move.js',
         'js/tasklist-order-drag.js',
+        'js/tasklist-undo.js',
         'js/tasklist-embed.js',
         'js/excalidraw.js',
         'js/copy-code-on-focus.js',

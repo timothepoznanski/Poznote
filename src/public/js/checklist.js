@@ -663,6 +663,18 @@
   }
 
   /**
+   * deleteChecklistSelection() as an undoable step, then(), when given, run
+   * in the same step
+   */
+  function deleteSelectionUndoable(selection, then) {
+    runChecklistStep(selection.root, false, function() {
+      const copy = getChecklistSelection();
+      if (copy) deleteChecklistSelection(copy);
+      if (then) then();
+    });
+  }
+
+  /**
    * Caret at the start or the end of a block outside the checklist
    */
   function placeCaretAtEdge(block, atEnd) {
@@ -884,6 +896,190 @@
     });
   }
 
+  // ===== UNDO =====
+  //
+  // Enter, Backspace, Delete, Tab, the deletion of a selection and a checkbox
+  // change edit the checklist on the DOM, which the browser's undo history
+  // never sees: Ctrl+Z and Ctrl+Y did nothing (issue #1844). Each of them is
+  // now a step of the history the HTML notes keep for such edits
+  // (window.poznoteHtmlUndoableStep, js/slash-command.js).
+  //
+  // The edit is made on a copy of the checklist put in its place: the list
+  // itself is set aside untouched, so Ctrl+Z puts back the very nodes the
+  // browser's own history knows (what was typed before the step) and Ctrl+Y
+  // the copy. A step only compares the stretch of the note it changed.
+
+  let stepDepth = 0;
+  let detachedState = 0;
+
+  /**
+   * The sibling nodes between two boundaries (exclusive), or null when the
+   * boundaries no longer frame anything in that parent
+   */
+  function regionNodes(parent, before, after) {
+    if (!parent.isConnected) return null;
+    if (before && before.parentNode !== parent) return null;
+    if (after && after.parentNode !== parent) return null;
+    const nodes = [];
+    let node = before ? before.nextSibling : parent.firstChild;
+    while (node && node !== after) {
+      nodes.push(node);
+      node = node.nextSibling;
+    }
+    return node === after ? nodes : null;
+  }
+
+  /**
+   * What a stretch of the note reads, for the history to tell whether it is
+   * as a step left it. Zero-width spaces do not count: typing on an empty
+   * line drops the one that held it open (dropZeroWidthSpaces()), behind the
+   * browser's back, so the line the browser's Ctrl+Z empties again has none.
+   */
+  function regionState(parent, before, after) {
+    return function() {
+      const nodes = regionNodes(parent, before, after);
+      // A region that is gone never matches, not even itself
+      if (!nodes) return '\u0000' + (++detachedState);
+      return nodes.map(function(node) {
+        if (node.nodeType === 1) return node.outerHTML;
+        return node.nodeType === 3 ? '#' + node.data : '';
+      }).join('\u0001').replace(/\u200B/g, '');
+    };
+  }
+
+  /**
+   * A selection boundary as a path from one of the region's top nodes, so
+   * it can be laid on a copy of them
+   */
+  function pointPath(tops, node, offset) {
+    const path = [];
+    let current = node;
+    while (current && tops.indexOf(current) === -1) {
+      const parent = current.parentNode;
+      if (!parent) return null;
+      path.unshift(Array.prototype.indexOf.call(parent.childNodes, current));
+      current = parent;
+    }
+    if (!current) return null;
+    return { top: tops.indexOf(current), path: path, offset: offset };
+  }
+
+  function pointFromPath(tops, point) {
+    let node = tops[point.top];
+    for (let i = 0; node && i < point.path.length; i++) {
+      node = node.childNodes[point.path[i]];
+    }
+    if (!node) return null;
+    const max = node.nodeType === 3 ? node.length : node.childNodes.length;
+    return { node: node, offset: Math.min(point.offset, max) };
+  }
+
+  function saveSelectionIn(tops) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    const start = pointPath(tops, range.startContainer, range.startOffset);
+    const end = pointPath(tops, range.endContainer, range.endOffset);
+    return start && end ? { start: start, end: end } : null;
+  }
+
+  function restoreSelectionIn(tops, saved) {
+    if (!saved) return;
+    const start = pointFromPath(tops, saved.start);
+    const end = pointFromPath(tops, saved.end);
+    if (!start || !end) return;
+    try {
+      const range = document.createRange();
+      range.setStart(start.node, start.offset);
+      range.setEnd(end.node, end.offset);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) {
+      // The caret stays where the swap left it
+    }
+  }
+
+  /**
+   * Run an edit of a checklist as one undoable step. edit() finds what it
+   * works on from the selection, which by then is in the copy. withNext:
+   * the edit also takes in the block after the list (Delete on the last
+   * line pulls the next paragraph up). Steps do not nest: an edit made while
+   * another one runs belongs to it.
+   */
+  function runChecklistStep(root, withNext, edit) {
+    const noteentry = getNoteEntry(root);
+    const record = window.poznoteHtmlUndoableStep;
+    const parent = root.parentNode;
+    if (stepDepth > 0 || !noteentry || !parent || typeof record !== 'function') {
+      edit();
+      return;
+    }
+    const last = (withNext && root.nextElementSibling) || root;
+    const before = root.previousSibling;
+    const after = last.nextSibling;
+    const originals = regionNodes(parent, before, after);
+    if (!originals) {
+      edit();
+      return;
+    }
+    const caretBefore = saveSelectionIn(originals);
+    let work = null;
+    let caretAfter = null;
+
+    const place = function(nodes, caret) {
+      (regionNodes(parent, before, after) || []).forEach(function(node) { node.remove(); });
+      nodes.forEach(function(node) { parent.insertBefore(node, after); });
+      restoreSelectionIn(nodes, caret);
+    };
+
+    stepDepth++;
+    try {
+      record(noteentry, function apply() {
+        if (work) {
+          place(work, caretAfter);
+          return;
+        }
+        place(originals.map(function(node) { return node.cloneNode(true); }), caretBefore);
+        try {
+          edit();
+        } finally {
+          work = regionNodes(parent, before, after) || [];
+          caretAfter = saveSelectionIn(work);
+        }
+      }, function revert() {
+        place(originals, caretBefore);
+      }, regionState(parent, before, after));
+    } finally {
+      stepDepth--;
+    }
+  }
+
+  /**
+   * Give a checkbox a state as one undoable step. No node moves here, so
+   * the step sets the state back and forth on the box itself.
+   */
+  function setCheckboxUndoable(checkbox, checked) {
+    const apply = function() {
+      checkbox.checked = checked;
+      syncCheckboxState(checkbox);
+    };
+    const noteentry = getNoteEntry(checkbox);
+    const root = getRootChecklist(checkbox);
+    const record = window.poznoteHtmlUndoableStep;
+    if (stepDepth > 0 || !noteentry || !root || !root.parentNode || typeof record !== 'function') {
+      apply();
+      return;
+    }
+    // The state before is read with the box as it was
+    checkbox.checked = !checked;
+    syncCheckboxState(checkbox);
+    record(noteentry, apply, function revert() {
+      checkbox.checked = !checked;
+      syncCheckboxState(checkbox);
+    }, regionState(root.parentNode, root.previousSibling, root.nextSibling));
+  }
+
   // ===== EVENT HANDLERS =====
 
   /**
@@ -896,7 +1092,9 @@
     const item = findChecklistItem(checkbox);
     if (!item) return;
     
-    syncCheckboxState(checkbox);
+    // The browser has already ticked the box: the step starts from the
+    // state it had
+    setCheckboxUndoable(checkbox, checkbox.checked);
     
     // Mark as modified
     const noteentry = getNoteEntry(checkbox);
@@ -924,19 +1122,36 @@
 
     if (!item || !root) return;
 
-    // Set flag to prevent double execution
-    isProcessingEnter = true;
-
     // Prevent default Enter behavior and stop all other handlers
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
 
-    const sel = window.getSelection();
-    if (!sel.rangeCount) {
+    if (!window.getSelection().rangeCount) return;
+
+    // Set flag to prevent double execution
+    isProcessingEnter = true;
+    try {
+      runChecklistStep(root, false, splitOrLeaveLine);
+    } finally {
       isProcessingEnter = false;
-      return;
     }
+
+    if (noteentry) {
+      markAsModified(noteentry);
+    }
+  }
+
+  /**
+   * The edit Enter makes, on the line that holds the caret
+   */
+  function splitOrLeaveLine() {
+    const textSpan = findCurrentChecklistText();
+    if (!textSpan) return;
+    const item = findChecklistItem(textSpan);
+    const root = getRootChecklist(textSpan);
+    const sel = window.getSelection();
+    if (!item || !root || !sel.rangeCount) return;
 
     // Enter over a selection replaces it, as on any other line
     const range = sel.getRangeAt(0);
@@ -991,11 +1206,6 @@
         setCursorInElement(newTextSpan, false);
       }
     }
-    isProcessingEnter = false;
-
-    if (noteentry) {
-      markAsModified(noteentry);
-    }
   }
 
   /**
@@ -1020,13 +1230,19 @@
     event.preventDefault();
     event.stopPropagation();
 
-    const lines = getLines(root);
-    const i = lineIndex(lines, item);
-    if (i === 0) {
-      lineToParagraph(root, lines, 0);
-    } else {
-      mergeLines(root, lines, i - 1, i);
-    }
+    runChecklistStep(root, false, function() {
+      const span = findCurrentChecklistText();
+      const line = span && findChecklistItem(span);
+      const list = span && getRootChecklist(span);
+      if (!line || !list) return;
+      const lines = getLines(list);
+      const i = lineIndex(lines, line);
+      if (i === 0) {
+        lineToParagraph(list, lines, 0);
+      } else {
+        mergeLines(list, lines, i - 1, i);
+      }
+    });
 
     if (noteentry) {
       markAsModified(noteentry);
@@ -1053,31 +1269,49 @@
     const i = lineIndex(lines, item);
     if (i < lines.length - 1) {
       // From an empty line, the next one comes up with its own checkbox
-      mergeLines(root, lines, i, i + 1);
+      runChecklistStep(root, false, function() {
+        const span = findCurrentChecklistText();
+        const list = span && getRootChecklist(span);
+        if (!list) return;
+        const copyLines = getLines(list);
+        const at = lineIndex(copyLines, findChecklistItem(span));
+        if (at >= 0 && at < copyLines.length - 1) mergeLines(list, copyLines, at, at + 1);
+      });
     } else {
       // Last line: the paragraph after the list comes up into it
       const next = root.nextElementSibling;
       if (!next || !/^(P|DIV)$/.test(next.tagName) || !next.isContentEditable
           || next.querySelector('p, div, ul, ol, table, pre, blockquote, h1, h2, h3, h4, h5, h6')) return;
-      stripZeroWidthSpaces(textSpan);
-      while (textSpan.lastChild && textSpan.lastChild.nodeName === 'BR') {
-        textSpan.removeChild(textSpan.lastChild);
-      }
-      setCaretAtEnd(textSpan);
-      stripZeroWidthSpaces(next);
-      while (next.lastChild && next.lastChild.nodeName === 'BR') next.removeChild(next.lastChild);
-      while (next.firstChild) textSpan.appendChild(next.firstChild);
-      next.remove();
-      if (!textSpan.firstChild) {
-        textSpan.appendChild(document.createTextNode('​'));
-        setCaret(textSpan.firstChild, 0);
-      }
-      textSpan.setAttribute('data-value', getCleanText(textSpan));
+      runChecklistStep(root, true, pullNextParagraph);
     }
 
     if (noteentry) {
       markAsModified(noteentry);
     }
+  }
+
+  /**
+   * Delete on the last line: the paragraph after the list joins it
+   */
+  function pullNextParagraph() {
+    const textSpan = findCurrentChecklistText();
+    const root = textSpan && getRootChecklist(textSpan);
+    const next = root && root.nextElementSibling;
+    if (!next) return;
+    stripZeroWidthSpaces(textSpan);
+    while (textSpan.lastChild && textSpan.lastChild.nodeName === 'BR') {
+      textSpan.removeChild(textSpan.lastChild);
+    }
+    setCaretAtEnd(textSpan);
+    stripZeroWidthSpaces(next);
+    while (next.lastChild && next.lastChild.nodeName === 'BR') next.removeChild(next.lastChild);
+    while (next.firstChild) textSpan.appendChild(next.firstChild);
+    next.remove();
+    if (!textSpan.firstChild) {
+      textSpan.appendChild(document.createTextNode('​'));
+      setCaret(textSpan.firstChild, 0);
+    }
+    textSpan.setAttribute('data-value', getCleanText(textSpan));
   }
 
   /**
@@ -1100,13 +1334,21 @@
     const line = lines[i];
     if (event.shiftKey) {
       if (line.depth === 0) return;
-      line.depth--;
     } else {
       // Not the first line, and one level at most
       if (i === 0 || line.depth >= 1) return;
-      line.depth = 1;
     }
-    rebuildChecklist(root, lines);
+    const outdent = event.shiftKey;
+    runChecklistStep(root, false, function() {
+      const span = findCurrentChecklistText();
+      const list = span && getRootChecklist(span);
+      if (!list) return;
+      const copyLines = getLines(list);
+      const copyLine = copyLines[lineIndex(copyLines, findChecklistItem(span))];
+      if (!copyLine) return;
+      copyLine.depth = outdent ? copyLine.depth - 1 : 1;
+      rebuildChecklist(list, copyLines);
+    });
 
     const noteentry = getNoteEntry(root);
     if (noteentry) {
@@ -1131,8 +1373,7 @@
     if (!checkbox) return;
 
     // Toggle checkbox
-    checkbox.checked = !checkbox.checked;
-    syncCheckboxState(checkbox);
+    setCheckboxUndoable(checkbox, !checkbox.checked);
 
     // Mark as modified
     const noteentry = getNoteEntry(checkbox);
@@ -1159,12 +1400,13 @@
     if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
       event.stopPropagation();
-      deleteChecklistSelection(selection);
+      deleteSelectionUndoable(selection);
     } else if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
-      deleteChecklistSelection(selection);
-      handleEnterKey(event);
+      // One step for both: Ctrl+Z gives the selected lines back at once
+      deleteSelectionUndoable(selection, function() { handleEnterKey(event); });
     } else if (isTypingKey(event)) {
-      deleteChecklistSelection(selection);
+      // The character the browser types next is a step of its own
+      deleteSelectionUndoable(selection);
     } else {
       return;
     }
@@ -1466,13 +1708,13 @@
     if (selection) {
       if (type === 'deleteContentBackward' || type === 'deleteContentForward') {
         event.preventDefault();
-        deleteChecklistSelection(selection);
+        deleteSelectionUndoable(selection);
       } else if (type === 'insertParagraph') {
-        deleteChecklistSelection(selection);
-        handleEnterKey(event);
+        deleteSelectionUndoable(selection, function() { handleEnterKey(event); });
       } else if (type === 'insertText' && event.data) {
         event.preventDefault();
-        deleteChecklistSelection(selection);
+        deleteSelectionUndoable(selection);
+        // Outside the step: the browser's history keeps the typing
         document.execCommand('insertText', false, event.data);
       } else {
         return;
@@ -1519,7 +1761,7 @@
       event.clipboardData.setData('text/plain', window.getSelection().toString());
       event.preventDefault();
     }
-    deleteChecklistSelection(selection);
+    deleteSelectionUndoable(selection);
     markAsModified(getNoteEntry(selection.root));
   }
 

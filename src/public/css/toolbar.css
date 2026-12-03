@@ -199,12 +199,13 @@
     padding: 6px 12px 6px 10px;
 }
 
-/* The quote type the selection already has (changeQuote) */
-.font-size-popup.quote-popup .font-size-item.is-current {
+/* The heading level (changeFontSize) or quote type (changeQuote) the
+   selection already has */
+.font-size-popup .font-size-item.is-current {
     background: rgba(var(--pz-accent-rgb), 0.08);
 }
 
-.font-size-popup.quote-popup .font-size-item.is-current .size-label {
+.font-size-popup .font-size-item.is-current .size-label {
     color: var(--pz-accent-text);
 }
 

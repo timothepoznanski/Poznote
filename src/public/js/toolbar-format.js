@@ -1,11 +1,14 @@
 // Toolbar: font size and code blocks.
 
-function changeFontSize(triggerButton) {
-  // Close any existing font size popup
+// options.anchorPoint ({x, y}): the menu opens there instead of under a
+// button, for a right-click on a heading (openHeadingMenuFromContextMenu)
+function changeFontSize(triggerButton, options) {
+  const anchorPoint = options && options.anchorPoint ? options.anchorPoint : null;
+  // Close any existing font size popup (a right-click reopens it where it is)
   const existingPopup = document.querySelector('.font-size-popup');
   if (existingPopup) {
     existingPopup.remove();
-    return;
+    if (!anchorPoint) return;
   }
 
   // Save the current selection before opening popup - declare in function scope
@@ -27,11 +30,16 @@ function changeFontSize(triggerButton) {
   // toolbar, floating toolbar or mobile editor bar), else the toolbar's
   const fontSizeButton = (triggerButton && triggerButton.closest && triggerButton.closest('.btn-text-height, .mobile-editor-bar-btn'))
     || document.querySelector('.btn-text-height');
-  if (!fontSizeButton) return;
+  if (!fontSizeButton && !anchorPoint) return;
+
+  // The level the selection is already at: that choice is marked in the menu
+  const currentLevel = typeof getSelectionHeadingLevel === 'function' ? getSelectionHeadingLevel() : null;
+  const currentStyle = currentLevel === null ? null : (currentLevel ? String(currentLevel) : 'normal');
 
   // Create the popup
   const popup = document.createElement('div');
   popup.className = 'font-size-popup';
+  popup.setAttribute('role', 'menu');
 
   // Block style options aligned with the slash menu title commands
   const textStyles = [
@@ -48,7 +56,7 @@ function changeFontSize(triggerButton) {
   let popupHTML = '';
   textStyles.forEach(style => {
     popupHTML += `
-      <div class="font-size-item" data-style="${style.value}">
+      <div class="font-size-item${style.value === currentStyle ? ' is-current' : ''}" data-style="${style.value}" role="menuitemradio" aria-checked="${style.value === currentStyle ? 'true' : 'false'}">
         <span class="size-label">${tr(style.key, null, style.fallback)}</span>
         <span class="size-preview ${style.previewClass}">${style.preview}</span>
       </div>
@@ -68,13 +76,21 @@ function changeFontSize(triggerButton) {
   // Position near the button, clamp to viewport. Right-align the popup on the
   // button, but never past the left edge: a fixed -220px offset put it fully
   // off-screen on narrow (mobile) viewports, where the button sits near x=220.
-  const btnRect = typeof window.getToolbarButtonRect === 'function' ? window.getToolbarButtonRect(fontSizeButton) : fontSizeButton.getBoundingClientRect();
-  const popupWidth = popup.offsetWidth || 220;
-  popup.style.left = Math.max(8, btnRect.right - popupWidth) + 'px';
-  popup.style.top = (btnRect.bottom + 8) + 'px';
-  clampToViewport(popup, 8);
-  if (typeof window.placePopupAboveMobileEditorBar === 'function') {
-    window.placePopupAboveMobileEditorBar(popup, fontSizeButton);
+  if (anchorPoint) {
+    // (the stylesheet's right: 0 would stretch it from the pointer to the edge)
+    popup.style.right = 'auto';
+    popup.style.left = (anchorPoint.x + 2) + 'px';
+    popup.style.top = (anchorPoint.y + 2) + 'px';
+    clampToViewport(popup, 8);
+  } else {
+    const btnRect = typeof window.getToolbarButtonRect === 'function' ? window.getToolbarButtonRect(fontSizeButton) : fontSizeButton.getBoundingClientRect();
+    const popupWidth = popup.offsetWidth || 220;
+    popup.style.left = Math.max(8, btnRect.right - popupWidth) + 'px';
+    popup.style.top = (btnRect.bottom + 8) + 'px';
+    clampToViewport(popup, 8);
+    if (typeof window.placePopupAboveMobileEditorBar === 'function') {
+      window.placePopupAboveMobileEditorBar(popup, fontSizeButton);
+    }
   }
 
   // Show popup with animation
@@ -143,6 +159,101 @@ function changeFontSize(triggerButton) {
 
   setupPopupDismiss(popup, '.btn-text-height');
 }
+
+// Right-click on a heading of a note: the heading menu above, at the pointer,
+// to change its level or turn it back into normal text. Rich-text notes: an
+// h1-h6 or a sized toggle title. Markdown notes (the three editor views): a
+// "#" line or a sized toggle title. The caret goes to the click unless a
+// selection inside the heading is already there; a selection reaching past
+// the heading keeps the selection menu. Returns true when the menu opened.
+function openHeadingMenuFromContextMenu(event) {
+  const target = event && event.target;
+  if (!target || !target.closest) return false;
+  const point = { x: event.clientX, y: event.clientY };
+
+  const cmApi = window.PoznoteMarkdownCodeMirror;
+  const markdownEditor = target.closest('.markdown-editor');
+  if (markdownEditor) {
+    if (!cmApi || typeof cmApi.isCodeMirrorEditor !== 'function' || !cmApi.isCodeMirrorEditor(markdownEditor)) return false;
+    if (typeof cmApi.getPosAtCoords !== 'function' || typeof cmApi.getValue !== 'function' ||
+        typeof cmApi.getSelectionOffsets !== 'function' || typeof cmApi.setSelection !== 'function') return false;
+    if (markdownEditor.classList.contains('markdown-editor-readonly')) return false;
+    const notecard = markdownEditor.closest('.notecard');
+    if (notecard && notecard.getAttribute('data-note-locked') === '1') return false;
+    // The text of a line only: a widget drawn in place of a line has its own
+    // menu or none (the nearest editing host decides, as for links)
+    const line = target.closest('.cm-line');
+    const host = target.closest('[contenteditable]');
+    if (!line || !host || host.getAttribute('contenteditable') !== 'true') return false;
+
+    const pos = cmApi.getPosAtCoords(markdownEditor, point.x, point.y);
+    if (typeof pos !== 'number') return false;
+    const source = cmApi.getValue(markdownEditor) || '';
+    if (!markdownHeadingLevelAt(source, pos)) return false;
+    const lineStart = source.lastIndexOf('\n', pos - 1) + 1;
+    const isToggleTitle = /^\s*<summary\b/i.test(source.slice(lineStart, lineStart + 40));
+    // A "# comment" in a code block is no heading: the editor says which
+    // lines are (heading line in Live preview / Rich text, heading token in
+    // the source view)
+    if (!isToggleTitle && !line.classList.contains('cm-live-heading') && !line.querySelector('.poznote-cm-heading')) return false;
+
+    let lineEnd = source.indexOf('\n', lineStart);
+    if (lineEnd === -1) lineEnd = source.length;
+    const offsets = cmApi.getSelectionOffsets(markdownEditor);
+    const from = offsets ? Math.min(offsets.start, offsets.end) : -1;
+    const to = offsets ? Math.max(offsets.start, offsets.end) : -1;
+    if (offsets && from !== to && (from < lineStart || to > lineEnd)) {
+      // A selection over the heading and more: the selection menu's
+      if (pos >= from && pos <= to) return false;
+    }
+    if (!offsets || from < lineStart || to > lineEnd) cmApi.setSelection(markdownEditor, pos, pos);
+    if (typeof cmApi.focus === 'function') cmApi.focus(markdownEditor);
+    changeFontSize(null, { anchorPoint: point });
+    return true;
+  }
+
+  const noteEntry = target.closest('.noteentry');
+  if (!noteEntry || noteEntry.getAttribute('contenteditable') !== 'true') return false;
+  if (noteEntry.getAttribute('data-note-type') === 'tasklist') return false;
+  let heading = target.closest('h1, h2, h3, h4, h5, h6');
+  if (!heading) {
+    const summary = target.closest('summary');
+    if (summary && /\btoggle-h[1-6]\b/.test(summary.className || '')) heading = summary;
+  }
+  if (!heading || !noteEntry.contains(heading) || !heading.isContentEditable) return false;
+
+  const sel = window.getSelection();
+  const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+  const inside = range && heading.contains(range.startContainer) && heading.contains(range.endContainer);
+  if (range && !range.collapsed && !inside) {
+    // A selection over the heading and more: the selection menu's
+    if (range.intersectsNode(heading)) return false;
+  }
+  if (!inside) {
+    let caret = null;
+    if (document.caretRangeFromPoint) {
+      caret = document.caretRangeFromPoint(point.x, point.y);
+    } else if (document.caretPositionFromPoint) {
+      const position = document.caretPositionFromPoint(point.x, point.y);
+      if (position) {
+        caret = document.createRange();
+        caret.setStart(position.offsetNode, position.offset);
+      }
+    }
+    if (!caret || !heading.contains(caret.startContainer)) {
+      // (the pointer beside the text: the end of the heading)
+      caret = document.createRange();
+      caret.selectNodeContents(heading);
+      caret.collapse(false);
+    }
+    try { noteEntry.focus({ preventScroll: true }); } catch (e) { noteEntry.focus(); }
+    sel.removeAllRanges();
+    sel.addRange(caret);
+  }
+  changeFontSize(null, { anchorPoint: point });
+  return true;
+}
+window.openHeadingMenuFromContextMenu = openHeadingMenuFromContextMenu;
 
 // Paragraph alignment picker, same look as the text style popup above; the
 // pick goes through applyHtmlAlignment(), or applyMarkdownAlignment() in a
