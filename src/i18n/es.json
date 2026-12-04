@@ -1836,7 +1836,7 @@
         "description": "Descargar como un único archivo HTML con imágenes integradas (Base64). No se incluyen otros archivos adjuntos."
       },
       "json": {
-        "title": "Descargar como JSON",
+        "title": "Exportar como JSON",
         "description": "Descargar los datos sin procesar de la lista de tareas como archivo JSON"
       },
       "html_public": {
@@ -2627,7 +2627,8 @@
       "share_note": "Compartir",
       "copy_as_markdown": "Copiar como Markdown",
       "copied_as_markdown": "Copiado como Markdown",
-      "copy_as_markdown_failed": "No se ha podido copiar la nota"
+      "copy_as_markdown_failed": "No se ha podido copiar la nota",
+      "export": "Exportar"
     },
     "share_modal": {
       "description": "Una URL compartida crea un enlace público a esta nota. Una vez creada la URL, se ofrecerán otras opciones, como proteger la nota con contraseña o personalizar la URL compartida.",
@@ -5699,6 +5700,7 @@
     },
     "save_note": "Guardar la nota",
     "snapshot": "Guardar una revisión de la nota",
+    "print_note": "Imprimir la nota",
     "search_replace": "Buscar y reemplazar en la nota",
     "note_nav": "Nota anterior o siguiente de la carpeta",
     "note_scroll": "Desplazar la nota hacia arriba o hacia abajo",

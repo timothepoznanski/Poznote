@@ -1310,7 +1310,7 @@
         "description": "이미지가 포함된 단일 HTML 파일(Base64)로 다운로드합니다. 다른 첨부 파일은 포함되어 있지 않습니다."
       },
       "json": {
-        "title": "JSON으로 다운로드",
+        "title": "JSON으로 내보내기",
         "description": "할 일 목록의 원본 데이터를 JSON 파일로 다운로드"
       },
       "html_public": {
@@ -2091,7 +2091,8 @@
       "share_note": "공유",
       "copy_as_markdown": "Markdown으로 복사",
       "copied_as_markdown": "Markdown으로 복사했습니다",
-      "copy_as_markdown_failed": "노트를 복사할 수 없습니다"
+      "copy_as_markdown_failed": "노트를 복사할 수 없습니다",
+      "export": "내보내기"
     },
     "share_modal": {
       "description": "공유 URL은 이 노트에 대한 공개 링크를 생성합니다. URL이 생성되면 비밀번호로 노트를 보호하거나 공유 URL을 사용자 지정하는 등 더 많은 옵션을 추가할 수 있습니다.",
@@ -5534,6 +5535,7 @@
     },
     "save_note": "노트 저장",
     "snapshot": "노트 수정 이력 저장",
+    "print_note": "노트 인쇄",
     "search_replace": "노트에서 검색 및 바꾸기",
     "note_nav": "폴더의 이전 또는 다음 노트",
     "note_scroll": "노트를 위아래로 스크롤",

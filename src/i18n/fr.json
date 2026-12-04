@@ -1842,7 +1842,7 @@
         "description": "Télécharger un seul fichier HTML avec les images intégrées (Base64). Les autres pièces jointes ne sont pas incluses."
       },
       "json": {
-        "title": "Télécharger en JSON",
+        "title": "Exporter en JSON",
         "description": "Télécharger les données brutes de la liste de tâches au format JSON"
       },
       "html_public": {
@@ -2633,7 +2633,8 @@
       "share_note": "Partager la note",
       "copy_as_markdown": "Copier en Markdown",
       "copied_as_markdown": "Copié en Markdown",
-      "copy_as_markdown_failed": "La note n'a pas pu être copiée"
+      "copy_as_markdown_failed": "La note n'a pas pu être copiée",
+      "export": "Exporter"
     },
     "share_modal": {
       "description": "Une URL de partage crée un lien public vers cette note. Une fois l'URL créée, d'autres options seront proposées, comme protéger la note par mot de passe ou personnaliser l'URL de partage.",
@@ -5803,6 +5804,7 @@
     },
     "save_note": "Enregistrer la note",
     "snapshot": "Enregistrer une révision de la note",
+    "print_note": "Imprimer la note",
     "search_replace": "Rechercher et remplacer dans la note",
     "note_nav": "Note précédente ou suivante du dossier",
     "note_scroll": "Faire défiler la note vers le haut ou le bas",

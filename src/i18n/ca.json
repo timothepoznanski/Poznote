@@ -1310,7 +1310,7 @@
         "description": "Baixa un únic fitxer HTML amb les imatges incrustades (Base64). Els altres fitxers adjunts no s'hi inclouen."
       },
       "json": {
-        "title": "Baixa com a JSON",
+        "title": "Exporta com a JSON",
         "description": "Baixa les dades sense processar de la llista de tasques com a fitxer JSON"
       },
       "html_public": {
@@ -2091,7 +2091,8 @@
       "share_note": "Comparteix",
       "copy_as_markdown": "Copia com a Markdown",
       "copied_as_markdown": "Copiat com a Markdown",
-      "copy_as_markdown_failed": "No s'ha pogut copiar la nota"
+      "copy_as_markdown_failed": "No s'ha pogut copiar la nota",
+      "export": "Exporta"
     },
     "share_modal": {
       "description": "Un URL compartit crea un enllaç públic a aquesta nota. Un cop creat l'URL, hi podreu afegir més opcions, com ara protegir la nota amb una contrasenya o personalitzar l'URL de compartició.",
@@ -5534,6 +5535,7 @@
     },
     "save_note": "Desa la nota",
     "snapshot": "Desa una revisió de la nota",
+    "print_note": "Imprimeix la nota",
     "search_replace": "Cerca i substitueix a la nota",
     "note_nav": "Nota anterior o següent de la carpeta",
     "note_scroll": "Desplaça la nota amunt o avall",

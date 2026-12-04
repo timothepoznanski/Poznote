@@ -1310,7 +1310,7 @@
         "description": "画像を埋め込んだ（Base64）1つのHTMLファイルとしてダウンロードします。その他の添付ファイルは含まれません。"
       },
       "json": {
-        "title": "JSONとしてダウンロード",
+        "title": "JSONとしてエクスポート",
         "description": "タスクリストの生データをJSONファイルとしてダウンロードします"
       },
       "html_public": {
@@ -2091,7 +2091,8 @@
       "share_note": "共有",
       "copy_as_markdown": "Markdown としてコピー",
       "copied_as_markdown": "Markdown としてコピーしました",
-      "copy_as_markdown_failed": "ノートをコピーできませんでした"
+      "copy_as_markdown_failed": "ノートをコピーできませんでした",
+      "export": "エクスポート"
     },
     "share_modal": {
       "description": "共有URLを作成すると、このノートへの公開リンクができます。URLの作成後に、パスワードによる保護や共有URLのカスタマイズなどのオプションを追加できます。",
@@ -5534,6 +5535,7 @@
     },
     "save_note": "ノートを保存",
     "snapshot": "ノートのリビジョンを保存",
+    "print_note": "ノートを印刷",
     "search_replace": "ノート内を検索して置換",
     "note_nav": "フォルダー内の前または次のノート",
     "note_scroll": "ノートを上下にスクロール",

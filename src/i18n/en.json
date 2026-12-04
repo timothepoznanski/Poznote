@@ -1310,7 +1310,7 @@
         "description": "Download as a single HTML file with images embedded (Base64). Other attachments are not included."
       },
       "json": {
-        "title": "Download as JSON",
+        "title": "Export as JSON",
         "description": "Download the raw tasklist data as a JSON file"
       },
       "html_public": {
@@ -2091,7 +2091,8 @@
       "share_note": "Share",
       "copy_as_markdown": "Copy as Markdown",
       "copied_as_markdown": "Copied as Markdown",
-      "copy_as_markdown_failed": "The note could not be copied"
+      "copy_as_markdown_failed": "The note could not be copied",
+      "export": "Export"
     },
     "share_modal": {
       "description": "A shared URL creates a public link to this note. Once the URL is created, you will be able to add more options, such as protecting the note with a password or customizing the share URL.",
@@ -5534,6 +5535,7 @@
     },
     "save_note": "Save the note",
     "snapshot": "Save a revision of the note",
+    "print_note": "Print the note",
     "search_replace": "Search and replace in the note",
     "note_nav": "Previous or next note in the folder",
     "note_scroll": "Scroll the note up or down",

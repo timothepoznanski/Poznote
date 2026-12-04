@@ -164,7 +164,10 @@ function copyNoteAsMarkdown(noteId) {
     text.then(copyText).then(copied, failed);
 }
 
-// Export note using browser's native print dialog
+// Export note using browser's native print dialog. Also Ctrl+P / Cmd+P while
+// a note is open (js/keyboard-shortcuts.js): the browser's own print would
+// print the page around the note, tree included, and the note cut at the
+// bottom of its column.
 function exportNoteToPrint(noteId, noteType) {
     // Open the export URL directly so relative assets resolve correctly,
     // and the printed content matches exactly what the HTML export generates.
@@ -173,13 +176,35 @@ function exportNoteToPrint(noteId, noteType) {
         '&format=html' +
         '&disposition=inline';
 
-    var printWindow = window.open(apiUrl, '_blank', 'width=800,height=600');
+    // Changes not saved yet would be missing from what the server prints.
+    // The window has to open now, inside the click or the key press, or the
+    // browser blocks it: it opens blank and goes to the note once saved.
+    var unsaved = typeof window.hasUnsavedChangesOnScreen === 'function'
+        && typeof window.saveNoteImmediately === 'function'
+        && window.hasUnsavedChangesOnScreen(noteId);
+
+    var printWindow = window.open(unsaved ? 'about:blank' : apiUrl, '_blank', 'width=800,height=600');
     if (!printWindow) {
         alert('Please allow pop-ups to use the print feature.');
         return;
     }
 
-    printWindow.onload = function () {
+    // Polled rather than onload: a handler set on the blank page is gone
+    // once the window navigates to the note
+    var startedAt = Date.now();
+    var waitForPage = function () {
+        var doc = null;
+        try {
+            doc = printWindow.closed ? null : printWindow.document;
+        } catch (e) {
+            doc = null;
+        }
+        if (!doc || Date.now() - startedAt > 30000) return;
+        var onNote = String(printWindow.location.href).indexOf('api_export_note.php') !== -1;
+        if (!onNote || doc.readyState !== 'complete') {
+            setTimeout(waitForPage, 100);
+            return;
+        }
         // A markdown note draws its diagrams and formulas once loaded, and the
         // page says when they are in (poznotePrintReady, api_export_note.php)
         var ready = printWindow.poznotePrintReady || Promise.resolve();
@@ -190,6 +215,29 @@ function exportNoteToPrint(noteId, noteType) {
         };
         ready.then(print, print);
     };
+
+    if (!unsaved) {
+        waitForPage();
+        return;
+    }
+
+    // Go on after a moment anyway, since a refused save never calls back
+    // (same rule as Copy as Markdown and the AI panel)
+    var navigated = false;
+    var go = function () {
+        if (navigated || printWindow.closed) return;
+        navigated = true;
+        printWindow.location.replace(apiUrl);
+        startedAt = Date.now();
+        waitForPage();
+    };
+    var timer = setTimeout(go, 2500);
+    try {
+        window.saveNoteImmediately({ onSaved: function () { clearTimeout(timer); go(); } });
+    } catch (e) {
+        clearTimeout(timer);
+        go();
+    }
 }
 
 // Unified create functionality

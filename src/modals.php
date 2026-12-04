@@ -919,7 +919,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                 <div class="export-option export-option-json initially-hidden" data-action="select-export-type" data-type="json">
                     <i class="lucide lucide-file-code"></i>
                     <div>
-                        <span><?php echo t_h('modals.export.json.title', [], 'Download as JSON'); ?></span>
+                        <span><?php echo t_h('modals.export.json.title', [], 'Export as JSON'); ?></span>
                         <p><?php echo t_h('modals.export.json.description', [], 'Download the raw tasklist data as a JSON file'); ?></p>
                     </div>
                 </div>

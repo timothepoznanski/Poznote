@@ -1310,7 +1310,7 @@
         "description": "Downloaden als één HTML-bestand met ingesloten afbeeldingen (Base64). Andere bijlagen worden niet meegenomen."
       },
       "json": {
-        "title": "Downloaden als JSON",
+        "title": "Exporteren als JSON",
         "description": "De ruwe gegevens van de takenlijst downloaden als JSON-bestand"
       },
       "html_public": {
@@ -2091,7 +2091,8 @@
       "share_note": "Delen",
       "copy_as_markdown": "Kopiëren als Markdown",
       "copied_as_markdown": "Gekopieerd als Markdown",
-      "copy_as_markdown_failed": "De notitie kon niet worden gekopieerd"
+      "copy_as_markdown_failed": "De notitie kon niet worden gekopieerd",
+      "export": "Exporteren"
     },
     "share_modal": {
       "description": "Een gedeelde URL maakt een openbare link naar deze notitie. Zodra de URL is aangemaakt, kun je meer opties toevoegen, zoals de notitie beveiligen met een wachtwoord of de deel-URL aanpassen.",
@@ -5534,6 +5535,7 @@
     },
     "save_note": "De notitie opslaan",
     "snapshot": "Een revisie van de notitie opslaan",
+    "print_note": "De notitie afdrukken",
     "search_replace": "Zoeken en vervangen in de notitie",
     "note_nav": "Vorige of volgende notitie in de map",
     "note_scroll": "De notitie omhoog of omlaag scrollen",

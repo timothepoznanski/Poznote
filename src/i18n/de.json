@@ -1836,7 +1836,7 @@
         "description": "Als einzelne HTML-Datei mit eingebetteten Bildern (Base64) herunterladen. Andere Anhänge sind nicht enthalten."
       },
       "json": {
-        "title": "Als JSON herunterladen",
+        "title": "Als JSON exportieren",
         "description": "Die Rohdaten der Aufgabenliste als JSON-Datei herunterladen"
       },
       "html_public": {
@@ -2627,7 +2627,8 @@
       "share_note": "Teilen",
       "copy_as_markdown": "Als Markdown kopieren",
       "copied_as_markdown": "Als Markdown kopiert",
-      "copy_as_markdown_failed": "Die Notiz konnte nicht kopiert werden"
+      "copy_as_markdown_failed": "Die Notiz konnte nicht kopiert werden",
+      "export": "Exportieren"
     },
     "share_modal": {
       "description": "Eine geteilte URL erstellt einen öffentlichen Link zu dieser Notiz. Sobald die URL erstellt wurde, stehen weitere Optionen zur Verfügung, zum Beispiel ein Passwortschutz für die Notiz oder eine Anpassung der Freigabe-URL.",
@@ -5698,6 +5699,7 @@
     },
     "save_note": "Notiz speichern",
     "snapshot": "Version der Notiz speichern",
+    "print_note": "Notiz drucken",
     "search_replace": "In der Notiz suchen und ersetzen",
     "note_nav": "Vorherige oder nächste Notiz im Ordner",
     "note_scroll": "Notiz nach oben oder unten scrollen",
