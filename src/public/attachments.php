@@ -137,7 +137,7 @@ if (!$note) {
 </head>
 <body class="has-icon-sidebar" data-note-id="<?php echo $note_id; ?>"
       data-show-inserted-images="<?php echo in_array((string) getSetting('attachments_show_inserted_images', '0'), ['1', 'true'], true) ? '1' : '0'; ?>"
-      data-note-type="<?php echo htmlspecialchars($note['type'] ?? 'note', ENT_QUOTES); ?>"
+      data-note-type="<?php echo htmlspecialchars($note['type'] ?? 'markdown', ENT_QUOTES); ?>"
       data-workspace="<?php echo $workspace ? htmlspecialchars($workspace, ENT_QUOTES) : ''; ?>"
       data-txt-uploading="<?php echo t_h('attachments.upload.button_uploading', [], 'Uploading...'); ?>"
       data-txt-select-file="<?php echo t_h('attachments.errors.select_file', [], 'Please select a file to upload.'); ?>"

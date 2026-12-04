@@ -228,7 +228,7 @@
     "message": "Échec de l'envoi"
   },
   "unsupportedNoteType": {
-    "message": "Les pages ne peuvent être ajoutées qu'à des notes HTML ou Markdown."
+    "message": "Les pages ne peuvent être ajoutées qu'à des notes Markdown."
   },
   "noteChanged": {
     "message": "La note a changé entre-temps, réessayez."

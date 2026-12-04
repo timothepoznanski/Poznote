@@ -511,18 +511,14 @@ function showLinkModal(defaultUrl, defaultText, callback) {
 
     // Remember where the user was typing so Cancel and Escape can hand the focus back
     if (!modal.contains(document.activeElement)) {
-        var sel = window.getSelection();
-        linkModalReturnFocus = {
-            element: document.activeElement,
-            range: sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null
-        };
+        linkModalReturnFocus = { element: document.activeElement };
     }
 
     modal.style.display = 'flex';
 
     // Take the focus at once, otherwise the keystrokes keep landing in the editor
     // behind the overlay and overwrite the selected text (#1510). Callers keep
-    // the selection themselves (markdown offsets, window.savedRanges.link).
+    // the selection themselves (Markdown offsets).
     try { urlInput.focus({ preventScroll: true }); } catch (e) { urlInput.focus(); }
     urlInput.select();
 }
@@ -532,15 +528,8 @@ function restoreLinkModalFocus() {
     linkModalReturnFocus = null;
     if (!saved || !saved.element || !saved.element.isConnected || typeof saved.element.focus !== 'function') return;
 
+    // CodeMirror restores its own selection on focus
     try { saved.element.focus({ preventScroll: true }); } catch (e) { saved.element.focus(); }
-
-    // CodeMirror restores its own selection on focus; a contenteditable note needs the range back
-    if (saved.range && saved.element.isContentEditable && !saved.element.closest('.cm-editor') &&
-        saved.element.contains(saved.range.commonAncestorContainer)) {
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(saved.range);
-    }
 }
 
 function createLinkModal() {

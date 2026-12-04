@@ -10,14 +10,6 @@
 require_once __DIR__ . '/tasklists.php';
 
 /**
- * Note type used when creating a diary entry: 'markdown' when the
- * diary_default_note_type setting asks for it, 'note' (HTML) otherwise.
- */
-function getDiaryDefaultNoteType(): string {
-    return trim((string)getSetting('diary_default_note_type', '')) === 'markdown' ? 'markdown' : 'note';
-}
-
-/**
  * Diary entry template of each workspace (discussion #1668), from the
  * diary_templates setting: a JSON object mapping a workspace id to a note id.
  * Keyed by id rather than name so a renamed workspace keeps its template.
@@ -41,14 +33,14 @@ function parseDiaryTemplates($value): array {
 }
 
 /**
- * Content a new diary entry of a workspace starts with: the note picked for
- * that workspace in the diary_templates setting, converted to the entry's type
- * when the two differ. Empty when the workspace has no template, or when that
- * note is gone, trashed, not an HTML or Markdown note, or no longer in that
- * workspace: a template never crosses workspaces.
+ * Content a new diary entry of a workspace starts with: the Markdown note
+ * picked for that workspace in the diary_templates setting. Empty when the
+ * workspace has no template, or when that note is gone, trashed, not a
+ * Markdown note, or no longer in that workspace: a template never crosses
+ * workspaces.
  */
 function getDiaryTemplateContent(PDO $con, string $type, string $workspace): string {
-    if (!in_array($type, ['note', 'markdown'], true)) {
+    if ($type !== 'markdown') {
         return '';
     }
     $stmt = $con->prepare("SELECT id FROM workspaces WHERE name = ?");
@@ -62,36 +54,17 @@ function getDiaryTemplateContent(PDO $con, string $type, string $workspace): str
     $stmt = $con->prepare("SELECT id, type, entry FROM entries WHERE id = ? AND workspace = ? AND trash = 0");
     $stmt->execute([$templateId, $workspace]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$row) {
-        return '';
-    }
-    $templateType = (string)($row['type'] ?? '');
-    if ($templateType === '') {
-        $templateType = 'note';
-    }
-    if (!in_array($templateType, ['note', 'markdown'], true)) {
+    if (!$row || (string)($row['type'] ?? '') !== 'markdown') {
         return '';
     }
 
     // The file is the note; the entry column is only a copy
-    $filename = getEntryFilename((int)$row['id'], $templateType);
+    $filename = getEntryFilename((int)$row['id'], 'markdown');
     $content = is_readable($filename) ? file_get_contents($filename) : false;
     if ($content === false) {
         $content = (string)($row['entry'] ?? '');
     }
-    if (trim($content) === '') {
-        return '';
-    }
-
-    if ($templateType === $type) {
-        return $content;
-    }
-    if ($type === 'markdown') {
-        require_once __DIR__ . '/../html_to_markdown.php';
-        return poznoteHtmlToMarkdown($content);
-    }
-    require_once __DIR__ . '/../markdown_parser.php';
-    return parseMarkdownForRichText($content);
+    return trim($content) === '' ? '' : $content;
 }
 
 /**

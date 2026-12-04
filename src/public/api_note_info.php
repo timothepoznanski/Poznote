@@ -152,7 +152,7 @@ if (!empty($note['folder_id'])) {
 // info.php stripped __DIR__, which stopped matching when the entry points moved
 // into src/public/ while data/ stayed one level up: the row had been showing the
 // absolute path ever since. The parent directory is the one to strip.
-$fullPath = getEntryFilename($noteId, $note['type'] ?? 'note');
+$fullPath = getEntryFilename($noteId, $note['type'] ?? 'markdown');
 $fullPath = str_replace(dirname(__DIR__) . '/', '', $fullPath);
 
 $tags = [];
@@ -175,7 +175,7 @@ if (!empty($note['attachments']) && $note['attachments'] !== '[]') {
 // export carries. A note whose file is missing (never saved since a restore,
 // for instance) falls back to the bytes of the database column.
 $contentBytes = null;
-$contentFile = getEntryFilename($noteId, $note['type'] ?? 'note');
+$contentFile = getEntryFilename($noteId, $note['type'] ?? 'markdown');
 if (is_file($contentFile)) {
     $fileSize = @filesize($contentFile);
     if ($fileSize !== false) {

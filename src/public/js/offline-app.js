@@ -39,7 +39,7 @@
     var SAVE_DELAY_MS = 400;
     var PUSH_DELAY_MS = 3000;
     var PROBE_INTERVAL_MS = 20000;
-    var NOTE_ICONS = { note: 'lucide-file-text', markdown: 'lucide-file-code', tasklist: 'lucide-list-todo' };
+    var NOTE_ICONS = { markdown: 'lucide-file-text', tasklist: 'lucide-list-todo' };
 
     var state = {
         accounts: [],
@@ -510,8 +510,7 @@
         if (!note) {
             return '';
         }
-        var content = String(note.content || '');
-        return note.type === 'note' ? content.replace(/<[^>]*>/g, ' ') : content;
+        return String(note.content || '');
     }
 
     function workspaceNames() {
@@ -570,12 +569,12 @@
         link.setAttribute('data-note-id', String(item.id));
         // What js/tabs.js looks for to hide the tabs a search filters out
         link.setAttribute('data-action', 'load-note');
-        link.setAttribute('data-note-type', item.type || 'note');
+        link.setAttribute('data-note-type', item.type || 'markdown');
         if (state.currentId === item.id) {
             link.classList.add('selected-note');
         }
         var title = el('span', 'note-title');
-        title.appendChild(icon((NOTE_ICONS[item.type] || NOTE_ICONS.note) + ' note-icon'));
+        title.appendChild(icon((NOTE_ICONS[item.type] || NOTE_ICONS.markdown) + ' note-icon'));
         title.appendChild(document.createTextNode(' ' + (item.heading || ot('list.untitled', null, 'Untitled'))));
         link.appendChild(title);
         if (item.pending) {
@@ -722,23 +721,18 @@
         add(toolbarButton('btn-highlight ' + fmt, t('editor.toolbar.highlight', null, 'Highlight'), 'toggle-yellow-highlight', 'lucide-paintbrush'));
         add(toolbarButton('btn-list-ul ' + fmt, t('editor.toolbar.bullet_list', null, 'Bullet list'), 'exec-unordered-list', 'lucide-list-ul'));
         add(toolbarButton('btn-list-ol ' + fmt, t('editor.toolbar.numbered_list', null, 'Numbered list'), 'exec-ordered-list', 'lucide-list-ol'));
-        if (type === 'markdown' || type === 'note') {
-            add(toolbarButton('btn-task-list ' + fmt, t('editor.toolbar.toggle_checklist', null, 'Toggle checklist'), 'exec-task-list', 'lucide-list-check'));
-        }
         if (type === 'markdown') {
+            add(toolbarButton('btn-task-list ' + fmt, t('editor.toolbar.toggle_checklist', null, 'Toggle checklist'), 'exec-task-list', 'lucide-list-check'));
             add(toolbarButton('btn-task-remove ' + fmt, t('editor.toolbar.remove_checklist', null, 'Remove checkboxes'), 'exec-task-remove', 'lucide-minus-square'));
         }
         add(toolbarButton('btn-text-height ' + fmt, t('slash_menu.title', null, 'Title'), 'change-font-size', 'lucide-type-height'));
-        if (type === 'note' || type === 'markdown') {
+        if (type === 'markdown') {
             add(toolbarButton('btn-align ' + fmt, t('slash_menu.align', null, 'Align'), 'change-alignment', 'lucide-align-center'));
             add(toolbarButton('btn-quote ' + fmt, t('slash_menu.quote', null, 'Quote'), 'change-quote', 'lucide-quote'));
         }
         add(toolbarButton('btn-code ' + fmt, t('editor.toolbar.code_block', null, 'Code block'), 'toggle-code-block', 'lucide-code'));
         add(toolbarButton('btn-inline-code ' + fmt, t('editor.toolbar.inline_code', null, 'Inline code'), 'toggle-inline-code', 'lucide-terminal'));
-        if (type !== 'markdown') {
-            add(toolbarButton('btn-eraser ' + fmt, t('editor.toolbar.clear_formatting', null, 'Clear formatting'), 'exec-remove-format', 'lucide-eraser'));
-        }
-        if (type === 'note' || type === 'markdown') {
+        if (type === 'markdown') {
             add(toolbarButton('btn-search-replace-format ' + fmt, t('editor.toolbar.search_replace', null, 'Search and replace'), 'open-search-replace-modal', 'lucide-search', { 'data-note-id': String(id) }));
         }
         if (type === 'tasklist') {
@@ -762,7 +756,6 @@
             dropdown.appendChild(menu);
             add(dropdown);
         }
-        add(toolbarButton('btn-checklist note-action-btn', t('editor.toolbar.insert_checklist', null, 'Insert checklist'), 'insert-checklist', 'lucide-list-check'));
         // Every change is kept on the device as it is typed: Save now only
         // does it at once, as Ctrl+S does in the app.
         add(toolbarButton('btn-save note-action-btn', t('editor.toolbar.save_now', null, 'Save now'), 'save-note', 'lucide-save', { 'data-note-id': String(id) }));
@@ -919,7 +912,7 @@
     function renderNote(id) {
         var note = state.outbox[id] || state.server[id];
         var item = findItem(id) || { id: id, type: note.type, folderId: note.folderId, tags: '' };
-        var type = note.type || 'note';
+        var type = note.type || 'markdown';
         clearNotePane();
         hidePanes();
 
@@ -940,7 +933,7 @@
 
         var header = el('div', 'note-header');
         header.appendChild(buildToolbar(id, type));
-        if (type === 'note' || type === 'markdown') {
+        if (type === 'markdown') {
             header.appendChild(buildSearchReplaceBar(id));
         }
         inner.appendChild(header);
@@ -960,7 +953,7 @@
         inner.appendChild(tagsInput);
 
         var heading = el('h4', 'note-title-heading');
-        heading.appendChild(icon((NOTE_ICONS[type] || NOTE_ICONS.note) + ' note-icon note-title-icon'));
+        heading.appendChild(icon((NOTE_ICONS[type] || NOTE_ICONS.markdown) + ' note-icon note-title-icon'));
         var title = el('input', 'css-title');
         title.type = 'text';
         title.id = 'inp' + id;
@@ -995,13 +988,6 @@
             entry.setAttribute('contenteditable', 'true');
             entry.setAttribute('data-tasklist-json', note.content || '[]');
             entry.textContent = note.content || '[]';
-        } else {
-            entry.setAttribute('contenteditable', 'true');
-            // Server-sanitized content, or what was typed here: rendered the
-            // way the online editor does.
-            entry.innerHTML = note.content || '';
-            entry.addEventListener('input', markDirty);
-            entry.addEventListener('change', onHtmlChange);
         }
         inner.appendChild(entry);
         inner.appendChild(el('div', 'note-bottom-space'));
@@ -1020,45 +1006,6 @@
         if (typeof window.reinitializeImageClickHandlers === 'function') {
             try { window.reinitializeImageClickHandlers(); } catch (e) { /* ignore */ }
         }
-        if (type === 'note' && typeof window.applySyntaxHighlighting === 'function') {
-            try { window.applySyntaxHighlighting(entry); } catch (e) { /* ignore */ }
-        }
-    }
-
-    // A ticked box only changes a property: write it into the markup the way
-    // the online editor does (js/checklist.js), or it is not saved.
-    function onHtmlChange(event) {
-        var box = event.target;
-        if (!box || box.type !== 'checkbox') {
-            return;
-        }
-        box.setAttribute('data-checked', box.checked ? '1' : '0');
-        box.toggleAttribute('checked', box.checked);
-        var item = box.closest('.checklist-item');
-        if (item) {
-            item.classList.toggle('checklist-item-checked', box.checked);
-        }
-        markDirty();
-    }
-
-    // What notes.js would send for an HTML note: the markup without the
-    // search highlights and the buttons added around code blocks.
-    function serializeHtml(entry) {
-        var clone = entry.cloneNode(true);
-        clone.querySelectorAll('.code-block-copy-btn, .code-block-delete-btn, .code-block-lang-btn, .code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary').forEach(function (node) {
-            node.remove();
-        });
-        clone.querySelectorAll('.search-highlight').forEach(function (mark) {
-            mark.replaceWith(document.createTextNode(mark.textContent));
-        });
-        clone.querySelectorAll('.checklist-item').forEach(function (row) {
-            var input = row.querySelector('.checklist-input');
-            if (input) {
-                input.setAttribute('value', input.value);
-                input.setAttribute('data-value', input.value);
-            }
-        });
-        return clone.innerHTML.replace(/(?:&nbsp;| )*<br\s*[/]?>/gi, '<br>');
     }
 
     // A default title ("New note", "New note (2)", in any language) is shown
@@ -1080,12 +1027,17 @@
         return null;
     }
 
+    function isOfflineNoteType(type) {
+        type = type || 'markdown';
+        return type === 'markdown' || type === 'tasklist';
+    }
+
     function readNoteState(id) {
         var entry = byId('entry' + id);
         if (!entry) {
             return null;
         }
-        var type = entry.getAttribute('data-note-type') || 'note';
+        var type = entry.getAttribute('data-note-type') || 'markdown';
         var content;
         if (type === 'markdown') {
             content = typeof window.getMarkdownContentForNote === 'function' ? window.getMarkdownContentForNote(id) : null;
@@ -1094,8 +1046,6 @@
             }
         } else if (type === 'tasklist') {
             content = typeof window.getTaskListData === 'function' ? window.getTaskListData(id) : (entry.dataset.tasklistJson || '[]');
-        } else {
-            content = serializeHtml(entry);
         }
         var title = byId('inp' + id);
         var heading = title ? title.value : undefined;
@@ -1117,7 +1067,12 @@
             try {
                 window.history.replaceState(null, '', id > 0 ? 'index.php?note=' + id : 'index.php');
             } catch (e) { /* ignore */ }
-            if (!state.outbox[id] && !state.server[id]) {
+            // A copy kept by a version before 7.0 can still be a rich text
+            // note (type "note", HTML): this page has no editor for it, and
+            // reading it back would replace its text. It opens again once
+            // the next sync has fetched its Markdown.
+            var kept = state.outbox[id] || state.server[id];
+            if (!kept || !isOfflineNoteType(kept.type)) {
                 clearNotePane();
                 renderUnavailable();
                 renderList();
@@ -1300,6 +1255,13 @@
         if (draft === null) {
             return Promise.resolve();
         }
+        // A draft left by a version before 7.0 says nothing of its format
+        // and may be the HTML of a rich text note, which this page would
+        // open as Markdown: it waits for the online editor, where the
+        // server converts it (js/events-auto-save.js, DRAFT RECOVERY).
+        if (!meta || meta.format !== 'markdown') {
+            return Promise.resolve();
+        }
         var entry = state.outbox[id];
         if (entry && meta && meta.ts && entry.editedAt >= meta.ts) {
             return Promise.resolve();
@@ -1434,15 +1396,14 @@
         var noteId = target.getAttribute('data-note-id');
         var md = inMarkdownEditor();
         switch (action) {
-            case 'exec-bold': if (md) { call('applyMarkdownBold'); } else { document.execCommand('bold'); } break;
-            case 'exec-italic': if (md) { call('applyMarkdownItalic'); } else { document.execCommand('italic'); } break;
-            case 'exec-underline': if (md) { call('applyMarkdownUnderline'); } else { document.execCommand('underline'); } break;
-            case 'exec-strikethrough': if (md) { call('applyMarkdownStrikethrough'); } else { document.execCommand('strikeThrough'); } break;
-            case 'exec-unordered-list': if (md) { call('toggleMarkdownList', 'ul'); } else { document.execCommand('insertUnorderedList'); } break;
-            case 'exec-ordered-list': if (md) { call('toggleMarkdownList', 'ol'); } else { document.execCommand('insertOrderedList'); } break;
-            case 'exec-task-list': if (md) { call('toggleMarkdownList', 'task'); } else { call('toggleChecklistSelection'); } break;
+            case 'exec-bold': if (md) { call('applyMarkdownBold'); } break;
+            case 'exec-italic': if (md) { call('applyMarkdownItalic'); } break;
+            case 'exec-underline': if (md) { call('applyMarkdownUnderline'); } break;
+            case 'exec-strikethrough': if (md) { call('applyMarkdownStrikethrough'); } break;
+            case 'exec-unordered-list': if (md) { call('toggleMarkdownList', 'ul'); } break;
+            case 'exec-ordered-list': if (md) { call('toggleMarkdownList', 'ol'); } break;
+            case 'exec-task-list': if (md) { call('toggleMarkdownList', 'task'); } break;
             case 'exec-task-remove': if (md) { call('toggleMarkdownList', 'task-remove'); } break;
-            case 'exec-remove-format': document.execCommand('removeFormat'); break;
             case 'add-link': call('addLinkToNote'); break;
             case 'toggle-red-color': call('toggleRedColor', target); break;
             case 'toggle-yellow-highlight': call('toggleYellowHighlight', target); break;
@@ -1453,7 +1414,6 @@
             case 'trigger-mobile-action': call('triggerMobileToolbarAction', target, target.getAttribute('data-selector')); return;
             case 'toggle-code-block': call('toggleCodeBlock'); break;
             case 'toggle-inline-code': call('toggleInlineCode'); break;
-            case 'insert-checklist': call('insertChecklist'); break;
             case 'open-search-replace-modal':
                 if (noteId) {
                     call('openSearchReplaceModal', noteId);
@@ -1919,21 +1879,6 @@
                 event.preventDefault();
                 markDirty();
                 commitDirty();
-            }
-            // Ctrl + Space clears the formatting of the selected text, like
-            // the eraser button of the toolbar (discussion #1753). Same reach
-            // as that button: the notes the offline app lets you edit, which
-            // leaves out a markdown note (served read-only here).
-            if (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
-                (event.key === ' ' || event.key === 'Spacebar' || event.code === 'Space')) {
-                var editable = event.target && event.target.closest
-                    ? event.target.closest('.noteentry[contenteditable="true"]')
-                    : null;
-                if (editable) {
-                    event.preventDefault();
-                    document.execCommand('removeFormat');
-                    markDirty();
-                }
             }
         });
 

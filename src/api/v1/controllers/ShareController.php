@@ -36,7 +36,7 @@ class ShareController {
             }
             
             $noteWorkspace = $noteRow['workspace'] ?? '';
-            $noteType = $noteRow['type'] ?? 'note';
+            $noteType = $noteRow['type'] ?? 'markdown';
             
             // Get share info
             $stmt = $this->con->prepare('SELECT token, indexable, password, password_encrypted, access_mode, allowed_users, disabled FROM shared_notes WHERE note_id = ? AND access_mode IS NOT NULL LIMIT 1');
@@ -109,7 +109,7 @@ class ShareController {
             }
 
             $noteWorkspace = $noteRow['workspace'] ?? '';
-            $noteType = $noteRow['type'] ?? 'note';
+            $noteType = $noteRow['type'] ?? 'markdown';
 
             // Handle custom token
             $custom = isset($input['custom_token']) ? trim($input['custom_token']) : '';
@@ -273,7 +273,7 @@ class ShareController {
                 return;
             }
 
-            $noteType = $noteRow['type'] ?? 'note';
+            $noteType = $noteRow['type'] ?? 'markdown';
 
             // `password_exempt` (this note reachable without the password of
             // the folder share it sits in) belongs to the NOTE, not to one
@@ -543,10 +543,10 @@ class ShareController {
             return in_array($normalizedMode, $allowedModes, true) ? $normalizedMode : 'full';
         }
 
-        // HTML and markdown notes: read-only by default, 'edit' lets public
+        // Notes (Markdown): read-only by default, 'edit' lets public
         // visitors change the note text. Other types (linked, ...) never
         // accept 'edit' and always fall back to read-only.
-        if (in_array($noteType, ['note', 'markdown'], true)) {
+        if ($noteType === 'markdown') {
             return $normalizedMode === 'edit' ? 'edit' : 'read_only';
         }
 

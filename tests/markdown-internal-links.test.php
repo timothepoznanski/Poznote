@@ -59,15 +59,3 @@ test('an image used as a link is not lost', function () {
     assertContains('<img src="/x.png"', parseMarkdown('**[![alt](/x.png)](https://example.com)**'));
     assertContains('<img src="/x.png"', parseMarkdown("| a |\n| --- |\n| [![alt](/x.png)](https://example.com) |"));
 });
-
-test('the AI round trip of a rich-text note keeps both', function () {
-    $stored = '<p>See <a href="index.php?note=42" class="note-internal-link" data-note-id="42"'
-        . ' data-note-reference="true" title="Go to: Other note">Other note</a></p>'
-        . '<p><a href="https://example.com"><img src="/x.png" alt="shot" width="420"></a></p>';
-    $written = sanitizeHtml(parseMarkdownForRichText(poznoteHtmlToMarkdown($stored)));
-    // The link is still an internal link, with the look that goes with it
-    // (sanitizeHtml() drops the two data attributes, as it does on every save)
-    assertContains('<a href="index.php?note=42" class="note-internal-link"', $written);
-    // The linked image survived the trip
-    assertContains('<img src="/x.png" alt="shot"', $written);
-});

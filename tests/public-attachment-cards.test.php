@@ -1,9 +1,8 @@
 <?php
 require_once dirname(__DIR__) . '/src/markdown_parser.php';
-require_once dirname(__DIR__) . '/src/public_helpers.php';
 
 // A public share follows the owner's "Attachment links as cards" setting, as
-// the app does in the browser (js/markdown-parser.js, js/attachments.js): on,
+// the app does in the browser (js/markdown-parser.js): on,
 // a link to an attachment alone on its line is drawn as a card; off, a written
 // card is drawn as a plain link. Without the option nothing changes.
 
@@ -29,38 +28,4 @@ test('markdown: setting off draws a written card as a link', function () use ($m
     $html = parseMarkdown($md, ['attachment_cards' => false]);
     assertContains('<p class="attachment-card-line-off"><a href="/api/v1/notes/5/attachments/ghi" target="_blank" rel="noopener">écrit.pdf</a></p>', $html);
     assertSame(false, str_contains($html, 'class="attachment-card '), 'no card left');
-});
-
-$rich = '<div><a href="/api/v1/notes/5/attachments/a1?token=t">doc.xlsx</a><br></div>'
-    . '<p>Dans <a href="/api/v1/notes/5/attachments/a2?token=t">x.pdf</a> phrase</p>'
-    . '<div><a class="attachment-card attachment-card-pdf" href="/api/v1/notes/5/attachments/a3?token=t" contenteditable="false">c.pdf</a></div>'
-    . '<p><a href="https://example.com/api/v1/notes/5/attachments/a4">ext</a></p>';
-
-test('rich text: setting on turns a lone attachment link into a card', function () use ($rich) {
-    $html = sanitizePublicNoteHtml($rich, 'en', true);
-    assertContains('<a href="/api/v1/notes/5/attachments/a1?token=t" class="attachment-card attachment-card-sheet">doc.xlsx</a>', $html);
-    assertContains('Dans <a href="/api/v1/notes/5/attachments/a2?token=t">x.pdf</a> phrase', $html);
-    assertContains('<a href="https://example.com/api/v1/notes/5/attachments/a4">ext</a>', $html);
-});
-
-test('rich text: setting off shows a written card as a link', function () use ($rich) {
-    $html = sanitizePublicNoteHtml($rich, 'en', false);
-    assertContains('<div><a href="/api/v1/notes/5/attachments/a3?token=t">c.pdf</a></div>', $html);
-});
-
-test('rich text: no option leaves the note as written', function () use ($rich) {
-    $html = sanitizePublicNoteHtml($rich, 'en');
-    assertContains('<a href="/api/v1/notes/5/attachments/a1?token=t">doc.xlsx</a>', $html);
-    assertContains('class="attachment-card attachment-card-pdf"', $html);
-});
-
-test('rich text: a link alone between <br>s is on its own line', function () {
-    // What converting a Markdown note to rich text writes for two lines.
-    $html = sanitizePublicNoteHtml(
-        '<p><a href="/api/v1/notes/5/attachments/b1?token=t">a.pdf</a><br><a href="/api/v1/notes/5/attachments/b2?token=t">b.pptx</a></p>'
-        . '<p>Voir<br><a href="/api/v1/notes/5/attachments/b3?token=t">c.pdf</a> ici</p>',
-        'en', true);
-    assertContains('class="attachment-card attachment-card-pdf">a.pdf</a>', $html);
-    assertContains('class="attachment-card attachment-card-slides">b.pptx</a>', $html);
-    assertContains('<a href="/api/v1/notes/5/attachments/b3?token=t">c.pdf</a> ici', $html);
 });

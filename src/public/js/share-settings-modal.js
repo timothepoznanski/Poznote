@@ -613,8 +613,8 @@ window.PoznoteShareSettings = (function() {
                 { value: 'full', label: config.txtTaskFull }
             ];
             options.accessMode = options.accessMode || 'full';
-        } else if (options.itemType === 'note' && (options.noteType === 'markdown' || options.noteType === 'note' || !options.noteType)) {
-            // HTML/markdown notes: read-only by default, or public text editing.
+        } else if (options.itemType === 'note' && (options.noteType === 'markdown' || !options.noteType)) {
+            // Markdown notes: read-only by default, or public text editing.
             permissionOptions = [
                 { value: 'read_only', label: config.txtTaskReadOnly },
                 { value: 'edit', label: config.txtNoteEditable }

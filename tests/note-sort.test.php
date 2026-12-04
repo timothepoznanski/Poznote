@@ -84,7 +84,7 @@ test('notes: name is natural and case-insensitive, dates are newest first', func
 test('notes: the type mode groups by kind, unknown kinds last', function () {
     $rows = [
         ['id' => 1, 'heading' => 'shortcut', 'type' => 'linked'],
-        ['id' => 2, 'heading' => 'zeta', 'type' => 'note'],
+        ['id' => 2, 'heading' => 'zeta', 'type' => 'markdown'],
         ['id' => 3, 'heading' => 'later', 'type' => 'somethingelse'],
         ['id' => 4, 'heading' => 'drawing', 'type' => 'excalidraw'],
         ['id' => 5, 'heading' => 'alpha', 'type' => ''],
@@ -92,9 +92,9 @@ test('notes: the type mode groups by kind, unknown kinds last', function () {
         ['id' => 7, 'heading' => 'doc', 'type' => 'markdown'],
     ];
 
-    // An empty type is an HTML note, so 'alpha' groups with 'zeta'
+    // An empty type is a Markdown note, so 'alpha' groups with the others
     assertSame(
-        ['alpha', 'zeta', 'doc', 'list', 'drawing', 'shortcut', 'later'],
+        ['alpha', 'doc', 'zeta', 'list', 'drawing', 'shortcut', 'later'],
         sortedHeadings('type_asc', $rows)
     );
 });
@@ -115,8 +115,8 @@ test('notes: Custom shows what was never placed first, newest change first', fun
 
 test('notes: equal keys break on the id, so a list never shuffles', function () {
     $rows = [
-        ['id' => 7, 'heading' => 'same', 'created' => '2026-01-01', 'updated' => '2026-01-01', 'type' => 'note'],
-        ['id' => 3, 'heading' => 'same', 'created' => '2026-01-01', 'updated' => '2026-01-01', 'type' => 'note'],
+        ['id' => 7, 'heading' => 'same', 'created' => '2026-01-01', 'updated' => '2026-01-01', 'type' => 'markdown'],
+        ['id' => 3, 'heading' => 'same', 'created' => '2026-01-01', 'updated' => '2026-01-01', 'type' => 'markdown'],
     ];
 
     foreach (poznoteNoteSortModes() as $mode) {

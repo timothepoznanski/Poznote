@@ -433,10 +433,9 @@
     var BLOCK_TAGS = /^(address|article|aside|blockquote|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|thead|tfoot|tr|ul)$/;
 
     /**
-     * Text of a rich-text note, one line per block, the way it reads on
-     * screen. Headings keep a # marker, list items a bullet or their number,
-     * checklist items their box, images their name, so the change of a
-     * line's role still shows.
+     * Text of a note stored as HTML (an Excalidraw drawing, whose file holds
+     * the preview image), one line per block, the way it reads on screen.
+     * Images keep their name, so a redrawn diagram still shows as a change.
      */
     function htmlToLines(html) {
         var doc = new DOMParser().parseFromString('<!DOCTYPE html><body>' + (html || '') + '</body>', 'text/html');
@@ -798,9 +797,6 @@
         els.stats.appendChild(removed);
 
         els.body.innerHTML = '';
-        if (config.noteType !== 'markdown' && config.noteType !== 'tasklist') {
-            els.body.appendChild(el('p', 'revisions-hint', tr('text_compare_hint', 'Rich-text notes are compared on their text: a change of formatting alone does not show.')));
-        }
 
         var meta = metaChanges(sides.old.meta, sides.new.meta);
         if (hasMetaChanges(meta)) {
@@ -920,8 +916,8 @@
                 box.appendChild(row);
             });
         } else {
-            // Stored HTML, sanitized when it was saved; the old dialog showed
-            // it the same way
+            // A drawing: its stored HTML (the preview image), sanitized when
+            // it was saved
             box = el('div', 'revisions-content revisions-content-html noteentry');
             box.innerHTML = content;
         }
@@ -1263,9 +1259,8 @@
         if (!key) return;
         fetchRevision(key).then(function (revision) {
             var content = revision.content || '';
-            // Markdown copies its source, a task list its lines, a rich-text
-            // note its text plus its markup so pasting into a note keeps the
-            // formatting
+            // Markdown copies its source, a task list its lines, a drawing
+            // its text plus its markup so pasting keeps the image
             if (config.noteType === 'markdown') return copyText(content, '');
             if (config.noteType === 'tasklist') return copyText(tasksToLines(content).join('\n'), '');
             return copyText(htmlToLines(content).join('\n'), content);

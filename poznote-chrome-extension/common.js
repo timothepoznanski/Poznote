@@ -135,14 +135,6 @@ function localizePage() {
   });
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 /**
  * The folders of a workspace as a flat list, each with its full path
  * ("Projects/Alpha"), in the order of the tree
@@ -165,7 +157,7 @@ function flattenFolders(folders) {
 }
 
 /**
- * The selection, or the main text of the page, as Markdown and as HTML (clip.js).
+ * The selection, or the main text of the page, as Markdown (clip.js).
  * Used by the popup and by the right-click menu, which can name the frame
  * the selection is in.
  * @param {number} tabId

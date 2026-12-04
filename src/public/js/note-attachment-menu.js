@@ -5,7 +5,7 @@
  * speech-to-text server is configured), move to another note and delete.
  *
  * An attachment shows up in a note in several shapes, all covered here:
- *   - a link to it, in a rich-text note or in the Markdown preview
+ *   - a link to it, in the Markdown preview or the editor views
  *   - a <video> embed
  *   - an audio embed, which is an iframe on audio_player.php (Chrome renders
  *     no <audio> controls inside contenteditable). A right-click there never

@@ -184,48 +184,6 @@ html[data-theme='dark'] .create-note-subtitle {
     color: var(--pz-danger);
 }
 
-/* Submenu styles */
-.image-menu-parent {
-    position: relative;
-}
-
-.image-submenu {
-    position: fixed;
-    background: var(--pz-bg);
-    border: 1px solid var(--pz-border);
-    border-radius: var(--pz-radius-lg);
-    box-shadow: 0 4px 12px rgba(var(--pz-shadow-rgb), 0.15);
-    min-width: 180px;
-    padding: 8px 0;
-    z-index: 10001;
-    display: none;
-    max-height: calc(100vh - 16px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-}
-
-.image-submenu-item {
-    display: flex;
-    align-items: center;
-    padding: 10px 15px;
-    cursor: pointer;
-    font-size: 14px;
-    color: var(--pz-text);
-    border-bottom: 1px solid var(--pz-border-light);
-    transition: background-color 0.2s;
-    font-family: 'Inter', sans-serif;
-}
-
-.image-submenu-item:last-child {
-    border-bottom: none;
-}
-
-.image-submenu-item:hover {
-    background-color: var(--pz-surface);
-    color: var(--pz-accent);
-}
-
 /* Image border helpers (used by image menu actions) */
 img.img-with-border {
     border: 1px solid var(--pz-border);

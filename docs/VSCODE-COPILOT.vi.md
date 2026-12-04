@@ -201,8 +201,6 @@ Sau khi cấu hình xong, bạn có thể tương tác với instance Poznote c�
 
 @poznote Di chuyển ghi chú 456 vào thư mục "Projects"
 
-@poznote Chuyển đổi ghi chú 123 sang Markdown
-
 @poznote Những ghi chú nào liên kết tới ghi chú 123?
 
 @poznote Bật chia sẻ công khai cho ghi chú 123

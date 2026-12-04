@@ -174,9 +174,6 @@ claude "Markeer notitie 123 in Poznote als favoriet"
 # Een notitie naar een map verplaatsen
 claude "Verplaats notitie 456 in Poznote naar de map 'Projecten'"
 
-# Een notitie omzetten tussen HTML en Markdown
-claude "Zet notitie 123 in Poznote om naar Markdown"
-
 # De notities vinden die naar een notitie linken
 claude "Welke notities linken in Poznote naar notitie 123?"
 

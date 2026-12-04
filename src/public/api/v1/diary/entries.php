@@ -77,7 +77,7 @@ try {
                 $source = $target;
             }
 
-            $type = (string)($source['type'] ?? 'note');
+            $type = (string)($source['type'] ?? 'markdown');
             $file = getEntryFilename((int)$source['id'], $type);
             $content = is_readable($file) ? (string)file_get_contents($file) : (string)($source['entry'] ?? '');
             if ($type === 'tasklist') {

@@ -8,12 +8,11 @@
    look alike. That line is editor furniture and never part of the note:
    js/notes.js strips it from the copy that is saved. */
 
-/* Only while the note takes an edit, which is read in two places: a rich text
-   note carries the editable flag itself, a Markdown note never does (its
-   editor is CodeMirror, the note body is only what it draws). A locked note
-   keeps the size it has, in both kinds. */
-.noteentry:not([contenteditable="true"]):not([data-note-type="markdown"]) .embed-resize-grip,
-.noteentry:not([contenteditable="true"]):not([data-note-type="markdown"]) .image-resize-grip,
+/* Only in a Markdown note (its editor is CodeMirror, the note body is only
+   what it draws, so the body never carries the editable flag). A locked note
+   keeps the size it has. */
+.noteentry:not([data-note-type="markdown"]) .embed-resize-grip,
+.noteentry:not([data-note-type="markdown"]) .image-resize-grip,
 .notecard[data-note-locked="1"] .embed-resize-grip,
 .notecard[data-note-locked="1"] .image-resize-grip {
     display: none;

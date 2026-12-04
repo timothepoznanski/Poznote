@@ -7,14 +7,13 @@
  * - id: Note ID (required)
  * - type: Note type (required)
  * - format: Export format - 'html' or 'markdown' (default: 'html')
- *   Note: HTML export is only available for 'note' and 'tasklist' types, not for 'markdown' notes
  * - disposition: 'attachment' (download, default) or 'inline' (render in browser)
  * - format=markdown_text: the note as plain Markdown, "# Title" then the
  *   content, without front matter, returned as text for "Copy as Markdown"
  *   (#1805). Task lists and Markdown notes only.
  * 
  * Returns:
- * - HTML: Styled HTML document for download (note and tasklist types only)
+ * - HTML: Styled HTML document for download
  * - Markdown: MD file with title and tags in markdown format
  * - PDF: Not supported
  */
@@ -41,7 +40,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 
 // Get parameters
 $noteId = isset($_GET['id']) ? intval($_GET['id']) : 0;
-$noteType = isset($_GET['type']) ? $_GET['type'] : 'note';
+$noteType = isset($_GET['type']) ? $_GET['type'] : 'markdown';
 $format = isset($_GET['format']) ? strtolower($_GET['format']) : 'html';
 $disposition = isset($_GET['disposition']) ? strtolower(trim((string)$_GET['disposition'])) : 'attachment';
 
@@ -149,7 +148,7 @@ try {
         if ($noteType !== 'tasklist' && $noteType !== 'markdown') {
             header('Content-Type: application/json');
             http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Markdown text is only available for task lists and Markdown notes']);
+            echo json_encode(['success' => false, 'error' => 'Markdown text is only available for task lists and notes']);
             exit;
         }
         $body = $noteType === 'tasklist'

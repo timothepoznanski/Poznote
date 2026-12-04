@@ -644,7 +644,7 @@
                     var data = { elements: elements, appState: appState, files: serializableFiles, libraryItems: libraryItems };
                     
                     if (isEmbeddedDiagram) {
-                        // Embedded diagram mode: save to existing note HTML
+                        // Embedded diagram mode: save into the Markdown note that holds it
                         await saveEmbeddedDiagram(data, elements, appState, files);
                     } else {
                         // Full note mode: save as complete Excalidraw note
@@ -723,7 +723,7 @@
                     var data = { elements: elements, appState: appState, files: serializableFiles, libraryItems: libraryItems };
                     
                     if (isEmbeddedDiagram) {
-                        // Embedded diagram mode: save to existing note HTML
+                        // Embedded diagram mode: save into the Markdown note that holds it
                         await saveEmbeddedDiagram(data, elements, appState, files);
                     } else {
                         // Full note mode: save as complete Excalidraw note

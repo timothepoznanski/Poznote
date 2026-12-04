@@ -510,16 +510,6 @@ html[data-theme='dark'] .color-palette-popup {
     border-color: var(--pz-border);
 }
 
-/* Inserted tables */
-html[data-theme='dark'] .noteentry table.inserted-table td,
-html[data-theme='dark'] .noteentry table.inserted-table th {
-    border-color: var(--pz-border);
-}
-
-html[data-theme='dark'] .noteentry table.inserted-table th {
-    background-color: var(--pz-surface);
-}
-
 /* Table context menu */
 html[data-theme='dark'] .table-context-menu {
     background: var(--pz-surface) !important;

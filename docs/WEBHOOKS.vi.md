@@ -191,7 +191,7 @@ Các sự kiện cấp người dùng mô tả ghi chú liên quan bằng một 
 |---|---|---|
 | `id` | integer | ID ghi chú, dùng được với [REST API](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Tiêu đề ghi chú |
-| `type` | string | `note` (HTML) hoặc `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` hoặc `linked` |
 | `workspace` | string | Workspace chứa ghi chú |
 | `folder` | string | Thư mục chứa ghi chú |
 | `created` | string | Dấu thời gian tạo |

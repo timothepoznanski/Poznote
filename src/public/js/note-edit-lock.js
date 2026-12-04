@@ -780,8 +780,8 @@
     // While a note waits for its lock status (setNoteCheckingState), typing
     // and pasting into it are refused (a text drop or a cut arrives as a
     // beforeinput too; a file drop still uploads, as it did), in the capture phase
-    // so the editor's own key handlers (lists, toggles, checklists, the slash
-    // menu) never see them either.
+    // so the editor's own key handlers (lists, toggles, the slash menu) never
+    // see them either.
     function guardCheckingNoteInput() {
         var refuse = function (event) {
             if (!checkingNoteIdFor(event.target)) {

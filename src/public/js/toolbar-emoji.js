@@ -424,7 +424,8 @@ function insertEmoji(emoji) {
 
   if (!noteentry) return;
 
-  // Insert emoji
+  // Any other editable text of a note (the contenteditable fallback of a
+  // Markdown editor CodeMirror could not mount)
   document.execCommand('insertText', false, emoji);
 
   window.savedRanges.emoji = null;
@@ -437,4 +438,3 @@ function insertEmoji(emoji) {
 
 // Ensure functions are available in global scope
 window.toggleSymbolPicker = toggleSymbolPicker;
-window.insertSeparator = insertSeparator;

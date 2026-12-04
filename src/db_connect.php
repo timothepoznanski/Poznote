@@ -126,7 +126,7 @@ try {
     }, 1);
     
     // Register custom SQLite function to clean content for search
-    $con->createFunction('search_clean_entry', function($content, $type = 'note') {
+    $con->createFunction('search_clean_entry', function($content, $type = 'markdown') {
         if (empty($content)) {
             return '';
         }
@@ -137,7 +137,7 @@ try {
             // the source alone (lib/search-text.php)
             $content = poznoteMarkdownVisibleText($content);
         } else {
-            // HTML Note: Remove individual code block language tags from class and data-language attributes
+            // Other notes (a drawing's HTML): remove code block language tags from class and data-language attributes
             // This prevents searching for "shell" or "java" matching the language tag but not the content
             $content = preg_replace('/class="[^"]*language-([^"\s>]+)[^"]*"/i', '', $content);
             $content = preg_replace('/data-language="[^"]*"/i', '', $content);
@@ -259,7 +259,7 @@ try {
             favorite INTEGER DEFAULT 0,
             pinned INTEGER DEFAULT 0,
             attachments TEXT,
-            type TEXT DEFAULT "note",
+            type TEXT DEFAULT "markdown",
             icon TEXT,
             icon_color TEXT,
             color TEXT,
@@ -494,7 +494,7 @@ try {
             // old shares editable. Idempotent: matches nothing once normalized.
             $con->exec("UPDATE shared_notes SET access_mode = 'read_only'
                 WHERE access_mode IN ('full', 'check_only')
-                  AND note_id IN (SELECT id FROM entries WHERE COALESCE(type, 'note') != 'tasklist')");
+                  AND note_id IN (SELECT id FROM entries WHERE COALESCE(type, 'markdown') != 'tasklist')");
         } catch (Exception $e) {
             error_log('Could not add missing columns to shared_notes: ' . $e->getMessage());
         }
@@ -945,6 +945,38 @@ try {
             createDirectoryWithPermissions($fullPath);
         }
 
+        // === 7.0: RICH-TEXT NOTES BECOME MARKDOWN (schema 57) ===
+        // Every rich-text (HTML) note left in the database is converted:
+        // the update itself, an old backup just restored, a data folder
+        // copied from an older instance (lib/html-note-migration.php). Cheap
+        // when there is none (a COUNT and a look at the snapshots folder),
+        // and idempotent: a bootstrap cut short picks up where it stopped on
+        // the next request.
+        // A note that could not be written (disk full, a folder that is not
+        // writable) keeps this database at its old version, so the next
+        // request tries again instead of leaving a rich-text note behind
+        // that nothing would ever convert.
+        $htmlMigrationComplete = true;
+        try {
+            require_once __DIR__ . '/lib/html-note-migration.php';
+            // The update itself: the account is backed up first, whatever its
+            // notes, and told about the change on its next visit if it had
+            // rich-text notes. A restore marks the database so that it is not
+            // backed up (lib/backup-restore.php): the user has the archive.
+            $htmlMigrationUserId = ctype_digit(basename($dataDir)) ? (int)basename($dataDir) : null;
+            if ($htmlMigrationUserId !== null && poznoteBootstrapMovesTo7($isFreshDatabase, $currentVersion)) {
+                poznoteBackUpAccountMovingTo7($con, $dataDir, $htmlMigrationUserId);
+            }
+            $htmlMigration = poznoteMigrateHtmlNotes($con, $dataDir, null, $htmlMigrationUserId);
+            $htmlMigrationComplete = ($htmlMigration['failed'] ?? 0) === 0;
+            // The settings that could still name the rich-text type
+            $con->exec("UPDATE settings SET value = 'markdown' WHERE key = 'new_note_shortcut_type' AND value IN ('note', 'html')");
+            $con->exec("DELETE FROM settings WHERE key = 'diary_default_note_type'");
+        } catch (Throwable $e) {
+            $htmlMigrationComplete = false;
+            error_log('db_connect: rich-text to Markdown migration failed: ' . $e->getMessage());
+        }
+
         // === WELCOME NOTE & LEGACY REPAIR ===
         // Create welcome note and Getting Started folder if no notes exist (first installation)
         try {
@@ -969,15 +1001,15 @@ try {
                 // Insert the welcome note
                 $now_utc = gmdate('Y-m-d H:i:s', time());
                 $stmt = $con->prepare("INSERT INTO entries (heading, entry, folder, folder_id, workspace, type, created, updated, created_by_user_id, updated_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$welcomeTitle, '', 'Getting Started', $folderId, 'Poznote', 'note', $now_utc, $now_utc, $activeUserId, $activeUserId]);
+                $stmt->execute([$welcomeTitle, $welcomeContent, 'Getting Started', $folderId, 'Poznote', 'markdown', $now_utc, $now_utc, $activeUserId, $activeUserId]);
 
                 $welcomeNoteId = $con->lastInsertId();
 
-                // Create the HTML file for the welcome note
+                // Create the Markdown file for the welcome note
                 $entriesDir = $dataDir . '/entries';
                 createDirectoryWithPermissions($entriesDir);
 
-                $welcomeFile = $entriesDir . '/' . $welcomeNoteId . '.html';
+                $welcomeFile = $entriesDir . '/' . $welcomeNoteId . '.md';
                 file_put_contents($welcomeFile, $welcomeContent);
                 setFilePermissions($welcomeFile, 0644);
 
@@ -1157,7 +1189,11 @@ try {
         }
 
         // === Update schema version (last, so a failed bootstrap retries on the next request) ===
-        $con->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '" . $CURRENT_SCHEMA_VERSION . "')");
+        if ($htmlMigrationComplete) {
+            $con->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '" . $CURRENT_SCHEMA_VERSION . "')");
+            // The update is over: the next one from a 6.x database backs up again
+            $con->exec("DELETE FROM settings WHERE key = 'pre7_backup_done'");
+        }
     }
     // --- End schema versioning ---
 

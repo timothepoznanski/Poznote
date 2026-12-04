@@ -190,6 +190,46 @@ class SystemController {
     }
 
     /**
+     * POST /api/v1/system/conversion-notice/seen
+     * The 7.0 notice was closed (modals/conversion_notice_modal.php).
+     */
+    public function conversionNoticeSeen() {
+        if ($this->whatsNewBelongsToCaller()) {
+            require_once dirname(__DIR__, 3) . '/lib/html-note-migration.php';
+            $stmt = $this->con->prepare('DELETE FROM settings WHERE key = ?');
+            $stmt->execute([POZNOTE_CONVERSION_NOTICE_SETTING]);
+        }
+        return ['success' => true];
+    }
+
+    /**
+     * GET /api/v1/system/pre-7-backup
+     * The backup of the account taken just before 7.0 converted its notes
+     * (lib/html-note-migration.php). The whole account is in it, so only its
+     * owner gets it: not a guest of a shared workspace, not someone working
+     * in an account they were given access to.
+     */
+    public function pre7Backup() {
+        require_once dirname(__DIR__, 3) . '/lib/html-note-migration.php';
+        if (!function_exists('isActiveAccountOwnedByAuthenticatedUser') || !isActiveAccountOwnedByAuthenticatedUser()) {
+            http_response_code(403);
+            return ['success' => false, 'error' => 'Forbidden'];
+        }
+        $path = poznotePre7BackupPath(dirname(getEntriesPath()));
+        if (!is_file($path) || !is_readable($path)) {
+            http_response_code(404);
+            return ['success' => false, 'error' => 'No backup'];
+        }
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . POZNOTE_PRE_7_BACKUP_NAME . '"');
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        poznoteSendFile($path);
+        exit;
+    }
+
+    /**
      * GET /api/v1/system/updates
      */
     public function checkUpdates() {
@@ -719,7 +759,7 @@ class SystemController {
                         'note_id'      => (int)$row['note_id'],
                         'token'        => $row['token'],
                         'heading'      => $row['heading'] ?: '',
-                        'note_type'    => $row['type'] ?? 'note',
+                        'note_type'    => $row['type'] ?? 'markdown',
                         'folder_id'    => $row['folder_id'],
                         'workspace'    => $row['workspace'] ?? '',
                         'owner_id'     => $ownerId,

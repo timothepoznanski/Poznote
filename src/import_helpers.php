@@ -9,6 +9,7 @@
 
 if (!defined('POZNOTE_IMPORT_HELPERS_LOADED')) {
     define('POZNOTE_IMPORT_HELPERS_LOADED', true);
+    require_once __DIR__ . '/lib/html-note-migration.php';
 
 function extractTaskListFromHTML($htmlContent) {
     $tasks = [];
@@ -608,24 +609,14 @@ function detectImportedTasklistContent($content, $fileExtension, $noteType) {
 }
 
 /**
- * Write note content to file with appropriate wrapping.
- * Returns true on success, false on failure.
+ * Write note content to its file (a Markdown note's .md, a task list's or a
+ * drawing's .html). Returns true on success, false on failure.
  */
 function writeNoteToFile($entriesPath, $noteId, $noteType, $title, $content) {
     $fileExt = ($noteType === 'markdown') ? '.md' : '.html';
     $noteFile = $entriesPath . '/' . $noteId . $fileExt;
 
-    if ($noteType === 'markdown' || $noteType === 'tasklist') {
-        $wrappedContent = $content;
-    } else {
-        if (stripos($content, '<html') === false) {
-            $wrappedContent = "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<title>" . htmlspecialchars($title, ENT_QUOTES) . "</title>\n</head>\n<body>\n" . $content . "\n</body>\n</html>";
-        } else {
-            $wrappedContent = $content;
-        }
-    }
-
-    if (file_put_contents($noteFile, $wrappedContent) !== false) {
+    if (file_put_contents($noteFile, $content) !== false) {
         chmod($noteFile, 0644);
         return true;
     }
@@ -745,10 +736,24 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
     $noteType = $processed['noteType'];
     $originalJsonData = $processed['originalJsonData'];
 
+    // Every text note is Markdown since 7.0: an HTML, text or JSON file
+    // (processNoteFileContent() made HTML of it) is converted. Its title
+    // comes from the file name, as it always did, and its text is not read
+    // for front matter or #tags, which only a Markdown file carries.
+    $htmlSource = null;
+    if ($noteType === 'note' && $fileExtension === 'html' && poznoteHtmlIsExcalidrawNote((string)$content)) {
+        // A drawing exported as {id}.html comes back as a drawing
+        $noteType = 'excalidraw';
+    } elseif ($noteType === 'note') {
+        $htmlSource = (string)$content;
+        $noteType = 'markdown';
+        $content = poznoteConvertHtmlNoteToMarkdown(sanitizeHtml($htmlSource));
+    }
+
     // Parse front matter and Obsidian tags for markdown
     $frontMatterData = null;
     $obsidianTags = [];
-    if ($noteType === 'markdown') {
+    if ($noteType === 'markdown' && $htmlSource === null) {
         $parsed = parseFrontMatter($content);
         $frontMatterData = $parsed['metadata'];
         $content = $parsed['content'];
@@ -771,7 +776,7 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
     }
 
     // Extract metadata (title, tags, favorite, dates)
-    $meta = extractNoteMetadata($content, $noteType, $fileName, $frontMatterData, $obsidianTags);
+    $meta = extractNoteMetadata($content, $htmlSource === null ? $noteType : 'html', $fileName, $frontMatterData, $obsidianTags);
     $title = $meta['title'];
     $tags = $meta['tags'];
     $favorite = $meta['favorite'];
@@ -816,6 +821,13 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
         regenerateTasklistIds($con, $noteId, $originalJsonData, $content);
     }
 
+    // Pictures an HTML file kept inline become attachments of the note,
+    // which only exists now
+    if ($htmlSource !== null && stripos($htmlSource, 'data:image/') !== false) {
+        $content = poznoteIncomingHtmlToMarkdown($con, (int)$noteId, $htmlSource);
+        $con->prepare('UPDATE entries SET entry = ? WHERE id = ?')->execute([$content, $noteId]);
+    }
+
     // Write note to file (unless caller handles it)
     if ($writeFile) {
         if (!writeNoteToFile($entriesPath, $noteId, $noteType, $title, $content)) {
@@ -826,37 +838,6 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
     }
 
     return ['success' => true, 'noteId' => (int)$noteId, 'noteType' => $noteType, 'content' => $content, 'title' => $title];
-}
-
-/**
- * Map exported attachment ids to the filename advertised by their link's
- * download attribute, so an imported note can keep readable filenames.
- */
-function extractImportedAttachmentDownloadNames($content, array $attachmentIdMap) {
-    if (strpos($content, 'download') === false) {
-        return [];
-    }
-
-    $names = [];
-    if (!preg_match_all('#<a\b[^>]*>#i', $content, $tags)) {
-        return $names;
-    }
-
-    foreach ($tags[0] as $tag) {
-        if (!preg_match('#\shref=("|\')((?:\.\./|\./|/)*attachments/[^"\']+)\1#i', $tag, $hrefMatch)) {
-            continue;
-        }
-        if (!preg_match('#\sdownload=("|\')([^"\']+)\1#i', $tag, $downloadMatch)) {
-            continue;
-        }
-
-        $attachmentId = resolveImportedPoznoteAttachmentId($hrefMatch[2], $attachmentIdMap);
-        if ($attachmentId !== null && $attachmentId !== '' && !isset($names[$attachmentId])) {
-            $names[$attachmentId] = $downloadMatch[2];
-        }
-    }
-
-    return $names;
 }
 
 /**
@@ -1056,6 +1037,21 @@ function importNotesZip($uploadedFile) {
         // (GHSA-xjh4-q36h-mcvv).
         $content = poznoteSanitizeImportedNoteContent($content, $noteType);
 
+        // A rich-text note of an older version becomes Markdown (7.0), its
+        // inline pictures attachments of the note; a drawing (exported as
+        // {id}.html, or saved as a rich-text note by an older editor) gets
+        // its own type back.
+        $convertedAttachments = [];
+        if ($noteType === 'note') {
+            if (poznoteHtmlIsExcalidrawNote($content)) {
+                $noteType = 'excalidraw';
+            } else {
+                $noteType = 'markdown';
+                $content = poznoteConvertHtmlNoteToMarkdown($content, $noteId, $convertedAttachments);
+                $baseFilename = $noteId . '.md';
+            }
+        }
+
         // Write file to entries directory
         $targetFile = $entriesPath . '/' . $baseFilename;
         if (file_put_contents($targetFile, $content) === false) {
@@ -1101,6 +1097,21 @@ function importNotesZip($uploadedFile) {
         } catch (Exception $e) {
             $errors[] = t('restore_import.errors.database_error_for_file', ['file' => $baseFilename, 'message' => $e->getMessage()]);
             continue;
+        }
+
+        if ($convertedAttachments) {
+            try {
+                $attStmt = $con->prepare('SELECT attachments FROM entries WHERE id = ?');
+                $attStmt->execute([$noteId]);
+                $existingAttachments = json_decode((string)$attStmt->fetchColumn(), true);
+                $existingAttachments = is_array($existingAttachments) ? $existingAttachments : [];
+                $con->prepare('UPDATE entries SET attachments = ? WHERE id = ?')->execute([
+                    json_encode(array_merge($existingAttachments, $convertedAttachments), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    $noteId,
+                ]);
+            } catch (Exception $e) {
+                $errors[] = t('restore_import.errors.database_error_for_file', ['file' => $baseFilename, 'message' => $e->getMessage()]);
+            }
         }
     }
     
@@ -1483,7 +1494,9 @@ function poznoteResolveImportedImageReferences($con, string $content, $noteId, s
         
             // Also handle standard markdown images that reference local files
             // ![alt](image.png) or ![alt](./image.png)
-            $content = preg_replace_callback('/!\[([^\]]*)\]\((?:\.\/)?([^)\/][^)]*\.(?:png|jpg|jpeg|gif|webp|svg|bmp|ico))\)/i', function($matches) use ($noteId, $importedImages, &$noteAttachments) {
+            // (<...> around an address with spaces, the way a converted HTML
+            // file writes it)
+            $content = preg_replace_callback('/!\[([^\]]*)\]\(<?(?:\.\/)?([^)<>\/][^)<>]*\.(?:png|jpg|jpeg|gif|webp|svg|bmp|ico))>?\)/i', function($matches) use ($noteId, $importedImages, &$noteAttachments) {
                 $altText = $matches[1];
                 $imageName = $matches[2];
             
@@ -1587,45 +1600,13 @@ function poznoteResolveImportedImageReferences($con, string $content, $noteId, s
             }
         
             // Update the note's attachments in the database if any were added
+            // (after the pictures an HTML file kept inline, already stored)
             if (!empty($noteAttachments)) {
-                $attachmentsJson = json_encode($noteAttachments);
-                $updateStmt = $con->prepare("UPDATE entries SET attachments = ? WHERE id = ?");
-                $updateStmt->execute([$attachmentsJson, $noteId]);
-            }
-        } else if ($noteType === 'note' && !empty($attachmentIdMap)) {
-            // Exported attachment links carry the real filename in their
-            // download attribute; collect it before rewriting the hrefs
-            $downloadNames = extractImportedAttachmentDownloadNames($content, $attachmentIdMap);
-
-            // For HTML notes, handle Poznote-exported attachments: (../)attachments/{attachmentId}.ext
-            $content = preg_replace_callback('#(src|href)=(["\']?)(?:\.\.\/|\.\/|\/)*attachments/([^"\'>\s]+)\2#i', function($matches) use ($noteId, $attachmentIdMap, &$noteAttachments, $downloadNames) {
-                $attr = $matches[1];
-                $quote = $matches[2];
-                $oldAttachmentId = resolveImportedPoznoteAttachmentId($matches[3], $attachmentIdMap);
-
-                if (isset($attachmentIdMap[$oldAttachmentId])) {
-                    $imageInfo = $attachmentIdMap[$oldAttachmentId];
-
-                    $newAttachmentId = addImportedPoznoteAttachmentToNote(
-                        $noteAttachments,
-                        $imageInfo,
-                        $downloadNames[$oldAttachmentId] ?? null
-                    );
-                    if ($newAttachmentId === null) {
-                        return $matches[0];
-                    }
-
-                    // Return full src/href attribute with API URL
-                    return $attr . '=' . $quote . '/api/v1/notes/' . $noteId . '/attachments/' . $newAttachmentId . $quote;
-                }
-
-                // Attachment not found, keep original
-                return $matches[0];
-            }, $content);
-        
-            // Update the note's attachments in the database if any were added
-            if (!empty($noteAttachments)) {
-                $attachmentsJson = json_encode($noteAttachments);
+                $existingStmt = $con->prepare("SELECT attachments FROM entries WHERE id = ?");
+                $existingStmt->execute([$noteId]);
+                $existingAttachments = json_decode((string)$existingStmt->fetchColumn(), true);
+                $existingAttachments = is_array($existingAttachments) ? $existingAttachments : [];
+                $attachmentsJson = json_encode(array_merge($existingAttachments, $noteAttachments));
                 $updateStmt = $con->prepare("UPDATE entries SET attachments = ? WHERE id = ?");
                 $updateStmt->execute([$attachmentsJson, $noteId]);
             }

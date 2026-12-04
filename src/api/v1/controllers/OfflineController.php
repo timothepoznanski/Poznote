@@ -104,7 +104,7 @@ class OfflineController {
         $cutoff = gmdate('Y-m-d H:i:s', time() - $days * 86400);
         $keptFolders = poznoteOfflineFolderIds($allFolders);
         $typeList = implode(',', array_fill(0, count(self::OFFLINE_TYPES), '?'));
-        $where = "trash = 0 AND COALESCE(type, 'note') IN ($typeList) AND (updated >= ? OR favorite = 1 OR offline = 1";
+        $where = "trash = 0 AND COALESCE(type, 'markdown') IN ($typeList) AND (updated >= ? OR favorite = 1 OR offline = 1";
         $params = array_merge(self::OFFLINE_TYPES, [$cutoff]);
         if (!empty($keptFolders)) {
             $where .= ' OR folder_id IN (' . implode(',', array_map('intval', array_keys($keptFolders))) . ')';
@@ -129,7 +129,7 @@ class OfflineController {
         $contents = [];
         $loadContent = function (array $row) use ($entryStmt, &$contents): string {
             $noteId = (int)$row['id'];
-            $noteType = !empty($row['type']) ? (string)$row['type'] : 'note';
+            $noteType = !empty($row['type']) ? (string)$row['type'] : 'markdown';
             $content = $this->notes->loadNoteContentForVersion($noteId, $noteType, null);
             if ($noteType === 'tasklist' || $content === '') {
                 $entryStmt->execute([$noteId]);
@@ -148,7 +148,7 @@ class OfflineController {
             $notes[] = [
                 'id' => $noteId,
                 'heading' => (string)($row['heading'] ?? ''),
-                'type' => !empty($row['type']) ? (string)$row['type'] : 'note',
+                'type' => !empty($row['type']) ? (string)$row['type'] : 'markdown',
                 'workspace' => (string)($row['workspace'] ?? ''),
                 'folder_id' => $row['folder_id'] !== null ? (int)$row['folder_id'] : null,
                 'updated' => $row['updated'] ?? null,
@@ -408,7 +408,7 @@ class OfflineController {
             $notes = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $noteId = (int)$row['id'];
-                $noteType = !empty($row['type']) ? (string)$row['type'] : 'note';
+                $noteType = !empty($row['type']) ? (string)$row['type'] : 'markdown';
                 $content = $this->notes->loadNoteContentForVersion($noteId, $noteType, $row['entry'] ?? null);
 
                 // What the offline page needs to keep the note's files and

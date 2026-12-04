@@ -657,7 +657,6 @@ TOOL_SCOPES: dict[str, str] = {
     "move_note": "write",
     "add_attachment": "write",
     "restore_snapshot": "write",
-    "convert_note": "write",
     # admin
     "empty_trash": "admin",
     "delete_trash_note": "admin",
@@ -679,7 +678,7 @@ TOOL_SCOPES: dict[str, str] = {
 DESTRUCTIVE_TOOLS = frozenset({
     # append_to_note is not here: it only adds after what is already in the note.
     "update_note", "replace_in_note", "replace_section", "delete_note", "remove_reminder", "delete_task", "delete_subtask",
-    "delete_folder", "restore_snapshot", "convert_note", "empty_trash",
+    "delete_folder", "restore_snapshot", "empty_trash",
     "delete_trash_note", "unshare_note", "git_pull", "restore_backup",
     "delete_backup", "update_app_setting", "delete_workspace",
 })
@@ -860,7 +859,7 @@ def get_note(
 
     The result includes a "version" token; pass it as if_version to update_note
     to make the write fail safely if the note changed in between. It also
-    includes "type" (note = HTML, markdown, tasklist, excalidraw) and "length",
+    includes "type" (markdown, tasklist, excalidraw) and "length",
     the note's full size in characters, whatever part was returned.
 
     Without max_chars the whole content comes back. On a long note, read it in
@@ -904,7 +903,7 @@ def get_note(
     result = {
         "id": note.get("id"),
         "title": note.get("heading", "Untitled"),
-        "type": note.get("type") or "note",
+        "type": note.get("type") or "markdown",
         "content": page["content"],
         "length": page["length"],
         "tags": [t.strip() for t in (note.get("tags") or "").split(",") if t.strip()],
@@ -1213,7 +1212,7 @@ def create_note(
     workspace: Optional[str] = None,
     tags: Optional[str] = None,
     folder: Optional[str] = None,
-    note_type: str = "note",
+    note_type: str = "markdown",
     from_template_id: Optional[int] = None,
     user_id: Optional[int] = None,
     reminder_at: Optional[str] = None,
@@ -1225,7 +1224,7 @@ def create_note(
 
     Args:
         title: Title of the new note
-        content: Content of the note. Always a plain string (HTML or Markdown).
+        content: Content of the note. Always a plain string, in Markdown.
             For task lists, pass the JSON array serialized as a string.
             Optional only when from_template_id is given, which then supplies
             the content; passing both appends this content to the template.
@@ -1239,11 +1238,8 @@ def create_note(
             name matches an existing folder at any depth when only one folder
             of the workspace carries it; when several do, the call is refused
             and lists them, so pass the full path or use move_note_to_folder.
-        note_type: Note type/format. Supported: 'note' (HTML, default), 'markdown', 'tasklist'.
-            With from_template_id, the template's own format is used unless
-            you ask for 'markdown' (an HTML template is then converted, as the
-            web "/template" command does); a template cannot start a
-            'tasklist' or 'excalidraw' note.
+        note_type: Note type. Supported: 'markdown' (default), 'tasklist'.
+            A template cannot start a 'tasklist' or 'excalidraw' note.
         from_template_id: ID of a template note (see list_templates) whose
             content the new note starts from.
         user_id: User profile ID to access (optional, overrides default)
@@ -1260,10 +1256,9 @@ def create_note(
     if err:
         return err
 
-    # A template supplies the content, and its own format unless the caller
-    # asked for one. Reading it here rather than server-side keeps create_note
-    # a single tool call for the agent while the REST API stays unchanged.
-    template_note_type = None
+    # A template supplies the content. Reading it here rather than server-side
+    # keeps create_note a single tool call for the agent while the REST API
+    # stays unchanged.
     template_body = None
     if from_template_id is not None:
         try:
@@ -1275,7 +1270,6 @@ def create_note(
                 {"error": f"Template note {from_template_id} not found"}, ensure_ascii=False
             )
         template_body = template.get("content", "") or ""
-        template_note_type = "markdown" if template.get("type") == "markdown" else "note"
 
     if content is None and template_body is None:
         return json.dumps(
@@ -1283,57 +1277,44 @@ def create_note(
             ensure_ascii=False,
         )
 
-    # Normalize note_type for convenience (allow 'html' as an alias of 'note')
-    # If note_type is missing/empty, default to HTML (note).
+    # Every text note is Markdown. A caller that still asks for the old
+    # rich-text type ('note', 'html') gets a Markdown note: the type is passed
+    # on as asked, and the API converts the HTML content it came with.
     if note_type is None or not str(note_type).strip():
-        note_type = "note"
+        note_type = "markdown"
     else:
         note_type = str(note_type).strip().lower()
-        if note_type == "html":
-            note_type = "note"
-        if note_type not in {"note", "markdown", "excalidraw", "tasklist"}:
+        if note_type not in {"markdown", "excalidraw", "tasklist", "note", "html"}:
             return json.dumps(
                 {
-                    "error": "Invalid note_type. Use 'note' (HTML), 'markdown', 'tasklist', or 'excalidraw'.",
+                    "error": "Invalid note_type. Use 'markdown', 'tasklist', or 'excalidraw'.",
                     "note_type": note_type,
                 },
                 ensure_ascii=False,
             )
 
     if template_body is not None:
-        # A template is pasted text (only HTML and Markdown notes are offered
-        # as templates): a task list or a drawing has no text to start from,
-        # and pasting one in would store content that is not valid for them.
+        # A template is pasted text (only Markdown notes are offered as
+        # templates): a task list or a drawing has no text to start from, and
+        # pasting one in would store content that is not valid for them.
         if note_type in {"tasklist", "excalidraw"}:
             return json.dumps(
                 {
-                    "error": f"A template cannot start a {note_type} note: templates are HTML or Markdown text.",
+                    "error": f"A template cannot start a {note_type} note: templates are Markdown text.",
                     "note_type": note_type,
                 },
                 ensure_ascii=False,
             )
 
-        # 'note' is this tool's default, so it cannot be told apart from a
-        # caller who asked for HTML; a template's own format wins over it.
-        if note_type == "note":
-            note_type = template_note_type
-
-        # A Markdown note asked for from an HTML template: convert, as the
-        # web "/template" command does, rather than paste raw HTML.
-        if note_type != template_note_type:
-            try:
-                template_body = client.convert_content(template_body, template_note_type, note_type, user_id=user_id)
-            except Exception as exc:
-                return json.dumps(
-                    {"error": "The template could not be converted to the requested format", "detail": str(exc)[:500]},
-                    ensure_ascii=False,
-                )
+        # The template is Markdown, so the note is too, whatever older type
+        # the caller named: converting its Markdown as HTML would mangle it.
+        note_type = "markdown"
 
         if content is None:
             content = template_body
         else:
             extra = str(content)
-            if note_type == "markdown" and template_body and not template_body.endswith("\n"):
+            if template_body and not template_body.endswith("\n"):
                 # Glued on, the added text would continue the template's last
                 # line (and a heading or list item with it).
                 template_body += "\n\n"
@@ -1403,7 +1384,7 @@ def update_note(
     Args:
         id: ID of the note to update
         workspace: Workspace name (optional)
-        content: New content for the note. A plain string (HTML or Markdown).
+        content: New content for the note. A plain string, in Markdown.
             For task lists, pass the JSON array serialized as a string.
         title: New title for the note
         tags: New tags (comma-separated)
@@ -1569,7 +1550,7 @@ def _edit_note_text(
     API has no partial write; what it no longer does is travel to the caller
     and back, which is where the tokens are (issue #1736).
 
-    transform(content, note_type) returns (new_content, error_payload). It is
+    transform(content) returns (new_content, error_payload). It is
     called again on each attempt, on the content the conflict handed back, so
     anything it derives from the text (a position, a heading boundary) is
     derived afresh from the version actually being written.
@@ -1585,7 +1566,7 @@ def _edit_note_text(
     if note is None:
         return json.dumps({"error": f"Note {note_id} not found"}, ensure_ascii=False)
 
-    note_type = note.get("type") or "note"
+    note_type = note.get("type") or "markdown"
     refusal = note_text.refuse_type(note_type, operation)
     if refusal:
         return json.dumps({
@@ -1599,7 +1580,7 @@ def _edit_note_text(
     version = note.get("version")
 
     for attempt in range(1, max(1, attempts) + 1):
-        new_content, failure = transform(content, note_type)
+        new_content, failure = transform(content)
         if failure is not None:
             return json.dumps(failure, indent=2, ensure_ascii=False)
 
@@ -1619,6 +1600,8 @@ def _edit_note_text(
                 workspace=workspace,
                 user_id=user_id,
                 if_version=version,
+                # Built from the stored Markdown: never HTML to convert
+                content_format="markdown",
             )
         except Exception as exc:
             return _note_write_error_json(exc, note_id, operation)
@@ -1670,18 +1653,15 @@ def append_to_note(
     page: the cost of the call no longer grows with the note's length
     (issue #1736). Nothing already in the note is touched or returned.
 
-    Works on HTML notes (type "note") and Markdown ones. A task list is
-    refused, because its content is a JSON array of tasks: use add_task.
+    Works on Markdown notes. A task list is refused, because its content is a
+    JSON array of tasks: use add_task.
 
-    The separator is added for you. In a Markdown note a blank line goes
-    between what was there and what you add, or your text would continue the
-    last paragraph. In an HTML note, text that does not already start with a
-    block tag becomes a paragraph, or it would land inside the note's last
-    element; blank lines in it become separate paragraphs.
+    The separator is added for you: a blank line goes between what was there
+    and what you add, or your text would continue the last paragraph.
 
     Args:
         id: ID of the note to add to
-        content: Text to add at the end, Markdown or HTML to match the note
+        content: Markdown text to add at the end
         workspace: Workspace name (optional)
         user_id: User profile ID to access (optional, overrides default)
         path: Folder path and exact title of the note, instead of its id,
@@ -1699,8 +1679,8 @@ def append_to_note(
             ensure_ascii=False,
         )
 
-    def transform(current: str, note_type: str):
-        return note_text.merge_append(current, addition, note_type), None
+    def transform(current: str):
+        return note_text.merge_append(current, addition), None
 
     return _edit_note_text(id, workspace, user_id, "append_to_note", transform)
 
@@ -1727,9 +1707,6 @@ def replace_in_note(
     replacement to mean every occurrence.
 
     find must match the note's stored text exactly, as get_note returns it.
-    Note that an HTML note is sanitized when it is saved, so what the note
-    holds is not always character-for-character what was last written to it;
-    read it with get_note rather than assuming.
 
     Args:
         id: ID of the note to edit
@@ -1745,7 +1722,7 @@ def replace_in_note(
     if err:
         return err
 
-    def transform(current: str, note_type: str):
+    def transform(current: str):
         outcome = note_text.apply_replacements(current, replacements)
         if "error" in outcome:
             return None, {"success": False, "error": "replacement_failed", "message": outcome["error"]}
@@ -1776,12 +1753,8 @@ def get_note_outline(
     Offsets count characters and belong to the `version` in the answer: any
     write to the note moves them, so read the outline again after one.
 
-    In an HTML note a heading also carries `addressable`. It is false for a
-    heading buried inside another element, whose section has no boundary that
-    can be replaced without breaking the markup; replace_section refuses those
-    and replace_in_note is the way through. Markdown headings are always
-    addressable. Poznote reads `# ` to `###### ` as headings, not underlined
-    titles, and ignores anything inside a ``` fence.
+    Poznote reads `# ` to `###### ` as headings, not underlined titles, and
+    ignores anything inside a ``` fence.
 
     Args:
         id: ID of the note to outline
@@ -1805,7 +1778,7 @@ def get_note_outline(
     if note is None:
         return json.dumps({"error": f"Note {id} not found"}, ensure_ascii=False)
 
-    note_type = note.get("type") or "note"
+    note_type = note.get("type") or "markdown"
     refusal = note_text.refuse_type(note_type, "get_note_outline")
     if refusal:
         return json.dumps({
@@ -1816,7 +1789,7 @@ def get_note_outline(
         }, indent=2, ensure_ascii=False)
 
     content = note.get("content") or ""
-    sections = note_sections.outline(content, note_type)
+    sections = note_sections.outline(content)
 
     return json.dumps({
         "id": note.get("id"),
@@ -1856,23 +1829,19 @@ def replace_section(
 
     `mode="replace"` is as wide as the section: everything between this
     heading and the next one of the same level or higher goes, including its
-    subsections and, in an HTML note, any box sitting under it. Check the
-    outline first when you only meant to change a paragraph, or use
-    replace_in_note, which touches nothing but the text you name.
+    subsections. Check the outline first when you only meant to change a
+    paragraph, or use replace_in_note, which touches nothing but the text you
+    name.
 
     Matching ignores case and extra spaces. When several headings read the
     same, the call is refused and lists them, and `occurrence` picks one: a
     long note often repeats "Notes" or "Next steps", and guessing would edit
     the wrong one silently.
 
-    In an HTML note, only a heading at the top level of the markup can be
-    addressed this way; one inside another element is refused, with
-    replace_in_note as the way through.
-
     Args:
         id: ID of the note to edit
         heading: Text of the heading whose section to change
-        content: The section's new text, Markdown or HTML to match the note
+        content: The section's new text, in Markdown
         mode: 'replace' to rewrite the section's body, 'append' to add to its end
         occurrence: Which heading to use, 1 for the first, when several match
         create_if_missing: When the heading is nowhere in the note, add the
@@ -1901,10 +1870,9 @@ def replace_section(
             ensure_ascii=False,
         )
 
-    def transform(current: str, note_type: str):
+    def transform(current: str):
         return note_sections.replace_section(
             current,
-            note_type,
             heading,
             body,
             mode=mode,
@@ -2351,7 +2319,7 @@ def list_all_tasks(
     Two kinds of item come back, told apart by "source":
       * "tasklist" - a task of a tasklist note. Its "id" is stable, so it can
         be passed to update_task, complete_task or delete_task.
-      * "checklist" - a checkbox written inside a regular HTML or markdown
+      * "checklist" - a checkbox written inside a regular Markdown
         note. Its "id" is the item's position in the note source, NOT an
         identifier: these CANNOT be changed with update_task/complete_task.
         Edit the note content instead. They never carry a due date or priority.
@@ -4567,45 +4535,6 @@ def get_backlinks(
         "count": len(backlinks),
         "backlinks": backlinks,
     }, indent=2, ensure_ascii=False)
-
-
-@_tool()
-def convert_note(
-    id: Optional[int] = None,
-    *,
-    target: str,
-    user_id: Optional[int] = None,
-    path: Optional[str] = None,
-) -> str:
-    """Convert a note between HTML and Markdown formats
-    
-    Args:
-        id: ID of the note to convert
-        target: Target format ('html' or 'markdown')
-        user_id: User profile ID to access (optional, overrides default)
-        path: Folder path and exact title of the note, instead of its id,
-            like "Projects/Alpha/Status" (just the title for a note at the
-            root of a workspace). Pass one of the two, never both.
-    """
-    id, err = _note_target(id, path, user_id=user_id)
-    if err:
-        return err
-
-    target = target.strip().lower()
-    if target not in {"html", "markdown"}:
-        return json.dumps({"error": "Invalid target format. Use 'html' or 'markdown'."}, ensure_ascii=False)
-
-    client, err = _get_client_or_error()
-    if err:
-        return err
-    try:
-        result = client.convert_note(id, target, user_id=user_id)
-    except Exception as exc:
-        return _api_error_json(exc)
-    if result:
-        return json.dumps({"success": True, "message": f"Note {id} converted to {target}", "note": result}, indent=2, ensure_ascii=False)
-    else:
-        return json.dumps({"error": f"Failed to convert note {id}"}, ensure_ascii=False)
 
 
 @_tool()

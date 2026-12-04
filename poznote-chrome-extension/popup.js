@@ -266,9 +266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const type = document.createElement('span');
     type.className = 'note-type';
-    type.innerHTML = note.type === 'markdown'
-      ? '<span class="md-badge">MD</span>'
-      : '<svg class="icon"><use href="#i-file"/></svg>';
+    type.innerHTML = '<svg class="icon"><use href="#i-file"/></svg>';
 
     const text = document.createElement('span');
     text.className = 'note-text';

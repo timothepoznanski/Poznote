@@ -186,11 +186,13 @@ fi
 # Create essential subdirectories if they don't exist
 mkdir -p "$DATA_DIR/users" "$DATA_DIR/backups"
 
-echo "Running automatic base64 image conversion..."
-if php /var/www/html/maintenance/convert-base64-images.php "$DATA_DIR"; then
-    echo "Automatic base64 image conversion completed."
+# 7.0: rich-text (HTML) notes become Markdown. Also done on each account's
+# first request, so a failure here never blocks anything.
+echo "Converting rich-text notes to Markdown (Poznote 7.0)..."
+if php /var/www/html/maintenance/migrate-html-notes.php "$DATA_DIR"; then
+    echo "Rich-text note conversion completed."
 else
-    echo "Warning: automatic base64 image conversion failed; continuing startup."
+    echo "Warning: rich-text note conversion did not finish; it is retried on each account's next request."
 fi
 
 echo "Running automatic attachment URL repair..."

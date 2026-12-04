@@ -7,8 +7,8 @@
  * editor still holds the old one: the picture stays broken until a reload,
  * and every later save sends the stale address again. The save answer lists
  * what changed (adopted_attachments: [{ url, id, new_url }]); this swaps those
- * addresses in place, in the HTML of a rich-text note or in the source of a
- * markdown note, without touching anything typed meanwhile.
+ * addresses in place in the source of the Markdown note, the only type the
+ * server adopts for, without touching anything typed meanwhile.
  *
  * Called by saveNoteToServer() (js/notes.js) BEFORE it records the saved
  * state, so the swap is not taken for a new edit.
@@ -36,24 +36,10 @@
         return true;
     }
 
-    function applyToHtml(entry, replacements) {
-        var changed = false;
-        entry.querySelectorAll('[src], [href], [poster]').forEach(function (el) {
-            ['src', 'href', 'poster'].forEach(function (attr) {
-                var value = el.getAttribute(attr);
-                if (value !== null && Object.prototype.hasOwnProperty.call(replacements, value)) {
-                    el.setAttribute(attr, replacements[value]);
-                    changed = true;
-                }
-            });
-        });
-        return changed;
-    }
-
     window.poznoteApplyAdoptedAttachments = function (noteId, adopted) {
         if (!Array.isArray(adopted) || !adopted.length) return false;
         var entry = document.getElementById('entry' + noteId);
-        if (!entry) return false;
+        if (!entry || entry.getAttribute('data-note-type') !== 'markdown') return false;
 
         var replacements = {};
         adopted.forEach(function (item) {
@@ -65,9 +51,7 @@
         });
 
         try {
-            var changed = entry.getAttribute('data-note-type') === 'markdown'
-                ? applyToMarkdown(noteId, replacements)
-                : applyToHtml(entry, replacements);
+            var changed = applyToMarkdown(noteId, replacements);
             // The note now shows files it did not list before.
             if (changed && typeof window.refreshAttachmentPreviewsForNote === 'function') {
                 try { window.refreshAttachmentPreviewsForNote(noteId); } catch (e) { /* cosmetic */ }

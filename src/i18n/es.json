@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Bienvenido a Poznote",
-    "content": "<p>Poznote es una plataforma para tomar notas y documentar.</p>\n<br>\nDescubre <a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">todas las funciones</a> incluidas en Poznote.\n<br><br>\nHaz clic en el botón <code>+</code> para crear tu primera nota.\n<br><br>\nDentro de una nota, escribe <code>/</code> o haz clic derecho para abrir el menú de comandos."
+    "content": "Poznote es una plataforma para tomar notas y documentar.\n\nDescubre [todas las funciones](https://poznote.com/index.html#features) incluidas en Poznote.\n\nHaz clic en el botón `+` para crear tu primera nota.\n\nDentro de una nota, escribe `/` o haz clic derecho para abrir el menú de comandos."
   },
   "markdown_syntax": {
     "menu_item": "Sintaxis Markdown",
@@ -44,7 +44,6 @@
     },
     "download": "Descargar",
     "print": "Imprimir",
-    "convert": "Convertir",
     "create": "Crear",
     "delete": "Eliminar",
     "duplicate": "Duplicar",
@@ -336,8 +335,7 @@
   "attachments": {
     "empty": "Sin adjuntos.",
     "upload": {
-      "button_uploading": "Subiendo...",
-      "uploading": "Subiendo..."
+      "button_uploading": "Subiendo..."
     },
     "actions": {
       "view": "Ver",
@@ -491,8 +489,8 @@
       "language": "Cambia el idioma de la interfaz.",
       "main_font": "Elige la fuente utilizada en toda la aplicación.",
       "markdown_font": "Elige la fuente utilizada en el editor markdown.",
-      "markdown_default_view_mode": "Elige si las notas markdown se abren en vista previa, edición, vista previa en vivo, texto enriquecido o vista dividida.",
-      "markdown_new_note_view_mode": "Elige si una nota markdown nueva se abre en vista dividida, en edición, en vista previa en vivo o en texto enriquecido. Con la vista previa en vivo o el texto enriquecido, las demás notas pasan también a esa vista. En el móvil una nota nueva nunca se abre en vista dividida.",
+      "markdown_default_view_mode": "Elige si las notas se abren en vista previa, edición, vista previa en vivo, texto enriquecido o vista dividida.",
+      "markdown_new_note_view_mode": "Elige si una nota nueva se abre en vista dividida, en edición, en vista previa en vivo o en texto enriquecido. Con la vista previa en vivo o el texto enriquecido, las demás notas pasan también a esa vista. En el móvil una nota nueva nunca se abre en vista dividida.",
       "font_size": "Ajusta el tamaño de fuente de las notas, la barra lateral, los bloques de código, las filas de ruta de la carpeta, etiquetas, archivos adjuntos y backlinks, y la página de configuración.",
       "index_icon_scale": "Ajusta el tamaño de los iconos en la lista de notas.",
       "icon_rail_scale": "Ajusta el tamaño de los iconos de la barra de iconos.",
@@ -500,7 +498,6 @@
       "date_time_format": "Elige cómo se muestran las fechas y horas.",
       "note_age_filter": "Muestra solo las notas modificadas en los últimos días elegidos.",
       "tasklist_insert_order": "Elige si las nuevas tareas se añaden arriba o abajo de las listas de tareas.",
-      "diary_note_type": "Elige el formato de nota para las nuevas entradas de diario.",
       "diary_date_format": "Elija el formato de fecha utilizado para titular las nuevas entradas del diario.",
       "show_created": "Muestra la fecha de creación en el encabezado de la nota.",
       "note_icons": "Muestra iconos personalizados junto a los títulos en la lista de notas.",
@@ -510,11 +507,11 @@
       "folder_icon_opens_kanban": "Un clic en el icono de una carpeta en la lista de notas abre la vista Kanban de la carpeta en lugar del selector de iconos. El icono se puede seguir cambiando desde el menú de la carpeta o desde la vista Kanban.",
       "folder_count_parentheses": "Mostrar el número de notas de una carpeta entre paréntesis, como (12), en lugar de una pequeña etiqueta.",
       "note_width": "Ajusta el ancho máximo del contenido de las notas, como porcentaje de la columna de la nota.",
-      "markdown_split_card_view": "Muestra las notas markdown en una vista dividida enmarcada con editor y vista previa.",
+      "markdown_split_card_view": "Muestra las notas en una vista dividida enmarcada con editor y vista previa.",
       "markdown_split_preview_left": "En el modo dividido, muestra la vista previa a la izquierda y el editor a la derecha.",
-      "markdown_heading_underline": "Dibuja una línea bajo los títulos de nivel 1 y 2 de las notas markdown.",
+      "markdown_heading_underline": "Dibuja una línea bajo los títulos de nivel 1 y 2 de las notas.",
       "markdown_editor_word_wrap": "Ajusta las líneas largas en el editor markdown y en la vista previa en vivo en lugar de desplazarse horizontalmente. La nota en sí no cambia. El texto enriquecido siempre ajusta las líneas.",
-      "markdown_colored": "Colorea las notas markdown: elige un color para cada nivel de título, el código en línea, el fondo de los bloques de código, las citas, los encabezados de tabla y los separadores.",
+      "markdown_colored": "Colorea las notas: elige un color para cada nivel de título, el código en línea, el fondo de los bloques de código, las citas, los encabezados de tabla y los separadores.",
       "code_wrap": "Ajusta las líneas largas en los bloques de código en lugar de desplazarse horizontalmente.",
       "code_line_numbers": "Muestra los números de línea en los bloques de código de la vista previa de markdown.",
       "code_block_collapsed_lines": "Cuántas líneas de un bloque de código siguen visibles cuando está plegado, de 0 a 100. Con 0, un bloque plegado no muestra nada de su código. Un bloque que no tenga más líneas que esto no recibe la flecha para plegar, plegarlo no ocultaría nada.",
@@ -526,7 +523,7 @@
       "note_link_preview": "Al pasar el ratón por un enlace a otra nota, esa nota se muestra en una pequeña ventana, de solo lectura, sin salir de la nota en la que estás. No en pantallas táctiles.",
       "note_virtual_space": "Deja un espacio vacío bajo la última línea de una nota, para poder subir el final del texto hasta el centro de la pantalla en lugar de dejarlo abajo del todo.",
       "default_image_border": "Muestra por defecto las imágenes de las notas con borde y sin relleno.",
-      "spellcheck_html_notes": "Activa el corrector ortográfico del navegador en las notas de texto enriquecido y Markdown.",
+      "spellcheck_html_notes": "Activa el corrector ortográfico del navegador en las notas.",
       "note_autocapitalize": "En un teléfono, el teclado empieza cada frase y cada línea nueva con mayúscula en las notas y las tareas. Tu teclado también puede desactivarlo para todas las aplicaciones.",
       "slash_menu_trigger": "En el ordenador, elige si el menú de comandos se abre escribiendo /, con Alt + / o sin ninguna tecla. Un clic derecho en una nota lo abre sea cual sea este ajuste.",
       "slash_menu_trigger_mobile": "En el móvil, elige si el menú de comandos se abre escribiendo /, con Alt + / desde un teclado físico o sin ninguna tecla.",
@@ -571,7 +568,7 @@
       "login_disabled": "Elija las cuentas que se abren sin contraseña. La página de inicio de sesión las muestra bajo el formulario de contraseña, y cualquiera que llegue a esta instancia puede abrirlas. Cuando se elige la única cuenta de la instancia, no hay página de inicio de sesión. La API sigue pidiendo credenciales.",
       "outbound_hosts": "Los usuarios no administradores solo pueden conectar los webhooks, Git Sync y sus propios servidores de IA, transcripción o MCP a hosts públicos de Internet. Indica aquí los hosts o redes locales que pueden usar, como un servidor Ollama o n8n. Los administradores no tienen límites.",
       "embeds": "Las notas pueden incrustar contenido de estos sitios, como un vídeo de YouTube o un applet de GeoGebra. Desactive los que su instancia no deba cargar nunca. Ningún otro sitio puede incrustarse, y aquí no se pueden añadir sitios.",
-      "markdown_view_cycle": "Elija las vistas que ofrece el menú de vistas de una nota markdown además de la vista clásica (vista previa, con el lápiz para editar). Las vistas no elegidas no aparecen. Si no se elige ninguna, el botón se oculta. En un teléfono el menú nunca ofrece el modo dividido.",
+      "markdown_view_cycle": "Elija las vistas que ofrece el menú de vistas de una nota además de la vista clásica (vista previa, con el lápiz para editar). Las vistas no elegidas no aparecen. Si no se elige ninguna, el botón se oculta. En un teléfono el menú nunca ofrece el modo dividido.",
       "connected_apps": "Conecta aplicaciones de chat como ChatGPT o Claude a tus notas a través del servidor MCP y desconéctalas cuando quieras.",
       "custom_logo": "Sustituir el logo de Poznote por el suyo, para todos los usuarios: en la pestaña del navegador, en la página de inicio de sesión, en la barra de iconos y como icono de la aplicación instalada.",
       "two_factor_required": "Toda cuenta que inicie sesión con contraseña debe usar la autenticación en dos pasos. Una cuenta que no la tenga la configura en su próximo inicio de sesión, y las sesiones abiertas sin ella se cierran. Su contraseña deja de funcionar a través de la API: las aplicaciones usan una contraseña de aplicación. Los inicios de sesión SSO no se ven afectados, el proveedor de identidad gestiona su segundo factor.",
@@ -958,7 +955,6 @@
       "note_font_size": "Tamaño de fuente",
       "note_age_filter": "Filtro de antigüedad",
       "tasklist_insert_order": "Orden de inserción de tareas",
-      "diary_default_note_type": "Formato de las entradas del diario",
       "diary_date_format": "Formato de fecha de las entradas del diario",
       "timezone": "Zona horaria",
       "date_time_format": "Formato de fecha y hora",
@@ -1223,7 +1219,6 @@
     }
   },
   "download": "Descargar",
-  "convert": "Convertir",
   "create": "Crear",
   "edit": "Editar",
   "delete": "Eliminar",
@@ -1360,7 +1355,6 @@
       "insert_excalidraw": "Insertar diagrama Excalidraw",
       "insert_emoji": "Insertar emoji",
       "insert_table": "Insertar tabla",
-      "insert_checklist": "Insertar lista de verificación",
       "toggle_checklist": "Alternar lista de verificación",
       "remove_checklist": "Quitar casillas de verificación",
       "add_separator": "Agregar separador",
@@ -1390,10 +1384,6 @@
       "remove": "Eliminar enlace",
       "cancel": "Cancelar",
       "save": "Guardar"
-    },
-    "paste": {
-      "images_dropped_one": "No se pudo pegar 1 imagen. Cópiala por separado para añadirla.",
-      "images_dropped_other": "No se pudieron pegar {{count}} imágenes. Cópialas una por una para añadirlas."
     },
     "view_menu": {
       "title": "Cambiar de vista",
@@ -1478,12 +1468,11 @@
     "insert_markdown": {
       "title": "Insertar Markdown",
       "menu_item": "Insertar Markdown",
-      "hint": "Pega o escribe Markdown en el campo de abajo. Se convierte a texto enriquecido que puedes previsualizar e insertar en tu nota.",
+      "hint": "Pega o escribe Markdown en el cuadro de abajo. Comprueba cómo se ve en la vista previa y luego insértalo en tu nota.",
       "placeholder": "Pega o escribe Markdown aquí",
       "preview_label": "Vista previa",
       "insert": "Insertar",
-      "converting": "Convirtiendo...",
-      "error": "La conversión falló. Inténtalo de nuevo.",
+      "error": "No se pudo insertar. Inténtalo de nuevo.",
       "no_note": "No hay ninguna nota abierta."
     },
     "update": {
@@ -1670,7 +1659,7 @@
     },
     "markdown_font": {
       "title": "Fuente del editor markdown",
-      "description": "Fuente utilizada al editar una nota markdown. La vista previa mantiene la fuente de la aplicación. Las fuentes usan las instaladas en tu dispositivo.",
+      "description": "Fuente utilizada al editar una nota. La vista previa mantiene la fuente de la aplicación. Las fuentes usan las instaladas en tu dispositivo.",
       "options": {
         "inherit": "Fuente de la aplicación (predeterminada)",
         "monospace": "Monoespaciada del sistema"
@@ -1778,11 +1767,8 @@
     "create": {
       "title_in_folder": "Crear en {{folder}}",
       "folder_fallback": "carpeta",
-      "note": {
-        "title": "Nota de texto enriquecido"
-      },
       "markdown": {
-        "title": "Nota Markdown"
+        "title": "Nota"
       },
       "task_list": {
         "title": "Lista de tareas"
@@ -1834,20 +1820,6 @@
       "message": "¿Qué desea mover?",
       "move_link_only": "Mover solo este atajo",
       "move_target_note": "Mover la nota original"
-    },
-    "convert": {
-      "title": "Convertir nota",
-      "message": "¿Estás seguro de que quieres convertir esta nota?",
-      "to_html_title": "Convertir a texto enriquecido",
-      "to_html_message": "Esto convertirá tu nota Markdown en una nota de texto enriquecido.",
-      "to_html_warning": "Antes de convertir esta nota, puedes duplicarla para mantener una copia en caso de que la conversión no cumpla con tus expectativas.",
-      "to_markdown_title": "Convertir a Markdown",
-      "to_markdown_message": "Esto convertirá tu nota de texto enriquecido a formato Markdown. Las imágenes embebidas se guardarán como adjuntos.",
-      "to_markdown_warning": "Antes de convertir esta nota, puedes duplicarla para mantener una copia en caso de que la conversión no cumpla con tus expectativas.",
-      "converting": "Convirtiendo nota...",
-      "success": "¡Nota convertida con éxito!",
-      "error": "Error al convertir la nota",
-      "duplicate_button": "Duplicar"
     },
     "export": {
       "title": "Exportar nota",
@@ -1992,7 +1964,7 @@
     },
     "markdown_default_view_mode": {
       "title": "Modo de apertura",
-      "description": "Elige cómo se abren las notas markdown:",
+      "description": "Elige cómo se abren las notas:",
       "options": {
         "preview": "Vista previa",
         "edit": "Edición",
@@ -2256,7 +2228,6 @@
       "delete_note": "Eliminar nota",
       "enter_note_name": "Introduzca un título de nota",
       "attachments": "Adjuntos",
-      "convert_note": "Convertir nota",
       "copy_note": "Copiar",
       "cut_note": "Cortar",
       "paste_note": "Pegar aquí",
@@ -2377,8 +2348,7 @@
     "age_recent": "Solo recientes",
     "all_types": "Todos los tipos",
     "filter_type": "Filtrar por tipo",
-    "type_html": "Texto enriquecido",
-    "type_markdown": "Markdown",
+    "type_markdown": "Nota",
     "type_tasklist": "Lista de tareas",
     "type_excalidraw": "Excalidraw",
     "empty": "No se encontraron notas."
@@ -2420,9 +2390,6 @@
     "list": "Lista",
     "bullet_list": "Lista con viñetas",
     "numbered_list": "Lista numerada",
-    "lettered_list": "Lista con letras",
-    "roman_list": "Lista con números romanos",
-    "dash_list": "Lista con guiones",
     "checklist": "Lista de verificación",
     "done": "Hecho",
     "image": "Imagen",
@@ -2534,7 +2501,6 @@
     "copy": "Copiar",
     "cut": "Cortar",
     "paste": "Pegar",
-    "paste_plain": "Pegar sin formato",
     "paste_blocked": "El navegador no permite que Poznote lea el portapapeles aquí. Usa {{shortcut}} para pegar."
   },
   "api": {
@@ -2604,9 +2570,6 @@
       "align_left": "Izquierda",
       "align_center": "Centrar",
       "align_right": "Derecha",
-      "reset_column_widths": "Restablecer el ancho de las columnas",
-      "fit_to_content": "Ajustar la tabla al contenido",
-      "full_width": "Tabla a todo el ancho",
       "formulas": "Fórmulas",
       "formula_column": "Columna",
       "formula_row": "Fila",
@@ -2646,10 +2609,9 @@
     "errors": {
       "create_task_list": "Error al crear lista de tareas",
       "create_task_list_prefix": "Error al crear lista de tareas: ",
-      "create_markdown_note": "Error al crear nota markdown",
-      "create_markdown_note_prefix": "Error al crear nota markdown: ",
-      "conversion_failed_prefix": "Error en la conversión: {{error}}",
-      "network_error_converting": "Error de red al convertir la nota"
+      "create_markdown_note": "Error al crear nota",
+      "create_markdown_note_prefix": "Error al crear nota: ",
+      "conversion_failed_prefix": "Error en la conversión: {{error}}"
     },
     "toolbar": {
       "favorite_add": "Agregar a favoritos",
@@ -2657,13 +2619,11 @@
       "public_note": "Compartir nota",
       "attachments_with_count": "Adjuntos ({{count}})",
       "menu_actions": "Acciones del menú",
-      "convert_to_html": "Convertir a texto enriquecido",
       "note_width": "Ancho de la nota",
       "note_width_current": "Ancho de la nota: {{width}}",
       "note_width_default": "Predeterminado ({{width}})",
       "split_width": "Ancho de la vista dividida",
       "split_resize": "Arrastra para redimensionar los paneles",
-      "convert_to_markdown": "Convertir a Markdown",
       "share_note": "Compartir",
       "copy_as_markdown": "Copiar como Markdown",
       "copied_as_markdown": "Copiado como Markdown",
@@ -2749,8 +2709,7 @@
       "value_copied": "{{value}} copiado"
     },
     "editor": {
-      "placeholder_desktop": "Ingresa texto, usa / o el clic derecho para abrir el menú de comandos, pega imágenes o arrastra y suelta una imagen en el cursor.",
-      "placeholder_mobile": "Ingresa texto o pega imágenes aquí..."
+      "placeholder_desktop": "Ingresa texto, usa / o el clic derecho para abrir el menú de comandos, pega imágenes o arrastra y suelta una imagen en el cursor."
     }
   },
   "image_menu": {
@@ -2764,22 +2723,11 @@
     "add_border_no_padding": "Agregar borde sin relleno",
     "remove_border_no_padding": "Eliminar borde sin relleno",
     "delete_image": "Eliminar imagen",
-    "links": "Enlaces",
-    "open_link": "Abrir enlace",
-    "add_link": "Añadir enlace",
-    "edit_link": "Editar enlace",
-    "remove_link": "Eliminar enlace",
     "image_copied": "Imagen copiada",
     "copy_failed": "No se pudo copiar la imagen.",
     "copy_blocked": "El navegador solo permite a Poznote copiar imágenes mediante HTTPS.",
     "link_modal": {
-      "title_add": "Añadir enlace a la imagen",
-      "title_edit": "Editar enlace de la imagen",
-      "description": "Este enlace hará que la imagen sea clickable cuando la nota esté compartida.",
-      "url_label": "Introduce la URL:",
-      "url_placeholder": "https://www.ejemplo.com",
-      "cancel": "Cancelar",
-      "ok": "OK"
+      "url_label": "Introduce la URL:"
     }
   },
   "backup_export": {
@@ -3138,7 +3086,7 @@
       },
       "import_notes": {
         "title": "¿Importar notas?",
-        "body": "Esto importará todos los archivos HTML del ZIP. Los archivos serán agregados a tu colección de notas existente.",
+        "body": "Se importarán todas las notas del ZIP (los archivos HTML se convierten a Markdown). Se añaden a tus notas existentes.",
         "confirm": "Sí, Importar notas"
       },
       "import_attachments": {
@@ -3161,7 +3109,7 @@
       "ok": "OK",
       "no_zip_selected_title": "No se seleccionó archivo ZIP",
       "no_zip_selected_restore": "Por favor selecciona un archivo de copia de seguridad completa ZIP antes de proceder con la restauración.",
-      "no_zip_selected_notes": "Por favor selecciona un archivo ZIP que contenga notas HTML antes de proceder con la importación.",
+      "no_zip_selected_notes": "Selecciona un archivo ZIP que contenga notas antes de importar.",
       "no_zip_selected_attachments": "Por favor selecciona un archivo ZIP que contenga adjuntos antes de proceder con la importación.",
       "no_sql_selected_title": "No se seleccionó archivo SQL",
       "no_sql_selected_body": "Por favor selecciona un archivo SQL antes de proceder con la importación de base de datos.",
@@ -4144,17 +4092,6 @@
       "show_all": "Mostrar todo",
       "no_changes": "No se encontraron cambios en el debug."
     },
-    "limitations": {
-      "title": "Limitaciones de sincronización",
-      "element": "Elemento",
-      "html_notes": "Notas HTML",
-      "markdown_notes": "Notas Markdown",
-      "text_content": "Contenido de texto",
-      "attachments": "Archivos adjuntos",
-      "embedded_images": "Imágenes",
-      "metadata": "Metadatos (etiquetas, fecha, ID)",
-      "embedded_note": "Las imágenes incrustadas se conservan en HTML pero no se muestran en {{provider}}"
-    },
     "not_configured": {
       "title": "Sincronización con {{provider}} no configurada",
       "description": "Para usar la sincronización con {{provider}}, debes configurar tus credenciales de {{provider}} en el archivo .env.",
@@ -4180,7 +4117,7 @@
       "name": "Notas por título y carpetas por nombre, de la A a la Z",
       "date_modified": "Primero las notas modificadas más recientemente",
       "date_created": "Primero las notas y carpetas creadas más recientemente",
-      "type": "Notas agrupadas por tipo (nota, markdown, lista de tareas, dibujo, enlace), luego por título",
+      "type": "Notas agrupadas por tipo (nota, lista de tareas, dibujo, acceso directo), luego por título",
       "custom": "El orden que definiste arrastrando notas y carpetas"
     },
     "menu_items": {
@@ -4273,7 +4210,7 @@
       "user_description": "Número de notas y espacio en disco utilizado por tu cuenta.",
       "user_s3_notice": "Los archivos adjuntos se almacenan en un almacenamiento S3 en lugar de localmente, según la configuración del administrador.",
       "db_help": "La base de datos contiene sus ajustes y el texto sin formato de sus notas, usado para la búsqueda rápida.",
-      "files_help": "Los archivos son los contenidos de sus notas, en formato HTML o Markdown.",
+      "files_help": "Los archivos son el contenido de tus notas.",
       "table_id": "ID",
       "table_account": "Cuenta",
       "table_notes": "Notas",
@@ -5804,7 +5741,7 @@
     "tree_delete": "Mover las notas y carpetas seleccionadas a la papelera",
     "focus_mode": "Activar o desactivar el modo enfoque",
     "search_notes": "Buscar en las notas",
-    "markdown_view_toggle": "Cambiar una nota Markdown entre edición y vista previa",
+    "markdown_view_toggle": "Cambiar una nota entre edición y vista previa",
     "new_note": "Crear una nota:"
   },
   "account_note": {
@@ -5889,8 +5826,7 @@
     },
     "new": {
       "button": "Nueva nota",
-      "note": "Nota",
-      "markdown": "Nota Markdown",
+      "markdown": "Nota",
       "tasklist": "Lista de tareas"
     },
     "note": {
@@ -6017,7 +5953,6 @@
     "no_differences": "Sin diferencias",
     "no_differences_hint": "Ambas versiones tienen el mismo contenido, el mismo título y las mismas etiquetas.",
     "no_previous": "Esta es la revisión más antigua: no hay nada antes con qué compararla.",
-    "text_compare_hint": "Las notas de texto enriquecido se comparan por su texto: un simple cambio de formato no aparece.",
     "markdown_preview": "Vista previa",
     "markdown_source": "Código fuente",
     "empty_content": "(Contenido vacío)",
@@ -6325,5 +6260,13 @@
       "copy_only": "Solo un administrador puede mover una nota a otra cuenta: envía una copia.",
       "no_recipient": "Indica la cuenta de destino."
     }
+  },
+  "conversion_notice": {
+    "title": "Tus notas ahora son notas Markdown",
+    "what": "Poznote 7.0 ha convertido tus notas de texto enriquecido a Markdown. Conservan su texto, su formato, sus imágenes y sus archivos adjuntos, y se abren en la vista Texto enriquecido, que las muestra como antes.",
+    "why": "Poznote tenía dos editores para las mismas notas, así que cada función se construía y se corregía dos veces. Markdown es un formato de texto plano estándar que los agentes de IA leen y escriben bien, y un solo editor hace que Poznote sea más ligero, más rápido y más estable.",
+    "backup": "En el servidor se guarda una copia de seguridad completa de tu cuenta, hecha justo antes de la conversión. Para volver a la versión 6, restáurala en una instancia de Poznote 6.",
+    "download": "Descargar la copia de seguridad",
+    "close": "Entendido"
   }
 }

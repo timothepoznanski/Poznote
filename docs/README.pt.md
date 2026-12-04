@@ -515,6 +515,16 @@ docker compose up -d
 
 Seus dados ficam preservados no diretório `./data` e não são afetados pela atualização.
 
+### Atualizar para a versão 7.0
+
+O Poznote 7.0 tem um único formato para as notas de texto: Markdown. O tipo de nota de texto formatado deixou de existir, e uma nota Markdown abre por padrão na visualização **Texto formatado**, que renderiza a nota enquanto você digita e esconde a sintaxe Markdown, então escrever continua igual a antes.
+
+*   **Na atualização:** cada nota de texto formatado é convertida automaticamente para Markdown quando o contêiner atualizado inicia, sem nada a fazer da sua parte. Títulos, tags, pastas, anexos e datas continuam como estavam, e as revisões de cada nota também são convertidas. Restaurar um backup feito antes da 7.0 converte as notas dele da mesma forma.
+*   **Primeiro, um backup automático:** na atualização, antes de mudar qualquer coisa, o Poznote salva um backup completo de cada conta, com ou sem notas de texto rico, em `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Ele contém a conta como estava na versão 6 e pode ser restaurado em uma instância 6.x. A mensagem exibida na primeira visita após a atualização oferece o download. Se você voltar para a versão 6 e atualizar de novo, ele é substituído por um novo. Ele não é criado quando o disco não tem espaço livre suficiente.
+*   **Os originais são guardados:** o HTML de cada nota convertida é salvo em `data/users/{user id}/pre-7.0-html/{note id}.html`, com um `report.json` que lista, nota por nota, o que o Markdown não conseguiu manter. Faça um [backup](#backup--exportar) antes de atualizar mesmo assim. Esta pasta não conta para as cotas de armazenamento e não entra nos backups do Poznote: depois de conferir suas notas, você pode apagá-la para liberar o espaço.
+*   **O que o Markdown não consegue manter:** um link em uma imagem, a numeração de listas com letras ou algarismos romanos (a, b, c ou i, ii, iii), a largura das colunas das tabelas, as células mescladas e o sobrescrito e o subscrito. O texto em si é sempre mantido.
+*   **Importações:** arquivos `.html` e backups ZIP mais antigos do Poznote que contêm notas `.html` continuam sendo aceitos. As notas deles são convertidas para Markdown na importação.
+
 ### Versões beta
 
 As versões beta trazem novos recursos antes de serem lançadas como versão estável, e aparecem como pré-lançamentos na [página de releases](https://github.com/timothepoznanski/poznote/releases). Elas são publicadas com a tag `latest-and-beta`, que sempre aponta para a versão mais recente, beta ou estável.
@@ -675,26 +685,15 @@ A lista completa de limites e os endpoints que gerenciam as senhas de aplicativo
 
 ## Tipos de nota
 
-O Poznote tem vários tipos de nota, cada um pensado para uma forma de trabalhar diferente. Texto formatado e Markdown são os dois formatos de nota; os outros, abaixo, se apoiam neles.
+O Poznote tem vários tipos de nota, cada um pensado para uma forma de trabalhar diferente. As notas são escritas em Markdown; os outros tipos, abaixo, se apoiam nela. As notas de texto formatado não existem mais desde o Poznote 7.0, veja [Atualizar para a versão 7.0](#atualizar-para-a-versão-70).
 
 <details>
-<summary><strong>Notas de texto formatado</strong></summary>
+<summary><strong>Notas</strong></summary>
 &nbsp;
 
-*   **Editor:** edição WYSIWYG (What You See Is What You Get) direta.
-*   **Armazenamento:** salvas como arquivos `.html` no diretório de dados do usuário. Como são HTML padrão, podem ser abertas diretamente em qualquer navegador.
-*   **Recursos exclusivos:**
-    *   **Formatação rica:** suporte nativo a cores de texto, realce e elementos HTML padrão.
-    *   **Interface interativa:** manipulação direta dos elementos no editor.
-</details>
-
-<details>
-<summary><strong>Notas Markdown</strong></summary>
-&nbsp;
-
-*   **Editor:** editor com sintaxe Markdown e pré-visualização em tempo real.
+*   **Editor:** uma nota abre por padrão na visualização **Texto formatado**, que renderiza a nota enquanto você digita e esconde a sintaxe Markdown. O botão de visualização passa para a pré-visualização ao vivo (a sintaxe aparece na linha em edição), o editor do código-fonte, a pré-visualização ou a tela dividida.
 *   **Armazenamento:** salvas como arquivos `.md` no diretório de dados do usuário.
-*   **Recursos exclusivos:**
+*   **Recursos:**
     *   **Diagramas Mermaid:** suporte nativo à geração de diagramas (fluxogramas, diagramas de sequência etc.) com blocos de código ` ```mermaid `.
     *   **Equações matemáticas:** suporte robusto a LaTeX para fórmulas matemáticas com a sintaxe `$ inline $` e `$$ block $$`.
     *   **Portabilidade:** formato Markdown padrão, compatível com qualquer editor externo ou gerador de sites estáticos.
@@ -725,7 +724,7 @@ O Poznote tem vários tipos de nota, cada um pensado para uma forma de trabalhar
 
 *   **Funcionalidade:** reutilize conteúdo já escrito para padronizar sua documentação, de uma nota inteira a um pequeno trecho.
 *   **Configuração:** coloque as notas que deseja reutilizar em uma pasta chamada `Templates` (subpastas são aceitas). Um espaço de trabalho chamado `Templates` também funciona e fica disponível a partir de todos os espaços de trabalho. O nome também é reconhecido no idioma da interface (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **Inserir em uma nota:** digite `/template` (ou `/` seguido do título do modelo) em uma nota de texto formatado ou Markdown e escolha um modelo: o conteúdo dele é colado no cursor, convertido se o modelo e a nota não forem do mesmo tipo.
+*   **Inserir em uma nota:** digite `/template` (ou `/` seguido do título do modelo) em uma nota e escolha um modelo: o conteúdo dele é colado no cursor.
 *   **Nova nota a partir de um modelo:** duplique a nota do modelo, ou duplique uma pasta `Templates` inteira para começar um projeto com uma estrutura de pastas pronta.
 </details>
 
@@ -738,7 +737,7 @@ O Poznote tem vários tipos de nota, cada um pensado para uma forma de trabalhar
 *   **Outro dia:** o botão de calendário, ao lado dos controles de visualização, permite escolher qualquer dia, também no celular. Os dias que já têm uma entrada são marcados com um ponto: escolher um deles abre a entrada, escolher outro dia cria a entrada dessa data.
 *   **Visualização em quadro:** as entradas são exibidas como cartões agrupados por mês, das mais recentes para as mais antigas, com um filtro para encontrar rapidamente entradas anteriores.
 *   **Vista contínua:** o botão em forma de pergaminho, ao lado dos controles de visualização, muda para uma única coluna de leitura: cada entrada com seu conteúdo completo, das mais recentes para as mais antigas, carregadas conforme você rola a página. O filtro também funciona ali. Clique em uma entrada, ou em seu lápis, para editá-la ali mesmo; as alterações são salvas enquanto você digita. O botão de etiqueta, ao lado do lápis, permite editar as etiquetas da entrada: adicione ou remova etiquetas sem abrir a nota.
-*   **Formato:** novas entradas são criadas como notas de texto formatado ou Markdown, conforme a configuração "Formato das entradas do diário" em **Configurações > Comportamento**.
+*   **Formato:** novas entradas são notas Markdown.
 </details>
 
 ## Revisões
@@ -751,7 +750,7 @@ As revisões guardam versões anteriores do conteúdo de uma nota, junto com o t
 
 *   **Histórico:** a coluna da esquerda lista as revisões da nota agrupadas por dia, cada uma com o seu tipo: Automática, Manual, Antes da edição IA ou Antes da edição MCP. O selo "Atual" marca as revisões idênticas à nota atual, e "Sem alterações" as idênticas à revisão anterior. Os dois selos exigem também o mesmo título e as mesmas etiquetas.
 *   **Conteúdo:** a página abre nesta aba, que mostra a própria revisão selecionada renderizada. Para as notas Markdown, uma alternância Pré-visualização/Código-fonte fica ao lado das abas.
-*   **Alterações:** a segunda aba mostra uma comparação linha a linha, com as palavras alteradas destacadas, em relação à versão atual, à revisão anterior ou a qualquer outra revisão. A comparação é exibida Unificada ou Lado a lado, as linhas sem alterações ficam recolhidas (clique para expandi-las), os botões de alteração anterior e seguinte saltam de uma alteração para a outra, e o número de linhas adicionadas e removidas é indicado. As notas Markdown são comparadas pelo código-fonte. As notas de texto formatado são comparadas pelo texto, então uma simples mudança de formatação não aparece. Acima da comparação, a aba indica a mudança de título (antigo → novo) e as etiquetas adicionadas ou removidas entre as duas versões comparadas.
+*   **Alterações:** a segunda aba mostra uma comparação linha a linha, com as palavras alteradas destacadas, em relação à versão atual, à revisão anterior ou a qualquer outra revisão. A comparação é exibida Unificada ou Lado a lado, as linhas sem alterações ficam recolhidas (clique para expandi-las), os botões de alteração anterior e seguinte saltam de uma alteração para a outra, e o número de linhas adicionadas e removidas é indicado. As notas Markdown são comparadas pelo código-fonte. Acima da comparação, a aba indica a mudança de título (antigo → novo) e as etiquetas adicionadas ou removidas entre as duas versões comparadas.
 *   **Ações:** o menu "Ações" reúne "Restaurar esta revisão", "Guardar uma revisão", "Copiar conteúdo" e "Eliminar esta revisão". "Guardar uma revisão" salva na hora o conteúdo atual, as outras entradas atuam sobre a revisão selecionada.
 *   **Restauração:** uma restauração devolve à nota o conteúdo, o título e as etiquetas da revisão. O estado que ela substitui não é salvo: se ele for importante, salve antes uma revisão ("Guardar uma revisão" no menu Ações, ou **Ctrl + Alt + S**). Um título restaurado segue as regras de renomeação: se outra nota da mesma pasta já tiver esse título, um sufixo como "(1)" é adicionado. Uma revisão salva antes de as etiquetas serem registradas não contém nenhuma e deixa as etiquetas da nota intactas.
 
@@ -789,7 +788,7 @@ A página de configurações é dividida em seções, cada uma com os cartões q
 - **Barra lateral:** a ordem e as cores dos botões da barra de ícones da esquerda (um clique com o botão direito em um deles também abre o seletor de cores), o filtro de idade das notas, onde ficam as notas sem pasta, o esmaecimento das pastas em que você não está trabalhando.
 - **Conteúdo das notas:** a largura da nota, as pré-visualizações dos anexos, a borda padrão das imagens, onde uma nova tarefa é inserida, os blocos de código, os anexos e os backlinks no fim de uma nota, a verificação ortográfica, o atalho do menu de comandos, o lugar da barra de formatação.
 - **Markdown:** o modo de visualização padrão, as visualizações que o botão de visualização de uma nota percorre (pré-visualização ao vivo, texto formatado, tela dividida), a fonte do editor, o Markdown emoldurado e colorido.
-- **Diário:** o formato, o modelo e o formato de data das novas entradas.
+- **Diário:** o modelo e o formato de data das novas entradas.
 - **Sincronização e histórico:** Git Sync, as notas offline e por quanto tempo as revisões são mantidas (uma revisão automática por dia além das últimas 24 horas, e as revisões de segurança por nota).
 - **Minha conta:** o idioma da interface, o fuso horário e o formato de data.
 
@@ -989,6 +988,7 @@ data/
     │   ├── entries/             # User's note files (HTML/MD)
     │   ├── attachments/         # User's attachments
     │   ├── snapshots/           # Earlier versions of the user's notes (revisions)
+    │   ├── pre-7.0-html/        # Notas de texto formatado como eram antes da atualização 7.0
     │   ├── backgrounds/         # Workspace background images
     │   └── backups/             # Backup archives prepared for download
     ├── 2/                       # User ID 2
@@ -1330,7 +1330,6 @@ Uma senha escrita na linha de comando pode ser lida por qualquer usuário da má
 
 Exporte notas individuais com o botão **Exportar** da barra de ferramentas da nota:
 
-  - **Notas de texto formatado:** exportação para HTML, ou para um único arquivo HTML com as imagens incorporadas
   - **Notas Markdown:** exportação para Markdown, para HTML, ou para um único arquivo HTML com as imagens incorporadas
   - **Listas de tarefas:** as mesmas opções, além de uma exportação JSON bruta da lista
 
@@ -1366,6 +1365,7 @@ Se o envio não for possível de forma alguma, a página Restaurar / Importar ta
 Importe diretamente uma ou mais notas HTML, Markdown ou de texto:
 
   - Aceita os tipos de arquivo `.html`, `.md`, `.markdown`, `.txt` e `.json`
+  - Os arquivos `.html` são convertidos em notas Markdown
   - Até 50 arquivos podem ser selecionados de uma vez, valor configurável em Configurações > Ferramentas de administração > Limites de importação
 
 </details>
@@ -1377,7 +1377,7 @@ Importe diretamente uma ou mais notas HTML, Markdown ou de texto:
 
 Importe um arquivo ZIP contendo várias notas:
 
-  - Aceita os tipos de arquivo `.html`, `.md`, `.markdown` ou `.txt`
+  - Aceita os tipos de arquivo `.html`, `.md`, `.markdown` ou `.txt`, sendo os arquivos `.html` convertidos em notas Markdown
   - Os arquivos ZIP podem conter até 300 arquivos, valor configurável em Configurações > Ferramentas de administração > Limites de importação
   - Ao importar um arquivo ZIP, o Poznote detecta e recria automaticamente a estrutura de pastas
 
@@ -1475,7 +1475,7 @@ O Poznote continua funcionando sem rede de duas formas: as notas que você modif
 As notas que você modificou nos últimos 5 dias são mantidas em cada navegador onde você usa o Poznote, e essa cópia é atualizada após cada salvamento. Na sala de aula, no trem ou em qualquer lugar sem Wi-Fi, abra o endereço de sempre do Poznote: o navegador mostra a versão offline do Poznote, com a mesma barra lateral, os mesmos editores, a mesma barra de ferramentas, a mesma busca e as mesmas abas (um clique duplo ou um clique do meio abre uma nota em uma nova aba, e as abas abertas online são retomadas), listando apenas as notas mantidas offline.
 
 *   **Login:** digite a senha com que você entrou pela última vez neste navegador, ela é verificada sem o servidor. Se você nunca digitou sua senha neste navegador (SSO, login automático), a última conta usada abre com um botão **Continuar como**.
-*   **Leitura e edição:** notas de texto formatado, notas Markdown e listas de tarefas abrem no editor de sempre, e é possível criar notas novas. O menu / e o menu do clique direito também funcionam, sem os comandos que precisam do servidor (imagens e arquivos para enviar, modelos, desenhos, links para outras notas). Os outros tipos de nota, como os desenhos, ficam disponíveis apenas online. As alterações ficam guardadas no navegador até serem enviadas.
+*   **Leitura e edição:** notas Markdown e listas de tarefas abrem no editor de sempre, e é possível criar notas novas. O menu / e o menu do clique direito também funcionam, sem os comandos que precisam do servidor (imagens e arquivos para enviar, modelos, desenhos, links para outras notas). Os outros tipos de nota, como os desenhos, ficam disponíveis apenas online. As alterações ficam guardadas no navegador até serem enviadas.
 *   **Manter offline:** os favoritos são sempre mantidos, e **Manter offline** no menu de uma nota ou de uma pasta (subpastas incluídas) a mantém seja qual for a data, com todos os anexos (PDF, áudio, arquivos) de até 25 MB cada. O mesmo menu de uma nota indica se ela está disponível offline neste navegador, e as páginas Notas e Pastas marcam as notas e pastas disponíveis offline neste navegador. A página Notas também permite manter várias notas offline de uma vez (ou deixar de manter) pelas ações em lote, e a página Pastas oferece **Manter offline** no menu de cada pasta.
 *   **Página Offline:** o botão **Offline** da barra de ícones lista as notas e pastas mantidas offline, como a página Compartilhamentos: as pastas em árvore com suas notas, o motivo pelo qual cada nota é mantida (mantida offline, em uma pasta mantida offline, favorito, modificada recentemente), um filtro e um botão para manter uma nota offline ou deixar de o fazer. Um ícone de aviso assinala uma nota que este navegador ainda não tem.
 *   **De volta online:** as alterações são enviadas automaticamente. Se uma nota também foi alterada no servidor nesse meio-tempo, as duas versões são mescladas quando possível; caso contrário, sua versão offline é mantida como uma nota separada chamada "... (cópia offline)". Uma nota excluída no servidor nesse meio-tempo é criada novamente.
@@ -1639,7 +1639,7 @@ O Poznote prioriza a simplicidade e a portabilidade: nada de frameworks complexo
 - **Swagger UI**: interface interativa de documentação e teste da API
 
 ### Armazenamento
-- **Arquivos HTML/Markdown**: as notas são armazenadas como arquivos HTML ou Markdown simples no sistema de arquivos
+- **Arquivos Markdown**: as notas de texto são armazenadas como arquivos Markdown simples no sistema de arquivos
 - **Banco de dados SQLite**: metadados, tags, relacionamentos e dados de usuário
 - **Anexos**: armazenados no sistema de arquivos local ou, opcionalmente, em um armazenamento de objetos compatível com S3
 

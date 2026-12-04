@@ -63,7 +63,7 @@ function diaryBuildSwitchUrl(string $pageWorkspace, int $diaryId): string {
 
 function diaryBuildNoteData(array $note, string $pageWorkspace): array {
     $noteId  = (int)$note['id'];
-    $preview = buildNoteCardPreview($noteId, (string)($note['type'] ?? 'note'));
+    $preview = buildNoteCardPreview($noteId, (string)($note['type'] ?? 'markdown'));
     $heading = trim((string)($note['heading'] ?? ''));
     if ($heading === '') $heading = t('common.untitled', [], 'Untitled');
     $tags = array_values(array_filter(array_map('trim', explode(',', (string)($note['tags'] ?? '')))));
@@ -75,7 +75,7 @@ function diaryBuildNoteData(array $note, string $pageWorkspace): array {
     return [
         'id'        => $noteId,
         'heading'   => $heading,
-        'type'      => (string)($note['type'] ?? 'note'),
+        'type'      => (string)($note['type'] ?? 'markdown'),
         // The day the entry belongs to: the one its title designates when the
         // title is a date in a supported format (so renaming an entry re-dates
         // it), otherwise its creation date.
@@ -352,7 +352,6 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 		] : null, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>,
 		folderPath: <?php echo json_encode($diaryFolderPath); ?>,
 		workspace: <?php echo json_encode($diaryWorkspace); ?>,
-		noteType: <?php echo json_encode(getDiaryDefaultNoteType()); ?>,
 		pageWorkspace: <?php echo json_encode($pageWorkspace); ?>,
 		diaryId: <?php echo json_encode($selectedDiary !== null ? $selectedDiary['id'] : null); ?>,
 		diaries: <?php echo json_encode($diaryRoots, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?>,

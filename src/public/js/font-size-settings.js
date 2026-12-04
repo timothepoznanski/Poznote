@@ -266,11 +266,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (node.nodeType === 1) { // Element node
                         if (node.classList && (node.classList.contains('links_arbo_left') ||
                             node.classList.contains('folder-name') ||
-                            node.classList.contains('checklist-text') ||
                             node.classList.contains('task-list-item') ||
                             node.querySelector && (node.querySelector('.links_arbo_left') ||
                                 node.querySelector('.folder-name') ||
-                                node.querySelector('.checklist-text') ||
                                 node.querySelector('.task-list-item')))) {
                             hasNewNotes = true;
                         }

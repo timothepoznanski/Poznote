@@ -7,9 +7,6 @@ require_once __DIR__ . '/../page_bootstrap.php';
 $pageWorkspace = trim(getWorkspaceFilter());
 $currentLang = getUserLanguage();
 
-// Shown on the diary card so the format its entries get is visible up front.
-$diaryNoteTypeIsMarkdown = getDiaryDefaultNoteType() === 'markdown';
-
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo htmlspecialchars($currentLang, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
@@ -43,22 +40,12 @@ $diaryNoteTypeIsMarkdown = getDiaryDefaultNoteType() === 'markdown';
         <div class="home-grid">
 
             <!-- Note -->
-            <a href="#" class="home-card" id="create-note-card" data-create-type="html" title="<?php echo t_h('modals.create.note.title', [], 'Note'); ?>">
+            <a href="#" class="home-card" id="create-markdown-note-card" data-create-type="markdown" title="<?php echo t_h('modals.create.markdown.title', [], 'Note'); ?>">
                 <div class="home-card-icon">
-                    <i class="lucide lucide-file-alt"></i>
+                    <i class="lucide lucide-file-text"></i>
                 </div>
                 <div class="home-card-content">
-                    <span class="home-card-title"><?php echo t_h('modals.create.note.title', [], 'Note'); ?></span>
-                </div>
-            </a>
-
-            <!-- Markdown Note -->
-            <a href="#" class="home-card" id="create-markdown-note-card" data-create-type="markdown" title="<?php echo t_h('modals.create.markdown.title', [], 'Markdown Note'); ?>">
-                <div class="home-card-icon">
-                    <i class="lucide lucide-file-code"></i>
-                </div>
-                <div class="home-card-content">
-                    <span class="home-card-title"><?php echo t_h('modals.create.markdown.title', [], 'Markdown Note'); ?></span>
+                    <span class="home-card-title"><?php echo t_h('modals.create.markdown.title', [], 'Note'); ?></span>
                 </div>
             </a>
 
@@ -79,11 +66,6 @@ $diaryNoteTypeIsMarkdown = getDiaryDefaultNoteType() === 'markdown';
                 </div>
                 <div class="home-card-content">
                     <span class="home-card-title"><?php echo t_h('diary.create_card_title', [], 'Diary entry'); ?></span>
-                    <span class="home-card-description"><?php
-                        echo $diaryNoteTypeIsMarkdown
-                            ? t_h('modals.create.markdown.title', [], 'Markdown note')
-                            : t_h('modals.create.note.title', [], 'Rich text note');
-                    ?></span>
                 </div>
             </a>
 
@@ -153,7 +135,7 @@ $diaryNoteTypeIsMarkdown = getDiaryDefaultNoteType() === 'markdown';
                 
                 // Execute create action
                 if (typeof executeCreateAction === 'function') {
-                    const immediateExitTypes = ['html', 'markdown', 'list', 'diary'];
+                    const immediateExitTypes = ['markdown', 'list', 'diary'];
                     if (immediateExitTypes.includes(createType) && typeof showNoteCreationLoading === 'function') {
                         showNoteCreationLoading(this);
                         window.setTimeout(executeCreateAction, 80);

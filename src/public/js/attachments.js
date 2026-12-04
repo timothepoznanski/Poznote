@@ -1,144 +1,5 @@
 // Attached file and image drag management
-// All images (HTML and Markdown notes) are now uploaded as attachments for consistency
-
-/**
- * Convert base64 images in loaded notes to attachments
- * This function is called after a note is loaded to migrate legacy base64 images
- * @param {HTMLElement} noteEntry - The note entry element to process
- */
-function convertBase64ImagesToAttachments(noteEntry) {
-    if (!noteEntry) return;
-
-    // Only process HTML notes (not markdown, not excalidraw)
-    var noteType = noteEntry.getAttribute('data-note-type');
-    if (noteType === 'markdown' || noteType === 'excalidraw' || noteType === 'tasklist') {
-        return;
-    }
-
-    var noteId = noteEntry.id ? noteEntry.id.replace('entry', '') : null;
-    if (!noteId || noteId === '' || noteId === 'search') return;
-
-    // Find all base64 images in the note
-    var base64Images = noteEntry.querySelectorAll('img[src^="data:image/"]');
-    if (base64Images.length === 0) return;
-
-    // Convert each image
-    var conversionPromises = [];
-
-    base64Images.forEach(function (img, index) {
-        var src = img.getAttribute('src');
-        if (!src || !src.startsWith('data:image/')) return;
-
-        // Parse the data URL
-        var matches = src.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-        if (!matches) return;
-
-        var mimeSubtype = matches[1];
-        var base64Data = matches[2];
-
-        // Convert base64 to blob
-        try {
-            var byteCharacters = atob(base64Data);
-            var byteNumbers = new Array(byteCharacters.length);
-            for (var i = 0; i < byteCharacters.length; i++) {
-                byteNumbers[i] = byteCharacters.charCodeAt(i);
-            }
-            var byteArray = new Uint8Array(byteNumbers);
-            var mimeType = 'image/' + (mimeSubtype === 'svg+xml' ? 'svg+xml' : mimeSubtype);
-            var blob = new Blob([byteArray], { type: mimeType });
-
-            // Determine file extension
-            var extensionMap = {
-                'jpeg': 'jpg', 'png': 'png', 'gif': 'gif',
-                'webp': 'webp', 'svg+xml': 'svg', 'bmp': 'bmp'
-            };
-            var extension = extensionMap[mimeSubtype.toLowerCase()] || 'png';
-
-            // Create a File object
-            var altText = img.getAttribute('alt') || '';
-            var fileName = altText ? altText + '.' + extension : 'image_' + Date.now() + '_' + index + '.' + extension;
-            var file = new File([blob], fileName, { type: mimeType });
-
-            // Add a loading indicator to the image
-            img.style.opacity = '0.5';
-            img.style.border = '2px dashed #ccc';
-
-            // Upload as attachment
-            var formData = new FormData();
-            formData.append('note_id', noteId);
-            formData.append('file', file);
-            if (typeof selectedWorkspace !== 'undefined' && selectedWorkspace) {
-                formData.append('workspace', selectedWorkspace);
-            }
-
-            var promise = fetch('/api/v1/notes/' + noteId + '/attachments', {
-                method: 'POST',
-                body: formData
-            })
-                .then(function (response) { return response.json(); })
-                .then(function (data) {
-                    if (data.success) {
-                        // Replace the src with the attachment URL
-                        var newSrc = '/api/v1/notes/' + noteId + '/attachments/' + data.attachment_id;
-                        img.setAttribute('src', newSrc);
-                        img.setAttribute('loading', 'lazy');
-                        img.setAttribute('decoding', 'async');
-                        img.style.opacity = '';
-                        img.style.border = '';
-                        return true;
-                    } else {
-                        img.style.opacity = '';
-                        img.style.border = '';
-                        return false;
-                    }
-                })
-                .catch(function (error) {
-                    img.style.opacity = '';
-                    img.style.border = '';
-                    return false;
-                });
-
-            conversionPromises.push(promise);
-        } catch (e) {
-            // Silently continue if error processing image
-            console.debug('attachments: convertBase64ImagesToAttachments() failed:', e);
-        }
-    });
-
-    // After all conversions complete, save the note
-    if (conversionPromises.length > 0) {
-        Promise.all(conversionPromises).then(function (results) {
-            var successCount = results.filter(function (r) { return r === true; }).length;
-            if (successCount > 0) {
-                // Update attachment count in menu
-                if (typeof updateAttachmentCountInMenu === 'function') {
-                    updateAttachmentCountInMenu(noteId);
-                }
-
-                // Mark note as modified and flag for git push
-                window.noteid = noteId;
-                if (window.POZNOTE_CONFIG?.gitSyncAutoPush && typeof window.setNeedsAutoPush === 'function') {
-                    window.setNeedsAutoPush(true);
-                }
-                if (typeof window.markNoteAsModified === 'function') {
-                    window.markNoteAsModified();
-                }
-
-                // Trigger save after a short delay
-                setTimeout(function () {
-                    if (typeof saveNoteToServer === 'function') {
-                        saveNoteToServer();
-                    } else if (typeof window.saveNoteImmediately === 'function') {
-                        window.saveNoteImmediately();
-                    }
-                }, 200);
-            }
-        });
-    }
-}
-
-// Expose function globally for use in js/note-content-init.js
-window.convertBase64ImagesToAttachments = convertBase64ImagesToAttachments;
+// All images are uploaded as attachments of the note
 
 /**
  * Use global translation function from globals.js
@@ -148,20 +9,9 @@ var tr = window.t || function (key, vars, fallback) {
     return fallback || key;
 };
 
-function isCursorInEditableNote() {
-    const selection = window.getSelection();
-    if (!selection.rangeCount) return false;
-
-    const range = selection.getRangeAt(0);
-    let container = range.commonAncestorContainer;
-    if (container.nodeType === 3) container = container.parentNode;
-
-    return container.closest && (
-        container.closest('[contenteditable="true"]') ||
-        container.closest('.noteentry') ||
-        container.closest('.markdown-editor')
-    );
-}
+// isCursorInEditableNote() is defined by js/toolbar-inline.js (and again by
+// js/excalidraw.js on index.php), both loaded after this file on every page
+// that loads it, so a copy here would only be overwritten.
 
 function showAttachmentDialog(noteId) {
     var ws = selectedWorkspace || getSelectedWorkspace() || '';
@@ -417,14 +267,12 @@ function deleteAttachment(attachmentId, noteId) {
         })
         .then(function (data) {
             if (data.success) {
-                // Remove the attachment from the note editor DOM (HTML notes)
+                // Remove the references to the attachment from the note on screen
                 var noteEntry = document.getElementById('entry' + noteIdToUse);
                 if (noteEntry && document.body.contains(noteEntry)) {
-                    var noteType = noteEntry.getAttribute('data-note-type') || 'note';
+                    var noteType = noteEntry.getAttribute('data-note-type') || '';
 
-                    if (noteType === 'note') {
-                        removeAttachmentFromRichTextNote(noteEntry, attachmentId);
-                    } else if (noteType === 'markdown' && !removeAttachmentFromMarkdownNote(noteEntry, noteIdToUse, attachmentId)) {
+                    if (noteType === 'markdown' && !removeAttachmentFromMarkdownNote(noteEntry, noteIdToUse, attachmentId)) {
                         var editor = noteEntry.querySelector('.markdown-editor');
                         if (editor) {
                             var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null, false);
@@ -460,37 +308,9 @@ function deleteAttachment(attachmentId, noteId) {
 }
 
 /**
- * Take a deleted attachment out of a rich-text note: images, links and the
- * audio/video embeds, none of which has anything to show once the file is gone.
- */
-function removeAttachmentFromRichTextNote(noteEntry, attachmentId) {
-    var refs = noteEntry.querySelectorAll(
-        'img[src*="' + attachmentId + '"], ' +
-        'a[href*="attachments/' + attachmentId + '"], ' +
-        'video[src*="attachments/' + attachmentId + '"], ' +
-        'iframe[src*="attachment=' + attachmentId + '"], ' +
-        'iframe[data-audio-src*="attachments/' + attachmentId + '"]'
-    );
-    var removedAny = false;
-    refs.forEach(function (ref) {
-        if (!ref.parentNode) return;
-        ref._manuallyDeleted = true; // prevent MutationObserver from triggering deleteAttachment again
-        if (ref.tagName === 'A' && ref.querySelector('img')) {
-            // A linked image belongs to its own attachment: keep it, drop the link
-            while (ref.firstChild) ref.parentNode.insertBefore(ref.firstChild, ref);
-        }
-        ref.parentNode.removeChild(ref);
-        removedAny = true;
-    });
-    if (removedAny && typeof window.markNoteAsModified === 'function') {
-        window.markNoteAsModified();
-    }
-}
-
-/**
- * The same for a Markdown note, through its source: the editor is CodeMirror,
- * whose highlighted spans split a reference across text nodes. Returns false
- * when the Markdown modules are not there to do it.
+ * Take a deleted attachment out of a Markdown note, through its source: the
+ * editor is CodeMirror, whose highlighted spans split a reference across text
+ * nodes. Returns false when the Markdown modules are not there to do it.
  */
 function removeAttachmentFromMarkdownNote(noteEntry, noteId, attachmentId) {
     var editorDiv = noteEntry.querySelector('.markdown-editor');
@@ -564,10 +384,11 @@ function updateAttachmentCountInMenu(noteId) {
                 var count = data.attachments.length;
 
                 // Get the note content to check for inline images.
-                // HTML innerHTML covers preview/split rendering (contains <img> tags).
-                // For CodeMirror editors the raw markdown is the ground truth;
-                // we read it directly so newly-uploaded inline images are
-                // recognised even before the next auto-save.
+                // For a Markdown note the CodeMirror source is the ground
+                // truth: reading it directly recognises newly uploaded inline
+                // images even before the next auto-save. The saved entry comes
+                // next, and the rendered markup (never empty, so it must come
+                // last) covers the other note types.
                 var noteContent = '';
                 var noteEntry = document.getElementById('entry' + noteId);
                 if (noteEntry) {
@@ -581,7 +402,7 @@ function updateAttachmentCountInMenu(noteId) {
                         cmContent = cmApi.getValue(editorDiv) || '';
                     }
                 }
-                var effectiveNoteContent = noteContent || cmContent || data.entry || '';
+                var effectiveNoteContent = cmContent || data.entry || noteContent || '';
 
                 renderAttachmentPreviews(noteId, data.attachments, effectiveNoteContent);
 
@@ -827,8 +648,8 @@ function isHiddenInsertedImage(attachment, content) {
     return isEmbeddedImageAttachment(attachment, content);
 }
 
-// Whether an image attachment of this note can be put into its content: a rich
-// text or Markdown note the viewer may edit
+// Whether an image attachment of this note can be put into its content: a
+// Markdown note the viewer may edit
 // With an attachment, also false when the content already shows that image:
 // with "Inserted images in attachments" on, the lists hold those images too,
 // and the right-click menu must not offer to insert a second copy.
@@ -840,13 +661,12 @@ function canInsertAttachmentImageIntoNote(noteId, attachment) {
     if (typeof window.isNoteEditingLocked === 'function' && window.isNoteEditingLocked(noteId)) return false;
     var card = noteEntry.closest('.notecard');
     if (card && card.getAttribute('data-note-locked') === '1') return false;
-    var type = noteEntry.getAttribute('data-note-type');
-    if (type === 'markdown') return !!noteEntry.querySelector('.markdown-editor');
-    return type === 'note' && noteEntry.getAttribute('contenteditable') === 'true';
+    if (noteEntry.getAttribute('data-note-type') !== 'markdown') return false;
+    return !!noteEntry.querySelector('.markdown-editor');
 }
 
 // The note's content as it stands on screen: the Markdown source, or the
-// rich text HTML
+// entry's HTML when the editor is not there
 function currentNoteContent(noteEntry) {
     var editor = noteEntry.querySelector('.markdown-editor');
     var cmApi = _getCmApi();
@@ -855,78 +675,36 @@ function currentNoteContent(noteEntry) {
 }
 
 /**
- * Put a block on a line of its own in a note, at the caret (context: where it
- * was before a dialog took the focus, { range } or { cmOffsets }), or at the
- * end of the note when the caret is elsewhere. markdown is the source line of
- * a Markdown note; html the block of a rich text note, followed by an empty
- * line to type on. With inlineHtml, html is inline markup instead (a link),
- * given a line of its own after the caret's line: Chrome's insertHTML pours a
- * block into the line it lands on. Returns whether it went in.
+ * Put a block on a line of its own in a Markdown note, at the caret (context:
+ * where it was before a dialog took the focus, { cmOffsets }), or at the end
+ * of the note when the caret is elsewhere. markdown is the source line.
+ * Returns whether it went in.
  */
-function insertBlockIntoNote(noteEntry, noteId, markdown, html, context, inlineHtml) {
+function insertBlockIntoNote(noteEntry, noteId, markdown, context) {
     context = context || {};
-    if (noteEntry.getAttribute('data-note-type') === 'markdown') {
-        var editor = noteEntry.querySelector('.markdown-editor');
-        var cmApi = _getCmApi();
-        if (!editor || !_isCmEditor(editor) || typeof cmApi.replaceRange !== 'function' || typeof cmApi.getValue !== 'function') return false;
+    if (noteEntry.getAttribute('data-note-type') !== 'markdown') return false;
+    var editor = noteEntry.querySelector('.markdown-editor');
+    var cmApi = _getCmApi();
+    if (!editor || !_isCmEditor(editor) || typeof cmApi.replaceRange !== 'function' || typeof cmApi.getValue !== 'function') return false;
 
-        var text = cmApi.getValue(editor);
-        var offsets = context.cmOffsets ||
-            (typeof cmApi.getSelectionOffsets === 'function' ? cmApi.getSelectionOffsets(editor) : null) ||
-            { start: text.length, end: text.length };
-        var from = Math.max(0, Math.min(offsets.start, text.length));
-        var to = Math.max(from, Math.min(offsets.end, text.length));
-        // A line of its own: in the middle of a sentence the block would run
-        // into the text around it
-        if (from > 0 && text.charAt(from - 1) !== '\n') markdown = '\n' + markdown;
-        if (to < text.length && text.charAt(to) !== '\n') markdown += '\n';
-        cmApi.replaceRange(editor, from, to, markdown);
-        if (typeof cmApi.setSelection === 'function') cmApi.setSelection(editor, from + markdown.length, from + markdown.length);
+    var text = cmApi.getValue(editor);
+    var offsets = context.cmOffsets ||
+        (typeof cmApi.getSelectionOffsets === 'function' ? cmApi.getSelectionOffsets(editor) : null) ||
+        { start: text.length, end: text.length };
+    var from = Math.max(0, Math.min(offsets.start, text.length));
+    var to = Math.max(from, Math.min(offsets.end, text.length));
+    // A line of its own: in the middle of a sentence the block would run
+    // into the text around it
+    if (from > 0 && text.charAt(from - 1) !== '\n') markdown = '\n' + markdown;
+    if (to < text.length && text.charAt(to) !== '\n') markdown += '\n';
+    cmApi.replaceRange(editor, from, to, markdown);
+    if (typeof cmApi.setSelection === 'function') cmApi.setSelection(editor, from + markdown.length, from + markdown.length);
 
-        // Inserted from the preview, the hidden editor changed under it
-        var preview = noteEntry.querySelector('.markdown-preview');
-        if (preview && preview.offsetParent !== null && typeof window.renderMarkdownPreview === 'function') {
-            window.renderMarkdownPreview(preview, cmApi.getValue(editor), noteId, { delay: 50 });
-        }
-        return true;
+    // Inserted from the preview, the hidden editor changed under it
+    var preview = noteEntry.querySelector('.markdown-preview');
+    if (preview && preview.offsetParent !== null && typeof window.renderMarkdownPreview === 'function') {
+        window.renderMarkdownPreview(preview, cmApi.getValue(editor), noteId, { delay: 50 });
     }
-
-    var range = (context.range && noteEntry.contains(context.range.startContainer)) ? context.range : caretRangeInNote(noteEntry);
-    try { noteEntry.focus({ preventScroll: true }); } catch (e) { noteEntry.focus(); }
-    var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    if (inlineHtml) return insertInlineOnOwnLine(noteEntry, range, html);
-    if (document.execCommand('insertHTML', false, html + '<div><br></div>')) return true;
-    noteEntry.insertAdjacentHTML('beforeend', html);
-    return true;
-}
-
-// Inline markup on a line of its own, after the caret's line, with editing
-// commands only so that one undo takes it back: a new line at the end of the
-// caret's line (unless that line is empty), the markup, then a line to go on
-// typing in, so that the next keystroke does not lengthen a link.
-function insertInlineOnOwnLine(noteEntry, range, html) {
-    var line = range.startContainer;
-    while (line && line.parentNode && line.parentNode !== noteEntry) line = line.parentNode;
-    var sel = window.getSelection();
-    if (line && line.parentNode === noteEntry) {
-        var end = document.createRange();
-        end.selectNodeContents(line);
-        end.collapse(false);
-        sel.removeAllRanges();
-        sel.addRange(end);
-        if ((line.textContent || '').trim() !== '' || (line.querySelector && line.querySelector('img, iframe, video, audio, a'))) {
-            document.execCommand('insertParagraph', false);
-        }
-    } else if ((noteEntry.textContent || '').trim() !== '') {
-        document.execCommand('insertParagraph', false);
-    }
-    if (!document.execCommand('insertHTML', false, html)) {
-        noteEntry.insertAdjacentHTML('beforeend', '<div>' + html + '</div>');
-        return true;
-    }
-    document.execCommand('insertParagraph', false);
     return true;
 }
 
@@ -956,10 +734,9 @@ function attachmentCardKind(filename) {
 
 /**
  * Insert an attachment as a card ("Attachment links as cards" setting, used
- * by "Link to attachment"): a link on a line of its own, drawn by
- * css/components/attachment-card.css. A Markdown note gets a plain link on its
- * line instead, drawn as the card by its parsers (markdown_parser.php,
- * js/markdown-parser.js) and the editor views.
+ * by "Link to attachment"): a plain link on a line of its own, drawn as the
+ * card by the Markdown parsers (markdown_parser.php, js/markdown-parser.js)
+ * and the editor views (css/components/attachment-card.css).
  */
 function insertAttachmentCardIntoNote(noteId, attachmentId, filename, context) {
     if (!noteId || !attachmentId || !canInsertAttachmentImageIntoNote(noteId)) return false;
@@ -967,19 +744,14 @@ function insertAttachmentCardIntoNote(noteId, attachmentId, filename, context) {
     var safeId = String(attachmentId).replace(/[^A-Za-z0-9_-]/g, '');
     var name = String(filename || safeId).replace(/[\r\n\t]+/g, ' ').trim() || safeId;
     var href = '/api/v1/notes/' + encodeURIComponent(noteId) + '/attachments/' + safeId;
-    var label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    var kindClass = 'attachment-card attachment-card-' + attachmentCardKind(name);
-    // A Markdown note gets the plain link alone on its line, which its parsers
-    // and editor views draw as the card while the setting is on: the source
-    // reads like any other link, and like the one "Link to attachment" writes
-    // with the setting off. The HTML card line written before is still read.
-    // The rich text card is not editable, the name being the file's: the
-    // caret steps over it as one block, and Backspace removes it whole
+    // The plain link alone on its line, which the parsers and editor views
+    // draw as the card while the setting is on: the source reads like any
+    // other link, and like the one "Link to attachment" writes with the
+    // setting off. The HTML card line written before is still read.
     var markdown = '[' + name.replace(/([\\\[\]])/g, '\\$1') + '](' + href + ')';
-    var html = '<a class="' + kindClass + '" contenteditable="false" href="' + href + '">' + label + '</a>';
 
     window.noteid = noteId;
-    if (!insertBlockIntoNote(noteEntry, noteId, markdown, html, context, true)) return false;
+    if (!insertBlockIntoNote(noteEntry, noteId, markdown, context)) return false;
 
     if (typeof window.markNoteAsModified === 'function') window.markNoteAsModified();
     if (window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.gitSyncAutoPush && typeof window.setNeedsAutoPush === 'function') {
@@ -998,8 +770,7 @@ function insertAttachmentCardIntoNote(noteId, attachmentId, filename, context) {
  * caret, or at the end of the note when the caret is elsewhere. Nothing is
  * uploaded: the image is the attachment itself, at the address a pasted image
  * gets. context, optional, is where the caret was before a dialog took the
- * focus: { range } for a rich text note, { cmOffsets: {start, end} } for a
- * Markdown note. Returns whether the image went in.
+ * focus: { cmOffsets: {start, end} }. Returns whether the image went in.
  */
 function insertAttachmentImageIntoNote(noteId, attachmentId, filename, context) {
     if (!noteId || !attachmentId || !canInsertAttachmentImageIntoNote(noteId)) return false;
@@ -1016,10 +787,7 @@ function insertAttachmentImageIntoNote(noteId, attachmentId, filename, context) 
     window.noteid = noteId;
 
     var markdown = '![' + name.replace(/[\\[\]]/g, '\\$&') + '](' + src + ')' + (bordered ? '{.img-with-border-no-padding}' : '');
-    var alt = name.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    var html = '<img src="' + src + '" alt="' + alt + '" loading="lazy" decoding="async"' + (bordered ? ' class="img-with-border-no-padding"' : '') + ' />';
-    // The same block a pasted image gets (insertImagePlaceholderAtSelection)
-    inserted = insertBlockIntoNote(noteEntry, noteId, markdown, '<div>' + html + '</div>', context);
+    inserted = insertBlockIntoNote(noteEntry, noteId, markdown, context);
     if (!inserted) return false;
 
     if (typeof window.markNoteAsModified === 'function') window.markNoteAsModified();
@@ -1048,13 +816,10 @@ window.insertAttachmentCardIntoNote = insertAttachmentCardIntoNote;
  * "Attachment previews" on: an attachment card shows the preview of its file
  * instead (an image, a PDF, a video, a player), the tile of the previews
  * above the note. A file with no preview (a document, an archive) keeps its
- * card. Nothing changes in the note: the card stays what it holds.
- *   - Markdown note: its parser asks for the preview's markup
- *     (_mdSanitizeAttachmentCard() of js/markdown-parser.js), so the preview
- *     and the Live preview / Rich text views draw it from the source.
- *   - Rich text note: the preview is put next to the card when the note is
- *     shown, and the card hidden by CSS; stripSearchHighlights() (js/notes.js)
- *     and the server's sanitizer take the preview out before any save.
+ * card. Nothing changes in the note: the card stays what it holds. The
+ * Markdown parser asks for the preview's markup (_mdSanitizeAttachmentCard()
+ * of js/markdown-parser.js), so the preview and the Live preview / Rich text
+ * views draw it from the source.
  * Returns null when there is no preview to show.
  */
 function attachmentCardPreviewHtml(href, name) {
@@ -1143,188 +908,7 @@ function fillAttachmentCardPreviewSizes(noteId) {
 }
 window.poznoteAttachmentCardPreviewHtml = attachmentCardPreviewHtml;
 
-/**
- * "Attachment links as cards" also draws the attachment links already in a
- * note as cards, not only the ones "Link to attachment" inserts from now on.
- * Only a link alone on its line: one in a sentence stays a link, a card there
- * would break the line. The link gets the card's classes plus
- * attachment-card-auto while it is shown; stripSearchHighlights() (js/notes.js)
- * and the server's sanitizer take them off, so the note keeps its plain link
- * and turning the setting off gives the links back.
- */
-var ATTACHMENT_LINK_HREF = /^\/api\/v1\/notes\/\d+\/attachments\/[A-Za-z0-9_-]+$/;
-
-function isLoneAttachmentLink(link) {
-    if (!ATTACHMENT_LINK_HREF.test(link.getAttribute('href') || '')) return false;
-    if (link.children.length || (link.textContent || '').trim() === '') return false;
-    var line = link.parentNode;
-    if (!line || !/^(DIV|P)$/.test(line.nodeName) || line.classList.contains('noteentry')) return false;
-    // A line ends at a <br> as well as at the edge of its block: a Markdown
-    // note converted to rich text writes consecutive lines as one paragraph
-    // with <br>s, so two links on two lines share a <p>.
-    return lineSideIsBlank(link, 'previousSibling') && lineSideIsBlank(link, 'nextSibling');
-}
-
-function lineSideIsBlank(link, step) {
-    for (var node = link[step]; node; node = node[step]) {
-        if (node.nodeType === 3) {
-            if (node.nodeValue.replace(/[\s​﻿]/g, '') !== '') return false;
-        } else if (node.nodeType === 1) {
-            if (node.nodeName === 'BR') return true;
-            if (!node.matches('.attachment-card-preview')) return false;
-        }
-    }
-    return true;
-}
-
 window.poznoteAttachmentCardKind = attachmentCardKind;
-
-(function () {
-    var showPreviews = !!(window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.inlineAttachmentPreviews === true);
-    var linksAsCards = !!(window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.attachmentLinksAsCards === true);
-
-    // The setting off: a card written in a note is drawn as the plain link it
-    // stands for, the way the setting on draws a plain link as a card. The
-    // card's classes become attachment-card-off and attachment-card-off-KIND
-    // while it is shown, so no card rule or behaviour reaches it, and
-    // stripSearchHighlights() (js/notes.js) and the server's sanitizer put the
-    // card back before any save: the note keeps its card.
-    var cardsOff = !!(window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.attachmentLinksAsCards === false);
-
-    function demoteAttachmentCards(root) {
-        if (!cardsOff) return;
-        var cards = (root || document).querySelectorAll('.noteentry[data-note-type="note"] a.attachment-card[href]:not(.attachment-card-auto)');
-        Array.prototype.forEach.call(cards, function (card) {
-            var kind = 'file';
-            Array.prototype.slice.call(card.classList).forEach(function (name) {
-                if (name !== 'attachment-card' && name.indexOf('attachment-card-') !== 0) return;
-                if (name !== 'attachment-card') kind = name.slice('attachment-card-'.length);
-                card.classList.remove(name);
-            });
-            card.classList.add('attachment-card-off', 'attachment-card-off-' + kind);
-            card.removeAttribute('contenteditable');
-        });
-    }
-
-    function promoteAttachmentLinks(root) {
-        if (!linksAsCards) return;
-        var links = (root || document).querySelectorAll('.noteentry[data-note-type="note"] a[href^="/api/v1/notes/"]:not(.attachment-card)');
-        Array.prototype.forEach.call(links, function (link) {
-            if (link.closest('.attachment-card-preview, .note-attachment-preview')) return;
-            if (!isLoneAttachmentLink(link)) return;
-            link.classList.add('attachment-card', 'attachment-card-' + attachmentCardKind(link.textContent.trim()), 'attachment-card-auto');
-        });
-    }
-
-    // Rich text notes. Every card is one block the caret never enters: a card
-    // written before the cards carried contenteditable="false" gets it here,
-    // otherwise a click on its line puts the caret in its name. Then, with
-    // the previews on, the preview goes right after each card that has one.
-    function decorate(root) {
-        demoteAttachmentCards(root);
-        promoteAttachmentLinks(root);
-        var cards = (root || document).querySelectorAll('.noteentry[data-note-type="note"] a.attachment-card[href]');
-        Array.prototype.forEach.call(cards, function (card) {
-            if (card.getAttribute('contenteditable') !== 'false') card.setAttribute('contenteditable', 'false');
-            if (!showPreviews) return;
-            var next = card.nextElementSibling;
-            if (next && next.classList.contains('attachment-card-preview')) return;
-            var html = attachmentCardPreviewHtml(card.getAttribute('href'), card.textContent);
-            if (!html) return;
-            card.insertAdjacentHTML('afterend', html);
-        });
-    }
-
-    var queued = false;
-    function queue() {
-        if (queued) return;
-        queued = true;
-        requestAnimationFrame(function () {
-            queued = false;
-            decorate(document);
-        });
-    }
-    function start() {
-        decorate(document);
-        if (typeof MutationObserver === 'function') {
-            new MutationObserver(function (records) {
-                for (var i = 0; i < records.length; i++) {
-                    if (records[i].addedNodes.length) { queue(); return; }
-                }
-            }).observe(document.body, { childList: true, subtree: true });
-        }
-    }
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', start);
-    } else {
-        start();
-    }
-})();
-
-/**
- * Rich text note: the line of a card holds the card alone. Its caret is
- * hidden (css/components/attachment-card.css), so typing or Enter there
- * would write blind next to the card: the text goes to a line of its own
- * instead, after the card (or before it when the caret is before it), an
- * empty line already there being reused rather than doubled.
- */
-(function () {
-    function cardLineAt(node, noteEntry) {
-        var line = node && node.nodeType === 1 ? node : node && node.parentNode;
-        while (line && line !== noteEntry && line.parentNode !== noteEntry) line = line.parentNode;
-        if (!line || line === noteEntry || !/^(DIV|P)$/.test(line.nodeName)) return null;
-        var card = null;
-        for (var child = line.firstChild; child; child = child.nextSibling) {
-            if (child.nodeType === 3) {
-                if (child.nodeValue.replace(/[\s\u200B\uFEFF]/g, '') !== '') return null;
-            } else if (child.nodeType === 1) {
-                if (child.matches('a.attachment-card[href]') && !card) card = child;
-                else if (!child.matches('br, .attachment-card-preview')) return null;
-            }
-        }
-        return card ? { line: line, card: card } : null;
-    }
-
-    function isEmptyLine(el) {
-        return !!el && /^(DIV|P)$/.test(el.nodeName) && el.textContent.replace(/[\s\u200B\uFEFF]/g, '') === '' &&
-            !el.querySelector('img, iframe, video, audio, a, table, hr');
-    }
-
-    document.addEventListener('beforeinput', function (event) {
-        var type = event.inputType;
-        if (type !== 'insertText' && type !== 'insertParagraph' && type !== 'insertLineBreak') return;
-        var noteEntry = event.target && event.target.closest && event.target.closest('.noteentry[data-note-type="note"][contenteditable="true"]');
-        if (!noteEntry) return;
-        var sel = window.getSelection();
-        if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
-        var range = sel.getRangeAt(0);
-        var found = cardLineAt(range.startContainer, noteEntry);
-        if (!found) return;
-
-        // Before the card when the caret is at the start of the line
-        var before = range.startContainer === found.line
-            ? range.startOffset <= Array.prototype.indexOf.call(found.line.childNodes, found.card)
-            : !!(found.card.compareDocumentPosition(range.startContainer) & Node.DOCUMENT_POSITION_PRECEDING);
-        var neighbour = before ? found.line.previousElementSibling : found.line.nextElementSibling;
-        var target = isEmptyLine(neighbour) && !(before && type !== 'insertText') ? neighbour : null;
-        if (!target) {
-            target = document.createElement('div');
-            target.appendChild(document.createElement('br'));
-            found.line.parentNode.insertBefore(target, before ? found.line : found.line.nextSibling);
-        }
-        event.preventDefault();
-        var caret = document.createRange();
-        caret.setStart(target, 0);
-        caret.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(caret);
-        if (type === 'insertText' && event.data) {
-            document.execCommand('insertText', false, event.data);
-        } else {
-            noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-    }, true);
-})();
 
 function isAttachmentReferencedInContent(attachment, content) {
     if (!attachment || !attachment.id || !content) return false;
@@ -1565,65 +1149,6 @@ window.addEventListener('pageshow', function (event) {
     }
 });
 
-function createUploadPlaceholderId(prefix) {
-    return (prefix || 'upload') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-}
-
-// A pasted or dropped picture shows at once, straight from the file (a blob:
-// URL), dimmed until the upload answers. The placeholder used to be an empty
-// plate: the file went up, then came back down from the server before
-// anything showed, and on a remote instance that wait read as a paste that
-// had not worked. The blob: URL only lives in this page, so the save puts the
-// empty src back (stripSearchHighlights in js/notes.js).
-function showUploadPlaceholderPreview(img, file) {
-    if (!img || !file || !window.URL || typeof URL.createObjectURL !== 'function') return;
-
-    try {
-        var previewUrl = URL.createObjectURL(file);
-        img._pzUploadPreviewUrl = previewUrl;
-        img.src = previewUrl;
-    } catch (e) {
-        console.debug('attachments: showUploadPlaceholderPreview() failed:', e);
-    }
-}
-
-// Point the placeholder at the uploaded file. The browser keeps painting the
-// local preview until the server copy has loaded, so nothing blinks out in
-// between; the blob: URL is released once the swap is over.
-function finishUploadPlaceholder(img, src, alt) {
-    if (!img) return;
-
-    var previewUrl = img._pzUploadPreviewUrl;
-    if (previewUrl) {
-        delete img._pzUploadPreviewUrl;
-        var release = function () {
-            img.removeEventListener('load', release);
-            img.removeEventListener('error', release);
-            URL.revokeObjectURL(previewUrl);
-        };
-        img.addEventListener('load', release);
-        img.addEventListener('error', release);
-    }
-
-    img.src = src;
-    img.alt = alt;
-    img.classList.remove('image-uploading-placeholder');
-    img.removeAttribute('data-upload-placeholder-id');
-    img.setAttribute('loading', 'lazy');
-    img.setAttribute('decoding', 'async');
-}
-
-// The upload failed: take the placeholder out and let go of its preview.
-function discardUploadPlaceholder(img) {
-    if (!img) return;
-
-    if (img._pzUploadPreviewUrl) {
-        URL.revokeObjectURL(img._pzUploadPreviewUrl);
-        delete img._pzUploadPreviewUrl;
-    }
-    img.remove();
-}
-
 // dropPoint is an optional {x, y} in viewport coordinates (the drop
 // location); when present the image is inserted there instead of at the
 // current cursor position.
@@ -1721,35 +1246,6 @@ function handleDroppedFilesAsAttachments(files, noteEntry, onDone) {
     uploadNext();
 }
 
-// The caret when it is in the note, otherwise the end of the note: a drop
-// leaves the selection wherever it was, possibly outside the note
-function caretRangeInNote(noteEntry) {
-    var sel = window.getSelection();
-    if (sel && sel.rangeCount > 0) {
-        var current = sel.getRangeAt(0);
-        if (noteEntry.contains(current.startContainer)) return current.cloneRange();
-    }
-    var range = document.createRange();
-    range.selectNodeContents(noteEntry);
-    range.collapse(false);
-    return range;
-}
-
-// After the line the file was dropped on, as in a Markdown note: the player
-// is a block, and put at the exact drop point it would cut the line (and its
-// paragraph) in two
-function rangeAfterDropLine(noteEntry, range) {
-    // Already between the note's lines (a drop below the note)
-    if (range.startContainer === noteEntry) return range.cloneRange();
-    var node = range.startContainer;
-    while (node && node.parentNode && node.parentNode !== noteEntry) node = node.parentNode;
-    if (!node || node.parentNode !== noteEntry) return null;
-    var after = document.createRange();
-    after.setStartAfter(node);
-    after.collapse(true);
-    return after;
-}
-
 // The files the audio insertion accepts (isAudioFile() of js/slash-command.js)
 function isDroppedAudioFile(file) {
     if (!file) return false;
@@ -1758,23 +1254,28 @@ function isDroppedAudioFile(file) {
     return /\.(mp3|wav|m4a|ogg|flac)$/i.test(String(file.name || ''));
 }
 
-// Audio files dropped on a note: each one is uploaded as an attachment and its
-// player inserted where the file was dropped, the same path as Insert > Audio
-// in the slash menu, so no question is asked. One after the other, the server
-// rewriting the note's whole list of attachments on each upload, and each
-// player after the previous one. waitFor, optional, lets the drop's other
-// files finish uploading first, for the same reason.
+// Audio files dropped on a Markdown note: each one is uploaded as an
+// attachment and its player inserted where the file was dropped, the same
+// path as Insert > Audio in the slash menu, so no question is asked. One
+// after the other, the server rewriting the note's whole list of attachments
+// on each upload, and each player after the previous one. waitFor, optional,
+// lets the drop's other files finish uploading first, for the same reason.
+// Any other note (task list, drawing) only takes them as attachments.
 function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
     if (!files || files.length === 0 || !noteEntry) return;
-    if (typeof window.insertAudioFileWithContext !== 'function') {
-        handleDroppedFilesAsAttachments(files, noteEntry);
+    var editor = noteEntry.querySelector('.markdown-editor');
+    if (typeof window.insertAudioFileWithContext !== 'function'
+        || noteEntry.getAttribute('data-note-type') !== 'markdown' || !editor) {
+        if (typeof waitFor === 'function') {
+            waitFor(function () { handleDroppedFilesAsAttachments(files, noteEntry); });
+        } else {
+            handleDroppedFilesAsAttachments(files, noteEntry);
+        }
         return;
     }
 
     var noteId = noteEntry.id ? noteEntry.id.replace('entry', '') : '';
     var queue = Array.prototype.slice.call(files);
-    var editor = noteEntry.querySelector('.markdown-editor');
-    var isMarkdown = noteEntry.getAttribute('data-note-type') === 'markdown';
     // Pinned now, while the point still lies over the note
     var pinned = pinDropPoint(noteEntry, dropPoint) || {};
     var first = true;
@@ -1783,7 +1284,7 @@ function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
         if (queue.length === 0) {
             // A drop on the preview wrote into the hidden editor: the preview
             // does not follow it on its own
-            var preview = isMarkdown ? noteEntry.querySelector('.markdown-preview') : null;
+            var preview = noteEntry.querySelector('.markdown-preview');
             var cmApi = _getCmApi();
             if (preview && preview.offsetParent !== null && editor && cmApi && typeof cmApi.getValue === 'function'
                 && typeof window.renderMarkdownPreview === 'function') {
@@ -1801,20 +1302,16 @@ function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
         var options = {
             file: queue.shift(),
             noteEntry: noteEntry,
-            editableElement: isMarkdown ? editor : noteEntry,
-            isMarkdown: isMarkdown,
+            editableElement: editor,
+            isMarkdown: true,
             onInserted: insertNext,
             tight: true,
             onUploadError: insertNext
         };
         // The first player goes where the file was dropped, the next ones
         // after it, where the insertion leaves the caret
-        if (isMarkdown) {
-            if (first && editor && pinned.cmPos !== undefined) {
-                options.codeMirrorSelection = { editor: editor, start: pinned.cmPos, end: pinned.cmPos };
-            }
-        } else {
-            options.savedRange = (first && pinned.range && rangeAfterDropLine(noteEntry, pinned.range)) || caretRangeInNote(noteEntry);
+        if (first && pinned.cmPos !== undefined) {
+            options.codeMirrorSelection = { editor: editor, start: pinned.cmPos, end: pinned.cmPos };
         }
         first = false;
         // -1 until the note takes the focus, and a drop on the preview of a
@@ -1832,16 +1329,18 @@ function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
 
 // Images dropped on a note: the user picks between the note's content and its
 // attachments. The insertion point is pinned before the dialog covers it.
+// Only a Markdown note has content to put them in: any other note (task list,
+// drawing) takes them as attachments.
 function handleDroppedImages(images, noteEntry, dropPoint) {
     if (!images || images.length === 0) return;
+    if (!noteEntry || noteEntry.getAttribute('data-note-type') !== 'markdown') {
+        if (noteEntry) handleDroppedFilesAsAttachments(images, noteEntry);
+        return;
+    }
 
     var pinnedPoint = pinDropPoint(noteEntry, dropPoint);
     askImageDropDestination(images.length).then(function (choice) {
         if (choice === 'insert') {
-            if (!noteEntry.querySelector('.markdown-editor')) {
-                // The dialog took the focus away from the note
-                noteEntry.focus({ preventScroll: true });
-            }
             handleImageFilesAndInsert(images, noteEntry, pinnedPoint);
         } else if (choice === 'attach') {
             handleDroppedFilesAsAttachments(images, noteEntry);
@@ -1907,18 +1406,13 @@ function pinDropPoint(noteEntry, dropPoint) {
     return pinned;
 }
 
+// Only a Markdown note takes an image in its content
 function handleSingleImageFile(file, dropTarget, dropPoint) {
     if (!file.type || !file.type.startsWith('image/')) return;
 
-    // Check if it's a markdown note
     var noteEntry = dropTarget;
-    var isMarkdown = noteEntry && noteEntry.hasAttribute('data-note-type') &&
-        noteEntry.getAttribute('data-note-type') === 'markdown';
-
-    if (isMarkdown) {
+    if (noteEntry && noteEntry.getAttribute('data-note-type') === 'markdown') {
         handleMarkdownImageUpload(file, dropTarget, noteEntry, dropPoint);
-    } else {
-        handleHTMLImageInsert(file, dropTarget, dropPoint);
     }
 }
 
@@ -2313,219 +1807,11 @@ function replaceLoadingText(oldText, newText, dropTarget, textNodeHint) {
     }
 }
 
-function handleHTMLImageInsert(file, dropTarget, dropPoint) {
-    // Get the note ID from the drop target
-    var noteId = dropTarget.id.replace('entry', '');
-
-    if (!noteId || noteId === '' || noteId === 'search') {
-        if (typeof showNotificationPopup === 'function') {
-            showNotificationPopup('Cannot upload image: note ID not found', 'error');
-        }
-        return;
-    }
-
-    // Insert a placeholder while uploading
-    var placeholderId = createUploadPlaceholderId('image-upload');
-    var placeholderHtml = '<img src="" alt="' + tr('attachments.upload.uploading', {}, 'Uploading...') + '" class="image-uploading-placeholder" data-upload-placeholder-id="' + placeholderId + '" />';
-
-    // A drop lands at the pointed position, not at the previous cursor
-    if (dropPoint) {
-        var pointRange = dropPoint.range || caretRangeAtPoint(dropPoint.x, dropPoint.y);
-        if (pointRange && dropTarget.contains(pointRange.startContainer)) {
-            var pointSel = window.getSelection();
-            pointSel.removeAllRanges();
-            pointSel.addRange(pointRange);
-        }
-    }
-
-    var sel = window.getSelection();
-    var inserted = false;
-    var placeholderImg = null;
-
-    if (sel && sel.rangeCount) {
-        var range = sel.getRangeAt(0);
-        var container = range.commonAncestorContainer;
-        var noteEntry = container.nodeType === 1 ?
-            container.closest('.noteentry') :
-            container.parentElement.closest('.noteentry');
-
-        if (noteEntry === dropTarget) {
-            inserted = insertImagePlaceholderAtSelection(placeholderHtml);
-            placeholderImg = dropTarget.querySelector('[data-upload-placeholder-id="' + placeholderId + '"]');
-        }
-    }
-
-    if (!inserted && dropTarget) {
-        dropTarget.insertAdjacentHTML('beforeend', placeholderHtml);
-        placeholderImg = dropTarget.querySelector('[data-upload-placeholder-id="' + placeholderId + '"]');
-    }
-
-    showUploadPlaceholderPreview(placeholderImg, file);
-
-    // Upload the file as attachment
-    var formData = new FormData();
-    formData.append('note_id', noteId);
-    formData.append('file', file);
-    if (typeof selectedWorkspace !== 'undefined' && selectedWorkspace) {
-        formData.append('workspace', selectedWorkspace);
-    }
-
-    fetch('/api/v1/notes/' + noteId + '/attachments', {
-        method: 'POST',
-        body: formData
-    })
-        .then(function (response) {
-            if (!response.ok) {
-                // Prefer the message the server sent over a bare status code.
-                return response.json()
-                    .catch(function () { return {}; })
-                    .then(function (data) {
-                        throw new Error(data.error || data.message || 'Failed to upload attachment (HTTP ' + response.status + ')');
-                    });
-            }
-            return window.readApiJson(response);
-        })
-        .then(function (data) {
-            if (data.success) {
-                // Replace placeholder with actual image
-                var imgSrc = '/api/v1/notes/' + noteId + '/attachments/' + data.attachment_id;
-
-                if (placeholderImg) {
-                    finishUploadPlaceholder(placeholderImg, imgSrc, file.name);
-                    if (window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.defaultImageBorderNoPadding) {
-                        placeholderImg.classList.add('img-with-border-no-padding');
-                    }
-                }
-
-                // Update the global noteid to the target note for proper saving
-                window.noteid = noteId;
-
-                // Trigger automatic save after image insertion
-                if (window.POZNOTE_CONFIG?.gitSyncAutoPush && typeof window.setNeedsAutoPush === 'function') {
-                    window.setNeedsAutoPush(true);
-                }
-                if (typeof window.markNoteAsModified === 'function') {
-                    window.markNoteAsModified();
-                }
-
-                // Re-initialize image click handlers for the newly inserted image
-                if (typeof reinitializeImageClickHandlers === 'function') {
-                    setTimeout(function () {
-                        reinitializeImageClickHandlers();
-                    }, 50);
-                }
-
-                // Update attachment count in menu
-                updateAttachmentCountInMenu(noteId);
-
-                // Save after a short delay
-                setTimeout(function () {
-                    if (typeof saveNoteToServer === 'function') {
-                        saveNoteToServer();
-                    } else if (typeof window.saveNoteImmediately === 'function') {
-                        window.saveNoteImmediately();
-                    }
-                }, 100);
-            } else {
-                // Remove placeholder on error
-                discardUploadPlaceholder(placeholderImg);
-                if (typeof showNotificationPopup === 'function') {
-                    showNotificationPopup('Upload failed: ' + window.apiErrorMessage(data), 'error');
-                }
-            }
-        })
-        .catch(function (error) {
-            // Remove placeholder on error
-            discardUploadPlaceholder(placeholderImg);
-            if (typeof showNotificationPopup === 'function') {
-                showNotificationPopup('Upload failed: ' + window.apiErrorMessage(error), 'error');
-            }
-        });
-}
-
-// Put an upload placeholder at the caret, on a line of its own, with an
-// empty line after it to take the caret. execCommand records the insertion
-// on the browser's undo stack, so Ctrl+Z takes a pasted or dropped picture
-// back out like any other paste. The direct DOM insertion, which Ctrl+Z
-// cannot see, is only the fallback.
-function insertImagePlaceholderAtSelection(placeholderHtml) {
-    if (isCursorInEditableNote() &&
-        document.execCommand('insertHTML', false, '<div>' + placeholderHtml + '</div><div><br></div>')) {
-        return true;
-    }
-    return insertHTMLAtSelection(placeholderHtml);
-}
-
-function insertHTMLAtSelection(html) {
-    // Check if cursor is in an editable area
-    if (!isCursorInEditableNote()) {
-        window.showCursorWarning();
-        return false;
-    }
-
-    try {
-        var sel = window.getSelection();
-        if (!sel || !sel.rangeCount) return false;
-
-        var range = sel.getRangeAt(0);
-        range.deleteContents();
-
-        var el = document.createElement('div');
-        el.innerHTML = html;
-
-        var frag = document.createDocumentFragment();
-        var node, lastNode;
-
-        while ((node = el.firstChild)) {
-            lastNode = frag.appendChild(node);
-        }
-
-        range.insertNode(frag);
-
-        // Place cursor after inserted content
-        if (lastNode) {
-            try {
-                if (lastNode.nodeType === 1 && lastNode.tagName && lastNode.tagName.toUpperCase() === 'IMG') {
-                    // For images, create new paragraph after
-                    var newP = document.createElement('div');
-                    newP.innerHTML = '<br>';
-                    lastNode.parentNode.insertBefore(newP, lastNode.nextSibling);
-
-                    range = document.createRange();
-                    range.setStart(newP, 0);
-                    range.collapse(true);
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                } else {
-                    range = range.cloneRange();
-                    range.setStartAfter(lastNode);
-                    range.collapse(true);
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                }
-            } catch (e) {
-                // Fallback
-                range = range.cloneRange();
-                range.setStartAfter(lastNode);
-                range.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(range);
-            }
-        }
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
 // Attachment picker modal for slash command menu. Two modes: 'link' (Link to
 // attachment) inserts a link to any attachment the note does not show yet,
 // 'image' (Image from attachments) lists the note's images, shown or not, and
 // inserts the chosen one as an image.
 (function () {
-    var _savedRange = null;
-    var _savedEditableElement = null;
-    var _isMarkdown = false;
     var _savedCmOffsets = null;
     var _mode = 'link';
 
@@ -2543,26 +1829,11 @@ function insertHTMLAtSelection(html) {
         _mode = mode === 'image' ? 'image' : 'link';
         if (_mode === 'image' && !canInsertAttachmentImageIntoNote(noteId)) return;
 
-        // Save current selection before the modal steals focus
-        _savedEditableElement = null;
-        _savedRange = null;
-        try {
-            var sel = window.getSelection();
-            if (sel && sel.rangeCount > 0) {
-                _savedRange = sel.getRangeAt(0).cloneRange();
-                var container = _savedRange.startContainer;
-                if (container.nodeType === 3) container = container.parentNode;
-                _savedEditableElement = container.closest ? container.closest('[contenteditable="true"]') : null;
-            }
-        } catch (e) {
-            console.debug('attachments: insertHTMLAtSelection() failed:', e);
-        }
-
-        _isMarkdown = !!(noteEntry.closest && noteEntry.closest('.innernote[data-markdown-note="true"]')) ||
-                      !!(noteEntry.getAttribute('data-note-type') === 'markdown');
-
+        // Save the caret before the modal steals focus: the insertion goes
+        // back to it through the CodeMirror API
         _savedCmOffsets = null;
-        var cmEditor = _isMarkdown ? noteEntry.querySelector('.markdown-editor') : null;
+        var cmEditor = noteEntry.getAttribute('data-note-type') === 'markdown'
+            ? noteEntry.querySelector('.markdown-editor') : null;
         var cmApi = _getCmApi();
         if (cmEditor && _isCmEditor(cmEditor) && typeof cmApi.getSelectionOffsets === 'function') {
             _savedCmOffsets = cmApi.getSelectionOffsets(cmEditor);
@@ -2643,12 +1914,10 @@ function insertHTMLAtSelection(html) {
                             window.closeAttachmentPickerModal();
                             if (_mode === 'image') {
                                 insertAttachmentImageIntoNote(nId, attachmentId, fname, {
-                                    range: _savedRange,
                                     cmOffsets: _savedCmOffsets
                                 });
                             } else if (window.POZNOTE_CONFIG && window.POZNOTE_CONFIG.attachmentLinksAsCards === true &&
                                 insertAttachmentCardIntoNote(nId, attachmentId, fname, {
-                                    range: _savedRange,
                                     cmOffsets: _savedCmOffsets
                                 })) {
                                 // Shown as a card ("Attachment links as cards")
@@ -2671,70 +1940,38 @@ function insertHTMLAtSelection(html) {
         if (modal) modal.style.display = 'none';
     };
 
+    // An inline Markdown link at the caret saved when the picker opened (or
+    // the end of the note), written through the CodeMirror API like the image
+    // and card paths: a DOM text node put into .cm-content would be undone by
+    // the editor's next redraw.
     function insertAttachmentLink(noteId, attachmentId, filename) {
         var url = '/api/v1/notes/' + noteId + '/attachments/' + attachmentId;
+        var text = '[' + filename + '](' + url + ')';
 
-        // Restore cursor position
-        if (_savedEditableElement) {
-            try { _savedEditableElement.focus({ preventScroll: true }); } catch (e) { _savedEditableElement.focus(); }
-        }
-        if (_savedRange) {
-            try {
-                var sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(_savedRange);
-            } catch (e) {
-                console.debug('attachments: insertAttachmentLink() failed:', e);
-            }
-        }
+        var noteEntry = document.getElementById('entry' + noteId);
+        if (!noteEntry || noteEntry.getAttribute('data-note-type') !== 'markdown') return;
+        var editor = noteEntry.querySelector('.markdown-editor');
+        var cmApi = _getCmApi();
+        if (!editor || !_isCmEditor(editor) || typeof cmApi.replaceRange !== 'function' || typeof cmApi.getValue !== 'function') return;
 
-        if (_isMarkdown) {
-            var text = '[' + filename + '](' + url + ')';
-            try {
-                var sel = window.getSelection();
-                if (sel && sel.rangeCount > 0) {
-                    var range = sel.getRangeAt(0);
-                    range.deleteContents();
-                    var node = document.createTextNode(text);
-                    range.insertNode(node);
-                    var newRange = document.createRange();
-                    newRange.setStart(node, text.length);
-                    newRange.collapse(true);
-                    sel.removeAllRanges();
-                    sel.addRange(newRange);
-                } else {
-                    document.execCommand('insertText', false, text);
-                }
-            } catch (e) {
-                document.execCommand('insertText', false, text);
-            }
-        } else {
-            var a = document.createElement('a');
-            a.href = url;
-            a.textContent = filename;
-            try {
-                var sel = window.getSelection();
-                if (sel && sel.rangeCount > 0) {
-                    var range = sel.getRangeAt(0);
-                    range.deleteContents();
-                    range.insertNode(a);
-                    var newRange = document.createRange();
-                    newRange.setStartAfter(a);
-                    newRange.collapse(true);
-                    sel.removeAllRanges();
-                    sel.addRange(newRange);
-                    document.execCommand('insertText', false, ' ');
-                } else if (_savedEditableElement) {
-                    _savedEditableElement.appendChild(a);
-                }
-            } catch (e) {
-                if (_savedEditableElement) _savedEditableElement.appendChild(a);
-            }
+        var source = cmApi.getValue(editor);
+        var offsets = _savedCmOffsets ||
+            (typeof cmApi.getSelectionOffsets === 'function' ? cmApi.getSelectionOffsets(editor) : null) ||
+            { start: source.length, end: source.length };
+        var from = Math.max(0, Math.min(offsets.start, source.length));
+        var to = Math.max(from, Math.min(offsets.end, source.length));
+        cmApi.replaceRange(editor, from, to, text);
+        if (typeof cmApi.setSelection === 'function') cmApi.setSelection(editor, from + text.length, from + text.length);
+
+        // Inserted from the preview, the hidden editor changed under it
+        var preview = noteEntry.querySelector('.markdown-preview');
+        if (preview && preview.offsetParent !== null && typeof window.renderMarkdownPreview === 'function') {
+            window.renderMarkdownPreview(preview, cmApi.getValue(editor), noteId, { delay: 50 });
         }
 
-        // Trigger autosave
-        var noteEntry = document.querySelector('.noteentry');
-        if (noteEntry) noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
+        // -1 until the note takes the focus: the save would go nowhere
+        window.noteid = noteId;
+        if (typeof window.markNoteAsModified === 'function') window.markNoteAsModified();
         if (typeof window.saveNoteImmediately === 'function') window.saveNoteImmediately();
     }
 

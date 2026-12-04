@@ -223,8 +223,7 @@ $assets = array_merge(
                 </div>
                 <div class="dropdown-menu offline-workspace-menu" id="offline-workspace-menu" role="menu" hidden></div>
                 <div class="dropdown-menu offline-new-menu" id="offline-new-menu" role="menu" hidden>
-                    <button type="button" class="dropdown-item" role="menuitem" data-type="note"><i class="lucide lucide-file-text"></i> <?php echo $tr('offline.new.note', 'Note'); ?></button>
-                    <button type="button" class="dropdown-item" role="menuitem" data-type="markdown"><i class="lucide lucide-file-code"></i> <?php echo $tr('offline.new.markdown', 'Markdown note'); ?></button>
+                    <button type="button" class="dropdown-item" role="menuitem" data-type="markdown"><i class="lucide lucide-file-text"></i> <?php echo $tr('offline.new.markdown', 'Note'); ?></button>
                     <button type="button" class="dropdown-item" role="menuitem" data-type="tasklist"><i class="lucide lucide-list-todo"></i> <?php echo $tr('offline.new.tasklist', 'Task list'); ?></button>
                 </div>
             </div>

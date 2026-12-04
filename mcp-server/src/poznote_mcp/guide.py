@@ -25,9 +25,8 @@ parameters.
 
 An account has workspaces (list_workspaces), each holding a tree of folders \
 (list_folders) and notes. A note has a title, tags, a folder and a type: \
-"note" (HTML), "markdown", "tasklist" (tasks stored as JSON) or "excalidraw" \
-(a drawing). Write content in the format of the note you are editing. New \
-notes are HTML unless you pass note_type="markdown".
+"markdown" (every text note, the default for new notes), "tasklist" (tasks \
+stored as JSON) or "excalidraw" (a drawing). Write text content in Markdown.
 
 ## Finding a note
 
@@ -96,8 +95,8 @@ content. Snapshots expire, so this is a safety net, not a history.
 
 ## Other things to know
 
-- Link to another note in Markdown with [Title](index.php?note=ID), in HTML \
-with <a href="index.php?note=ID">Title</a>; [[Exact title]] also works.
+- Link to another note with [Title](index.php?note=ID); [[Exact title]] also \
+works.
 - add_attachment stores a file on a note; get_attachment reads one back \
 (images come back as images).
 - user_id is for multi-user servers: omit it unless the user asks you to act \

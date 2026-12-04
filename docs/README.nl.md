@@ -515,6 +515,16 @@ docker compose up -d
 
 Je gegevens blijven bewaard in de map `./data` en worden niet geraakt door de update.
 
+### Bijwerken naar 7.0
+
+Poznote 7.0 heeft één formaat voor tekstnotities: Markdown. Het notitietype rich text bestaat niet meer, en een Markdown-notitie opent standaard in de weergave **Rich text**, die de notitie weergeeft terwijl je typt en de Markdown-syntaxis verbergt, dus schrijven voelt hetzelfde als voorheen.
+
+*   **Bij de update:** elke rich text-notitie wordt automatisch naar Markdown omgezet wanneer de bijgewerkte container start, zonder dat je iets hoeft te doen. Titels, tags, mappen, bijlagen en datums blijven zoals ze waren, en de revisies van elke notitie worden ook omgezet. Een back-up van vóór 7.0 terugzetten zet de notities ervan op dezelfde manier om.
+*   **Eerst een automatische back-up:** bij de update, voordat er iets verandert, slaat Poznote een volledige back-up van elk account op in `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`, met of zonder rich-text-notities. Die bevat het account zoals het in versie 6 was en kan worden teruggezet in een 6.x-instantie. Het bericht dat je bij het eerste bezoek na de update ziet, biedt aan om hem te downloaden. Ga je terug naar versie 6 en werk je opnieuw bij, dan wordt hij vervangen door een nieuwe. Hij wordt niet gemaakt als de schijf niet genoeg vrije ruimte heeft.
+*   **De originelen worden bewaard:** de HTML van elke omgezette notitie wordt opgeslagen in `data/users/{user id}/pre-7.0-html/{note id}.html`, met een `report.json` dat per notitie aangeeft wat Markdown niet kon behouden. Maak toch eerst een [back-up](#back-up--exporteren) voordat je bijwerkt. Deze map telt niet mee voor de opslagquota en zit niet in de back-ups van Poznote: zodra je je notities hebt gecontroleerd, kun je hem verwijderen om de ruimte vrij te maken.
+*   **Wat Markdown niet kan behouden:** een link op een afbeelding, lijstnummering met letters of Romeinse cijfers (a, b, c of i, ii, iii), kolombreedtes van tabellen, samengevoegde tabelcellen, superscript en subscript. De tekst zelf blijft altijd behouden.
+*   **Importeren:** `.html`-bestanden en oudere Poznote-ZIP-back-ups met `.html`-notities worden nog steeds geaccepteerd. Hun notities worden bij het importeren naar Markdown omgezet.
+
 ### Bètaversies
 
 Bètaversies brengen nieuwe functies voordat ze als stabiele versie uitkomen, en staan als pre-releases op de [releasepagina](https://github.com/timothepoznanski/poznote/releases). Ze worden gepubliceerd onder de tag `latest-and-beta`, die altijd naar de nieuwste versie wijst, bèta of stabiel.
@@ -675,26 +685,15 @@ De volledige lijst met beperkingen en de endpoints om app-wachtwoorden te behere
 
 ## Notitietypen
 
-Poznote heeft meerdere notitietypen, elk afgestemd op een andere manier van werken. Rich text en Markdown zijn de twee notitieformaten; de andere hieronder bouwen daarop voort.
+Poznote heeft meerdere notitietypen, elk afgestemd op een andere manier van werken. Notities schrijf je in Markdown; de andere typen hieronder bouwen daarop voort. Rich text-notities bestaan niet meer sinds Poznote 7.0, zie [Bijwerken naar 7.0](#bijwerken-naar-70).
 
 <details>
-<summary><strong>Rich text-notities</strong></summary>
+<summary><strong>Notities</strong></summary>
 &nbsp;
 
-*   **Editor:** Direct WYSIWYG-bewerken (What You See Is What You Get).
-*   **Opslag:** Opgeslagen als `.html`-bestanden in de datamap van de gebruiker. Omdat het standaard HTML is, kun je ze direct in elke webbrowser openen.
-*   **Exclusieve functies:**
-    *   **Rijke opmaak:** Ingebouwde ondersteuning voor tekstkleuren, markeren en standaard HTML-elementen.
-    *   **Interactieve interface:** Elementen direct in de editor bewerken.
-</details>
-
-<details>
-<summary><strong>Markdown-notities</strong></summary>
-&nbsp;
-
-*   **Editor:** Editor voor Markdown-syntaxis met realtime voorbeeld.
+*   **Editor:** Een notitie opent standaard in de weergave **Rich text**, die de notitie weergeeft terwijl je typt en de Markdown-syntaxis verbergt. De weergaveknop schakelt naar het livevoorbeeld (de syntaxis verschijnt op de regel die je bewerkt), de broneditor, het voorbeeld of een gesplitste weergave.
 *   **Opslag:** Opgeslagen als `.md`-bestanden in de datamap van de gebruiker.
-*   **Exclusieve functies:**
+*   **Functies:**
     *   **Mermaid-diagrammen:** Ingebouwde ondersteuning voor het maken van diagrammen (stroomdiagrammen, sequentiediagrammen, enz.) via codeblokken ` ```mermaid `.
     *   **Wiskundige formules:** Uitgebreide LaTeX-ondersteuning voor wiskundige formules met de syntaxis `$ inline $` en `$$ block $$`.
     *   **Overdraagbaarheid:** Standaard Markdown-formaat, compatibel met elke externe editor of statische sitegenerator.
@@ -725,7 +724,7 @@ Poznote heeft meerdere notitietypen, elk afgestemd op een andere manier van werk
 
 *   **Functionaliteit:** Hergebruik vooraf geschreven inhoud om je documentatie te standaardiseren, van een volledige notitie tot een kort fragment.
 *   **Instellen:** Zet de notities die je wilt hergebruiken in een map met de naam `Templates` (submappen mogen). Een werkruimte met de naam `Templates` werkt ook en wordt vanuit elke werkruimte aangeboden. De naam wordt ook herkend in de taal van de interface (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **Invoegen in een notitie:** Typ `/template` (of `/` gevolgd door de titel van het sjabloon) in een rich text- of Markdown-notitie en kies een sjabloon: de inhoud wordt bij de cursor geplakt, en omgezet als het sjabloon en de notitie niet van hetzelfde type zijn.
+*   **Invoegen in een notitie:** Typ `/template` (of `/` gevolgd door de titel van het sjabloon) in een notitie en kies een sjabloon: de inhoud wordt bij de cursor geplakt.
 *   **Nieuwe notitie vanuit een sjabloon:** Dupliceer de sjabloonnotitie, of dupliceer een hele map `Templates` om een project te starten met een kant-en-klare mappenstructuur.
 </details>
 
@@ -738,8 +737,8 @@ Poznote heeft meerdere notitietypen, elk afgestemd op een andere manier van werk
 *   **Een andere dag:** De kalenderknop naast de weergaveknoppen kiest elke willekeurige dag, ook op telefoons. Dagen die al een item hebben, zijn gemarkeerd met een stip; kies je er een, dan opent het item, kies je een andere dag, dan wordt het item voor die datum aangemaakt.
 *   **Kaartweergave:** Items worden getoond als kaarten, gegroepeerd per maand, de nieuwste eerst, met een filter om eerdere items snel terug te vinden.
 *   **Dagboekweergave:** De rolknop naast de weergaveknoppen schakelt over naar één leeskolom: elk item met de volledige inhoud, de nieuwste eerst, geladen terwijl je scrolt. Het filter werkt daar ook. Klik op een item, of op het potlood, om het ter plekke te bewerken; wijzigingen worden opgeslagen terwijl je typt. De tagknop naast het potlood maakt van de tags van het item een editor: voeg tags toe of verwijder ze zonder de notitie te openen.
-*   **Formaat:** Nieuwe items worden aangemaakt als rich text- of Markdown-notities, afhankelijk van de instelling "Formaat van dagboekitem" onder **Instellingen > Dagboek**.
-*   **Sjabloon:** Om elk nieuw item met dezelfde inhoud te beginnen (koppen, selectievakjes...), bewaar je die notitie in een map met de naam `Templates` in de werkruimte en kies je haar met "Dagboeksjabloon" in het menu van de werkruimte, onder **Instellingen > Werkruimtes**. Elke werkruimte heeft een eigen sjabloon, gekozen uit haar eigen notities. Het sjabloon wordt omgezet als het formaat afwijkt van dat van het item.
+*   **Formaat:** Nieuwe items zijn Markdown-notities.
+*   **Sjabloon:** Om elk nieuw item met dezelfde inhoud te beginnen (koppen, selectievakjes...), bewaar je die notitie in een map met de naam `Templates` in de werkruimte en kies je haar met "Dagboeksjabloon" in het menu van de werkruimte, onder **Instellingen > Werkruimtes**. Elke werkruimte heeft een eigen sjabloon, gekozen uit haar eigen notities.
 </details>
 
 ## Revisies
@@ -752,7 +751,7 @@ Revisies bewaren eerdere versies van de inhoud van een notitie, samen met de tit
 
 *   **Geschiedenis:** de linkerkolom toont de revisies van de notitie, gegroepeerd per dag, elk met het label Automatisch, Handmatig, Voor AI-bewerking of Voor MCP-bewerking. Een badge "Huidig" markeert de revisies die identiek zijn aan de huidige notitie, en "Geen wijziging" de revisies die identiek zijn aan de revisie ervoor. Voor beide badges moeten ook de titel en de tags gelijk zijn.
 *   **Inhoud:** de pagina opent op dit tabblad, dat de geselecteerde revisie zelf toont, weergegeven zoals in de notitie. Bij Markdown-notities staat naast de tabbladen een schakelaar Voorbeeld/Bron.
-*   **Wijzigingen:** het tweede tabblad toont een vergelijking per regel, met de gewijzigde woorden gemarkeerd, ten opzichte van de huidige versie, de vorige revisie of een andere revisie. De vergelijking wordt Samengevoegd of Naast elkaar getoond, ongewijzigde regels zijn ingeklapt (klik om ze uit te vouwen), de knoppen voor vorige en volgende wijziging springen van de ene wijziging naar de volgende, en de toegevoegde en verwijderde regels worden geteld. Markdown-notities worden op hun bron vergeleken. Rich-text-notities worden op hun tekst vergeleken, dus een wijziging van alleen de opmaak is niet zichtbaar. Boven de vergelijking toont het tabblad de titelwijziging (oud → nieuw) en de tags die tussen de twee vergeleken versies zijn toegevoegd of verwijderd.
+*   **Wijzigingen:** het tweede tabblad toont een vergelijking per regel, met de gewijzigde woorden gemarkeerd, ten opzichte van de huidige versie, de vorige revisie of een andere revisie. De vergelijking wordt Samengevoegd of Naast elkaar getoond, ongewijzigde regels zijn ingeklapt (klik om ze uit te vouwen), de knoppen voor vorige en volgende wijziging springen van de ene wijziging naar de volgende, en de toegevoegde en verwijderde regels worden geteld. Markdown-notities worden op hun bron vergeleken. Boven de vergelijking toont het tabblad de titelwijziging (oud → nieuw) en de tags die tussen de twee vergeleken versies zijn toegevoegd of verwijderd.
 *   **Acties:** het menu "Acties" bevat "Deze revisie herstellen", "Revisie opslaan", "Inhoud kopiëren" en "Deze revisie verwijderen". "Revisie opslaan" slaat de huidige inhoud meteen op, de andere items werken op de geselecteerde revisie.
 *   **Herstellen:** herstellen geeft de notitie de inhoud, de titel en de tags van de revisie terug. De staat die wordt vervangen, wordt niet opgeslagen: als die belangrijk is, sla dan eerst een revisie op ("Revisie opslaan" in het menu Acties, of **Ctrl + Alt + S**). Een herstelde titel volgt de regels voor hernoemen: als een andere notitie in dezelfde map die titel al heeft, wordt er een achtervoegsel zoals "(1)" toegevoegd. Een revisie die is opgeslagen voordat tags werden vastgelegd, heeft geen tags en laat de tags van de notitie ongemoeid.
 
@@ -790,7 +789,7 @@ De pagina Instellingen is verdeeld in secties, elk met de kaarten die erbij hore
 - **Zijbalk:** de volgorde en de kleuren van de knoppen van de linker pictogrammenbalk (een rechtsklik op een van die knoppen opent ook de kleurkiezer), het filter op leeftijd van notities, waar de notities zonder map worden getoond, het dimmen van de mappen waarin je niet werkt.
 - **Notitie-inhoud:** de breedte van de notitie, voorbeelden van bijlagen, de standaardrand van afbeeldingen, waar een nieuwe taak wordt ingevoegd, codeblokken, bijlagen en backlinks onderaan een notitie, spellingcontrole, de sneltoets van het opdrachtmenu, de plaats van de opmaakwerkbalk.
 - **Markdown:** de standaardweergave, de weergaven waar de weergaveknop van een notitie doorheen loopt (livevoorbeeld, rich text, gesplitst), het lettertype van de editor, Markdown met kader en kleuren.
-- **Dagboek:** het formaat, het sjabloon en de datumnotatie van nieuwe items.
+- **Dagboek:** het sjabloon en de datumnotatie van nieuwe items.
 - **Synchronisatie en geschiedenis:** Git Sync, de offline notities, en hoe lang revisies worden bewaard (één automatische revisie per dag na de laatste 24 uur, en de veiligheidsrevisies per notitie).
 - **Mijn account:** de taal van de interface, de tijdzone en de datumnotatie.
 
@@ -990,6 +989,7 @@ data/
     │   ├── entries/             # Notitiebestanden van de gebruiker (HTML/MD)
     │   ├── attachments/         # Bijlagen van de gebruiker
     │   ├── snapshots/           # Eerdere versies van de notities van de gebruiker (revisies)
+    │   ├── pre-7.0-html/        # Rich text-notities zoals ze waren vóór de update naar 7.0
     │   ├── backgrounds/         # Achtergrondafbeeldingen van werkruimtes
     │   └── backups/             # Back-uparchieven klaargezet om te downloaden
     ├── 2/                       # Gebruikers-ID 2
@@ -1335,7 +1335,6 @@ Een wachtwoord op de opdrachtregel is voor elke gebruiker van de machine leesbaa
 
 Exporteer losse notities met de knop **Exporteren** in de werkbalk van de notitie:
 
-  - **Rich-text-notities:** Exporteren naar HTML, of naar één HTML-bestand met de afbeeldingen erin
   - **Markdown-notities:** Exporteren naar Markdown, naar HTML, of naar één HTML-bestand met de afbeeldingen erin
   - **Takenlijsten:** dezelfde opties, plus een ruwe JSON-export van de lijst
 
@@ -1371,6 +1370,7 @@ Als uploaden helemaal niet lukt, biedt de pagina Herstellen / Importeren ook een
 Importeer rechtstreeks een of meer HTML-, Markdown- of tekstnotities:
 
   - Ondersteunt de bestandstypen `.html`, `.md`, `.markdown`, `.txt` en `.json`
+  - `.html`-bestanden worden omgezet naar Markdown-notities
   - Je kunt tot 50 bestanden tegelijk selecteren, instelbaar in Instellingen > Beheertools > Importlimieten
 
 </details>
@@ -1382,7 +1382,7 @@ Importeer rechtstreeks een of meer HTML-, Markdown- of tekstnotities:
 
 Importeer een ZIP-archief met meerdere notities:
 
-  - Ondersteunt de bestandstypen `.html`, `.md`, `.markdown` of `.txt`
+  - Ondersteunt de bestandstypen `.html`, `.md`, `.markdown` of `.txt`, waarbij `.html`-bestanden naar Markdown-notities worden omgezet
   - ZIP-archieven kunnen tot 300 bestanden bevatten, instelbaar in Instellingen > Beheertools > Importlimieten
   - Bij het importeren van een ZIP-archief herkent Poznote automatisch de mappenstructuur en maakt die opnieuw aan
 
@@ -1480,7 +1480,7 @@ Poznote blijft op twee manieren werken zonder netwerk: de notities die je onlang
 De notities die je in de afgelopen 5 dagen hebt gewijzigd, worden bewaard in elke browser waarin je Poznote gebruikt, en deze kopie wordt na elke opslag ververst. In een klaslokaal, in de trein of waar dan ook zonder wifi open je het gebruikelijke Poznote-adres: de browser toont de offline versie van Poznote, met dezelfde zijbalk, editors, werkbalk, zoekfunctie en tabbladen (dubbelklikken of middelklikken opent een notitie in een nieuw tabblad, en de tabbladen die online open waren, komen terug), met alleen de notities die offline worden bewaard.
 
 *   **Inloggen:** typ het wachtwoord waarmee je in deze browser het laatst bent ingelogd, het wordt zonder de server gecontroleerd. Heb je in deze browser nooit je wachtwoord getypt (SSO, automatisch inloggen), dan opent het laatst gebruikte account daar met een knop **Doorgaan als**.
-*   **Lezen en bewerken:** Rich-text-notities, Markdown-notities en takenlijsten openen in hun gebruikelijke editor, en je kunt nieuwe notities aanmaken. Het /-menu en het rechtsklikmenu werken ook, zonder de opdrachten die de server nodig hebben (afbeeldingen en bestanden uploaden, sjablonen, tekeningen, links naar andere notities). Andere notitietypen, zoals tekeningen, blijven alleen online. Wijzigingen worden in de browser bewaard tot ze worden verstuurd.
+*   **Lezen en bewerken:** Markdown-notities en takenlijsten openen in hun gebruikelijke editor, en je kunt nieuwe notities aanmaken. Het /-menu en het rechtsklikmenu werken ook, zonder de opdrachten die de server nodig hebben (afbeeldingen en bestanden uploaden, sjablonen, tekeningen, links naar andere notities). Andere notitietypen, zoals tekeningen, blijven alleen online. Wijzigingen worden in de browser bewaard tot ze worden verstuurd.
 *   **Offline bewaren:** favorieten worden altijd bewaard, en **Offline bewaren** in het menu van een notitie of van een map (submappen inbegrepen) bewaart die ongeacht de datum, met al zijn bijlagen (PDF, audio, bestanden) tot 25 MB per stuk. Hetzelfde menu van een notitie laat zien of die in deze browser offline beschikbaar is, en de pagina's Notities en Mappen markeren de notities en mappen die in deze browser offline beschikbaar zijn. De pagina Notities kan ook meerdere notities tegelijk offline bewaren (of daarmee stoppen) via de bulkacties, en de pagina Mappen heeft **Offline bewaren** in het menu van elke map.
 *   **Pagina Offline:** de knop **Offline** in de pictogrammenbalk toont de notities en mappen die offline worden bewaard, zoals de pagina Gedeeld: mappen als boomstructuur met hun notities, waarom elke notitie wordt bewaard (offline bewaard, in een map die offline wordt bewaard, favoriet, onlangs gewijzigd), een filter, en een knop om een notitie offline te bewaren of daarmee te stoppen. Een waarschuwingspictogram markeert een notitie die deze browser nog niet heeft.
 *   **Weer online:** de wijzigingen worden automatisch verstuurd. Is een notitie in de tussentijd ook op de server gewijzigd, dan worden beide versies zo mogelijk samengevoegd, anders wordt je offline versie bewaard als aparte notitie met de naam "... (offline kopie)". Een notitie die in de tussentijd op de server is verwijderd, wordt opnieuw aangemaakt.
@@ -1644,7 +1644,7 @@ Poznote kiest voor eenvoud en draagbaarheid: geen complexe frameworks, geen zwar
 - **Swagger UI** - Interactieve API-documentatie en testinterface
 
 ### Opslag
-- **HTML-/Markdown-bestanden** - Notities worden als gewone HTML- of Markdown-bestanden in het bestandssysteem opgeslagen
+- **Markdown-bestanden** - Tekstnotities worden als gewone Markdown-bestanden in het bestandssysteem opgeslagen
 - **SQLite-database** - Metadata, tags, relaties en gebruikersgegevens
 - **Bijlagen** - Opgeslagen op het lokale bestandssysteem, of optioneel in een S3-compatibele objectopslag
 

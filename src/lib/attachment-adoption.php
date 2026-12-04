@@ -12,7 +12,7 @@
  * pasted text still shows the picture for a while, or never, and nothing says
  * why.
  *
- * So every save of an HTML or markdown note runs through
+ * So every save of a note runs through
  * poznoteAdoptForeignAttachments(): a reference that is not one of the note's
  * own attachments is looked up, first in the active account, then in the
  * other accounts the signed-in person can open, its file is COPIED into the

@@ -3,16 +3,16 @@
    (discussion #1830).
 
    A plain `position: sticky` cannot do it: every Markdown table sits in a box
-   that scrolls sideways (.markdown-table-scroll, #1701), as does a wide table
-   of an HTML note and every table of a public page, and that box becomes the
+   that scrolls sideways (.markdown-table-scroll, #1701), as does every table
+   of a public page, and that box becomes the
    scroll container of anything sticky inside it, so the header would only
    stick to the box. Instead, once the header has left the top of the area
    the note scrolls in, a copy of it is drawn there, fixed, as wide as the
    part of the table that is visible, and moved sideways with the table.
 
    Only a real header is kept: a <thead>, or a first row made of <th> only
-   (every Markdown table, tables pasted from elsewhere). The tables Poznote
-   inserts in an HTML note have no header row, their first row is data.
+   (every Markdown table, tables pasted from elsewhere). A table without one
+   has data in its first row, which must scroll away with the rest.
 
    The copy lives on <body>, outside the note, so nothing of it is ever saved
    with the note; the styles the note's stylesheets give the cells are copied
@@ -105,7 +105,7 @@
     }
 
     // What clips the table sideways: the box it scrolls in (or the table
-    // itself, for a wide table of an HTML note), else nothing but the area
+    // itself, when it is its own scroll box), else nothing but the area
     function sidewaysClip(table, area) {
         var left = area.left;
         var right = area.right;

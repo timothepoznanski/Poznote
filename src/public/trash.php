@@ -237,7 +237,7 @@ $trashOrderBy = $trashSort === 'created'
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $hasNotes = true;
                 $id = (int)$row['id'];
-                $filename = getEntryFilename($id, $row['type'] ?? 'note');
+                $filename = getEntryFilename($id, $row['type'] ?? 'markdown');
                 $entryfinal = file_exists($filename) ? file_get_contents($filename) : '';
                 $heading = $row['heading'];
                 // Show the date the list is ordered on, so the order the user
@@ -258,7 +258,8 @@ $trashOrderBy = $trashSort === 'created'
                     }
                 }
 
-                // Handle tasklist type notes
+                // A drawing (Excalidraw) shows its stored HTML, sanitized when
+                // it was saved; task lists and Markdown notes are rendered below
                 $displayContent = $entryfinal;
                 if (isset($row['type']) && $row['type'] === 'tasklist') {
                     $decoded = json_decode($entryfinal, true);
@@ -268,7 +269,7 @@ $trashOrderBy = $trashSort === 'created'
                         // If JSON parse fails, escape raw content
                         $displayContent = htmlspecialchars($entryfinal, ENT_QUOTES);
                     }
-                } elseif (($row['type'] ?? 'note') === 'markdown' && $entryfinal !== '') {
+                } elseif (($row['type'] ?? 'markdown') === 'markdown' && $entryfinal !== '') {
                     // The file of a Markdown note is its source, not markup:
                     // printed as is, any HTML written in it (inside a code
                     // sample too) would be live in this page. Rendered the
@@ -398,8 +399,6 @@ $trashOrderBy = $trashSort === 'created'
     <script src="<?php echo poznoteAsset('js/toolbar-emoji.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/toolbar-links.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/toolbar-tables.js'); ?>"></script>
-    <script src="<?php echo poznoteAsset('js/checklist.js'); ?>"></script>
-    <script src="<?php echo poznoteAsset('js/bulletlist.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/main.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/navigation.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/icon-sidebar-toggle.js'); ?>"></script>

@@ -13,25 +13,15 @@ bytes would only invite an off-by-a-few on every note that is not ASCII.
 
 from __future__ import annotations
 
-import re
 from typing import Any, Optional
 
 # A note whose body is text an agent can append to or patch. A tasklist holds a
 # JSON array of task objects (add_task and friends own it) and an excalidraw
 # note a drawing, so both are refused rather than silently corrupted.
-EDITABLE_TYPES = frozenset({"note", "markdown"})
+EDITABLE_TYPES = frozenset({"markdown"})
 
 # Most replacements one replace_in_note call may carry, as in the PHP.
 REPLACEMENTS_MAX = 200
-
-# Block-level HTML an appended chunk may already open with. Anything else is
-# wrapped, or it lands inside the last element of the note instead of after it.
-_HTML_BLOCK_START = re.compile(
-    r"<\s*(?:p|div|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|pre|code"
-    r"|figure|figcaption|section|article|details|summary|hr|br|img|iframe|canvas"
-    r"|video|audio|form|fieldset|dl|dt|dd|address|main|aside|nav|header|footer)\b",
-    re.IGNORECASE,
-)
 
 
 def refuse_type(note_type: Optional[str], operation: str) -> Optional[str]:
@@ -40,7 +30,7 @@ def refuse_type(note_type: Optional[str], operation: str) -> Optional[str]:
     The message names what to use instead: an agent that only reads "refused"
     retries the same call, and an unattended one retries it forever.
     """
-    kind = (note_type or "note").strip().lower() or "note"
+    kind = (note_type or "markdown").strip().lower() or "markdown"
     if kind in EDITABLE_TYPES:
         return None
     if kind == "tasklist":
@@ -108,50 +98,20 @@ def page_content(
     }
 
 
-def wrap_html_chunk(addition: str) -> str:
-    """Appended text as something that lands after the note's last element.
-
-    A chunk that already opens with block-level HTML goes in untouched. A bare
-    string becomes a paragraph, with its blank lines kept as paragraph breaks,
-    because concatenated as-is it would be swallowed by whatever element the
-    note ends with (a list item, a heading, a table cell).
-    """
-    chunk = addition.strip()
-    if not chunk:
-        return ""
-    if _HTML_BLOCK_START.match(chunk):
-        return chunk
-    paragraphs = re.split(r"\n[ \t]*\n+", chunk)
-    return "".join(
-        "<p>" + para.strip().replace("\n", "<br>") + "</p>"
-        for para in paragraphs
-        if para.strip()
-    )
-
-
-def merge_append(content: str, addition: str, note_type: str) -> str:
+def merge_append(content: str, addition: str) -> str:
     """The note's new content, with addition after what is already there.
 
-    Markdown follows the rule the Chrome extension already uses when it
-    appends a page to a note (poznote-chrome-extension/background.js): the
-    trailing whitespace goes, a blank line separates the two, and the file
-    ends with one newline. Without that blank line the addition is read as a
+    This follows the rule the Chrome extension already uses when it appends a
+    page to a note (poznote-chrome-extension/background.js): the trailing
+    whitespace goes, a blank line separates the two, and the file ends with
+    one newline. Without that blank line the addition is read as a
     continuation of the last paragraph, or worse of the last list item.
-
-    HTML is concatenated, the addition wrapped when it is not already a block.
     """
-    kind = (note_type or "note").strip().lower()
-    if kind == "markdown":
-        block = addition.strip("\n")
-        if not block.strip():
-            return content
-        base = content.rstrip()
-        return (base + "\n\n" if base else "") + block + "\n"
-
-    block = wrap_html_chunk(addition)
-    if not block:
+    block = addition.strip("\n")
+    if not block.strip():
         return content
-    return content + block
+    base = content.rstrip()
+    return (base + "\n\n" if base else "") + block + "\n"
 
 
 def apply_replacements(content: str, replacements: Any) -> dict[str, Any]:

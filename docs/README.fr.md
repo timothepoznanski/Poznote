@@ -515,6 +515,16 @@ docker compose up -d
 
 Vos données sont conservées dans le répertoire `./data` et ne sont pas affectées par la mise à jour.
 
+### Passer à la version 7.0
+
+Poznote 7.0 n'a plus qu'un seul format pour les notes de texte : le Markdown. Le type de note en texte enrichi disparaît, et une note Markdown s'ouvre par défaut dans la vue **Texte enrichi**, qui affiche la note mise en forme pendant la frappe et masque la syntaxe Markdown : l'écriture reste la même qu'avant.
+
+*   **Lors de la mise à jour :** chaque note en texte enrichi est convertie automatiquement en Markdown au démarrage du conteneur mis à jour, sans rien à faire de votre côté. Les titres, tags, dossiers, pièces jointes et dates restent tels quels, et les révisions de chaque note sont converties elles aussi. La restauration d'une sauvegarde faite avant la 7.0 convertit ses notes de la même façon.
+*   **Une sauvegarde automatique d'abord :** lors de la mise à jour, avant de modifier quoi que ce soit, Poznote enregistre une sauvegarde complète de chaque compte, qu'il ait des notes en texte enrichi ou non, dans `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Elle contient le compte tel qu'il était en version 6 et peut être restaurée dans une instance 6.x. Le message affiché à la première visite après la mise à jour propose de la télécharger. Si vous revenez à la version 6 puis refaites la mise à jour, elle est remplacée par une nouvelle. Elle n'est pas créée quand le disque n'a pas assez d'espace libre.
+*   **Les originaux sont conservés :** le HTML de chaque note convertie est enregistré dans `data/users/{user id}/pre-7.0-html/{note id}.html`, avec un fichier `report.json` qui indique, note par note, ce que le Markdown n'a pas pu conserver. Faites tout de même une [sauvegarde](#sauvegarde--export) avant la mise à jour. Ce dossier ne compte pas dans les quotas de stockage et n'est pas inclus dans les sauvegardes Poznote : une fois vos notes vérifiées, vous pouvez le supprimer pour libérer la place.
+*   **Ce que le Markdown ne peut pas conserver :** un lien posé sur une image, la numérotation de liste en lettres ou en chiffres romains (a, b, c ou i, ii, iii), la largeur des colonnes d'un tableau, les cellules fusionnées, l'exposant et l'indice. Le texte lui-même est toujours conservé.
+*   **Imports :** les fichiers `.html` et les anciennes sauvegardes ZIP de Poznote contenant des notes `.html` sont toujours acceptés. Leurs notes sont converties en Markdown lors de l'import.
+
 ### Versions bêta
 
 Les versions bêta apportent de nouvelles fonctionnalités avant leur sortie en version stable, et figurent comme pré-versions sur la [page des releases](https://github.com/timothepoznanski/poznote/releases). Elles sont publiées sous le tag `latest-and-beta`, qui pointe toujours vers la version la plus récente, bêta ou stable.
@@ -675,26 +685,15 @@ La liste complète des limites et les endpoints qui permettent de gérer les mot
 
 ## Types de notes
 
-Poznote propose plusieurs types de notes, chacun adapté à une façon de travailler. Le texte enrichi et le Markdown sont les deux formats de notes ; les autres ci-dessous s'appuient sur eux.
+Poznote propose plusieurs types de notes, chacun adapté à une façon de travailler. Une note s'écrit en Markdown ; les autres types ci-dessous s'appuient sur elle. Les notes en texte enrichi n'existent plus depuis Poznote 7.0, voir [Passer à la version 7.0](#passer-à-la-version-70).
 
 <details>
-<summary><strong>Notes en texte enrichi</strong></summary>
+<summary><strong>Notes</strong></summary>
 &nbsp;
 
-*   **Éditeur :** édition WYSIWYG (What You See Is What You Get) directe.
-*   **Stockage :** enregistrées sous forme de fichiers `.html` dans le répertoire de données de l'utilisateur. Comme il s'agit de HTML standard, elles s'ouvrent directement dans n'importe quel navigateur web.
-*   **Fonctionnalités exclusives :**
-    *   **Mise en forme riche :** prise en charge native des couleurs de texte, du surlignage et des éléments HTML standard.
-    *   **Interface interactive :** manipulation directe des éléments dans l'éditeur.
-</details>
-
-<details>
-<summary><strong>Notes Markdown</strong></summary>
-&nbsp;
-
-*   **Éditeur :** éditeur en syntaxe Markdown avec aperçu en temps réel.
+*   **Éditeur :** une note s'ouvre par défaut dans la vue **Texte enrichi**, qui affiche la note mise en forme pendant la frappe et masque la syntaxe Markdown. Le bouton de vue passe à l'aperçu en direct (la syntaxe apparaît sur la ligne en cours de modification), à l'éditeur de source, à l'aperçu ou à l'écran partagé.
 *   **Stockage :** enregistrées sous forme de fichiers `.md` dans le répertoire de données de l'utilisateur.
-*   **Fonctionnalités exclusives :**
+*   **Fonctionnalités :**
     *   **Diagrammes Mermaid :** prise en charge native de la génération de diagrammes (organigrammes, diagrammes de séquence, etc.) via des blocs de code ` ```mermaid `.
     *   **Équations mathématiques :** prise en charge solide de LaTeX pour les formules mathématiques, avec la syntaxe `$ inline $` et `$$ block $$`.
     *   **Portabilité :** format Markdown standard, compatible avec n'importe quel éditeur externe ou générateur de site statique.
@@ -725,7 +724,7 @@ Poznote propose plusieurs types de notes, chacun adapté à une façon de travai
 
 *   **Fonctionnalité :** réutilisez du contenu déjà rédigé pour uniformiser votre documentation, qu'il s'agisse d'une note complète ou d'un court extrait.
 *   **Mise en place :** placez les notes à réutiliser dans un dossier nommé `Templates` (les sous-dossiers sont acceptés). Un espace de travail nommé `Templates` fonctionne aussi et il est proposé depuis tous les espaces de travail. Le nom est également reconnu dans la langue de l'interface (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **Insérer dans une note :** tapez `/template` (ou `/` suivi du titre du modèle) dans une note en texte enrichi ou Markdown et choisissez un modèle : son contenu est collé à l'emplacement du curseur, et converti si le modèle et la note ne sont pas du même type.
+*   **Insérer dans une note :** tapez `/template` (ou `/` suivi du titre du modèle) dans une note et choisissez un modèle : son contenu est collé à l'emplacement du curseur.
 *   **Nouvelle note à partir d'un modèle :** dupliquez la note modèle, ou dupliquez un dossier `Templates` entier pour démarrer un projet avec une arborescence de dossiers toute prête.
 </details>
 
@@ -738,7 +737,7 @@ Poznote propose plusieurs types de notes, chacun adapté à une façon de travai
 *   **Un autre jour :** le bouton calendrier, à côté des contrôles d'affichage, permet de choisir n'importe quel jour, y compris sur téléphone. Les jours qui ont déjà une note sont marqués d'un point : choisir l'un d'eux ouvre sa note, choisir un autre jour crée la note de cette date.
 *   **Vue tableau :** les entrées s'affichent sous forme de cartes regroupées par mois, les plus récentes en premier, avec un filtre pour retrouver rapidement les entrées passées.
 *   **Vue en fil continu :** le bouton en forme de parchemin, à côté des réglages d'affichage, passe à une seule colonne de lecture : chaque entrée avec son contenu complet, les plus récentes en premier, chargées au fil du défilement. Le filtre s'y applique aussi. Cliquez sur une entrée, ou sur son crayon, pour la modifier sur place : les changements sont enregistrés au fil de la frappe. Le bouton tag, à côté du crayon, rend les tags de l'entrée modifiables : ajoutez-en ou retirez-en sans ouvrir la note.
-*   **Format :** les nouvelles entrées sont créées en notes en texte enrichi ou Markdown, selon le réglage « Format des entrées de journal » dans **Paramètres > Comportement**.
+*   **Format :** les nouvelles entrées sont des notes Markdown.
 </details>
 
 ## Révisions
@@ -751,7 +750,7 @@ Les révisions conservent les versions précédentes du contenu d'une note, avec
 
 *   **Historique :** la colonne de gauche liste les révisions de la note regroupées par jour, chacune avec son type : Automatique, Manuelle, Avant modification IA ou Avant modification MCP. Le badge « Actuelle » signale les révisions identiques à la note actuelle, et « Inchangée » celles identiques à la révision qui les précède. Les deux badges exigent aussi le même titre et les mêmes tags.
 *   **Contenu :** la page s'ouvre sur cet onglet, qui affiche la révision sélectionnée elle-même, mise en forme. Pour les notes Markdown, un bouton Aperçu/Source se trouve à côté des onglets.
-*   **Modifications :** le second onglet affiche une comparaison ligne par ligne, avec les mots modifiés surlignés, par rapport à la version actuelle, à la révision précédente ou à n'importe quelle autre révision. La comparaison s'affiche en disposition Unifiée ou Côte à côte, les lignes inchangées sont repliées (cliquez pour les déplier), les boutons modification précédente et suivante passent d'un changement à l'autre, et le nombre de lignes ajoutées et supprimées est indiqué. Les notes Markdown sont comparées sur leur source. Les notes en texte enrichi sont comparées sur leur texte : un simple changement de mise en forme ne ressort donc pas. Au-dessus de la comparaison, l'onglet indique le changement de titre (ancien → nouveau) et les tags ajoutés ou retirés entre les deux versions comparées.
+*   **Modifications :** le second onglet affiche une comparaison ligne par ligne, avec les mots modifiés surlignés, par rapport à la version actuelle, à la révision précédente ou à n'importe quelle autre révision. La comparaison s'affiche en disposition Unifiée ou Côte à côte, les lignes inchangées sont repliées (cliquez pour les déplier), les boutons modification précédente et suivante passent d'un changement à l'autre, et le nombre de lignes ajoutées et supprimées est indiqué. Les notes Markdown sont comparées sur leur source. Au-dessus de la comparaison, l'onglet indique le changement de titre (ancien → nouveau) et les tags ajoutés ou retirés entre les deux versions comparées.
 *   **Actions :** le menu « Actions » regroupe « Restaurer cette révision », « Enregistrer une révision », « Copier le contenu » et « Supprimer cette révision ». « Enregistrer une révision » enregistre aussitôt le contenu actuel, les autres entrées portent sur la révision sélectionnée.
 *   **Restauration :** une restauration redonne à la note le contenu, le titre et les tags de la révision. L'état qu'elle remplace n'est pas enregistré : s'il compte, enregistrez d'abord une révision (« Enregistrer une révision » dans le menu Actions, ou **Ctrl + Alt + S**). Un titre restauré suit les règles de renommage : si une autre note du même dossier porte déjà ce titre, un suffixe comme « (1) » est ajouté. Une révision enregistrée avant que les tags ne soient conservés n'en contient pas et laisse les tags de la note inchangés.
 
@@ -789,7 +788,7 @@ La page des paramètres est découpée en sections, chacune regroupant les carte
 - **Barre latérale :** l'ordre et la couleur des boutons de la barre d'icônes de gauche (un clic droit sur l'un d'eux ouvre aussi le choix de couleur), le filtre d'ancienneté, l'endroit où sont affichées les notes sans dossier, l'atténuation des dossiers dans lesquels vous ne travaillez pas.
 - **Contenu des notes :** la largeur de la note, les aperçus des pièces jointes, la bordure par défaut des images, l'endroit où une nouvelle tâche est insérée, les blocs de code, les pièces jointes et les backlinks en bas de note, la vérification orthographique, le raccourci du menu de commandes, la place de la barre de mise en forme.
 - **Markdown :** le mode d'ouverture, les vues que parcourt le bouton de vue d'une note (aperçu en direct, texte enrichi, écran partagé), la police de l'éditeur, le Markdown encadré et coloré.
-- **Journal :** le format, le modèle et le format de date des nouvelles entrées.
+- **Journal :** le modèle et le format de date des nouvelles entrées.
 - **Synchronisation et historique :** Git Sync, les notes hors ligne, et la durée de conservation des révisions (une révision automatique par jour au-delà des dernières 24 heures, et les révisions de sécurité par note).
 - **Mon compte :** la langue de l'interface, le fuseau horaire et le format de date.
 
@@ -989,6 +988,7 @@ data/
     │   ├── entries/             # User's note files (HTML/MD)
     │   ├── attachments/         # User's attachments
     │   ├── snapshots/           # Earlier versions of the user's notes (revisions)
+    │   ├── pre-7.0-html/        # Notes en texte enrichi telles qu'avant la mise à jour 7.0
     │   ├── backgrounds/         # Workspace background images
     │   └── backups/             # Backup archives prepared for download
     ├── 2/                       # User ID 2
@@ -1330,7 +1330,6 @@ Un mot de passe écrit sur la ligne de commande est lisible par tout utilisateur
 
 Exportez des notes individuelles avec le bouton **Exporter** de la barre d'outils de la note :
 
-  - **Notes en texte enrichi :** export en HTML, ou en un fichier HTML unique avec les images intégrées
   - **Notes Markdown :** export en Markdown, en HTML, ou en un fichier HTML unique avec les images intégrées
   - **Listes de tâches :** les mêmes options, plus un export JSON brut de la liste
 
@@ -1366,6 +1365,7 @@ Si le téléversement est tout simplement impossible, la page Restauration / Imp
 Importez directement une ou plusieurs notes HTML, Markdown ou texte :
 
   - Prend en charge les types de fichiers `.html`, `.md`, `.markdown`, `.txt` et `.json`
+  - Les fichiers `.html` sont convertis en notes Markdown
   - Jusqu'à 50 fichiers peuvent être sélectionnés en une fois, un nombre réglable dans Paramètres > Outils d'administration > Limites d'import
 
 </details>
@@ -1377,7 +1377,7 @@ Importez directement une ou plusieurs notes HTML, Markdown ou texte :
 
 Importez une archive ZIP contenant plusieurs notes :
 
-  - Prend en charge les types de fichiers `.html`, `.md`, `.markdown` ou `.txt`
+  - Prend en charge les types de fichiers `.html`, `.md`, `.markdown` ou `.txt`, les fichiers `.html` étant convertis en notes Markdown
   - Les archives ZIP peuvent contenir jusqu'à 300 fichiers, un nombre réglable dans Paramètres > Outils d'administration > Limites d'import
   - Lors de l'import d'une archive ZIP, Poznote détecte et recrée automatiquement l'arborescence des dossiers
 
@@ -1475,7 +1475,7 @@ Poznote continue de fonctionner sans réseau de deux façons : les notes modifi�
 Les notes modifiées ces 5 derniers jours sont conservées dans chaque navigateur où vous utilisez Poznote, et cette copie est mise à jour après chaque enregistrement. En classe, dans le train ou partout sans Wi-Fi, ouvrez l'adresse habituelle de Poznote : le navigateur affiche la version hors ligne de Poznote, avec la même barre latérale, les mêmes éditeurs, la même barre d'outils, la même recherche et les mêmes onglets (un double-clic ou un clic du milieu ouvre une note dans un nouvel onglet, et les onglets ouverts en ligne sont repris), en ne listant que les notes conservées hors ligne.
 
 *   **Connexion :** saisissez le mot de passe utilisé lors de votre dernière connexion dans ce navigateur, il est vérifié sans le serveur. Si vous n'avez jamais saisi votre mot de passe dans ce navigateur (SSO, connexion automatique), le dernier compte utilisé s'ouvre avec un bouton **Continuer en tant que**.
-*   **Lecture et modification :** les notes en texte enrichi, les notes Markdown et les listes de tâches s'ouvrent dans leur éditeur habituel, et vous pouvez créer de nouvelles notes. Le menu / et le menu du clic droit fonctionnent aussi, sans les commandes qui ont besoin du serveur (images et fichiers à envoyer, modèles, dessins, liens vers d'autres notes). Les autres types de notes, comme les dessins, restent accessibles en ligne uniquement. Les modifications sont gardées dans le navigateur jusqu'à leur envoi.
+*   **Lecture et modification :** les notes Markdown et les listes de tâches s'ouvrent dans leur éditeur habituel, et vous pouvez créer de nouvelles notes. Le menu / et le menu du clic droit fonctionnent aussi, sans les commandes qui ont besoin du serveur (images et fichiers à envoyer, modèles, dessins, liens vers d'autres notes). Les autres types de notes, comme les dessins, restent accessibles en ligne uniquement. Les modifications sont gardées dans le navigateur jusqu'à leur envoi.
 *   **Garder hors ligne :** les favoris sont toujours conservés, et **Garder hors ligne** dans le menu d'une note ou d'un dossier (sous-dossiers compris) la conserve quelle que soit sa date, avec toutes ses pièces jointes (PDF, audio, fichiers) jusqu'à 25 Mo chacune. Le même menu d'une note indique si elle est disponible hors ligne dans ce navigateur, et les pages Notes et Dossiers signalent les notes et dossiers disponibles hors ligne dans ce navigateur. La page Notes permet aussi de garder plusieurs notes hors ligne d'un coup (ou d'arrêter), depuis ses actions groupées, et la page Dossiers propose **Garder hors ligne** dans le menu de chaque dossier.
 *   **Page Hors ligne :** le bouton **Hors ligne** de la barre d'icônes liste les notes et dossiers gardés hors ligne, comme la page Partages : les dossiers en arborescence avec leurs notes, la raison pour laquelle chaque note est gardée (gardée hors ligne, dans un dossier gardé hors ligne, favori, modifiée récemment), un filtre, et un bouton pour garder une note hors ligne ou arrêter. Une icône d'avertissement signale une note que ce navigateur ne détient pas encore.
 *   **Retour du réseau :** les modifications sont envoyées automatiquement. Si une note a aussi été modifiée sur le serveur entre-temps, les deux versions sont fusionnées quand c'est possible, sinon votre version hors ligne est gardée dans une note à part nommée « ... (copie hors ligne) ». Une note supprimée sur le serveur entre-temps est recréée.
@@ -1639,7 +1639,7 @@ Poznote privilégie la simplicité et la portabilité : pas de framework complex
 - **Swagger UI** : interface interactive de documentation et de test de l'API
 
 ### Stockage
-- **Fichiers HTML/Markdown** : les notes sont stockées sous forme de simples fichiers HTML ou Markdown dans le système de fichiers
+- **Fichiers Markdown** : les notes de texte sont stockées sous forme de simples fichiers Markdown dans le système de fichiers
 - **Base de données SQLite** : métadonnées, tags, relations et données utilisateur
 - **Pièces jointes** : stockées sur le système de fichiers local, ou en option dans un stockage objet compatible S3
 

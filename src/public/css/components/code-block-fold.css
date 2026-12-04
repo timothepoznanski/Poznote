@@ -23,9 +23,8 @@
    browser without the unit keeps. The clip is on the CODE, the PRE being the
    element that paints the block and scrolls it sideways.
 
-   data-collapsed sits on the PRE, so an HTML note reopens its blocks folded;
-   a Markdown preview, redrawn from the source, keeps the choice in the
-   browser. */
+   data-collapsed sits on the PRE; a Markdown preview, redrawn from the
+   source, keeps the choice in the browser. */
 pre[data-collapsed="1"] > code {
     max-height: calc(var(--pz-code-collapsed-lines) * 1.5em);
     max-height: calc(var(--pz-code-collapsed-lines) * 1lh);

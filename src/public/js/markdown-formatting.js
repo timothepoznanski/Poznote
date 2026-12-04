@@ -929,16 +929,9 @@
         var editor = context.editor;
         var offsets = context.offsets;
 
-        if (editor) {
-            focusMarkdownEditor(editor);
-        } else {
-            const noteentry = document.querySelector('.noteentry');
-            if (noteentry) {
-                try { noteentry.focus({ preventScroll: true }); } catch (e) { noteentry.focus(); }
-            }
-        }
-        
-        if ((!sel || sel.rangeCount === 0) && !editor) return;
+        // Only a Markdown editor takes a link: there is no other text editor
+        if (!editor) return;
+        focusMarkdownEditor(editor);
 
         var selectedText = offsets ? getMarkdownEditorValue(editor).slice(offsets.start, offsets.end) : (sel ? sel.toString() : '');
         var linkText = text || url || selectedText || 'link';
@@ -972,89 +965,11 @@
         document.execCommand('insertText', false, markdownLink);
     }
 
-    /**
-     * Apply markdown heading formatting (toggles heading on/off)
-     */
-    function applyMarkdownHeading(level) {
-        level = Math.max(1, Math.min(6, level || 1));
-        var prefix = '#'.repeat(level) + ' ';
-        
-        var context = getCurrentMarkdownEditContext();
-        var sel = context.selection;
-        var range = context.range;
-        var editor = context.editor;
-        var offsets = context.offsets;
-        if ((!sel || sel.rangeCount === 0) && !editor) return;
-
-        if (editor && offsets) {
-            var fullText = getMarkdownEditorValue(editor);
-            var lineStart = fullText.lastIndexOf('\n', Math.max(0, offsets.start - 1)) + 1;
-            var lineEnd = fullText.indexOf('\n', offsets.start);
-            if (lineEnd === -1) lineEnd = fullText.length;
-
-            var sourceLine = fullText.slice(lineStart, lineEnd);
-            // Up to three spaces of indentation still make a heading in
-            // CommonMark, so toggling one off has to see them; toggling one on
-            // drops them, otherwise the line would only look like a heading.
-            var nextLine = sourceLine.match(/^ {0,3}#{1,6}\s+/)
-                ? sourceLine.replace(/^ {0,3}#{1,6}\s+/, '')
-                : prefix + sourceLine.replace(/^ {0,3}/, '');
-
-            replaceMarkdownRangeAndSelect(
-                editor,
-                lineStart,
-                lineEnd,
-                nextLine,
-                lineStart + nextLine.length,
-                lineStart + nextLine.length
-            );
-            return;
-        }
-
-        if (!range) return;
-
-        var container = range.commonAncestorContainer;
-        
-        // Find the line start
-        var textNode = container.nodeType === 3 ? container : container.firstChild;
-        if (!textNode || textNode.nodeType !== 3) return;
-        
-        var text = textNode.textContent;
-        var offset = range.startOffset;
-        
-        // Find line start
-        var lineStart = text.lastIndexOf('\n', offset - 1) + 1;
-        var lineEnd = text.indexOf('\n', offset);
-        if (lineEnd === -1) lineEnd = text.length;
-        
-        var line = text.substring(lineStart, lineEnd);
-        
-        // Check if already a heading (up to three spaces of indentation)
-        var headingPattern = /^ {0,3}#{1,6}\s+/;
-        var newLine;
-        if (headingPattern.test(line)) {
-            // Remove heading
-            newLine = line.replace(headingPattern, '');
-        } else {
-            // Add heading
-            newLine = prefix + line.replace(/^ {0,3}/, '');
-        }
-        
-        // Replace the line
-        var newRange = document.createRange();
-        newRange.setStart(textNode, lineStart);
-        newRange.setEnd(textNode, lineEnd);
-        
-        sel.removeAllRanges();
-        sel.addRange(newRange);
-        document.execCommand('insertText', false, newLine);
-    }
-
     // The title of a toggle block written in a Markdown note sits on a
     // <summary> line of raw HTML. A leading "# " there is plain text to the
     // parser, which then stops reading the line as a tag and breaks the
-    // block, so the heading goes inside the <summary> instead, as it does in
-    // a rich-text note (js/toggle-block.js).
+    // block, so the heading goes on the <summary> instead, as a toggle-hN
+    // class that the parsers and the editor views size (js/toggle-block.js).
     var MARKDOWN_SUMMARY_LINE = /^(\s*<summary\b[^>]*>)([\s\S]*?)(<\/summary>\s*)$/i;
 
     function isMarkdownSummaryLine(line) {
@@ -1474,36 +1389,6 @@
         document.execCommand('insertText', false, styledText);
     }
 
-    /**
-     * Apply font size using HTML inline in markdown
-     */
-    function applyMarkdownFontSize(fontSize) {
-        if (!fontSize) return;
-        
-        var context = getCurrentMarkdownEditContext();
-        var sel = context.selection;
-        var editor = context.editor;
-        var offsets = context.offsets;
-        if ((!sel || sel.rangeCount === 0) && !editor) return;
-
-        var selectedText = offsets && editor
-            ? getMarkdownEditorValue(editor).slice(offsets.start, offsets.end)
-            : (sel ? sel.toString() : '');
-        
-        // If no selection, do nothing
-        if (!selectedText) return;
-        if (editor && offsets) {
-            selectedText = getMarkdownEditorValue(editor).slice(offsets.start, offsets.end);
-            var styledText = '<span style="font-size: ' + fontSize + '">' + selectedText + '</span>';
-            replaceMarkdownRangeAndSelect(editor, offsets.start, offsets.end, styledText, offsets.start, offsets.start + styledText.length);
-            return;
-        }
-
-        // Wrap with HTML span with font size
-        var styledText = '<span style="font-size: ' + fontSize + '">' + selectedText + '</span>';
-        document.execCommand('insertHTML', false, styledText);
-    }
-
     function isMarkdownSelectionWrapped(prefix, suffix) {
         var context = getCurrentMarkdownEditContext();
         var editor = context.editor;
@@ -1528,12 +1413,10 @@
     window.removeMarkdownQuote = removeMarkdownQuote;
     window.getMarkdownSelectionQuoteType = getMarkdownSelectionQuoteType;
     window.applyMarkdownLink = applyMarkdownLink;
-    window.applyMarkdownHeading = applyMarkdownHeading;
     window.applyMarkdownHeadingLevel = applyMarkdownHeadingLevel;
     window.applyMarkdownAlignment = applyMarkdownAlignment;
     window.toggleMarkdownList = toggleMarkdownList;
     window.applyMarkdownColor = applyMarkdownColor;
     window.applyMarkdownHighlight = applyMarkdownHighlight;
-    window.applyMarkdownFontSize = applyMarkdownFontSize;
 
 })();

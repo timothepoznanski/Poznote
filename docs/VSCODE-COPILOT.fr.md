@@ -201,8 +201,6 @@ Une fois la configuration faite, vous pouvez interagir avec votre instance Pozno
 
 @poznote Déplace la note 456 dans le dossier "Projects"
 
-@poznote Convertis la note 123 en Markdown
-
 @poznote Quelles notes pointent vers la note 123 ?
 
 @poznote Active le partage public de la note 123

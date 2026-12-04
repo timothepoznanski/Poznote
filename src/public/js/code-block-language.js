@@ -11,12 +11,9 @@
  * (js/copy-code-on-focus.js). Like those buttons it is pure decoration and is
  * stripped before the note is stored (stripSearchHighlights in js/notes.js).
  *
- * Both note types are supported, but they are edited very differently:
- *  - HTML notes: the rendered block IS the stored content, so the language is
- *    applied to the DOM directly.
- *  - Markdown notes: the block is generated from the ``` fence in the source,
- *    so the fence line is rewritten and the preview re-rendered from it
- *    (same approach as the code block delete button in js/copy-code-on-focus.js).
+ * The block is generated from the ``` fence in the Markdown source, so the
+ * fence line is rewritten and the preview re-rendered from it (same approach
+ * as the code block delete button in js/copy-code-on-focus.js).
  */
 (function () {
     'use strict';
@@ -41,9 +38,7 @@
 
     /**
      * The language shown on the badge, or '' for an untagged block.
-     * Both the PRE and the CODE carry data-language (see slash-command.js),
-     * except for toolbar-inserted blocks (js/toolbar-format.js) where the .code-block
-     * class alone makes the CSS draw a "CODE" badge.
+     * The rendered PRE and CODE both carry data-language (js/markdown-parser.js).
      */
     function getBlockLanguage(block) {
         var pre = getPreElement(block);
@@ -52,22 +47,7 @@
         var code = pre.querySelector('code');
         var lang = pre.getAttribute('data-language') ||
             (code ? code.getAttribute('data-language') : '') || '';
-        lang = String(lang).trim();
-
-        if (!lang && pre.classList.contains('code-block') &&
-            !pre.classList.contains('plain-block')) {
-            return 'CODE';
-        }
-        return lang;
-    }
-
-    function isEditableHtmlCodeBlock(block) {
-        var pre = getPreElement(block);
-        if (!pre) return false;
-        if (pre.closest('.markdown-preview')) return false;
-
-        var noteentry = pre.closest('.noteentry');
-        return !!(noteentry && noteentry.isContentEditable);
+        return String(lang).trim();
     }
 
     /* ---------------------------------------------------------------- *
@@ -242,39 +222,6 @@
      * Applying a language to a block
      * ---------------------------------------------------------------- */
 
-    function isSyntaxHighlightLanguage(lang) {
-        var normalized = String(lang || '').trim().toLowerCase();
-        return !!(normalized && typeof hljs !== 'undefined' && hljs &&
-            typeof hljs.getLanguage === 'function' && hljs.getLanguage(normalized));
-    }
-
-    /**
-     * Reset a code block to its raw text so it can be re-tagged: highlight.js
-     * markup and line-number wrappers are rebuilt from scratch afterwards.
-     */
-    function resetCodeElement(code) {
-        if (!code) return;
-
-        var text = '';
-        if (typeof window.getCodeBlockSourceText === 'function') {
-            text = window.getCodeBlockSourceText(code);
-        } else {
-            text = code.textContent || '';
-        }
-
-        if (typeof window.unwrapCodeLineNumbers === 'function') {
-            window.unwrapCodeLineNumbers(code);
-        }
-
-        code.textContent = text;
-        code.className = '';
-        code.removeAttribute('data-language');
-        code.removeAttribute('data-auto-language');
-        code.removeAttribute('data-highlighted');
-        code.removeAttribute('style');
-        if (!code.getAttribute('class')) code.removeAttribute('class');
-    }
-
     /**
      * Retag a block. An empty language turns it into a plain block.
      */
@@ -296,58 +243,10 @@
             return;
         }
 
+        // A rendered block is retagged in the Markdown source it came from
         var pre = getPreElement(block);
-        if (!pre) return;
-
-        if (getMarkdownPreview(pre)) {
+        if (pre && getMarkdownPreview(pre)) {
             applyMarkdownLanguage(pre, lang);
-            return;
-        }
-
-        var code = pre.querySelector('code');
-        if (!code) return;
-
-        var noteentry = pre.closest('.noteentry');
-        resetCodeElement(code);
-
-        var normalized = String(lang || '').trim();
-
-        if (!normalized) {
-            // Plain block: no badge, no highlighting, no line numbers.
-            // .code-block (set by the toolbar button, js/toolbar-format.js) draws a
-            // "CODE" badge on its own, so it has to go too or the tag would
-            // survive its own removal.
-            pre.removeAttribute('data-language');
-            pre.classList.remove('code-block');
-            pre.classList.add('plain-block');
-        } else {
-            pre.classList.remove('plain-block');
-
-            var isPlainTag = normalized.toLowerCase() === 'code';
-            var badge = isPlainTag ? 'CODE' : normalized;
-
-            pre.setAttribute('data-language', badge);
-            code.setAttribute('data-language', badge);
-
-            if (!isPlainTag && isSyntaxHighlightLanguage(normalized)) {
-                code.className = 'language-' + normalized.toLowerCase();
-                if (typeof window.applySyntaxHighlighting === 'function') {
-                    window.applySyntaxHighlighting(pre);
-                }
-            }
-        }
-
-        if (typeof window.applyCodeLineNumbers === 'function') {
-            window.applyCodeLineNumbers(noteentry || document);
-        }
-
-        refreshLanguageButton(pre);
-
-        if (typeof window.markNoteAsModified === 'function') {
-            window.markNoteAsModified();
-        }
-        if (noteentry) {
-            noteentry.dispatchEvent(new Event('input', { bubbles: true }));
         }
     }
 
@@ -377,9 +276,7 @@
         }
 
         var lang = getBlockLanguage(pre);
-        var editable = getMarkdownPreview(pre)
-            ? isEditableMarkdownCodeBlock(pre)
-            : isEditableHtmlCodeBlock(pre);
+        var editable = !!getMarkdownPreview(pre) && isEditableMarkdownCodeBlock(pre);
 
         if (!lang || !editable) {
             removeLanguageButton(host);

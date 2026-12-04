@@ -60,15 +60,15 @@ try {
      * Modifies the note array in-place, adding an 'entry' key.
      */
     $loadNoteSnippet = function (&$note) use ($con) {
-        $contentType = $note['type'] ?? 'note';
+        $contentType = $note['type'] ?? 'markdown';
         $previewNoteId = $note['id'];
 
         // For linked notes, load the target note's content
-        if (($note['type'] ?? 'note') === 'linked' && !empty($note['linked_note_id'])) {
+        if (($note['type'] ?? 'markdown') === 'linked' && !empty($note['linked_note_id'])) {
             $targetStmt = $con->prepare("SELECT type, tags, reminder_at, color FROM entries WHERE id = ? AND trash = 0");
             $targetStmt->execute([$note['linked_note_id']]);
             $targetNote = $targetStmt->fetch(PDO::FETCH_ASSOC);
-            $contentType = $targetNote['type'] ?? 'note';
+            $contentType = $targetNote['type'] ?? 'markdown';
             $previewNoteId = $targetNote ? $note['linked_note_id'] : $previewNoteId;
             $filename = $targetNote ? getEntryFilename($note['linked_note_id'], $contentType) : '';
             if ($targetNote && trim((string) ($note['tags'] ?? '')) === '' && trim((string) ($targetNote['tags'] ?? '')) !== '') {
@@ -82,7 +82,7 @@ try {
                 $note['reminder_at'] = $targetNote['reminder_at'];
             }
         } else {
-            $filename = getEntryFilename($note['id'], $note['type'] ?? 'note');
+            $filename = getEntryFilename($note['id'], $note['type'] ?? 'markdown');
         }
 
         $note['kanban_preview_type'] = $contentType;
@@ -454,7 +454,7 @@ try {
      * Render a single kanban card HTML for a note.
      */
     function renderKanbanCard($note, $folderId) {
-        $isTasklistPreview = (($note['kanban_preview_type'] ?? ($note['type'] ?? 'note')) === 'tasklist');
+        $isTasklistPreview = (($note['kanban_preview_type'] ?? ($note['type'] ?? 'markdown')) === 'tasklist');
         $kanbanTags = getKanbanTags($note['tags'] ?? '');
         $kanbanDate = formatKanbanDate($note['updated'] ?? '');
         $isCompleted = !empty($note['kanban_completed']);

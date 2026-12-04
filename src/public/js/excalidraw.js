@@ -50,47 +50,9 @@ function isCursorInEditableNote() {
         container = container.parentNode;
     }
 
-    // Check if we're inside a contenteditable note area
-    const editableElement = container.closest && container.closest('[contenteditable="true"]');
-    const noteEntry = container.closest && container.closest('.noteentry');
-    const markdownEditor = container.closest && container.closest('.markdown-editor');
-
-    // Return true if we're in any editable note context
-    return (editableElement && noteEntry) || markdownEditor || (editableElement && editableElement.classList.contains('noteentry'));
-}
-
-// Decode HTML entities in a string
-function decodeHtmlEntities(html) {
-    const textarea = document.createElement('textarea');
-    textarea.innerHTML = html;
-    return textarea.value;
-}
-
-// Normalize HTML to plain text in a way that matches server-side insertion mapping
-function normalizeHtmlToText(html) {
-    if (!html) return '';
-    let decoded = decodeHtmlEntities(html);
-    decoded = decoded.replace(/<br\s*\/?\s*>/gi, '\n');
-    decoded = decoded.replace(/<\/(p|div|li|h[1-6])\s*>/gi, '\n');
-    decoded = decoded.replace(/<[^>]*>/g, '');
-    return decoded;
-}
-
-// Compute cursor position based on normalized HTML-to-text mapping
-function getNormalizedCursorPosition(noteEntry, range) {
-    if (!noteEntry || !range) return null;
-
-    const preCaretRange = range.cloneRange();
-    preCaretRange.selectNodeContents(noteEntry);
-    preCaretRange.setEnd(range.endContainer, range.endOffset);
-
-    const fragment = preCaretRange.cloneContents();
-    const container = document.createElement('div');
-    container.appendChild(fragment);
-    const html = container.innerHTML || '';
-    const normalized = normalizeHtmlToText(html);
-
-    return normalized.length;
+    // The Markdown editor is the only text editor a note has (its
+    // CodeMirror surface sits inside .markdown-editor)
+    return !!(container.closest && container.closest('.markdown-editor'));
 }
 
 function getTextCursorPosition(rootEl, range) {
@@ -166,15 +128,13 @@ function insertExcalidrawDiagram() {
     const currentNoteIdForPosition = getCurrentNoteId();
     if (currentNoteIdForPosition) {
         const noteEntryForPosition = document.getElementById('entry' + currentNoteIdForPosition);
-        if (noteEntryForPosition) {
+        // A diagram is embedded in a Markdown note only
+        if (noteEntryForPosition && noteEntryForPosition.getAttribute('data-note-type') === 'markdown') {
             let range = null;
             const selection = window.getSelection();
-            const isMarkdownNoteForPosition = noteEntryForPosition.getAttribute('data-note-type') === 'markdown';
             const markdownEditorForPosition = noteEntryForPosition.querySelector('.markdown-editor');
-            
-            if (isMarkdownNoteForPosition) {
-                capturedCursorPosition = getMarkdownCursorPosition(noteEntryForPosition, markdownEditorForPosition, null);
-            }
+
+            capturedCursorPosition = getMarkdownCursorPosition(noteEntryForPosition, markdownEditorForPosition, null);
 
             // Try to get from slash command saved range first (most reliable for slash menu)
             if (window._slashCommandSavedRange && noteEntryForPosition.contains(window._slashCommandSavedRange.commonAncestorContainer)) {
@@ -183,12 +143,8 @@ function insertExcalidrawDiagram() {
                 range = selection.getRangeAt(0);
             }
 
-            if (capturedCursorPosition === null && range && noteEntryForPosition.contains(range.commonAncestorContainer)) {
-                if (isMarkdownNoteForPosition && markdownEditorForPosition && markdownEditorForPosition.contains(range.commonAncestorContainer)) {
-                    capturedCursorPosition = getMarkdownCursorPosition(noteEntryForPosition, markdownEditorForPosition, range);
-                } else {
-                    capturedCursorPosition = getNormalizedCursorPosition(noteEntryForPosition, range);
-                }
+            if (capturedCursorPosition === null && range && markdownEditorForPosition && markdownEditorForPosition.contains(range.commonAncestorContainer)) {
+                capturedCursorPosition = getMarkdownCursorPosition(noteEntryForPosition, markdownEditorForPosition, range);
             }
         }
     }
@@ -387,22 +343,16 @@ function openExcalidrawEditor(diagramId, cursorPosition = null) {
     const noteEntry = document.getElementById('entry' + currentNoteId);
 
     // If cursorPosition wasn't passed, try to get it from current selection
-    if (cursorPosition === null && noteEntry) {
-        const isMarkdownNote = noteEntry.getAttribute('data-note-type') === 'markdown';
+    // (a diagram is embedded in a Markdown note only)
+    if (cursorPosition === null && noteEntry && noteEntry.getAttribute('data-note-type') === 'markdown') {
         const markdownEditor = noteEntry.querySelector('.markdown-editor');
-        if (isMarkdownNote) {
-            cursorPosition = getMarkdownCursorPosition(noteEntry, markdownEditor, null);
-        }
+        cursorPosition = getMarkdownCursorPosition(noteEntry, markdownEditor, null);
 
         const selection = window.getSelection();
         if (cursorPosition === null && selection.rangeCount > 0) {
             const range = selection.getRangeAt(0);
-            if (noteEntry.contains(range.commonAncestorContainer)) {
-                if (isMarkdownNote && markdownEditor && markdownEditor.contains(range.commonAncestorContainer)) {
-                    cursorPosition = getMarkdownCursorPosition(noteEntry, markdownEditor, range);
-                } else {
-                    cursorPosition = getNormalizedCursorPosition(noteEntry, range);
-                }
+            if (markdownEditor && markdownEditor.contains(range.commonAncestorContainer)) {
+                cursorPosition = getMarkdownCursorPosition(noteEntry, markdownEditor, range);
             }
         }
     }
@@ -412,7 +362,6 @@ function openExcalidrawEditor(diagramId, cursorPosition = null) {
         noteId: currentNoteId,
         diagramId: diagramId,
         returnUrl: window.location.href,
-        noteType: noteEntry ? (noteEntry.getAttribute('data-note-type') || 'note') : 'note',
         cursorPosition: cursorPosition
     }));
 

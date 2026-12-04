@@ -43,7 +43,9 @@ function buildAudioPlayerUrl(src) {
     return url;
 }
 
-// Convert audio tags to iframes in Chrome for contenteditable compatibility
+// Convert audio tags to iframes in Chrome for contenteditable compatibility:
+// a raw <audio> of a Markdown note, drawn by the Live preview and Rich text
+// views, sits inside the editor's contenteditable
 function convertNoteAudioToIframes() {
     try {
         var audios = document.querySelectorAll('.noteentry audio');
@@ -277,28 +279,4 @@ function refreshSidebarAfterMove(data, destFolderId) {
             location.reload();
         }, 500);
     }
-}
-
-// Utility function to serialize checklist data
-function serializeChecklists(entryElement) {
-    if (!entryElement) return;
-
-    var checklists = entryElement.querySelectorAll('.checklist');
-    checklists.forEach(function (checklist) {
-        var items = checklist.querySelectorAll('.checklist-item');
-        items.forEach(function (item) {
-            var checkbox = item.querySelector('.checklist-checkbox');
-            var input = item.querySelector('.checklist-input');
-            if (checkbox && input) {
-                checkbox.setAttribute('data-checked', checkbox.checked ? '1' : '0');
-                input.setAttribute('data-value', input.value);
-                input.setAttribute('value', input.value);
-                if (checkbox.checked) {
-                    checkbox.setAttribute('checked', 'checked');
-                } else {
-                    checkbox.removeAttribute('checked');
-                }
-            }
-        });
-    });
 }

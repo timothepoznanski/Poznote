@@ -90,7 +90,7 @@ Una vez configurada, la transcripción aparece en dos lugares.
 
 ### Dictar
 
-El dictado pasa por **Grabar audio**, en **Insertar** y **Multimedia** dentro del menú de comandos de cada nota, tanto de texto enriquecido como Markdown, y en la barra de edición situada sobre el teclado en un teléfono. Al escribir `/dict`, `/voice` o `/transcribe` aparece directamente, ya que el filtro también busca en los submenús.
+El dictado pasa por **Grabar audio**, en **Insertar** y **Multimedia** dentro del menú de comandos de cada nota, y en la barra de edición situada sobre el teclado en un teléfono. Al escribir `/dict`, `/voice` o `/transcribe` aparece directamente, ya que el filtro también busca en los submenús.
 
 Se abre un cuadro de diálogo, y la grabación empieza cuando pulsas **Iniciar**, que es también cuando el navegador pide el micrófono la primera vez. Una barra de nivel muestra que el micrófono realmente capta sonido, y el temporizador indica el tiempo transcurrido frente a la duración máxima fijada por el administrador, por ejemplo `1:12 / 10:00`.
 

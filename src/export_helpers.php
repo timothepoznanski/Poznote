@@ -101,7 +101,7 @@ function addFrontMatterToMarkdown($content, $metadata, $con) {
     $created = convertUtcToUserTimezone($metadata['created'] ?? '');
     $updated = convertUtcToUserTimezone($metadata['updated'] ?? '');
     $folder_id = $metadata['folder_id'] ?? null;
-    $noteType = $metadata['type'] ?? 'note';
+    $noteType = $metadata['type'] ?? 'markdown';
     
     $tagsList = [];
     if (!empty($tags)) {

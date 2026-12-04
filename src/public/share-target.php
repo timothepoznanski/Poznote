@@ -44,9 +44,14 @@ if ($sharedText !== '') {
     $bodyParts[] = '<p>' . nl2br(htmlspecialchars($sharedText, ENT_QUOTES, 'UTF-8')) . '</p>';
 }
 
+// Written as HTML, then turned into Markdown by the same converter as
+// everything else: it escapes whatever in the shared text Markdown would read
+// as syntax.
+require_once __DIR__ . '/../lib/html-note-migration.php';
 $noteData = [
     'heading' => $heading,
-    'content' => implode('', $bodyParts),
+    'content' => poznoteConvertHtmlNoteToMarkdown(implode('', $bodyParts)),
+    'type' => 'markdown',
     'workspace' => getWorkspaceFilter(),
 ];
 ?>

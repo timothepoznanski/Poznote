@@ -644,7 +644,7 @@ class GitSync {
             $entriesPath = getEntriesPath();
             $attachmentsPath = getAttachmentsPath();
             
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $localExtension = ($noteType === 'markdown') ? 'md' : 'html';
             $repoExtension = $localExtension;
             if ($noteType === 'tasklist' || $noteType === 'excalidraw') {
@@ -1379,6 +1379,39 @@ class GitSync {
                 }));
             }
 
+            // ── 2b3. Rich-text files a Poznote 6 push left in the repo ──
+            // Such a note was converted to Markdown here (7.0): its .html
+            // copy is older than the local note and must not overwrite it,
+            // nor a .md file of the same note pushed since. The next push
+            // replaces it. A note this instance does not have is pulled and
+            // converted like any other.
+            require_once __DIR__ . '/lib/html-note-migration.php';
+            $localMarkdownIds = array_flip(array_map('intval',
+                $this->con->query("SELECT id FROM entries WHERE type = 'markdown'")->fetchAll(PDO::FETCH_COLUMN, 0)));
+            $remoteMarkdownIds = [];
+            foreach ($noteFiles as $path) {
+                if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'md') {
+                    $remoteMarkdownIds[(int) pathinfo(basename($path), PATHINFO_FILENAME)] = true;
+                }
+            }
+            $skippedRichTextIds = [];
+            $noteFiles = array_values(array_filter($noteFiles, function ($path) use ($localMarkdownIds, $remoteMarkdownIds, $metadata, &$results, &$skippedRichTextIds) {
+                if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'html') {
+                    return true;
+                }
+                $id = (int) pathinfo(basename($path), PATHINFO_FILENAME);
+                if (!poznoteIsLegacyHtmlNoteType($metadata[(string) $id]['type'] ?? null)) {
+                    return true;
+                }
+                if (isset($localMarkdownIds[$id]) || isset($remoteMarkdownIds[$id])) {
+                    $results['debug'][] = "  Skipped {$path}: rich-text copy of a note now in Markdown";
+                    // Still a note of the remote: it must not be trashed below
+                    $skippedRichTextIds[] = $id;
+                    return false;
+                }
+                return true;
+            }));
+
             $totalSteps  = count($noteFiles) + count($attachmentFiles) + 5;
             $currentStep = 0;
 
@@ -1402,14 +1435,18 @@ class GitSync {
                         continue;
                     }
 
-                    $localEntryFile = $entriesPath . '/' . $filename;
+                    // The local file is named after the note's type, as the
+                    // app reads it (getEntryFilename()): a pulled .markdown,
+                    // .txt or .json file lands in {id}.md or {id}.html.
+                    $pulledType = $this->pulledNoteType($filename, $metadata[(string) $noteId] ?? []);
+                    $localEntryFile = $entriesPath . '/' . $noteId . ($pulledType === 'markdown' ? '.md' : '.html');
                     $remoteSha = $remoteShaMap[$path] ?? null;
                     if ($remoteSha && is_file($localEntryFile)) {
                         $localSha = $this->calculateGitFileSha($localEntryFile);
                         if ($localSha === $remoteSha) {
                             $this->updateProgress($currentStep, $totalSteps, "Unchanged: {$filename}");
                             $results['debug'][] = "  {$filename} → unchanged, using local copy";
-                            $unchangedNotes[] = ['noteId' => $noteId, 'filename' => $filename, 'filePath' => $localEntryFile];
+                            $unchangedNotes[] = ['noteId' => $noteId, 'filename' => $filename, 'filePath' => $localEntryFile, 'type' => $pulledType];
                             continue;
                         }
                     }
@@ -1428,15 +1465,13 @@ class GitSync {
                     // the entries directory the note page reads from
                     // (GHSA-xjh4-q36h-mcvv).
                     require_once __DIR__ . '/lib/html-sanitize.php';
-                    // Same type derivation as the INSERT below, so the policy
-                    // applied here always matches the type the row ends up with.
-                    $pulledType = $metadata[(string) $noteId]['type']
-                        ?? ((strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'md') ? 'markdown' : 'note');
+                    // The type the row ends up with, so the policy applied
+                    // here always matches it.
                     $safeContent = poznoteSanitizeImportedNoteContent($raw['content'], $pulledType);
 
                     // Write to disk immediately
                     file_put_contents($localEntryFile, $safeContent);
-                    $downloadedNotes[] = ['noteId' => $noteId, 'filename' => $filename, 'filePath' => $localEntryFile];
+                    $downloadedNotes[] = ['noteId' => $noteId, 'filename' => $filename, 'filePath' => $localEntryFile, 'type' => $pulledType];
                 }
             } catch (Exception $e) {
                 $results['errors'][] = ['path' => 'download_loop', 'error' => $e->getMessage()];
@@ -1448,7 +1483,8 @@ class GitSync {
             // wrongly trashed in the cleanup step.
             $pulledNoteIds = array_merge(
                 array_column($downloadedNotes, 'noteId'),
-                array_column($unchangedNotes, 'noteId')
+                array_column($unchangedNotes, 'noteId'),
+                $skippedRichTextIds
             );
 
             // ── 3b. Upsert all downloaded entries in a single transaction ──
@@ -1462,14 +1498,15 @@ class GitSync {
                     $existingIds = $this->con->query('SELECT id FROM entries')->fetchAll(PDO::FETCH_COLUMN, 0);
                     $existingIds = array_flip($existingIds); // key = id for O(1) lookup
 
-                    $appendMetadataFields = function (array &$setClauses, array &$params, array $meta, bool $defaultUpdated): void {
+                    $appendMetadataFields = function (array &$setClauses, array &$params, array $meta, bool $defaultUpdated, string $type): void {
                         if ($defaultUpdated || isset($meta['updated'])) { $setClauses[] = 'updated = ?'; $params[] = $meta['updated'] ?? gmdate('Y-m-d H:i:s'); }
                         if (isset($meta['heading']))     { $setClauses[] = 'heading = ?';     $params[] = $meta['heading']; }
                         if (isset($meta['tags']))        { $setClauses[] = 'tags = ?';        $params[] = $meta['tags']; }
                         if (isset($meta['folder_id']))   { $setClauses[] = 'folder_id = ?';   $params[] = $meta['folder_id']; }
                         if (isset($meta['folder']))      { $setClauses[] = 'folder = ?';      $params[] = $meta['folder']; }
                         if (isset($meta['workspace']))   { $setClauses[] = 'workspace = ?';   $params[] = $meta['workspace']; }
-                        if (isset($meta['type']))        { $setClauses[] = 'type = ?';        $params[] = $meta['type']; }
+                        // An existing note changes type only when the remote says so
+                        if (isset($meta['type']))        { $setClauses[] = 'type = ?';        $params[] = $type; }
                         if (isset($meta['attachments'])) { $setClauses[] = 'attachments = ?'; $params[] = $meta['attachments']; }
                         if (isset($meta['favorite']))    { $setClauses[] = 'favorite = ?';    $params[] = (int) $meta['favorite']; }
                         if (isset($meta['created']))     { $setClauses[] = 'created = ?';     $params[] = $meta['created']; }
@@ -1499,7 +1536,7 @@ class GitSync {
                             }
                             $setClauses = ['entry = ?', 'trash = 0', 'trashed_at = NULL'];
                             $params     = [$content];
-                            $appendMetadataFields($setClauses, $params, $meta, true);
+                            $appendMetadataFields($setClauses, $params, $meta, true, $note['type']);
                             $params[] = $noteId;
                             $this->con->prepare('UPDATE entries SET ' . implode(', ', $setClauses) . ' WHERE id = ?')
                                       ->execute($params);
@@ -1507,7 +1544,7 @@ class GitSync {
                             $results['debug'][] = "  {$filename} → updated";
                         } else {
                             $ext         = pathinfo($filename, PATHINFO_EXTENSION);
-                            $type        = $meta['type']        ?? (($ext === 'md') ? 'markdown' : 'note');
+                            $type        = $note['type'];
                             $heading     = $meta['heading']     ?? $this->extractHeadingFromContent($content, $ext);
                             $tags        = $meta['tags']        ?? '';
                             $folderId    = $meta['folder_id']   ?? null;
@@ -1536,7 +1573,7 @@ class GitSync {
                         if (isset($existingIds[$noteId])) {
                             $setClauses = ['trash = 0', 'trashed_at = NULL'];
                             $params     = [];
-                            $appendMetadataFields($setClauses, $params, $meta, false);
+                            $appendMetadataFields($setClauses, $params, $meta, false, $note['type']);
                             $params[] = $noteId;
                             $this->con->prepare('UPDATE entries SET ' . implode(', ', $setClauses) . ' WHERE id = ?')
                                       ->execute($params);
@@ -1547,7 +1584,7 @@ class GitSync {
                                 throw new Exception("Unable to read unchanged note file: {$filename}");
                             }
                             $ext         = pathinfo($filename, PATHINFO_EXTENSION);
-                            $type        = $meta['type']        ?? (($ext === 'md') ? 'markdown' : 'note');
+                            $type        = $note['type'];
                             $heading     = $meta['heading']     ?? $this->extractHeadingFromContent($content, $ext);
                             $tags        = $meta['tags']        ?? '';
                             $folderId    = $meta['folder_id']   ?? null;
@@ -1575,6 +1612,19 @@ class GitSync {
                     $results['success']  = false;
                     $results['errors'][] = ['path' => 'db_upsert', 'error' => $transEx->getMessage()];
                     $results['debug'][]  = 'DB upsert transaction failed: ' . $transEx->getMessage();
+                }
+
+                // A repository pushed by Poznote 6 holds rich-text notes:
+                // they become Markdown here, as the update did with the
+                // local ones (the next push replaces their .html files).
+                try {
+                    require_once __DIR__ . '/lib/html-note-migration.php';
+                    $converted = poznoteMigrateHtmlNotes($this->con, dirname($entriesPath));
+                    if ($converted['converted'] > 0) {
+                        $results['debug'][] = "  {$converted['converted']} rich-text note(s) converted to Markdown";
+                    }
+                } catch (Throwable $e) {
+                    $results['debug'][] = 'Rich-text note conversion failed: ' . $e->getMessage();
                 }
             }
 
@@ -2048,7 +2098,7 @@ class GitSync {
                 'folder_id'   => $row['folder_id'] !== null ? (int) $row['folder_id'] : null,
                 'folder'      => $row['folder']       ?? '',
                 'workspace'   => $row['workspace']    ?? 'Poznote',
-                'type'        => $row['type']          ?? 'note',
+                'type'        => $row['type']          ?? 'markdown',
                 'attachments' => $row['attachments']  ?? null,
                 'favorite'    => (int) ($row['favorite'] ?? 0),
                 'created'     => $row['created']      ?? null,
@@ -2106,6 +2156,38 @@ class GitSync {
     /**
      * Extract a heading from note content for use when creating notes pulled from remote.
      */
+    /**
+     * The type of a note pulled from the repository. The metadata wins: a
+     * former rich-text type stays 'note' only for an .html file, which the
+     * migration run after the pull converts to Markdown, and a type this
+     * version does not know falls back to the file's extension. Without
+     * metadata, the extension decides: an .html file is a rich-text note of
+     * Poznote 6.
+     */
+    private function pulledNoteType(string $filename, array $meta): string {
+        require_once __DIR__ . '/lib/html-note-migration.php';
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (array_key_exists('type', $meta)) {
+            if (poznoteIsLegacyHtmlNoteType($meta['type'])) {
+                return $ext === 'html' ? 'note' : 'markdown';
+            }
+            $type = poznoteNormalizeNoteType($meta['type']);
+            if ($type !== null) {
+                return $type;
+            }
+        }
+        if (in_array($ext, self::MARKDOWN_EXTENSIONS, true)) {
+            return 'markdown';
+        }
+        if ($ext === 'excalidraw') {
+            return 'excalidraw';
+        }
+        if ($ext === 'json') {
+            return 'tasklist';
+        }
+        return 'note';
+    }
+
     private function extractHeadingFromContent($content, $ext) {
         if ($ext === 'md') {
             foreach (explode("\n", $content) as $line) {

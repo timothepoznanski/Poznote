@@ -593,41 +593,6 @@ body.diary-page {
     margin: 0.2em 0;
 }
 
-/* Lettered a) and roman i. lists, laid out as in the editor: the marker in a
-   left-aligned column hanging in the padding (checklists.css, #1429).
-   The counter has the editor's name: a list that does not start at 1
-   carries its own counter-reset on it (lib/html-sanitize.php, #1534). */
-.diary-journal-body ol:is([type="a"], [type="i"]) {
-    list-style: none;
-    counter-reset: item;
-    padding-left: 2em;
-}
-
-.diary-journal-body ol:is([type="a"], [type="i"])>li {
-    counter-increment: item;
-}
-
-.diary-journal-body ol:is([type="a"], [type="i"])>li::before {
-    display: inline-block;
-    box-sizing: border-box;
-    min-width: 2em;
-    margin-left: -2em;
-    padding-right: 0.25em;
-}
-
-.diary-journal-body ol[type="a"]>li::before {
-    content: counter(item, lower-alpha) ")";
-}
-
-.diary-journal-body ol[type="i"]>li::before {
-    content: counter(item, lower-roman) ".";
-}
-
-/* Dash lists, as in the editor (checklists.css, #1606) */
-.diary-journal-body ul.dash-list {
-    list-style-type: "-\00a0\00a0";
-}
-
 .diary-journal-body :is(ul.task-list, ul.diary-journal-tasks) {
     list-style: none;
     padding-left: 0;
@@ -852,8 +817,7 @@ body.markdown-colored .diary-journal-markdown hr {
 
 /* ---------- Journal inline editing ----------
    The entry's body becomes its editor (js/diary-page.js): a textarea on the
-   markdown source, sized to its content, or a rich-text area holding the
-   note's HTML, which keeps the reading styles above. */
+   markdown source, sized to its content. */
 
 .diary-journal-editor {
     display: block;
@@ -875,20 +839,6 @@ body.markdown-colored .diary-journal-markdown hr {
     resize: none;
     overflow: hidden;
     white-space: pre-wrap;
-}
-
-.diary-journal-editor-richtext:empty::before {
-    content: attr(data-placeholder);
-    color: var(--pz-text-muted);
-    pointer-events: none;
-}
-
-.diary-journal-editor-richtext > :first-child {
-    margin-top: 0;
-}
-
-.diary-journal-editor-richtext > :last-child {
-    margin-bottom: 0;
 }
 
 .diary-journal-entry.is-edit-loading .diary-journal-body {
@@ -993,6 +943,3 @@ html[data-theme='dark'] .diary-journal-editor {
     color: var(--pz-text-strong);
 }
 
-html[data-theme='dark'] .diary-journal-editor-richtext:empty::before {
-    color: var(--pz-text-muted);
-}

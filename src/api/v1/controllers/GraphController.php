@@ -64,7 +64,7 @@ class GraphController
                            COALESCE(updated, created) AS modified
                       FROM entries
                      WHERE trash = 0
-                       AND type IN ('note', 'markdown', 'tasklist')";
+                       AND type IN ('markdown', 'tasklist')";
             $params = [];
             if ($workspace !== '') {
                 $sql .= ' AND workspace = ?';

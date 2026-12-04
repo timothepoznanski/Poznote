@@ -6,9 +6,9 @@
  *
  * What is counted depends on the note:
  *   - Markdown: its source, as typed (the lines are the ones of the editor);
- *   - rich text: the text as it reads, one line per paragraph, list item,
- *     table row or line of a code block;
- *   - task list: the text of the tasks and subtasks, one line each.
+ *   - task list: the text of the tasks and subtasks, one line each;
+ *   - any other note (a drawing): the text of its entry as it reads, one
+ *     line per paragraph, list item, table row or line of a code block.
  *
  * Nothing calls this module to say the note changed: it watches #right_col,
  * which sees a note being opened, typed in, pasted into, undone, merged from
@@ -29,7 +29,7 @@
         lines: { one: '{{count}} line', other: '{{count}} lines' }
     };
 
-    // Elements that start a line of their own in a rich text note
+    // Elements that start a line of their own in rendered text
     var BLOCK_TAGS = /^(?:ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DETAILS|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|OL|P|PRE|SECTION|SUMMARY|TABLE|TR|UL)$/;
     // Controls and embedded media: their text, if any, is not the note's
     var SKIPPED_TAGS = /^(?:AUDIO|BUTTON|CANVAS|IFRAME|INPUT|OBJECT|SCRIPT|SELECT|STYLE|SVG|TEMPLATE|TEXTAREA|VIDEO)$/i;
@@ -79,8 +79,9 @@
     }
 
     /**
-     * The text of a rich text note, one line per block, without asking the
-     * browser for a layout (innerText would, on every recount).
+     * The text of a note shown as HTML (an Excalidraw drawing), one line per
+     * block, without asking the browser for a layout (innerText would, on
+     * every recount).
      */
     function richTextOf(root) {
         // Pieces joined at the end, with the last character kept aside:
@@ -179,7 +180,7 @@
     }
 
     function noteTextOf(entry, noteId) {
-        var type = entry.getAttribute('data-note-type') || 'note';
+        var type = entry.getAttribute('data-note-type') || 'markdown';
 
         if (type === 'markdown') {
             var source = (typeof window.getMarkdownContentForNote === 'function')

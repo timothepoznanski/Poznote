@@ -37,15 +37,13 @@
         return window.PoznoteMarkdownCodeMirror || null;
     }
 
-    // The note body holding the focus: a CodeMirror host, or the contenteditable
-    // of an HTML note. Titles, tags and task inputs get no bar.
+    // The note body holding the focus: the Markdown editor. Titles, tags and
+    // task inputs get no bar.
     function getActiveNoteEditor() {
         var active = document.activeElement;
         if (active && active.closest) {
             var markdownEditor = active.closest('.markdown-editor');
             if (markdownEditor) return markdownEditor;
-
-            if (active.isContentEditable && active.closest('.noteentry')) return active;
         }
 
         // Text selected with the keyboard closed (a long press closes it on
@@ -55,10 +53,7 @@
         var node = selection && selection.rangeCount > 0 ? selection.anchorNode : null;
         var element = node && node.nodeType === 3 ? node.parentElement : node;
         if (!element || !element.closest) return null;
-        var selectionMarkdown = element.closest('.markdown-editor');
-        if (selectionMarkdown) return selectionMarkdown;
-        var selectionEditable = element.closest('.noteentry [contenteditable="true"], .noteentry[contenteditable="true"]');
-        return selectionEditable || null;
+        return element.closest('.markdown-editor') || null;
     }
 
     // The formatting buttons of the bar are those of the note toolbar, which
@@ -169,6 +164,8 @@
             if (typeof command === 'function') command(editor);
             return;
         }
+        // The contenteditable fallback of a Markdown editor CodeMirror could
+        // not mount: the browser's own history
         document.execCommand(isRedo ? 'redo' : 'undo');
     }
 
@@ -179,18 +176,9 @@
             return;
         }
 
-        // Outside a list Tab inserts spaces whatever the Shift state, which is
-        // not what an outdent button is expected to do.
-        if (less) {
-            var selection = window.getSelection ? window.getSelection() : null;
-            var node = selection && selection.anchorNode;
-            var element = node && node.nodeType === 3 ? node.parentElement : node;
-            if (!element || !element.closest || !element.closest('li, .checklist-text')) return;
-        }
-
-        // Lists, checklists and plain text each own a Tab handler listening for
-        // the key (bulletlist.js, checklist.js, events-rte-notes.js): send them
-        // the key the touch keyboard does not have.
+        // The contenteditable fallback of a Markdown editor has its own Tab
+        // handler listening for the key (events-rte-notes.js): send it the key
+        // the touch keyboard does not have.
         editor.dispatchEvent(new KeyboardEvent('keydown', {
             key: 'Tab',
             code: 'Tab',

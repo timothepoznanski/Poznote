@@ -3,7 +3,7 @@
  *
  * A link to one section of a note rather than to the note as a whole:
  * index.php?note=12#section-getting-started. This file copies such a link and
- * follows one, in both note types and in every view (discussion 1758).
+ * follows one, in a Markdown note in every view (discussion 1758).
  *
  * The icon is never part of the note. It is a single button parked on <body>
  * in position: fixed and placed over the heading the pointer is on. The
@@ -153,9 +153,10 @@
 
     /**
      * Copy a link to the section a heading opens. Either the heading element
-     * (the icon on the heading, an outline row of an HTML note) or its text
-     * (an outline row of a Markdown note, whose headings live in the source
-     * and have no element while the editor shows no preview) names it.
+     * (the icon on a heading, an element of the preview or a line of the
+     * editor) or its text (an outline row: the
+     * headings live in the source and have no element while the editor shows
+     * no preview) names it.
      */
     function copySectionLink(headingElement, headingText) {
         const panel = outline();
@@ -237,10 +238,9 @@
         if (!panel || !(target instanceof Element)) return null;
         if (window._isKanbanViewActive) return null;
 
-        // A rich text note, and the preview of a Markdown one, hold real
-        // heading elements. The editor views of a Markdown note hold none:
-        // the note is a CodeMirror document there and a heading is one of its
-        // lines.
+        // The preview of a Markdown note holds real heading elements. The
+        // editor views hold none: the note is a CodeMirror document there and
+        // a heading is one of its lines.
         const heading = target.closest(panel.headingSelector) ||
             codeMirrorHeadingLineUnder(target);
         if (!heading) return null;
@@ -539,7 +539,6 @@
     }
 
     window.poznoteCopySectionLink = copySectionLink;
-    window.poznoteRequestNoteSection = requestNoteSection;
     window.poznoteRequestSectionFromHref = requestSectionFromHref;
     window.poznoteSectionHashPrefix = SECTION_HASH_PREFIX;
     // The hash a pending request is waiting for, so a loader that reloads the

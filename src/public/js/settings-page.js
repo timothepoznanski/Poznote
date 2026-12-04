@@ -144,7 +144,6 @@
             'offline_mode_enabled',
             'offline_notes_days',
             'tasklist_insert_order',
-            'diary_default_note_type',
             'diary_date_format',
             'toolbar_mode',
             'timezone',
@@ -553,32 +552,16 @@
     }
 
     // The two view mode lists of the Markdown section. Never chosen, notes
-    // open in the split view, unless the account's notes are in one of the
-    // live views, which they then open in (index.php leaves the attribute
-    // empty, js/markdown-view-modes.js decides): the list shows that view
-    // rather than a split view the notes do not open in.
-    // The list carries data-unset meanwhile, so picking the option it shows
-    // still saves it (js/settings-icon-select.js).
+    // open in the Rich text view (index.php), which the list shows. It
+    // carries data-unset meanwhile, so picking the option it shows still
+    // saves it (js/settings-icon-select.js).
     function loadMarkdownViewModeValue(key, normalize, controlId) {
         return function (done) {
             getSetting(key, function (value) {
                 var control = document.getElementById(controlId);
                 var unset = value === null || value === undefined || String(value).trim() === '';
                 if (control) control.toggleAttribute('data-unset', unset);
-                if (!unset) {
-                    done(normalize(String(value).trim()));
-                    return;
-                }
-                getSetting('markdown_live_editing', function (live) {
-                    if (['1', 'true', 'on', 'yes'].indexOf(String(live || '').trim().toLowerCase()) === -1) {
-                        done('split');
-                        return;
-                    }
-                    getSetting('markdown_live_show_syntax', function (syntax) {
-                        var hidden = ['0', 'false', 'off', 'no'].indexOf(String(syntax || '').trim().toLowerCase()) !== -1;
-                        done(hidden ? 'rich' : 'live');
-                    });
-                });
+                done(unset ? 'rich' : normalize(String(value).trim()));
             });
         };
     }
@@ -897,7 +880,7 @@
 
         initInlineControl('markdown-new-note-view-mode-select', {
             load: loadMarkdownViewModeValue('markdown_new_note_view_mode', function (value) {
-                return ['edit', 'live', 'rich'].indexOf(value) !== -1 ? value : 'split';
+                return ['split', 'edit', 'live', 'rich'].indexOf(value) !== -1 ? value : 'rich';
             }, 'markdown-new-note-view-mode-select'),
             save: saveSettingValue('markdown_new_note_view_mode')
         });
@@ -927,13 +910,6 @@
                 return value === 'top' ? 'top' : 'bottom';
             }),
             save: saveSettingValue('tasklist_insert_order')
-        });
-
-        initInlineControl('diary-note-type-select', {
-            load: loadSettingValue('diary_default_note_type', function (value) {
-                return value === 'markdown' ? 'markdown' : 'html';
-            }),
-            save: saveSettingValue('diary_default_note_type')
         });
 
         // Instance-wide (master database), administrators only
@@ -1567,7 +1543,7 @@
     }
 
     function normalizeMarkdownDefaultViewMode(value) {
-        return ['preview', 'edit', 'live', 'rich', 'split', 'last'].indexOf(value) !== -1 ? value : 'split';
+        return ['preview', 'edit', 'live', 'rich', 'split', 'last'].indexOf(value) !== -1 ? value : 'rich';
     }
 
     function refreshDateTimeFormatBadge() {

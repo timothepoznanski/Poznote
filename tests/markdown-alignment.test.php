@@ -31,7 +31,9 @@ test('HTML inside an aligned line stays escaped', function () {
 
 test('text-align in a rich-text note becomes aligned Markdown lines', function () {
     $md = poznoteHtmlToMarkdown('<div>Plain</div><div style="text-align: center;">A <b>bold</b> word</div><div style="text-align: right;">One<br>Two</div><div style="text-align: left;">Left</div>');
-    assertSame("Plain\n\n<p align=\"center\">A **bold** word</p>\n\n<p align=\"right\">One</p>\n<p align=\"right\">Two</p>\n\nLeft", $md);
+    // One line of the note per line of Markdown, as in the rich-text editor
+    // (a single newline renders as a line break)
+    assertSame("Plain\n<p align=\"center\">A **bold** word</p>\n<p align=\"right\">One</p>\n<p align=\"right\">Two</p>\nLeft", $md);
 });
 
 test('a converted note renders back with the same alignment', function () {

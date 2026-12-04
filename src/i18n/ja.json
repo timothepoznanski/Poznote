@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Poznoteへようこそ",
-    "content": "<p>Poznoteは、ノートの作成とドキュメント管理のためのプラットフォームです。</p>\n<br>\nPoznoteに含まれる<a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">すべての機能</a>をご覧ください。\n<br><br>\n<code>+</code>ボタンをクリックして、最初のノートを作成しましょう。\n<br><br>\nノートの中で<code>/</code>を入力するか右クリックすると、コマンドメニューが開きます。"
+    "content": "Poznoteは、ノートの作成とドキュメント管理のためのプラットフォームです。\n\nPoznoteに含まれる[すべての機能](https://poznote.com/index.html#features)をご覧ください。\n\n`+`ボタンをクリックして、最初のノートを作成しましょう。\n\nノートの中で`/`を入力するか右クリックすると、コマンドメニューが開きます。"
   },
   "markdown_syntax": {
     "menu_item": "Markdownの記法",
@@ -65,7 +65,6 @@
     "calendar": "カレンダー",
     "confirm_action": "操作の確認",
     "confirmation": "確認",
-    "convert": "変換",
     "date": {
       "days_ago": "日前",
       "today": "今日",
@@ -134,8 +133,8 @@
       "language": "インターフェースの言語を変更します。",
       "main_font": "アプリ全体で使うフォントを選択します。",
       "markdown_font": "Markdownエディターで使うフォントを選択します。",
-      "markdown_default_view_mode": "Markdownノートをプレビュー、編集、ライブプレビュー、リッチテキスト、分割のどのモードで開くかを選択します。",
-      "markdown_new_note_view_mode": "新しいMarkdownノートを分割、編集、ライブプレビュー、リッチテキストのどのモードで開くかを選択します。ライブプレビューまたはリッチテキストを選ぶと、他のノートもその表示に切り替わります。スマートフォンでは、新しいノートが分割モードで開くことはありません。",
+      "markdown_default_view_mode": "ノートをプレビュー、編集、ライブプレビュー、リッチテキスト、分割のどのモードで開くかを選択します。",
+      "markdown_new_note_view_mode": "新しいノートを分割、編集、ライブプレビュー、リッチテキストのどのモードで開くかを選択します。ライブプレビューまたはリッチテキストを選ぶと、他のノートもその表示に切り替わります。スマートフォンでは、新しいノートが分割モードで開くことはありません。",
       "font_size": "ノート、サイドバー、コードブロック、フォルダーのパス・タグ・添付ファイル・バックリンクの行、設定ページのフォントサイズを調整します。",
       "index_icon_scale": "ノート一覧のアイコンのサイズを調整します。",
       "icon_rail_scale": "アイコンサイドバーのアイコンのサイズを調整します。",
@@ -143,7 +142,6 @@
       "date_time_format": "日付と時刻の表示方法を選択します。",
       "note_age_filter": "選択した日数以内に更新されたノートだけを表示します。",
       "tasklist_insert_order": "新しいタスクをタスクリストの先頭と末尾のどちらに追加するかを選択します。",
-      "diary_note_type": "新しい日記のエントリに使うノートの形式を選択します。",
       "diary_date_format": "新しい日記のエントリのタイトルに使う日付形式を選択します。",
       "show_created": "ノートのヘッダーに作成日を表示します。",
       "note_icons": "一覧のノートのタイトルの横に、カスタムアイコンを表示します。",
@@ -153,11 +151,11 @@
       "folder_icon_opens_kanban": "ノート一覧でフォルダーのアイコンをクリックすると、アイコンの選択ではなく、そのフォルダーのカンバン表示が開きます。アイコンは、フォルダーのメニューやカンバン表示から変更できます。",
       "folder_count_parentheses": "フォルダーのノート数を、小さなバッジではなく「(12)」のように括弧で表示します。",
       "note_width": "ノートの内容の最大幅を、ノートの列に対する割合で調整します。",
-      "markdown_split_card_view": "Markdownノートを、エディターとプレビューを並べた枠付きの分割表示で表示します。",
+      "markdown_split_card_view": "ノートを、エディターとプレビューを並べた枠付きの分割表示で表示します。",
       "markdown_split_preview_left": "分割モードで、プレビューを左、エディターを右に表示します。",
-      "markdown_heading_underline": "Markdownノートの見出し1と見出し2の下に線を引きます。",
+      "markdown_heading_underline": "ノートの見出し1と見出し2の下に線を引きます。",
       "markdown_editor_word_wrap": "Markdownエディターとライブプレビューで、長い行を横スクロールさせずに折り返します。ノート自体は変更されません。リッチテキストは常に折り返されます。",
-      "markdown_colored": "Markdownノートに色を付けます。見出しのレベルごと、インラインコード、コードブロックの背景、引用、表のヘッダー、区切り線の色を選択できます。",
+      "markdown_colored": "ノートに色を付けます。見出しのレベルごと、インラインコード、コードブロックの背景、引用、表のヘッダー、区切り線の色を選択できます。",
       "code_wrap": "コードブロックの長い行を、横スクロールさせずに折り返します。",
       "code_line_numbers": "Markdownプレビューのコードブロックに行番号を表示します。",
       "code_block_collapsed_lines": "コードブロックを折りたたんだときに画面に残す行数です（0 〜 100）。0 にすると折りたたんだブロックは中身をまったく表示しません。これ以下の行数のブロックには折りたたみボタンを出しません。折りたたんでも何も隠れないからです。",
@@ -169,7 +167,7 @@
       "note_link_preview": "別のノートへのリンクにカーソルを合わせると、そのノートが小さなウィンドウに読み取り専用で表示され、今のノートを離れずに読めます。タッチスクリーンでは使えません。",
       "note_virtual_space": "ノートの最後の行の下に空白を設け、テキストの末尾を画面の最下部ではなく中央までスクロールできるようにします。",
       "default_image_border": "ノート内の画像を、既定で枠線付き・余白なしで表示します。",
-      "spellcheck_html_notes": "リッチテキストとMarkdownのノートで、ブラウザーのスペルチェックを有効にします。",
+      "spellcheck_html_notes": "ノートでブラウザのスペルチェックを有効にします。",
       "note_autocapitalize": "スマートフォンでは、ノートとタスクで文頭と新しい行の最初の文字をキーボードが大文字にします。キーボードの設定ですべてのアプリについてオフにすることもできます。",
       "slash_menu_trigger": "パソコンで、コマンドメニューを「/」の入力で開くか、Alt + /で開くか、キーボードからは開かないかを選択します。この設定に関係なく、ノート内で右クリックすると開きます。",
       "slash_menu_trigger_mobile": "モバイルで、コマンドメニューを「/」の入力で開くか、ハードウェアキーボードのAlt + /で開くか、キーボードからは開かないかを選択します。",
@@ -214,7 +212,7 @@
       "login_disabled": "パスワードなしで開くアカウントを選びます。ログインページではパスワードフォームの下に一覧表示され、このインスタンスにアクセスできる人なら誰でも開けます。インスタンスの唯一のアカウントを選ぶと、ログインページは表示されません。API は引き続き認証情報を求めます。",
       "outbound_hosts": "管理者以外のユーザーのWebhook、個人用のAI・文字起こし・MCPサーバー、Git同期は、インターネット上の公開ホストにしか接続できません。ネットワーク内のOllamaやn8nのサーバーなど、使用を許可するローカルのホストとネットワークをここに記載してください。管理者は制限されません。",
       "embeds": "ノートにはこれらのサイトのコンテンツを埋め込めます（YouTube の動画や GeoGebra のアプレットなど）。このインスタンスで読み込ませたくないサイトはオフにしてください。ほかのサイトは埋め込めず、ここにサイトを追加することもできません。",
-      "markdown_view_cycle": "Markdownノートの表示メニューに、クラシック表示（プレビュー。鉛筆アイコンで編集に切り替え）以外に表示する表示を選択します。選ばなかった表示はメニューに出ません。1つも選ばない場合、ボタンは非表示になります。スマートフォンでは、メニューに分割モードは表示されません。",
+      "markdown_view_cycle": "ノートの表示メニューに、クラシック表示（プレビュー。鉛筆アイコンで編集に切り替え）以外に表示する表示を選択します。選ばなかった表示はメニューに出ません。1つも選ばない場合、ボタンは非表示になります。スマートフォンでは、メニューに分割モードは表示されません。",
       "connected_apps": "ChatGPTやClaudeなどのチャットアプリを、MCPサーバー経由でノートに接続します。接続はいつでも解除できます。",
       "custom_logo": "Poznoteのロゴを、すべてのユーザーに対して独自のものに置き換えます。ブラウザーのタブ、ログインページ、アイコンサイドバー、インストールしたアプリのアイコンに使われます。",
       "two_factor_required": "パスワードでサインインするすべてのアカウントに2要素認証が必要になります。未設定のアカウントは次回のサインイン時に設定し、2要素認証なしで開かれたセッションは終了します。アカウントのパスワードは API では使えなくなるため、アプリにはアプリパスワードを使用します。SSO によるサインインは対象外で、2 つ目の要素は ID プロバイダーが管理します。",
@@ -566,7 +564,6 @@
       "note_font_size": "フォントサイズ",
       "note_age_filter": "ノートの期間フィルター",
       "tasklist_insert_order": "タスクの追加位置",
-      "diary_default_note_type": "日記のエントリの形式",
       "diary_date_format": "日記のエントリの日付形式",
       "timezone": "タイムゾーン",
       "date_time_format": "日付と時刻の形式",
@@ -735,7 +732,6 @@
     }
   },
   "download": "ダウンロード",
-  "convert": "変換",
   "create": "作成",
   "edit": "編集",
   "delete": "削除",
@@ -796,8 +792,7 @@
   "attachments": {
     "empty": "添付ファイルはありません。",
     "upload": {
-      "button_uploading": "アップロード中...",
-      "uploading": "アップロード中..."
+      "button_uploading": "アップロード中..."
     },
     "actions": {
       "view": "表示",
@@ -936,12 +931,11 @@
     "insert_markdown": {
       "title": "Markdownを挿入",
       "menu_item": "Markdownを挿入",
-      "hint": "下の欄にMarkdownを貼り付けるか入力してください。リッチテキストに変換され、プレビューで確認してからノートに挿入できます。",
+      "hint": "下のボックスに Markdown を貼り付けるか入力してください。プレビューで見た目を確認してから、ノートに挿入します。",
       "placeholder": "ここにMarkdownを貼り付けるか入力",
       "preview_label": "プレビュー",
       "insert": "挿入",
-      "converting": "変換中...",
-      "error": "変換できませんでした。もう一度お試しください。",
+      "error": "挿入に失敗しました。もう一度お試しください。",
       "no_note": "ノートが開かれていません。"
     },
     "update": {
@@ -1128,7 +1122,7 @@
     },
     "markdown_font": {
       "title": "Markdownエディターのフォント",
-      "description": "Markdownノートの編集中に使うフォントです。表示されるプレビューはアプリのフォントのままです。お使いの端末にインストールされているフォントを使用します。",
+      "description": "ノートの編集中に使うフォントです。表示されるプレビューはアプリのフォントのままです。お使いの端末にインストールされているフォントを使用します。",
       "options": {
         "inherit": "アプリのフォント（既定）",
         "monospace": "システムの等幅フォント"
@@ -1247,11 +1241,8 @@
     "create": {
       "title_in_folder": "{{folder}}に作成",
       "folder_fallback": "フォルダー",
-      "note": {
-        "title": "リッチテキストノート"
-      },
       "markdown": {
-        "title": "Markdownノート"
+        "title": "ノート"
       },
       "task_list": {
         "title": "タスクリスト"
@@ -1303,20 +1294,6 @@
       "message": "何を移動しますか？",
       "move_link_only": "このショートカットだけを移動",
       "move_target_note": "元のノートを移動"
-    },
-    "convert": {
-      "title": "ノートを変換",
-      "message": "このノートを変換しますか？",
-      "to_html_title": "リッチテキストに変換",
-      "to_html_message": "このMarkdownノートをリッチテキストノートに変換します。",
-      "to_html_warning": "変換結果が期待どおりでない場合に備えて、変換する前にノートを複製してコピーを残しておくことをおすすめします。",
-      "to_markdown_title": "Markdownに変換",
-      "to_markdown_message": "このリッチテキストノートをMarkdown形式に変換します。埋め込まれた画像は添付ファイルとして保存されます。",
-      "to_markdown_warning": "変換結果が期待どおりでない場合に備えて、変換する前にノートを複製してコピーを残しておくことをおすすめします。",
-      "converting": "ノートを変換中...",
-      "success": "ノートを変換しました！",
-      "error": "ノートの変換中にエラーが発生しました",
-      "duplicate_button": "複製"
     },
     "export": {
       "title": "ノートをエクスポート",
@@ -1461,7 +1438,7 @@
     },
     "markdown_default_view_mode": {
       "title": "既定の表示モード",
-      "description": "Markdownノートを開いたときの表示を選択してください：",
+      "description": "ノートを開いたときの表示を選択してください：",
       "options": {
         "preview": "プレビュー",
         "edit": "編集",
@@ -1717,7 +1694,6 @@
       "paste_note": "ここに貼り付け",
       "enter_note_name": "ノートのタイトルを入力してください",
       "attachments": "添付ファイル",
-      "convert_note": "ノートを変換",
       "keep_offline": "オフライン用に保存",
       "stop_offline": "オフライン保存を解除",
       "available_offline": "このブラウザーではオフラインでも利用できます",
@@ -1832,8 +1808,7 @@
     "filter_folders": "フォルダーを絞り込み...",
     "filter_placeholder": "タイトル、タグ、IDでノートを絞り込み...",
     "filter_type": "種類で絞り込み",
-    "type_html": "リッチテキスト",
-    "type_markdown": "Markdown",
+    "type_markdown": "ノート",
     "type_tasklist": "タスクリスト",
     "type_excalidraw": "Excalidraw",
     "filter_age": "期間で絞り込み",
@@ -1880,9 +1855,6 @@
     "list": "リスト",
     "bullet_list": "箇条書き",
     "numbered_list": "番号付きリスト",
-    "lettered_list": "アルファベット付きリスト",
-    "roman_list": "ローマ数字付きリスト",
-    "dash_list": "ダッシュ付きリスト",
     "checklist": "チェックリスト",
     "done": "完了",
     "image": "画像",
@@ -1993,7 +1965,6 @@
     "copy": "コピー",
     "cut": "切り取り",
     "paste": "貼り付け",
-    "paste_plain": "書式なしで貼り付け",
     "paste_blocked": "この場所ではブラウザーの制限により、Poznoteはクリップボードを読み取れません。{{shortcut}}で貼り付けてください。"
   },
   "api": {
@@ -2063,9 +2034,6 @@
       "align_left": "左揃え",
       "align_center": "中央揃え",
       "align_right": "右揃え",
-      "reset_column_widths": "列幅をリセット",
-      "fit_to_content": "表を内容に合わせる",
-      "full_width": "表を全幅にする",
       "formulas": "数式",
       "formula_column": "列",
       "formula_row": "行",
@@ -2105,10 +2073,9 @@
     "errors": {
       "create_task_list": "タスクリストの作成中にエラーが発生しました",
       "create_task_list_prefix": "タスクリストの作成中にエラーが発生しました：",
-      "create_markdown_note": "Markdownノートの作成中にエラーが発生しました",
-      "create_markdown_note_prefix": "Markdownノートの作成中にエラーが発生しました：",
-      "conversion_failed_prefix": "変換エラー：{{error}}",
-      "network_error_converting": "ノートの変換中にネットワークエラーが発生しました"
+      "create_markdown_note": "ノートの作成中にエラーが発生しました",
+      "create_markdown_note_prefix": "ノートの作成中にエラーが発生しました：",
+      "conversion_failed_prefix": "変換エラー：{{error}}"
     },
     "toolbar": {
       "favorite_add": "お気に入りに追加",
@@ -2116,13 +2083,11 @@
       "public_note": "ノートを共有",
       "attachments_with_count": "添付ファイル（{{count}}）",
       "menu_actions": "操作メニュー",
-      "convert_to_html": "リッチテキストに変換",
       "note_width": "ノートの幅",
       "note_width_current": "ノートの幅：{{width}}",
       "note_width_default": "既定（{{width}}）",
       "split_width": "分割表示の幅",
       "split_resize": "ドラッグしてペインのサイズを変更",
-      "convert_to_markdown": "Markdownに変換",
       "share_note": "共有",
       "copy_as_markdown": "Markdown としてコピー",
       "copied_as_markdown": "Markdown としてコピーしました",
@@ -2204,8 +2169,7 @@
       "value_copied": "{{value}} をコピーしました"
     },
     "editor": {
-      "placeholder_desktop": "テキストを入力してください。「/」か右クリックでコマンドメニューを開けます。画像は貼り付けるか、カーソル位置にドロップして追加できます。",
-      "placeholder_mobile": "テキストを入力するか、ここに画像を貼り付けてください..."
+      "placeholder_desktop": "テキストを入力してください。「/」か右クリックでコマンドメニューを開けます。画像は貼り付けるか、カーソル位置にドロップして追加できます。"
     }
   },
   "editor": {
@@ -2282,7 +2246,6 @@
       "insert_excalidraw": "Excalidrawの図を挿入",
       "insert_emoji": "絵文字を挿入",
       "insert_table": "表を挿入",
-      "insert_checklist": "チェックリストを挿入",
       "toggle_checklist": "チェックリスト形式を切り替え",
       "remove_checklist": "チェックボックスを削除",
       "add_separator": "区切り線を追加",
@@ -2313,10 +2276,6 @@
       "cancel": "キャンセル",
       "save": "保存"
     },
-    "paste": {
-      "images_dropped_one": "画像1枚を貼り付けられませんでした。追加するには、その画像だけをコピーしてください。",
-      "images_dropped_other": "画像{{count}}枚を貼り付けられませんでした。追加するには、1枚ずつコピーしてください。"
-    },
     "view_menu": {
       "title": "表示を切り替え",
       "classic": "クラシック",
@@ -2343,22 +2302,11 @@
     "add_border_no_padding": "余白なしの枠線を追加",
     "remove_border_no_padding": "余白なしの枠線を外す",
     "delete_image": "画像を削除",
-    "links": "リンク",
-    "open_link": "リンクを開く",
-    "add_link": "リンクを追加",
-    "edit_link": "リンクを編集",
-    "remove_link": "リンクを解除",
     "image_copied": "画像をコピーしました",
     "copy_failed": "画像をコピーできませんでした。",
     "copy_blocked": "ブラウザーの制限により、Poznoteが画像をコピーできるのはHTTPS接続のときだけです。",
     "link_modal": {
-      "title_add": "画像にリンクを追加",
-      "title_edit": "画像のリンクを編集",
-      "description": "このリンクを設定すると、ノートを共有したときに画像をクリックできるようになります。",
-      "url_label": "URLを入力：",
-      "url_placeholder": "https://www.example.com",
-      "cancel": "キャンセル",
-      "ok": "OK"
+      "url_label": "URLを入力："
     }
   },
   "backup_export": {
@@ -2717,7 +2665,7 @@
       },
       "import_notes": {
         "title": "ノートをインポートしますか？",
-        "body": "ZIP内のすべてのHTMLファイルをインポートします。ファイルは既存のノートに追加されます。",
+        "body": "ZIP 内のすべてのノートをインポートします（HTML ファイルは Markdown に変換されます）。既存のノートに追加されます。",
         "confirm": "はい、ノートをインポートします"
       },
       "import_attachments": {
@@ -2740,7 +2688,7 @@
       "ok": "OK",
       "no_zip_selected_title": "ZIPファイルが選択されていません",
       "no_zip_selected_restore": "復元する前に、完全バックアップのZIPファイルを選択してください。",
-      "no_zip_selected_notes": "インポートする前に、HTMLのノートを含むZIPファイルを選択してください。",
+      "no_zip_selected_notes": "インポートする前に、ノートを含む ZIP ファイルを選択してください。",
       "no_zip_selected_attachments": "インポートする前に、添付ファイルを含むZIPファイルを選択してください。",
       "no_sql_selected_title": "SQLファイルが選択されていません",
       "no_sql_selected_body": "データベースをインポートする前に、SQLファイルを選択してください。",
@@ -3630,17 +3578,6 @@
       "show_all": "すべて表示",
       "no_changes": "デバッグ情報に変更はありません。"
     },
-    "limitations": {
-      "title": "同期の制限事項",
-      "element": "要素",
-      "html_notes": "HTMLノート",
-      "markdown_notes": "Markdownノート",
-      "text_content": "テキストの内容",
-      "attachments": "添付ファイル",
-      "embedded_images": "画像",
-      "metadata": "メタデータ（タグ、日付、ID）",
-      "embedded_note": "埋め込み画像はHTML内に保持されますが、{{provider}}上では表示されません"
-    },
     "not_configured": {
       "title": "{{provider}}同期は設定されていません",
       "description": "{{provider}}との同期を使うには、.envファイルに{{provider}}の認証情報を設定する必要があります。",
@@ -3666,7 +3603,7 @@
       "name": "ノートはタイトル順、フォルダーは名前順（A→Z）",
       "date_modified": "最近更新したノートが先頭",
       "date_created": "最近作成したノートとフォルダーが先頭",
-      "type": "種類（ノート、Markdown、タスクリスト、図、リンク）ごとにまとめ、同じ種類の中ではタイトル順",
+      "type": "ノートを種類（ノート、タスクリスト、図、ショートカット）ごとにまとめ、タイトル順に並べます",
       "custom": "ノートやフォルダーをドラッグして決めた順序"
     },
     "menu_items": {
@@ -3759,7 +3696,7 @@
       "user_description": "あなたのアカウントのノート数とディスク使用量です。",
       "user_s3_notice": "管理者の設定により、添付ファイルはローカルではなくS3ストレージに保存されています。",
       "db_help": "データベースには、設定と、高速な検索に使うノートの生のテキストが保存されています。",
-      "files_help": "ファイルは、HTMLまたはMarkdown形式のノートの内容です。",
+      "files_help": "ファイルはノートの内容です。",
       "table_id": "ID",
       "table_account": "アカウント",
       "table_notes": "ノート",
@@ -5639,7 +5576,7 @@
     "tree_delete": "選択したノートとフォルダーをゴミ箱に移動",
     "focus_mode": "集中モードを切り替え",
     "search_notes": "ノートを検索",
-    "markdown_view_toggle": "Markdownノートの編集とプレビューを切り替え",
+    "markdown_view_toggle": "ノートの編集とプレビューを切り替え",
     "new_note": "ノートを作成："
   },
   "account_note": {
@@ -5724,8 +5661,7 @@
     },
     "new": {
       "button": "新規ノート",
-      "note": "ノート",
-      "markdown": "Markdownノート",
+      "markdown": "ノート",
       "tasklist": "タスクリスト"
     },
     "note": {
@@ -5852,7 +5788,6 @@
     "no_differences": "差分はありません",
     "no_differences_hint": "どちらも内容、タイトル、タグが同じです。",
     "no_previous": "これは最も古いリビジョンです。比較できる前のリビジョンはありません。",
-    "text_compare_hint": "リッチテキストのノートはテキストで比較されます。書式だけの変更は表示されません。",
     "markdown_preview": "プレビュー",
     "markdown_source": "ソース",
     "empty_content": "（内容なし）",
@@ -6169,5 +6104,13 @@
       "copy_only": "ノートを別のアカウントに移動できるのは管理者だけです。コピーを送信してください。",
       "no_recipient": "送信先のアカウントを指定してください。"
     }
+  },
+  "conversion_notice": {
+    "title": "ノートが Markdown ノートになりました",
+    "what": "Poznote 7.0 はリッチテキストのノートを Markdown に変換しました。テキスト、書式、画像、添付ファイルはそのまま残り、これまでと同じように表示されるリッチテキスト表示で開きます。",
+    "why": "Poznote には同じノートのための編集機能が 2 つあり、すべての機能を 2 回作り、2 回修正していました。Markdown は AI エージェントが読み書きしやすい標準的なプレーンテキスト形式で、編集機能を 1 つにすることで Poznote はより軽く、速く、安定します。",
+    "backup": "変換の直前に作成したアカウントの完全なバックアップがサーバーに保存されています。バージョン 6 に戻すには、Poznote 6 のインスタンスで復元してください。",
+    "download": "バックアップをダウンロード",
+    "close": "了解"
   }
 }

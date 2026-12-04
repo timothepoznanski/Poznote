@@ -38,7 +38,7 @@ if (!$note) {
     exit;
 }
 
-$noteType = (string) ($note['type'] ?? 'note');
+$noteType = (string) ($note['type'] ?? 'markdown');
 $noteHeading = (string) ($note['heading'] ?? '');
 if ($noteHeading === '') {
     $noteHeading = t('note_reference.untitled', [], 'Untitled');

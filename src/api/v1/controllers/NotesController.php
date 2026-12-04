@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../../note_loader.php';
 require_once __DIR__ . '/../../../users/db_master.php';
 require_once __DIR__ . '/../../../lib/note-lock.php';
 require_once __DIR__ . '/../../../lib/write-source.php';
+require_once __DIR__ . '/../../../lib/html-note-migration.php';
 
 class NotesController {
     private PDO $con;
@@ -365,7 +366,7 @@ class NotesController {
             $found = [];
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $noteId = (int)$row['id'];
-                $noteType = $row['type'] ?? 'note';
+                $noteType = $row['type'] ?? 'markdown';
                 $content = $this->loadNoteContentForVersion($noteId, $noteType, $row['entry'] ?? null);
                 $contentVersion = $this->computeNoteVersion((string)($row['updated'] ?? ''), (string)($row['heading'] ?? ''), $content);
                 $meta = implode("\x1f", [
@@ -945,7 +946,7 @@ class NotesController {
                 return;
             }
             
-            $noteType = !empty($row['type']) ? $row['type'] : 'note';
+            $noteType = !empty($row['type']) ? $row['type'] : 'markdown';
             $noteId = (int)$row['id'];
             
             // Get file content
@@ -1026,12 +1027,13 @@ class NotesController {
      * 
      * Body (JSON):
      *   - heading: Note title (optional, defaults to "New note")
-     *   - content: Note content (HTML or Markdown)
+     *   - content: Note content (Markdown; HTML is converted to Markdown)
      *   - tags: Comma-separated tags, or an array of tags
      *   - folder: Folder path ('folder_name' is accepted as an older spelling)
      *   - folder_id: Folder ID (alternative to folder)
      *   - workspace: Workspace name
-     *   - type: Note type (note, markdown, excalidraw)
+     *   - type: Note type (markdown, tasklist, excalidraw, linked; the
+     *     former rich-text types note and html mean markdown)
      *   - created_date: Optional YYYY-MM-DD date to backdate the note to
      *     (stored at midday in the user's timezone, converted to UTC, so the
      *     calendar endpoints put it on that day whatever the offset). Used
@@ -1062,13 +1064,26 @@ class NotesController {
         
         $entry = $input['content'] ?? $input['entry'] ?? '';
         $entrycontent = $input['entrycontent'] ?? $entry;
-        $type = isset($input['type']) && is_string($input['type']) ? trim($input['type']) : 'note';
-        if ($type === '') {
-            $type = 'note';
+        // Every text note is Markdown since 7.0. A client written for older
+        // versions still asks for the rich-text type ('note', 'html'), or
+        // sends HTML with no type at all: that HTML is converted once the
+        // note exists (its pictures become attachments of it). Text that is
+        // not HTML is kept as it is, whatever type was asked for: running
+        // plain text or Markdown through the HTML converter would fold its
+        // line breaks and escape its syntax.
+        $type = isset($input['type']) && is_string($input['type']) ? strtolower(trim($input['type'])) : '';
+        $convertHtml = false;
+        if (poznoteIsLegacyHtmlNoteType($type)) {
+            $text = is_scalar($entry) ? (string)$entry : '';
+            $convertHtml = $text !== '' && !poznoteContentIsDeclaredMarkdown($input) && ($type !== ''
+                ? preg_match('/<([a-z][a-z0-9]*)\b[^>]*>/i', $text) === 1
+                : poznoteContentLooksLikeHtml($text));
+            $type = 'markdown';
         }
-        // The type ends up in markup (data-note-type) and picks the renderer:
-        // it is a short identifier, whichever one the client knows about.
-        if (!preg_match('/^[A-Za-z0-9_-]{1,32}$/', $type)) {
+        // The type picks the file (.md or .html) and the renderer: only the
+        // types the app knows. Anything else would come back as an HTML file
+        // shown in an editable box, the rich-text note by another route.
+        if (!in_array($type, POZNOTE_NOTE_TYPES, true)) {
             $this->sendError(400, 'Invalid note type');
             return;
         }
@@ -1077,6 +1092,10 @@ class NotesController {
         // the file written below.
         $entrycontent = is_scalar($entrycontent) ? (string)$entrycontent : '';
         $entrycontentIsEntry = is_scalar($entry) && $entrycontent === (string)$entry;
+        if ($convertHtml) {
+            $entrycontent = '';
+            $entrycontentIsEntry = false;
+        }
         if ($entrycontent !== '') {
             $entrycontent = $this->sanitizeContentForType($type, $entrycontent);
         }
@@ -1209,9 +1228,13 @@ class NotesController {
                 
                 if (!empty($entry)) {
                     // Sanitized to prevent stored XSS, see sanitizeContentForType()
-                    $contentToSave = $entrycontentIsEntry
-                        ? $entrycontent
-                        : $this->sanitizeContentForType($type, (string)$entry);
+                    if ($convertHtml) {
+                        $contentToSave = poznoteIncomingHtmlToMarkdown($this->con, (int)$id, (string)$entry);
+                    } else {
+                        $contentToSave = $entrycontentIsEntry
+                            ? $entrycontent
+                            : $this->sanitizeContentForType($type, (string)$entry);
+                    }
 
                     $contentToSave = $this->adoptForeignAttachments((int)$id, (string)$type, (string)$contentToSave);
 
@@ -1334,7 +1357,7 @@ class NotesController {
             // without an extra read.
             $expectedVersion = $this->getExpectedNoteVersion($input);
             if ($expectedVersion !== '') {
-                $currentContent = $this->loadNoteContentForVersion($noteId, $note['type'] ?? 'note', $note['entry'] ?? null);
+                $currentContent = $this->loadNoteContentForVersion($noteId, $note['type'] ?? 'markdown', $note['entry'] ?? null);
                 $currentVersion = $this->computeNoteVersion((string)($note['updated'] ?? ''), (string)$note['heading'], $currentContent);
                 if (!hash_equals($currentVersion, $expectedVersion)) {
                     http_response_code(409);
@@ -1504,7 +1527,7 @@ class NotesController {
             }
 
             // Update file content if provided
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             if ($entry !== null) {
                 $filename = getEntryFilename($noteId, $noteType);
                 $entriesDir = dirname($filename);
@@ -1519,48 +1542,30 @@ class NotesController {
                     return;
                 }
 
-                // Sanitize HTML content to prevent XSS attacks
                 $contentToSave = $entry;
                 
-                // For HTML notes (type='note'), sanitize and convert base64 images to attachments
-                if ($noteType === 'note' && !empty($entry)) {
-                    $contentToSave = sanitizeHtml($entry);
-                    
-                    // Convert any base64 images to attachments for performance
-                    $existingAttachments = $note['attachments'] ? json_decode($note['attachments'], true) : [];
-                    if (!is_array($existingAttachments)) $existingAttachments = [];
-                    
-                    $conversionResult = $this->convertBase64ImagesToAttachments($contentToSave, $noteId, $existingAttachments);
-                    $contentToSave = $conversionResult['content'];
-                    
-                    // Update attachments in database if new images were converted
-                    if (!empty($conversionResult['new_attachments'])) {
-                        $updatedAttachments = array_merge($existingAttachments, $conversionResult['new_attachments']);
-                        $attachmentsJson = json_encode($updatedAttachments);
-                        $attachStmt = $this->con->prepare("UPDATE entries SET attachments = ? WHERE id = ?");
-                        $attachStmt->execute([$attachmentsJson, $noteId]);
-                    }
-                }
-                
-                // For markdown notes, clean HTML if needed
+                // A Markdown note (every text note since 7.0). HTML can still
+                // arrive from a client written for older versions (a tab left
+                // open across the update, a script): it is converted, its
+                // inline pictures becoming attachments of the note.
+                // The editor of this version says what it sends
+                // ("content_format"), so its Markdown is never second-guessed.
                 if ($noteType === 'markdown' && !empty($entry)) {
-                    if (strpos($entry, '<div class="markdown-editor"') !== false) {
-                        if (preg_match('/<div class="markdown-editor"[^>]*>(.*?)<\/div>/', $entry, $matches)) {
-                            $contentToSave = strip_tags($matches[1]);
-                            $contentToSave = html_entity_decode($contentToSave, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                        }
+                    $fromOldEditor = poznoteSaveComesFromPre7Editor($input, $this->getEditorSessionId($input), $noteId);
+                    if (!poznoteContentIsDeclaredMarkdown($input) && poznoteContentLooksLikeHtml($entry, $fromOldEditor)) {
+                        $contentToSave = poznoteIncomingHtmlToMarkdown($this->con, $noteId, (string)$entry);
+                    } else {
+                        $contentToSave = sanitizeMarkdownContent($contentToSave);
                     }
-                    // Sanitize markdown content with markdown-specific sanitizer to preserve syntax
-                    $contentToSave = sanitizeMarkdownContent($contentToSave);
                 }
-                
+
                 // Fail closed: only markdown and a *valid* JSON tasklist payload
                 // skip HTML sanitization. Every other note type — including
                 // excalidraw, an unknown type, or a tasklist whose stored content
                 // is not valid JSON — must be sanitized as HTML to prevent stored
                 // XSS (a valid JSON string can still embed markup, and
                 // non-markdown/tasklist notes are rendered as raw HTML elsewhere).
-                if (!empty($entry) && $noteType !== 'note' && $noteType !== 'markdown') {
+                if (!empty($entry) && $noteType !== 'markdown') {
                     $isStructuredJson = $noteType === 'tasklist'
                         && $this->isStructuredJsonPayload($entry);
                     if (!$isStructuredJson) {
@@ -1699,9 +1704,7 @@ class NotesController {
 
                 // Attachment addresses rewritten by adoptForeignAttachments():
                 // the editor still holds the old ones (js/attachment-adoption.js).
-                // Same list for the data: images stored as attachments, so the
-                // next save does not send (and store) them again (#1471).
-                $swappedAddresses = array_merge($this->convertedDataImages, $this->adoptedAttachments);
+                $swappedAddresses = $this->adoptedAttachments;
                 if (!empty($swappedAddresses)) {
                     $response['adopted_attachments'] = $swappedAddresses;
                 }
@@ -2385,7 +2388,7 @@ class NotesController {
             $linkedId = $linkedNote['id'];
             
             // Delete linked note's file
-            $linkedNoteType = $linkedNote['type'] ?? 'note';
+            $linkedNoteType = $linkedNote['type'] ?? 'markdown';
             $linked_file_path = getEntryFilename($linkedId, $linkedNoteType);
             if (file_exists($linked_file_path)) {
                 unlink($linked_file_path);
@@ -2415,7 +2418,7 @@ class NotesController {
         deleteNoteFilesForGood($noteId, $note['attachments'] ?? '');
 
         // Delete note file
-        $noteType = $note['type'] ?? 'note';
+        $noteType = $note['type'] ?? 'markdown';
         $note_file_path = getEntryFilename($noteId, $noteType);
         
         $file_deleted = false;
@@ -2661,7 +2664,14 @@ class NotesController {
 
             // Same rule as create() and update(): whatever is not markdown
             // or a task list is displayed as HTML, an Excalidraw note included.
-            $content = $this->sanitizeContentForType((string)$noteType, (string)$content);
+            // HTML from a tab left open across the 7.0 update is converted,
+            // as update() does.
+            if ($noteType === 'markdown' && !poznoteContentIsDeclaredMarkdown($_POST)
+                && poznoteContentLooksLikeHtml((string)$content, poznoteSaveComesFromPre7Editor($_POST, $editorSessionId, $noteId))) {
+                $content = poznoteIncomingHtmlToMarkdown($this->con, $noteId, (string)$content);
+            } else {
+                $content = $this->sanitizeContentForType((string)$noteType, (string)$content);
+            }
             $content = $this->adoptForeignAttachments($noteId, (string)$noteType, (string)$content);
             
             // Write file
@@ -3146,7 +3156,7 @@ class NotesController {
      * either in a folder named "Templates" (any depth below it counts, so
      * templates can be sorted into sub-folders) in the given workspace, or
      * anywhere in a workspace named "Templates", which offers it from every
-     * workspace. Only HTML and Markdown notes qualify: the command pastes
+     * workspace. Only notes (Markdown) qualify: the command pastes
      * note content at the caret, and a task list or a diagram has nothing to
      * paste. The content itself comes from GET /notes/{id}.
      *
@@ -3223,7 +3233,7 @@ class NotesController {
                     FROM entries e
                     LEFT JOIN folders f ON f.id = e.folder_id
                     WHERE e.trash = 0
-                    AND (e.type IS NULL OR e.type = '' OR e.type IN ('note', 'markdown'))
+                    AND e.type = 'markdown'
                     AND (" . implode(' OR ', $conditions) . ")";
             // A session confined to a shared workspace (auth.php) takes its
             // templates from that workspace only.
@@ -3242,7 +3252,7 @@ class NotesController {
                 $notes[] = [
                     'id' => (int)$row['id'],
                     'heading' => (string)($row['heading'] ?? ''),
-                    'type' => ($row['type'] === 'markdown') ? 'markdown' : 'note',
+                    'type' => 'markdown',
                     'workspace' => $row['workspace'] ?? null,
                     'folder_id' => $row['folder_id'] !== null ? (int)$row['folder_id'] : null,
                     'folder' => $row['folder_name'] ?? null,
@@ -3262,210 +3272,13 @@ class NotesController {
     }
 
     /**
-     * POST /api/v1/notes/{id}/convert
-     * Convert note between markdown and HTML
-     */
-    public function convert(string $id): void {
-        $input = json_decode(file_get_contents('php://input'), true);
-        $targetType = isset($input['target']) ? strtolower(trim($input['target'])) : '';
-        
-        if (!in_array($targetType, ['html', 'markdown'], true)) {
-            $this->sendError(400, 'Invalid target type. Use "html" or "markdown"');
-            return;
-        }
-        
-        // Converting rewrites the whole text, so a locked note refuses it
-        // like any other write (lib/note-lock.php)
-        if (is_numeric($id) && poznoteNoteIsLocked($this->con, (int)$id)) {
-            http_response_code(403);
-            echo json_encode([
-                'success' => false,
-                'error' => poznoteNoteLockedMessage(),
-                'code' => POZNOTE_NOTE_LOCKED_CODE,
-                'locked' => true,
-            ], JSON_UNESCAPED_UNICODE);
-            return;
-        }
-
-        try {
-            $stmt = $this->con->prepare('SELECT id, heading, type, attachments, folder_id FROM entries WHERE id = ? AND trash = 0');
-            $stmt->execute([$id]);
-            $note = $stmt->fetch(PDO::FETCH_ASSOC);
-            
-            if (!$note) {
-                $this->sendError(404, 'Note not found');
-                return;
-            }
-            
-            $currentType = $note['type'] ?? 'note';
-            
-            // Validate conversion
-            if ($targetType === 'html' && $currentType !== 'markdown') {
-                $this->sendError(400, 'Only markdown notes can be converted to HTML');
-                return;
-            }
-            
-            if ($targetType === 'markdown' && !in_array($currentType, ['note', 'html'], true)) {
-                $this->sendError(400, 'Only HTML notes can be converted to markdown');
-                return;
-            }
-            
-            $currentFilePath = getEntryFilename($id, $currentType);
-            
-            if (!file_exists($currentFilePath) || !is_readable($currentFilePath)) {
-                $this->sendError(404, 'Note file not found');
-                return;
-            }
-            
-            $content = file_get_contents($currentFilePath);
-            $attachments = $note['attachments'] ? json_decode($note['attachments'], true) : [];
-            $attachmentsDir = getAttachmentsPath();
-            
-            // Convert content
-            if ($targetType === 'markdown') {
-                // Converting HTML to markdown: extract base64 images and save as attachments
-                
-                // Find all base64 images in HTML: <img src="data:image/...;base64,...">
-                $content = preg_replace_callback(
-                    '/<img[^>]*src=["\']data:image\/([a-zA-Z0-9+]+);base64,([^"\']+)["\'][^>]*(?:alt=["\']([^"\']*)["\'])?[^>]*\/?>/is',
-                    function($matches) use ($id, $attachmentsDir, &$attachments) {
-                        $imageType = strtolower($matches[1]);
-                        $base64Data = $matches[2];
-                        $altText = isset($matches[3]) ? $matches[3] : '';
-                        
-                        $extensionMap = [
-                            'jpeg' => 'jpg', 'png' => 'png', 'gif' => 'gif',
-                            'webp' => 'webp', 'svg+xml' => 'svg', 'bmp' => 'bmp'
-                        ];
-                        $extension = $extensionMap[$imageType] ?? 'png';
-                        $mimeType = 'image/' . ($imageType === 'svg+xml' ? 'svg+xml' : $imageType);
-                        
-                        $imageData = base64_decode($base64Data);
-                        if ($imageData === false) return $matches[0];
-                        
-                        $attachmentId = uniqid();
-                        $filename = $attachmentId . '_' . time() . '.' . $extension;
-
-                        // Local disk or S3 bucket
-                        if (!poznoteStoreAttachmentContent($imageData, $filename, $mimeType)) return $matches[0];
-
-                        $originalFilename = !empty($altText) ? $altText . '.' . $extension : $filename;
-                        $attachments[] = [
-                            'id' => $attachmentId, 'filename' => $filename,
-                            'original_filename' => $originalFilename,
-                            'file_size' => strlen($imageData), 'file_type' => $mimeType,
-                            'uploaded_at' => date('Y-m-d H:i:s')
-                        ];
-                        
-                        return '<img src="/api/v1/notes/' . $id . '/attachments/' . $attachmentId . '" alt="' . htmlspecialchars($altText) . '">';
-                    },
-                    $content
-                );
-                
-                // Also handle case where alt comes before src
-                $content = preg_replace_callback(
-                    '/<img[^>]*alt=["\']([^"\']*)["\'][^>]*src=["\']data:image\/([a-zA-Z0-9+]+);base64,([^"\']+)["\'][^>]*\/?>/is',
-                    function($matches) use ($id, $attachmentsDir, &$attachments) {
-                        $altText = $matches[1];
-                        $imageType = strtolower($matches[2]);
-                        $base64Data = $matches[3];
-                        
-                        $extensionMap = [
-                            'jpeg' => 'jpg', 'png' => 'png', 'gif' => 'gif',
-                            'webp' => 'webp', 'svg+xml' => 'svg', 'bmp' => 'bmp'
-                        ];
-                        $extension = $extensionMap[$imageType] ?? 'png';
-                        $mimeType = 'image/' . ($imageType === 'svg+xml' ? 'svg+xml' : $imageType);
-                        
-                        $imageData = base64_decode($base64Data);
-                        if ($imageData === false) return $matches[0];
-                        
-                        $attachmentId = uniqid();
-                        $filename = $attachmentId . '_' . time() . '.' . $extension;
-
-                        // Local disk or S3 bucket
-                        if (!poznoteStoreAttachmentContent($imageData, $filename, $mimeType)) return $matches[0];
-
-                        $originalFilename = !empty($altText) ? $altText . '.' . $extension : $filename;
-                        $attachments[] = [
-                            'id' => $attachmentId, 'filename' => $filename,
-                            'original_filename' => $originalFilename,
-                            'file_size' => strlen($imageData), 'file_type' => $mimeType,
-                            'uploaded_at' => date('Y-m-d H:i:s')
-                        ];
-                        
-                        return '<img src="/api/v1/notes/' . $id . '/attachments/' . $attachmentId . '" alt="' . htmlspecialchars($altText) . '">';
-                    },
-                    $content
-                );
-                
-                // An embedded Excalidraw diagram crosses the conversion as a
-                // placeholder and comes back as it was stored, the raw HTML
-                // block a Markdown note keeps it in. Converted like the rest,
-                // it came out as a plain image: its scene was lost and it
-                // could no longer be edited (issue #1576).
-                require_once __DIR__ . '/../../../lib/ai-note-diagrams.php';
-                $convertedContent = $this->htmlToMarkdown(aiHideEmbeddedDiagrams($content, false));
-                if (strpos($convertedContent, AI_DIAGRAM_PREFIX) !== false) {
-                    // A block of its own, as the diagram editor writes it
-                    $convertedContent = preg_replace(
-                        '~\s*(!\[[^\]\n]*\]\(' . preg_quote(AI_DIAGRAM_PREFIX, '~') . '[^)\n]*\))\s*~',
-                        "\n\n$1\n\n",
-                        $convertedContent
-                    ) ?? $convertedContent;
-                    $convertedContent = ltrim(aiRestoreEmbeddedDiagrams($convertedContent, $content, true), "\n");
-                }
-                $newType = 'markdown';
-            } else {
-                // Converting markdown to HTML: keep attachments as attachments (don't convert to base64)
-                // The parseMarkdown function will convert markdown image syntax to HTML img tags
-                // and keep the attachment URLs intact
-                
-                require_once __DIR__ . '/../../../markdown_parser.php';
-                $convertedContent = parseMarkdownForRichText($content);
-                $newType = 'note';
-                
-                // Note: Attachments are preserved during conversion
-                // No files are deleted, all attachments remain available
-            }
-            
-            // Create new file with converted content
-            $newFilePath = getEntryFilename($id, $newType);
-            if (file_put_contents($newFilePath, $convertedContent) === false) {
-                $this->sendError(500, 'Failed to save converted note');
-                return;
-            }
-            chmod($newFilePath, 0644);
-            
-            // Update database
-            $attachmentsJson = !empty($attachments) ? json_encode($attachments) : null;
-            $updateStmt = $this->con->prepare("UPDATE entries SET type = ?, attachments = ?, updated = datetime('now'), updated_by_user_id = ? WHERE id = ?");
-            $updateStmt->execute([$newType, $attachmentsJson, $this->getActorUserId(), $id]);
-            
-            // Delete old file if extension changed
-            if ($currentFilePath !== $newFilePath && file_exists($currentFilePath)) {
-                unlink($currentFilePath);
-            }
-            
-            $this->sendSuccess([
-                'id' => $id,
-                'type' => $newType,
-                'message' => 'Note converted successfully'
-            ]);
-            
-        } catch (Exception $e) {
-            $this->sendError(500, 'Error converting note: ' . $e->getMessage());
-        }
-    }
-    
-    /**
      * Convert an HTML fragment to Markdown without touching any note.
      *
      * Backs the "Paste as Markdown" modal: the browser can only read the
      * clipboard's text/html flavour during a real paste event, so the editor
      * sends that markup here and inserts the Markdown that comes back. Reusing
-     * htmlToMarkdown() keeps a single converter for both this and whole-note
-     * conversion, so the two can never drift apart.
+     * htmlToMarkdown() keeps a single converter for both this and the
+     * conversion of the notes written as HTML (lib/html-note-migration.php).
      */
     public function convertHtml(): void {
         $input = json_decode(file_get_contents('php://input'), true);
@@ -3491,42 +3304,9 @@ class NotesController {
     }
 
     /**
-     * Convert a Markdown fragment to HTML without touching any note.
-     *
-     * Backs the "Insert Markdown" modal of HTML notes, the mirror of
-     * convertHtml(): the user pastes or types Markdown, previews the HTML
-     * that comes back and inserts it at the caret. Reusing parseMarkdown()
-     * keeps a single converter for both this and whole-note conversion, so
-     * the two can never drift apart.
-     */
-    public function convertMarkdown(): void {
-        $input = json_decode(file_get_contents('php://input'), true);
-        $markdown = isset($input['markdown']) ? (string) $input['markdown'] : '';
-
-        if (trim($markdown) === '') {
-            $this->sendError(400, 'Missing "markdown" field');
-            return;
-        }
-
-        // Bounded so a runaway paste cannot tie up the regex pipeline.
-        if (strlen($markdown) > 2000000) {
-            $this->sendError(413, 'Markdown content too large');
-            return;
-        }
-
-        try {
-            require_once __DIR__ . '/../../../markdown_parser.php';
-            $this->sendSuccess(['html' => parseMarkdownForRichText($markdown)]);
-        } catch (Exception $e) {
-            error_log('convertMarkdown error: ' . $e->getMessage());
-            $this->sendError(500, 'Conversion failed');
-        }
-    }
-
-    /**
      * Convert HTML to Markdown. The converter lives in html_to_markdown.php,
-     * shared with the AI assistant (which reads rich-text notes through it),
-     * so the two can never drift apart.
+     * shared with the 7.0 migration and the imports, so they can never drift
+     * apart.
      */
     private function htmlToMarkdown(string $html): string {
         require_once __DIR__ . '/../../../html_to_markdown.php';
@@ -3849,9 +3629,6 @@ class NotesController {
     /** Addresses rewritten by the last adoptForeignAttachments() call, for the response. */
     private $adoptedAttachments = [];
 
-    /** data: images the last convertBase64ImagesToAttachments() call stored, for the response. */
-    private $convertedDataImages = [];
-
     /**
      * Makes the note own the attachments its content points at: a reference
      * to another note's file, or to a file of another account the signed-in
@@ -3860,7 +3637,7 @@ class NotesController {
      */
     private function adoptForeignAttachments(int $noteId, string $noteType, string $content): string {
         $this->adoptedAttachments = [];
-        if ($content === '' || !in_array($noteType, ['note', 'markdown'], true)) {
+        if ($content === '' || $noteType !== 'markdown') {
             return $content;
         }
 
@@ -3885,125 +3662,6 @@ class NotesController {
             error_log('attachment adoption failed for note ' . $noteId . ': ' . $e->getMessage());
             return $content;
         }
-    }
-
-    /**
-     * Store the base64 images of an HTML note as attachments and point their
-     * src at them.
-     *
-     * The editor kept the data: address after the save, so every later save
-     * of the same note stored the same pictures again: a paste from OneNote
-     * with two images ended up with four attachments (#1471). The save answer
-     * now lists what was converted so the editor swaps the addresses, and a
-     * picture this note already holds is reused rather than stored twice
-     * (content_sha1), which also covers a save sent before that answer came.
-     * Only the src changes: width, height and alt of the pasted image stay.
-     *
-     * @param string $content HTML content with potential base64 images
-     * @param int $noteId Note ID for attachment URLs
-     * @param array $existingAttachments Existing attachments array
-     * @return array ['content' => modified HTML, 'new_attachments' => array of new attachments]
-     */
-    private function convertBase64ImagesToAttachments(string $content, int $noteId, array $existingAttachments): array {
-        $newAttachments = [];
-        $this->convertedDataImages = [];
-        if (stripos($content, 'data:image/') === false) {
-            return ['content' => $content, 'new_attachments' => []];
-        }
-
-        $knownHashes = [];
-        foreach ($existingAttachments as $attachment) {
-            if (is_array($attachment) && !empty($attachment['content_sha1']) && !empty($attachment['id'])) {
-                $knownHashes[$attachment['content_sha1']] = (string)$attachment['id'];
-            }
-        }
-
-        $content = preg_replace_callback(
-            '/<img\b[^>]*>/i',
-            function ($tagMatch) use ($noteId, &$newAttachments, &$knownHashes) {
-                $tag = $tagMatch[0];
-                if (!preg_match('/\ssrc\s*=\s*(["\'])(data:image\/([a-zA-Z0-9+.-]+);base64,([^"\']+))\1/i', $tag, $src, PREG_OFFSET_CAPTURE)) {
-                    return $tag;
-                }
-
-                $altText = '';
-                if (preg_match('/\salt\s*=\s*(["\'])(.*?)\1/is', $tag, $alt)) {
-                    $altText = html_entity_decode($alt[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                }
-
-                $attachmentId = $this->processBase64Image($src[3][0], $src[4][0], $altText, $newAttachments, $knownHashes);
-                if ($attachmentId === null) {
-                    return $tag;
-                }
-
-                $this->convertedDataImages[] = [
-                    'url' => html_entity_decode($src[2][0], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-                    'id' => $attachmentId,
-                ];
-
-                $newSrc = ' src="/api/v1/notes/' . $noteId . '/attachments/' . $attachmentId . '"';
-                $tag = substr_replace($tag, $newSrc, $src[0][1], strlen($src[0][0]));
-                foreach (['loading' => 'lazy', 'decoding' => 'async'] as $name => $value) {
-                    if (!preg_match('/\s' . $name . '\s*=/i', $tag)) {
-                        $tag = preg_replace('/\s*\/?>$/', ' ' . $name . '="' . $value . '">', $tag, 1);
-                    }
-                }
-                return $tag;
-            },
-            $content
-        );
-
-        return [
-            'content' => $content,
-            'new_attachments' => $newAttachments
-        ];
-    }
-
-    /**
-     * Store one base64 image as an attachment, or find the attachment of the
-     * note that already holds the same bytes. Returns its id, null when the
-     * data cannot be decoded or stored (the data: address is then kept).
-     */
-    private function processBase64Image(string $imageType, string $base64Data, string $altText, array &$newAttachments, array &$knownHashes): ?string {
-        $imageType = strtolower($imageType);
-
-        $extensionMap = [
-            'jpeg' => 'jpg', 'png' => 'png', 'gif' => 'gif',
-            'webp' => 'webp', 'svg+xml' => 'svg', 'bmp' => 'bmp'
-        ];
-        $extension = $extensionMap[$imageType] ?? 'png';
-        $mimeType = 'image/' . ($imageType === 'svg+xml' ? 'svg+xml' : $imageType);
-
-        $imageData = base64_decode($base64Data);
-        if ($imageData === false || $imageData === '') {
-            return null;
-        }
-
-        $hash = sha1($imageData);
-        if (isset($knownHashes[$hash])) {
-            return $knownHashes[$hash];
-        }
-
-        $attachmentId = uniqid();
-        $filename = $attachmentId . '_' . time() . '.' . $extension;
-
-        if (!poznoteStoreAttachmentContent($imageData, $filename, $mimeType)) {
-            return null;
-        }
-
-        $originalFilename = !empty($altText) ? $altText . '.' . $extension : $filename;
-        $newAttachments[] = [
-            'id' => $attachmentId,
-            'filename' => $filename,
-            'original_filename' => $originalFilename,
-            'file_size' => strlen($imageData),
-            'file_type' => $mimeType,
-            'uploaded_at' => date('Y-m-d H:i:s'),
-            'content_sha1' => $hash
-        ];
-        $knownHashes[$hash] = $attachmentId;
-
-        return $attachmentId;
     }
 
     /**

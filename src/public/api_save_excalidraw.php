@@ -120,11 +120,20 @@ if ((int)$wsStmt->fetchColumn() === 0) {
 }
 
 if ($note_id > 0) {
-    $existingNoteStmt = $con->prepare('SELECT id FROM entries WHERE id = ? AND workspace = ? AND trash = 0');
+    $existingNoteStmt = $con->prepare('SELECT id, type FROM entries WHERE id = ? AND workspace = ? AND trash = 0');
     $existingNoteStmt->execute([$note_id, $workspace]);
-    if (!$existingNoteStmt->fetch(PDO::FETCH_ASSOC)) {
+    $existingNote = $existingNoteStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$existingNote) {
         http_response_code(404);
         echo json_encode(['success' => false, 'message' => 'Note not found']);
+        exit;
+    }
+    // A whole-note save writes the note's .html file and its entry column:
+    // only a drawing note has those. A diagram inside a note goes through
+    // save_embedded_diagram above.
+    if (($existingNote['type'] ?? '') !== 'excalidraw') {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
         exit;
     }
     excalidrawAssertNoteNotLockedByOther($note_id);
@@ -182,7 +191,7 @@ if ($note_id === 0) {
     
     // Create new note - store diagram data in entry column for backward compatibility
     $created_date = date("Y-m-d H:i:s");
-    $query = "INSERT INTO entries (heading, entry, folder, folder_id, workspace, type, created, updated, created_by_user_id, updated_by_user_id) VALUES (?, ?, ?, ?, ?, 'note', ?, ?, ?, ?)";
+    $query = "INSERT INTO entries (heading, entry, folder, folder_id, workspace, type, created, updated, created_by_user_id, updated_by_user_id) VALUES (?, ?, ?, ?, ?, 'excalidraw', ?, ?, ?, ?)";
     $stmt = $con->prepare($query);
     
     if ($stmt->execute([$uniqueTitle, $diagram_data, $folder, $folder_id, $workspace, $created_date, $created_date, $actor_user_id, $actor_user_id])) {
@@ -392,13 +401,17 @@ function saveEmbeddedDiagram() {
 
         excalidrawAssertNoteNotLockedByOther($note_id);
 
-        $note_type = !empty($row['type']) ? $row['type'] : 'note';
+        // A diagram embedded in a note lives in a Markdown note, the only
+        // text note there is (a whole drawing is an Excalidraw note, saved
+        // by the other branch of this endpoint)
+        $note_type = (string)($row['type'] ?? '');
+        if ($note_type !== 'markdown') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Diagrams can only be embedded in a note']);
+            return;
+        }
         $content_file = getEntryFilename($note_id, $note_type);
         $read_file = $content_file;
-        $legacy_html_file = getEntriesPath() . '/' . $note_id . '.html';
-        if (!file_exists($read_file) && file_exists($legacy_html_file)) {
-            $read_file = $legacy_html_file;
-        }
         
         if (!file_exists($read_file)) {
             // Content file doesn't exist, try to get content from database.
@@ -526,9 +539,9 @@ function saveEmbeddedDiagram() {
             $img_style_attr = ' style="' . $base_style . '"';
         }
         
-        // The Align command places a diagram with side margins on its container
-        // (alignHtmlDiagrams() in js/toolbar-editor-utils.js): carry them over,
-        // the container is rebuilt from scratch below
+        // A container that carries side margins (written by the Align command
+        // of the rich-text editor before 7.0) keeps them: the container is
+        // rebuilt from scratch below
         $container_align_style = '';
         $container_tag_pattern = '/<div\b(?=[^>]*class="excalidraw-container")(?=[^>]*id="' . preg_quote($diagram_id, '/') . '")[^>]*>/s';
         if (preg_match($container_tag_pattern, $html_content, $container_tag_match) &&
@@ -554,8 +567,7 @@ function saveEmbeddedDiagram() {
         
         $diagram_html_core .= '</div>';
         
-        $is_markdown_note = ($note_type === 'markdown');
-        $diagram_html_replacement = $is_markdown_note ? "\n\n" . $diagram_html_core . "\n\n" : $diagram_html_core;
+        $diagram_html_replacement = "\n\n" . $diagram_html_core . "\n\n";
 
         // Find and replace the existing diagram container or button placeholder
         // Flexible patterns to match both attribute orders (class before id, or id before class)
@@ -583,64 +595,27 @@ function saveEmbeddedDiagram() {
             // Replace existing button placeholder without placeholders
             $html_content = preg_replace($button_pattern, $diagram_html_replacement, $html_content);
         } else {
-            if ($is_markdown_note) {
-                // Markdown stores the editable source directly, so insert a raw HTML block.
-                $diagram_html_new = $diagram_html_replacement;
+            // Markdown stores the editable source directly, so the diagram is
+            // a raw HTML block inserted at the caret.
+            $diagram_html_new = $diagram_html_replacement;
 
-                if ($cursor_position !== null && $html_content !== '') {
-                    $content_length = mb_strlen($html_content, 'UTF-8');
-                    if ($cursor_position >= 0 && $cursor_position <= $content_length) {
-                        $html_content = mb_substr($html_content, 0, $cursor_position, 'UTF-8') .
-                                       $diagram_html_new .
-                                       mb_substr($html_content, $cursor_position, $content_length - $cursor_position, 'UTF-8');
-                    } else {
-                        $html_content .= $diagram_html_new;
-                    }
-                } else if ($html_content === '') {
-                    $html_content = trim($diagram_html_new) . "\n";
+            if ($cursor_position !== null && $html_content !== '') {
+                $content_length = mb_strlen($html_content, 'UTF-8');
+                if ($cursor_position >= 0 && $cursor_position <= $content_length) {
+                    $html_content = mb_substr($html_content, 0, $cursor_position, 'UTF-8') .
+                                   $diagram_html_new .
+                                   mb_substr($html_content, $cursor_position, $content_length - $cursor_position, 'UTF-8');
                 } else {
                     $html_content .= $diagram_html_new;
                 }
+            } else if ($html_content === '') {
+                $html_content = trim($diagram_html_new) . "\n";
             } else {
-                // Neither container nor button exists, insert at cursor position if available
-                // Build diagram with an empty paragraph on each side, so the caret
-                // can always be put above and below it. They show as plain empty
-                // lines (the "Write outside the diagram" hint is gone, issue #1580)
-                $diagram_html_new = '<p class="excalidraw-placeholder"></p>' .
-                                   $diagram_html_core .
-                                   '<p class="excalidraw-placeholder"></p>';
-                
-                if ($cursor_position !== null && !empty($html_content)) {
-                    // Normalize HTML to text length comparable to DOM selection offsets
-                    $plain_text = html_entity_decode($html_content, ENT_QUOTES | ENT_HTML5);
-                    $plain_text = preg_replace('/<br\s*\/?\s*>/i', "\n", $plain_text);
-                    $plain_text = preg_replace('/<\/(p|div|li|h[1-6])\s*>/i', "\n", $plain_text);
-                    $plain_text = strip_tags($plain_text);
-                    
-                    // If cursor position is valid
-                    if ($cursor_position >= 0 && $cursor_position <= mb_strlen($plain_text)) {
-                        // Find the HTML position (a byte offset) that corresponds to the plain text position
-                        $html_position = poznoteHtmlOffsetForTextPosition($html_content, $cursor_position);
-
-                        // Insert the diagram at the calculated position
-                        $html_content = substr($html_content, 0, $html_position) .
-                                       $diagram_html_new .
-                                       substr($html_content, $html_position);
-                    } else {
-                        // Invalid cursor position, add at the end
-                        $html_content .= $diagram_html_new;
-                    }
-                } else if (empty($html_content)) {
-                    // If note is completely empty, just add the diagram
-                    $html_content = $diagram_html_new;
-                } else {
-                    // No cursor position provided, add diagram at the end of existing content
-                    $html_content .= $diagram_html_new;
-                }
+                $html_content .= $diagram_html_new;
             }
         }
         
-        $content_to_save = $is_markdown_note ? sanitizeMarkdownContent($html_content) : $html_content;
+        $content_to_save = sanitizeMarkdownContent($html_content);
 
         // The note before this save: its automatic revision, at most one
         // every ten minutes

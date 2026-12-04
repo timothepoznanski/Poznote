@@ -173,9 +173,6 @@ claude "将 Poznote 中的笔记 123 标记为收藏"
 # 将笔记移动到文件夹
 claude "将 Poznote 中的笔记 456 移动到文件夹 'Projects'"
 
-# 在 HTML 和 Markdown 之间转换笔记
-claude "将 Poznote 中的笔记 123 转换为 Markdown"
-
 # 查找链接到某条笔记的笔记
 claude "Poznote 中有哪些笔记链接到了笔记 123？"
 

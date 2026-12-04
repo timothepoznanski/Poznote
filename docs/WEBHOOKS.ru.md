@@ -191,7 +191,7 @@ https://poznote.example.com/index.php?note=42&workspace=Poznote
 |---|---|---|
 | `id` | integer | Идентификатор заметки, пригодный для [REST API](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Заголовок заметки |
-| `type` | string | `note` (HTML) или `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` или `linked` |
 | `workspace` | string | Рабочее пространство, в котором находится заметка |
 | `folder` | string | Папка, в которой находится заметка |
 | `created` | string | Время создания |

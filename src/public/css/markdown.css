@@ -2,8 +2,7 @@
 
 /* Hide separator, emoji and table buttons for markdown notes */
 .innernote[data-markdown-note="true"] .btn-emoji,
-.innernote[data-markdown-note="true"] .btn-table,
-.innernote[data-markdown-note="true"] .btn-checklist {
+.innernote[data-markdown-note="true"] .btn-table {
     display: none !important;
 }
 
@@ -24,8 +23,8 @@
 }
 
 /* The left padding is the note's text inset (css/notes/noteentry.css), so the
-   first column of text stands under the title icon as it does in an HTML
-   note. Outside a note (no .innernote) the panes keep their 10px. */
+   first column of text stands under the title icon, as it does in the
+   editor views. Outside a note (no .innernote) the panes keep their 10px. */
 .markdown-preview {
     padding: 10px 10px 24px var(--pz-note-text-inset, 10px);
     box-sizing: border-box;
@@ -813,8 +812,8 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
     font-size: 0.67em;
 }
 
-/* The body of an open toggle, under the guide line the rendered preview and
-   the rich-text editor draw as well (css/components/toggle-block.css). The
+/* The body of an open toggle, under the guide line the rendered preview
+   draws as well (css/components/toggle-block.css). The
    lines of an editor sit one on top of the other, so a border on each makes
    one unbroken line. */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-toggle-body {
@@ -868,7 +867,7 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
     position: absolute;
     inset: 0;
     z-index: -50;
-    /* (the ground of the code blocks of an HTML note, css/code-blocks.css) */
+    /* (the ground of the code blocks, css/code-blocks.css) */
     background-color: var(--pz-code-bg);
     border-radius: inherit;
     pointer-events: none;
@@ -1062,7 +1061,7 @@ body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code
     display: none;
 }
 
-/* The bin, red as on the code blocks of an HTML note (css/code-blocks.css) */
+/* The bin, red as on the code blocks of the preview (css/code-blocks.css) */
 .markdown-codemirror-host .cm-live-preview .cm-live-code-delete,
 .markdown-codemirror-host .cm-live-preview .cm-live-code-delete:hover {
     color: var(--pz-danger-text);
@@ -1157,7 +1156,7 @@ body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code
     /* The line's hanging indent is inherited and would draw the dot that far
        left of its marker, out of the pane. */
     text-indent: 0;
-    /* (the colour of the text, as the bullets of the preview and of an HTML note) */
+    /* (the colour of the text, as the bullets of the preview) */
     color: var(--pz-text);
 }
 
@@ -1347,7 +1346,7 @@ body.slash-menu-cursor-hidden * {
 }
 
 .markdown-preview pre {
-    /* (the ground of the code blocks of an HTML note, css/code-blocks.css) */
+    /* (the ground of the code blocks, css/code-blocks.css) */
     background-color: var(--pz-code-bg);
     padding: 12px;
     border-radius: var(--pz-radius-sm);
@@ -1406,10 +1405,9 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     padding-left: 2em;
 }
 
-/* List items are spaced like those of a rich text note (css/checklists.css):
-   a "normal" line height and 4px between two bullets or numbers (the 4px
-   margins of the .noteentry rules), a 1.6 line height and no margin between
-   two tasks, like .checklist-item */
+/* List items: a "normal" line height and 4px between two bullets or numbers
+   (the 4px margins of the .noteentry rules of css/checklists.css), a 1.6 line
+   height and no margin between two tasks */
 .markdown-preview li {
     margin: 0.5em 0;
     line-height: normal;
@@ -1428,8 +1426,7 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     list-style-type: decimal;
 }
 
-/* checklists.css restyles every .noteentry ol for the rich-text editor's
-   hierarchical numbering (list-style none, padding 0, li display:block with an
+/* checklists.css restyles every .noteentry ol for a hierarchical numbering (list-style none, padding 0, li display:block with an
    inline ::before counter). Inside the markdown preview that layout loses the
    hanging indent: wrapped lines slide back under the number. Restore native
    list-item rendering there but keep the hierarchical numbers by drawing them
@@ -1587,17 +1584,6 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     margin: 1em 0;
 }
 
-/* An HTML note's table keeps room under it for the button that adds a row
-   (js/table-toolbar.js: 3px under the table, 16px thick), so that the button
-   never covers the line below, whatever the note's font size. !important:
-   a table inserted from the toolbar carries an inline margin of 12px
-   (js/toolbar-tables.js), stored in the note. */
-@media screen {
-    .noteentry[data-note-type="note"] table {
-        margin-bottom: max(1em, 22px) !important;
-    }
-}
-
 .noteentry table th,
 .noteentry table td,
 .markdown-preview table th,
@@ -1634,17 +1620,6 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     .noteentry .markdown-table-scroll > table,
     .markdown-preview .markdown-table-scroll > table {
         margin: 0;
-    }
-
-    /* The same for a table of an HTML note, while it is wider than the note
-       (js/note-table-scroll.js): the table is its own box, as a block it
-       would no longer stretch to the note width, hence only then */
-    .noteentry table[data-pz-table-scroll] {
-        display: block;
-        max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--pz-scrollbar) transparent;
     }
 
     :is(.noteentry, .markdown-preview) .markdown-table-scroll > table :is(th, td) {
@@ -2521,7 +2496,7 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
     padding-top: calc(max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px)) + var(--cm-live-own-pt, 0px));
 }
 
-/* A list item is a <li> of the preview, spaced like a rich text note: a
+/* A list item is a <li> of the preview, spaced like it: a
    "normal" line height and 4px between two items, a 1.6 line height and
    nothing between two tasks, none under the last one, whose margin is the
    list's */

@@ -43,6 +43,20 @@ test('sanitizeMarkdownContent leaves quoted markup alone', function () {
     assertContains('<script>alert(1)</script>', $out, 'a code sample is not an XSS payload');
 });
 
+// A rich-text note that talked about HTML is converted with its tags escaped
+// ("\<form>"), which both parsers show as text: the words must survive
+test('sanitizeMarkdownContent keeps backslash-escaped tags as text', function () {
+    assertSame('\\<script>alert(1)\\</script> text', sanitizeMarkdownContent('\\<script>alert(1)\\</script> text'));
+    assertSame('Use the \\<form> tag then \\</form> closes it', sanitizeMarkdownContent('Use the \\<form> tag then \\</form> closes it'));
+    assertSame('\\<img src=x onerror=alert(1)> and <img src=x>', sanitizeMarkdownContent('\\<img src=x onerror=alert(1)> and <img src=x onerror=alert(2)>'));
+});
+
+test('sanitizeMarkdownContent still drops a tag after an escaped backslash', function () {
+    // "\\" is a backslash, so the < that follows opens a real tag
+    assertSame('\\\\after', sanitizeMarkdownContent('\\\\<script>alert(1)</script>after'));
+    assertSame('ok', sanitizeMarkdownContent('<script>alert(1)</script>ok'));
+});
+
 // A page copied from the web is wrapped in semantic containers. Taking their
 // subtree along with them emptied the whole note, which is how content pasted
 // from a modern site disappeared on the next save.
@@ -150,4 +164,13 @@ test('sanitizeHtml puts back an attachment card drawn as a plain link', function
     assertContains('class="attachment-card attachment-card-pdf"', $clean);
     assertContains('contenteditable="false"', $clean);
     assertNotContains('attachment-card-off', $clean);
+});
+
+test('sanitizeHtml keeps a script tag written as text', function () {
+    // A note about HTML: the words are text, the DOM pass already made sure
+    // nothing in them is a tag. They were removed, and lost at the 7.0
+    // conversion of a restored 6.x backup.
+    $out = sanitizeHtml('<p>Copier : &lt;script src="https://cdn.x/chart.js"&gt;&lt;/script&gt; dans le head</p>');
+    assertSame('<p>Copier : &lt;script src="https://cdn.x/chart.js"&gt;&lt;/script&gt; dans le head</p>', $out);
+    assertNotContains('<script', sanitizeHtml('<p>a</p><script>alert(1)</script><p title="<script>x">b</p>'));
 });

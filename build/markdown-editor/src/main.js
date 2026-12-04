@@ -244,8 +244,8 @@ const markdownCodeLinePlugin = ViewPlugin.fromClass(class {
   decorations: plugin => plugin.decorations
 })
 
-// Inline `code` is kept away from the spell checker too, backticks included
-// (HTML notes do the same for their <code>, js/syntax-highlight.js)
+// Inline `code` is kept away from the spell checker too, backticks included:
+// a word in code is not a misspelling
 const markdownInlineCodeDecoration = Decoration.mark({ class: 'cm-md-inline-code', attributes: { spellcheck: 'false' } })
 
 function buildMarkdownInlineCodeDecorations(view) {
@@ -796,8 +796,8 @@ function wrapSelection(prefix, suffix) {
       return true
     }
     view.dispatch(view.state.changeByRange(range => {
-      // Caret only: insert the marker pair and place the caret between,
-      // like the HTML notes' shortcuts do
+      // Caret only: insert the marker pair and place the caret between, so
+      // what is typed next comes out in that format
       if (range.empty) {
         // The shortcut again, while writing in that format: out of it. And
         // again on the pair it just wrote, nothing typed yet: the pair goes.
@@ -2183,7 +2183,7 @@ function createEditor(host, options = {}) {
   // which silently breaks the native emoji panel (Win + . / Win + ;): the
   // panel opens but selecting an emoji inserts nothing. Re-enabling the
   // attribute restores the panel ("on" matches the default of a plain
-  // contenteditable, i.e. the same behavior as Poznote's HTML notes).
+  // contenteditable).
   // Scoped to Windows, the only platform with this panel. Empirically
   // bisected via a standalone repro page, 2026-07 (see git history of
   // src/emoji-test.html).
@@ -2191,7 +2191,7 @@ function createEditor(host, options = {}) {
 
   // CodeMirror also sets spellcheck="false" on its contenteditable. The
   // account's Spell check setting turns the browser spell checker back on
-  // (issue 1594), with the same lang hint as the HTML notes.
+  // (issue 1594), with the page's language as the lang hint.
   const spellcheckAttributes = options.spellcheck
     ? Object.assign({ spellcheck: 'true' }, options.lang ? { lang: String(options.lang) } : {})
     : null
@@ -2201,9 +2201,9 @@ function createEditor(host, options = {}) {
     extensions: [
       // CodeMirror sets autocapitalize="off" too, which tells a phone keyboard
       // never to start a sentence or a line with a capital (discussion 1793).
-      // A note is prose: "sentences" is what a plain text field gets, and the
-      // HTML notes carry the same value. The account's Auto-capitalisation
-      // setting turned off (autocapitalize: false) leaves CodeMirror's "off"
+      // A note is prose: "sentences" is what a plain text field gets. The
+      // account's Auto-capitalisation setting turned off (autocapitalize:
+      // false) leaves CodeMirror's "off"
       ...(options.autocapitalize !== false
         ? [EditorView.contentAttributes.of({ autocapitalize: 'sentences' })]
         : []),

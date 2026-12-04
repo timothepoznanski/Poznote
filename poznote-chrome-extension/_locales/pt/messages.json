@@ -228,7 +228,7 @@
     "message": "Falha no envio"
   },
   "unsupportedNoteType": {
-    "message": "As páginas só podem ser adicionadas a notas HTML ou Markdown."
+    "message": "As páginas só podem ser adicionadas a notas Markdown."
   },
   "noteChanged": {
     "message": "A nota mudou nesse meio-tempo, tente novamente."

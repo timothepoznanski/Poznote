@@ -6,10 +6,10 @@
  *
  * The editor takes them out before it saves, but its list missed the fold
  * chevron and its line count: version 6.146.0 wrote one more of each into an
- * HTML note at every save. Both sanitizers call this, so nothing of the kind
- * is stored again whoever writes the note (sanitizeHtml), and a note that
- * already carries some is read without them on a public share
- * (sanitizePublicNoteHtml).
+ * HTML note at every save. Both sanitizers call this: sanitizeHtml(), so
+ * none of them reaches the Markdown an older note is converted to (7.0
+ * migration, import of HTML), and sanitizePublicNoteHtml(), for what a page
+ * that only reads a note puts on screen.
  */
 
 const POZNOTE_CODE_BLOCK_CONTROL_CLASSES = [

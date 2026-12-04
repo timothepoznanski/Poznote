@@ -77,59 +77,6 @@ window.savedRanges = {};
     return swatches;
   }
 
-  // The hex after the comma of a palette value, '' for anything else.
-  function paletteFallback(value) {
-    const match = /^var\(--pz-color-[a-z]+(?:-soft)?,\s*(#[0-9a-f]{6})\)$/i.exec(String(value || ''));
-    return match ? match[1] : '';
-  }
-
-  // execCommand only takes a plain colour, so a palette value is applied as
-  // its fallback hex and the inline styles it produced are then pointed at the
-  // token. Matching on the exact hex is enough: the command has just written
-  // it, and a copy of the same hex elsewhere in the note is the same colour.
-  function applyPaletteCommand(command, property, value) {
-    const hex = paletteFallback(value);
-    if (!hex) {
-      document.execCommand(command, false, value);
-      return;
-    }
-
-    document.execCommand(command, false, hex);
-
-    const sel = window.getSelection();
-    const anchor = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).commonAncestorContainer : null;
-    const anchorEl = anchor && anchor.nodeType === 1 ? anchor : (anchor ? anchor.parentElement : null);
-    const root = anchorEl ? (anchorEl.closest('.noteentry') || anchorEl.closest('[contenteditable="true"]')) : null;
-    if (!root) return;
-
-    const probe = document.createElement('span');
-    probe.style[property] = hex;
-    const written = probe.style[property];
-    let changed = false;
-
-    root.querySelectorAll('[style]').forEach(el => {
-      if (el.style[property] === written) {
-        el.style[property] = value;
-        changed = true;
-      }
-    });
-    // With styleWithCSS unsupported, foreColor falls back to <font color>.
-    if (property === 'color') {
-      root.querySelectorAll('font[color]').forEach(font => {
-        probe.style.color = font.getAttribute('color');
-        if (probe.style.color === written) {
-          font.removeAttribute('color');
-          font.style.color = value;
-          changed = true;
-        }
-      });
-    }
-
-    if (changed) {
-      root.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  }
-
   // Use global translation function from globals.js.
   // Resolve window.t lazily: it may not be defined yet when this script loads.
   function tr(key, fallback) {
@@ -162,74 +109,6 @@ window.savedRanges = {};
     return false;
   }
 
-  // Remove inline color styles in the selected range (best-effort)
-  function removeInlineColorInRange(range) {
-    try {
-      const root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
-      if (!root) return;
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, null, false);
-      const toClean = [];
-      while (walker.nextNode()) {
-        const el = walker.currentNode;
-        if (range.intersectsNode(el) && el.style && el.style.color) toClean.push(el);
-      }
-      toClean.forEach(el => {
-        el.style.color = '';
-        if (el.getAttribute('style') === '') el.removeAttribute('style');
-      });
-    } catch (e) {
-        // swallow
-        console.debug('toolbar-popups: removeInlineColorInRange() failed:', e);
-    }
-  }
-
-  // The highlight counterpart of removeInlineColorInRange(). hiliteColor with a
-  // keyword is not honoured by every browser: where it is ignored the span stays
-  // put with its background, so the "None" swatch looked like it did nothing
-  // (#1425). Strip the inline background by hand and unwrap the spans that are
-  // left with nothing else to say.
-  function removeInlineHighlightInRange(range) {
-    try {
-      const root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
-      if (!root) return;
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, null, false);
-      const toClean = [];
-      while (walker.nextNode()) {
-        const el = walker.currentNode;
-        if (!el.style || (!el.style.backgroundColor && !el.style.background)) continue;
-        if (range.intersectsNode(el)) toClean.push(el);
-      }
-      if (!toClean.length) return;
-
-      toClean.forEach(el => {
-        el.style.removeProperty('background-color');
-        el.style.removeProperty('background');
-        if (el.getAttribute('style') === '') el.removeAttribute('style');
-        unwrapBareInlineWrapper(el);
-      });
-
-      const host = root.closest ? (root.closest('.noteentry') || root.closest('[contenteditable="true"]')) : null;
-      if (host) {
-        host.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    } catch (e) {
-        // swallow
-        console.debug('toolbar-popups: removeInlineHighlightInRange() failed:', e);
-    }
-  }
-
-  // A <span> or <font> the highlighter left behind once its background is gone
-  // carries nothing, so it is unwrapped rather than kept: repeated highlight and
-  // unhighlight rounds would otherwise pile empty wrappers into the note.
-  function unwrapBareInlineWrapper(el) {
-    if (el.tagName !== 'SPAN' && el.tagName !== 'FONT') return;
-    if (el.attributes.length) return;
-    const parent = el.parentNode;
-    if (!parent) return;
-    while (el.firstChild) parent.insertBefore(el.firstChild, el);
-    parent.removeChild(el);
-  }
-
   // Apply color (or remove it) to the saved selection
   function applyColorToSelection(color) {
     // Check if we're in markdown mode
@@ -245,56 +124,7 @@ window.savedRanges = {};
           applyMarkdownColor(color);
         }
       }
-      return;
     }
-
-    // HTML mode - original logic
-    // restore selection first
-    restoreSelection();
-
-    try {
-      // Prefer CSS styling for foreColor
-      document.execCommand('styleWithCSS', false, true);
-    } catch (e) {
-        // ignore
-        console.debug('toolbar-popups: applyColorToSelection() failed:', e);
-    }
-
-    if (color === 'none') {
-      // Try to set to inherit and then remove inline styles where possible
-      try {
-        document.execCommand('foreColor', false, 'inherit');
-      } catch (e) {
-          // ignore
-          console.debug('toolbar-popups: applyColorToSelection() failed:', e);
-      }
-      const sel = window.getSelection();
-      if (sel.rangeCount > 0) {
-        removeInlineColorInRange(sel.getRangeAt(0));
-      }
-    } else {
-      try {
-        applyPaletteCommand('foreColor', 'color', color);
-      } catch (e) {
-        // fallback: wrap selection in span with inline style
-        const sel = window.getSelection();
-        if (sel.rangeCount > 0) {
-          const range = sel.getRangeAt(0);
-          const span = document.createElement('span');
-          span.style.color = color;
-          try {
-            range.surroundContents(span);
-          } catch (err) {
-            // If surroundContents fails (partial selections), use insertNode
-            const docFrag = range.cloneContents();
-            span.appendChild(docFrag);
-            range.deleteContents();
-            range.insertNode(span);
-          }
-        }
-      }
-    }
-
   }
 
   // Remove any existing popup
@@ -423,44 +253,6 @@ window.savedRanges = {};
         restoreSelection('highlight');
         applyMarkdownHighlight(color);
       }
-      return;
-    }
-
-    // HTML mode
-    restoreSelection('highlight');
-
-    try {
-      document.execCommand('styleWithCSS', false, true);
-    } catch (e) {
-        // ignore
-        console.debug('toolbar-popups: applyHighlightToSelection() failed:', e);
-    }
-
-    if (color === 'none') {
-      try {
-        document.execCommand('hiliteColor', false, 'inherit');
-      } catch (e) {
-          // ignore
-          console.debug('toolbar-popups: applyHighlightToSelection() failed:', e);
-      }
-      const sel = window.getSelection();
-      if (sel.rangeCount > 0) {
-        removeInlineHighlightInRange(sel.getRangeAt(0));
-      }
-    } else {
-      try {
-        applyPaletteCommand('hiliteColor', 'backgroundColor', color);
-      } catch (e) {
-          // ignore
-          console.debug('toolbar-popups: applyHighlightToSelection() failed:', e);
-      }
-    }
-
-    try {
-      document.execCommand('styleWithCSS', false, false);
-    } catch (e) {
-        // ignore
-        console.debug('toolbar-popups: applyHighlightToSelection() failed:', e);
     }
   }
 

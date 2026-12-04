@@ -515,6 +515,16 @@ docker compose up -d
 
 Dữ liệu của bạn được bảo toàn trong thư mục `./data` và không bị ảnh hưởng khi cập nhật.
 
+### Nâng cấp lên 7.0
+
+Poznote 7.0 chỉ còn một định dạng duy nhất cho ghi chú văn bản: Markdown. Loại ghi chú rich text không còn nữa, và ghi chú Markdown mặc định mở ở chế độ xem **Rich text**, vốn kết xuất ghi chú ngay khi bạn gõ và ẩn cú pháp Markdown, nên cảm giác viết vẫn như trước.
+
+*   **Khi nâng cấp:** mọi ghi chú rich text được tự động chuyển sang Markdown khi container đã cập nhật khởi động, bạn không cần làm gì cả. Tiêu đề, tag, thư mục, tệp đính kèm và ngày tháng giữ nguyên, và các bản sửa đổi (revisions) của từng ghi chú cũng được chuyển đổi. Khôi phục một bản sao lưu tạo trước 7.0 cũng chuyển đổi ghi chú của nó theo cách tương tự.
+*   **Sao lưu tự động trước:** khi nâng cấp, trước khi thay đổi bất cứ điều gì, Poznote lưu một bản sao lưu đầy đủ của mọi tài khoản, dù có ghi chú văn bản định dạng hay không, tại `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Bản sao lưu chứa tài khoản như ở phiên bản 6 và có thể khôi phục vào một phiên bản 6.x. Thông báo hiển thị ở lần truy cập đầu tiên sau khi nâng cấp cho phép tải bản sao lưu này xuống. Nếu bạn quay lại phiên bản 6 rồi nâng cấp lại, nó sẽ được thay bằng một bản mới. Bản sao lưu không được tạo khi ổ đĩa không đủ dung lượng trống.
+*   **Bản gốc được giữ lại:** HTML của mỗi ghi chú đã chuyển đổi được lưu tại `data/users/{user id}/pre-7.0-html/{note id}.html`, kèm một tệp `report.json` liệt kê, theo từng ghi chú, những gì Markdown không giữ được. Dù vậy, hãy tạo một [bản sao lưu](#sao-lưu--xuất-dữ-liệu) trước khi nâng cấp. Thư mục này không tính vào hạn mức lưu trữ và không có trong các bản sao lưu của Poznote: sau khi đã kiểm tra các ghi chú, bạn có thể xóa nó để giải phóng dung lượng.
+*   **Những gì Markdown không giữ được:** liên kết gắn trên hình ảnh, cách đánh số danh sách bằng chữ cái hoặc số La Mã (a, b, c hoặc i, ii, iii), độ rộng cột của bảng, ô bảng đã gộp, chỉ số trên và chỉ số dưới. Nội dung văn bản thì luôn được giữ nguyên.
+*   **Nhập dữ liệu:** tệp `.html` và các bản sao lưu ZIP Poznote cũ chứa ghi chú `.html` vẫn được chấp nhận. Ghi chú của chúng được chuyển sang Markdown ngay khi nhập.
+
 ### Phiên bản Beta
 
 Các phiên bản Beta mang lại tính năng mới trước khi phát hành chính thức (stable), và được liệt kê dưới dạng bản phát hành thử nghiệm (pre-release) trên [trang releases](https://github.com/timothepoznanski/poznote/releases). Chúng được xuất bản dưới thẻ `latest-and-beta`, thẻ này luôn trỏ tới phiên bản mới nhất, dù là beta hay stable.
@@ -675,26 +685,15 @@ Danh sách đầy đủ các giới hạn và endpoint quản lý mật khẩu �
 
 ## Các loại ghi chú
 
-Poznote có nhiều loại ghi chú khác nhau, mỗi loại phù hợp với một cách làm việc riêng. Rich text và Markdown là hai định dạng ghi chú cốt lõi; các loại khác bên dưới được xây dựng trên hai nền tảng đó.
+Poznote có nhiều loại ghi chú khác nhau, mỗi loại phù hợp với một cách làm việc riêng. Ghi chú được viết bằng Markdown; các loại khác bên dưới được xây dựng trên nền tảng đó. Ghi chú rich text không còn tồn tại kể từ Poznote 7.0, xem [Nâng cấp lên 7.0](#nâng-cấp-lên-70).
 
 <details>
-<summary><strong>Ghi chú Rich Text</strong></summary>
+<summary><strong>Ghi chú</strong></summary>
 &nbsp;
 
-*   **Trình soạn thảo:** Chỉnh sửa trực quan WYSIWYG (What You See Is What You Get).
-*   **Lưu trữ:** Lưu thành các tệp `.html` trong thư mục dữ liệu người dùng. Vì là HTML chuẩn, chúng có thể mở trực tiếp bằng bất kỳ trình duyệt web nào.
-*   **Tính năng riêng:**
-    *   **Định dạng phong phú:** Hỗ trợ gốc màu chữ, tô sáng (highlight) và các thẻ HTML chuẩn.
-    *   **Giao diện tương tác:** Thao tác trực tiếp các phần tử ngay trong trình soạn thảo.
-</details>
-
-<details>
-<summary><strong>Ghi chú Markdown</strong></summary>
-&nbsp;
-
-*   **Trình soạn thảo:** Trình soạn cú pháp Markdown kèm xem trước theo thời gian thực.
+*   **Trình soạn thảo:** Ghi chú mặc định mở ở chế độ xem **Rich text**, vốn kết xuất ghi chú ngay khi bạn gõ và ẩn cú pháp Markdown. Nút chuyển chế độ xem cho phép chuyển sang Live preview (cú pháp hiện ra ở dòng đang sửa), trình soạn mã nguồn, chế độ xem trước hoặc chế độ chia đôi màn hình.
 *   **Lưu trữ:** Lưu thành các tệp `.md` trong thư mục dữ liệu người dùng.
-*   **Tính năng riêng:**
+*   **Tính năng:**
     *   **Sơ đồ Mermaid:** Hỗ trợ gốc vẽ sơ đồ (lưu đồ, biểu đồ tuần tự, v.v.) qua khối code ` ```mermaid `.
     *   **Công thức toán học:** Hỗ trợ LaTeX đầy đủ cho biểu thức toán học với cú pháp `$ inline $` và `$$ block $$`.
     *   **Tính di động cao:** Định dạng Markdown chuẩn tương thích với mọi trình soạn thảo ngoài hoặc trình tạo trang tĩnh.
@@ -725,7 +724,7 @@ Poznote có nhiều loại ghi chú khác nhau, mỗi loại phù hợp với m�
 
 *   **Chức năng:** Tái sử dụng nội dung viết sẵn để chuẩn hóa tài liệu, từ một ghi chú hoàn chỉnh đến một đoạn mẫu ngắn.
 *   **Thiết lập:** Đặt các ghi chú muốn tái sử dụng vào một thư mục tên `Templates` (có thể chia thêm thư mục con). Một workspace tên `Templates` cũng hoạt động tương tự và xuất hiện ở mọi workspace khác. Tên này cũng được nhận diện theo ngôn ngữ giao diện (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **Chèn vào ghi chú:** Gõ `/template` (hoặc `/` kèm tiêu đề mẫu) trong ghi chú rich text hoặc Markdown rồi chọn mẫu: nội dung mẫu sẽ được dán tại vị trí con trỏ và tự động chuyển đổi định dạng nếu mẫu khác loại với ghi chú đang mở.
+*   **Chèn vào ghi chú:** Gõ `/template` (hoặc `/` kèm tiêu đề mẫu) trong một ghi chú rồi chọn mẫu: nội dung mẫu sẽ được dán tại vị trí con trỏ.
 *   **Tạo ghi chú mới từ mẫu:** Nhân bản ghi chú mẫu, hoặc nhân bản cả thư mục `Templates` để khởi đầu một dự án với cấu trúc thư mục dựng sẵn.
 </details>
 
@@ -738,8 +737,8 @@ Poznote có nhiều loại ghi chú khác nhau, mỗi loại phù hợp với m�
 *   **Ngày khác:** Nút lịch cạnh cụm nút chuyển chế độ xem cho phép chọn bất kỳ ngày nào, kể cả trên điện thoại. Những ngày đã có bài viết được đánh dấu chấm; chọn vào sẽ mở bài của ngày đó, chọn ngày chưa có sẽ tạo bài mới cho ngày đó.
 *   **Chế độ xem Bảng (Board View):** Các mục được hiển thị dạng thẻ gom theo tháng, mới nhất lên đầu, kèm bộ lọc để tìm nhanh các ngày cũ.
 *   **Chế độ xem Nhật ký (Journal View):** Nút cuộn giấy cạnh cụm nút chuyển chế độ xem chuyển sang một cột đọc liên tục: hiển thị mọi bài viết với toàn bộ nội dung, mới nhất lên đầu, tải dần khi cuộn. Bộ lọc cũng hoạt động ở đây. Nhấp vào bài viết hoặc biểu tượng cây bút để sửa ngay tại chỗ; thay đổi tự lưu khi bạn gõ. Nút tag cạnh cây bút biến phần thẻ của bài viết thành trình chỉnh sửa: thêm hoặc gỡ tag mà không cần mở riêng ghi chú.
-*   **Định dạng:** Bài mới được tạo dạng rich text hoặc Markdown tùy theo thiết lập "Diary entry format" trong **Settings > Diary**.
-*   **Mẫu nhật ký:** Để mỗi bài mới đều khởi đầu với cùng một khung nội dung (tiêu đề, hộp kiểm...), hãy đặt ghi chú mẫu đó trong thư mục tên `Templates` của workspace rồi chọn nó bằng mục "Diary template" trong menu của workspace, tại **Settings > Workspaces**. Mỗi workspace có mẫu riêng chọn từ chính các ghi chú của workspace đó. Mẫu sẽ tự chuyển đổi nếu khác định dạng với mục nhật ký.
+*   **Định dạng:** Bài mới là ghi chú Markdown.
+*   **Mẫu nhật ký:** Để mỗi bài mới đều khởi đầu với cùng một khung nội dung (tiêu đề, hộp kiểm...), hãy đặt ghi chú mẫu đó trong thư mục tên `Templates` của workspace rồi chọn nó bằng mục "Diary template" trong menu của workspace, tại **Settings > Workspaces**. Mỗi workspace có mẫu riêng chọn từ chính các ghi chú của workspace đó.
 </details>
 
 ## Lịch sử chỉnh sửa (Revisions)
@@ -752,7 +751,7 @@ Revisions lưu giữ các phiên bản trước đây của nội dung ghi chú 
 
 *   **Lịch sử (History):** cột bên trái liệt kê các phiên bản của ghi chú gom theo ngày, mỗi bản được gắn nhãn Automatic, Manual, Before AI edit hoặc Before MCP edit. Nhãn "Current" đánh dấu các bản giống hệt ghi chú hiện tại, còn "No change" đánh dấu các bản giống hệt bản liền trước đó. Cả hai nhãn này đều xét cả tiêu đề và tag.
 *   **Nội dung (Content):** trang mặc định mở ở tab này, hiển thị bản sửa đổi đang chọn dưới dạng đã kết xuất. Với ghi chú Markdown, có nút chuyển Preview/Source ngay cạnh các tab.
-*   **Thay đổi (Changes):** tab thứ hai hiển thị diff từng dòng, tô sáng các từ thay đổi, so với phiên bản hiện tại, phiên bản liền trước hoặc bất kỳ phiên bản nào khác. Diff có thể xem dạng Unified hoặc Side by side, các dòng không đổi được thu gọn (nhấp để mở rộng), nút thay đổi trước/sau nhảy nhanh giữa các điểm sửa, kèm bộ đếm số dòng thêm và xóa. Ghi chú Markdown được so sánh trên mã nguồn. Ghi chú rich-text được so sánh trên văn bản thuần, nên riêng việc đổi định dạng chữ sẽ không hiện trong diff. Phía trên phần diff, tab hiển thị thay đổi tiêu đề (cũ → mới) và các tag đã thêm hoặc gỡ giữa hai phiên bản đang so sánh.
+*   **Thay đổi (Changes):** tab thứ hai hiển thị diff từng dòng, tô sáng các từ thay đổi, so với phiên bản hiện tại, phiên bản liền trước hoặc bất kỳ phiên bản nào khác. Diff có thể xem dạng Unified hoặc Side by side, các dòng không đổi được thu gọn (nhấp để mở rộng), nút thay đổi trước/sau nhảy nhanh giữa các điểm sửa, kèm bộ đếm số dòng thêm và xóa. Ghi chú Markdown được so sánh trên mã nguồn. Phía trên phần diff, tab hiển thị thay đổi tiêu đề (cũ → mới) và các tag đã thêm hoặc gỡ giữa hai phiên bản đang so sánh.
 *   **Thao tác (Actions):** menu "Actions" chứa "Restore this revision", "Save a revision", "Copy content" và "Delete this revision". "Save a revision" lưu ngay nội dung hiện tại, các mục còn lại tác động lên phiên bản đang chọn.
 *   **Khôi phục:** việc khôi phục trả lại cho ghi chú đúng nội dung, tiêu đề và tag của phiên bản đã chọn. Trạng thái bị ghi đè sẽ không tự động được lưu: nếu thấy quan trọng, hãy lưu một bản trước ("Save a revision" trong menu Actions, hoặc **Ctrl + Alt + S**). Tiêu đề khi khôi phục tuân theo quy tắc đặt tên: nếu một ghi chú khác trong cùng thư mục đã có tiêu đề đó, hậu tố dạng "(1)" sẽ được thêm vào. Các phiên bản lưu từ thời kỳ chưa ghi nhận tag sẽ không chứa tag và giữ nguyên các tag hiện tại của ghi chú.
 
@@ -790,7 +789,7 @@ Trang Cài đặt được chia thành các mục, mỗi mục chứa các thẻ
 - **Sidebar:** thứ tự và màu sắc các nút trên thanh biểu tượng bên trái (nhấp chuột phải vào một nút cũng mở bộ chọn màu), bộ lọc độ tuổi ghi chú, vị trí hiển thị các ghi chú không thuộc thư mục nào, làm mờ các thư mục bạn không làm việc tới.
 - **Note content:** độ rộng ghi chú, xem trước tệp đính kèm, viền ảnh mặc định, vị trí chèn công việc mới, khối code, tệp đính kèm và backlink ở cuối ghi chú, kiểm tra chính tả, phím tắt mở menu lệnh, vị trí thanh công cụ định dạng.
 - **Markdown:** chế độ xem mặc định, các chế độ mà nút chuyển chế độ xem của ghi chú xoay vòng qua (live preview, rich text, split), phông chữ trình soạn thảo, Markdown đóng khung và tô màu.
-- **Diary:** định dạng, mẫu và định dạng ngày của bài nhật ký mới.
+- **Diary:** mẫu và định dạng ngày của bài nhật ký mới.
 - **Sync & history:** Git Sync, ghi chú ngoại tuyến và thời gian lưu giữ lịch sử chỉnh sửa (một phiên bản tự động mỗi ngày sau 24 giờ đầu, cùng số phiên bản an toàn mỗi ghi chú).
 - **My Account:** ngôn ngữ giao diện, múi giờ và định dạng ngày giờ.
 
@@ -990,6 +989,7 @@ data/
     │   ├── entries/             # Tệp ghi chú của người dùng (HTML/MD)
     │   ├── attachments/         # Tệp đính kèm của người dùng
     │   ├── snapshots/           # Các phiên bản trước của ghi chú (revisions)
+    │   ├── pre-7.0-html/        # Ghi chú rich text như trước khi nâng cấp lên 7.0
     │   ├── backgrounds/         # Ảnh nền workspace
     │   └── backups/             # Tệp nén sao lưu chuẩn bị cho tải xuống
     ├── 2/                       # User ID 2
@@ -1335,7 +1335,6 @@ Mật khẩu viết trên dòng lệnh có thể bị bất kỳ người dùng 
 
 Xuất từng ghi chú bằng nút **Export** trên thanh công cụ ghi chú:
 
-  - **Ghi chú Rich text:** Xuất ra HTML, hoặc thành một tệp HTML duy nhất có nhúng sẵn toàn bộ hình ảnh
   - **Ghi chú Markdown:** Xuất ra Markdown, ra HTML, hoặc thành một tệp HTML duy nhất có nhúng sẵn hình ảnh
   - **Danh sách công việc:** Các tùy chọn tương tự, cộng thêm xuất JSON thô của danh sách
 
@@ -1371,6 +1370,7 @@ Nếu hoàn toàn không thể tải lên qua trình duyệt, trang Restore / Im
 Nhập trực tiếp một hoặc nhiều ghi chú HTML, Markdown hoặc văn bản thuần:
 
   - Hỗ trợ các định dạng `.html`, `.md`, `.markdown`, `.txt` và `.json`
+  - Tệp `.html` được chuyển thành ghi chú Markdown
   - Chọn được tối đa 50 tệp cùng lúc, có thể chỉnh lại trong Settings > Admin Tools > Import Limits
 
 </details>
@@ -1382,7 +1382,7 @@ Nhập trực tiếp một hoặc nhiều ghi chú HTML, Markdown hoặc văn b�
 
 Nhập một tệp nén ZIP chứa nhiều ghi chú:
 
-  - Hỗ trợ các định dạng `.html`, `.md`, `.markdown` hoặc `.txt`
+  - Hỗ trợ các định dạng `.html`, `.md`, `.markdown` hoặc `.txt`, tệp `.html` được chuyển thành ghi chú Markdown
   - Tệp ZIP có thể chứa tối đa 300 tệp, có thể chỉnh lại trong Settings > Admin Tools > Import Limits
   - Khi nhập tệp ZIP, Poznote tự động nhận diện và tái tạo lại cấu trúc thư mục
 
@@ -1480,7 +1480,7 @@ Poznote vẫn tiếp tục làm việc khi không có mạng theo hai cách: cá
 Các ghi chú bạn chỉnh sửa trong 5 ngày gần nhất được tự động lưu giữ trên từng trình duyệt bạn dùng Poznote, và bản sao này được làm mới sau mỗi lần lưu. Khi ở giảng đường, trên tàu hay bất cứ nơi nào mất Wi-Fi, cứ mở đúng địa chỉ Poznote thường dùng: trình duyệt sẽ hiển thị phiên bản ngoại tuyến của Poznote với đầy đủ thanh bên, trình soạn thảo, thanh công cụ, tìm kiếm và các tab (nhấp đúp hoặc nhấp chuột giữa mở ghi chú trong tab mới, và các tab đang mở khi có mạng cũng được giữ lại), chỉ liệt kê những ghi chú được lưu ngoại tuyến.
 
 *   **Đăng nhập:** nhập mật khẩu lần cuối bạn dùng để đăng nhập trên trình duyệt này, hệ thống kiểm tra cục bộ không cần server. Nếu trước đó bạn chưa từng gõ mật khẩu trên trình duyệt này (do dùng SSO hoặc tự động đăng nhập), tài khoản dùng gần nhất ở đó sẽ mở ra qua nút **Continue as**.
-*   **Đọc và chỉnh sửa:** Ghi chú Rich text, ghi chú Markdown và danh sách công việc đều mở bằng trình soạn thảo quen thuộc, và bạn vẫn tạo được ghi chú mới. Menu `/` và menu chuột phải vẫn hoạt động, ngoại trừ các lệnh đòi hỏi có server (tải ảnh và tệp lên, mẫu ghi chú, bảng vẽ, liên kết sang ghi chú khác). Các loại ghi chú khác như bảng vẽ chỉ dùng được khi có mạng. Thay đổi được giữ tạm trong trình duyệt cho tới khi gửi lên được.
+*   **Đọc và chỉnh sửa:** Ghi chú Markdown và danh sách công việc đều mở bằng trình soạn thảo quen thuộc, và bạn vẫn tạo được ghi chú mới. Menu `/` và menu chuột phải vẫn hoạt động, ngoại trừ các lệnh đòi hỏi có server (tải ảnh và tệp lên, mẫu ghi chú, bảng vẽ, liên kết sang ghi chú khác). Các loại ghi chú khác như bảng vẽ chỉ dùng được khi có mạng. Thay đổi được giữ tạm trong trình duyệt cho tới khi gửi lên được.
 *   **Giữ ngoại tuyến:** mục yêu thích luôn được giữ sẵn, và nút **Keep offline** trong menu của ghi chú hoặc thư mục (gồm cả thư mục con) giữ lại ghi chú bất kể ngày tạo/sửa, kèm mọi tệp đính kèm (PDF, âm thanh, tài liệu) tới 25 MB mỗi tệp. Chính menu của ghi chú cũng báo cho bạn biết nó đã sẵn sàng ngoại tuyến trên trình duyệt này chưa, và trang Notes cùng Folders cũng đánh dấu các ghi chú và thư mục đang có sẵn ngoại tuyến. Trang Notes còn cho phép chọn giữ ngoại tuyến hàng loạt (hoặc bỏ giữ) qua menu thao tác hàng loạt, còn trang Folders có mục **Keep offline** trong menu của từng thư mục.
 *   **Trang Offline:** nút **Offline** trên thanh biểu tượng liệt kê các ghi chú và thư mục đang giữ ngoại tuyến giống như trang Shares: thư mục dạng cây kèm ghi chú, lý do từng ghi chú được giữ (đã chọn giữ ngoại tuyến, nằm trong thư mục giữ ngoại tuyến, yêu thích, mới sửa gần đây), bộ lọc và nút bật/tắt giữ ngoại tuyến. Biểu tượng cảnh báo đánh dấu những ghi chú trình duyệt hiện tại chưa kịp tải về.
 *   **Khi có mạng trở lại:** các thay đổi được tự động gửi lên server. Nếu trong thời gian đó ghi chú cũng bị sửa trên server, hai phiên bản sẽ tự động gộp lại khi có thể; nếu không, phiên bản ngoại tuyến của bạn được lưu thành một ghi chú riêng tên "... (offline copy)". Ghi chú đã bị xóa trên server trong lúc bạn mất mạng sẽ được tạo lại.
@@ -1644,7 +1644,7 @@ Poznote ưu tiên sự đơn giản và tính di động: không framework phứ
 - **Swagger UI** - Tài liệu API tương tác và giao diện thử nghiệm
 
 ### Lưu trữ
-- **Tệp HTML/Markdown** - Ghi chú được lưu dưới dạng tệp HTML hoặc Markdown thuần trên hệ thống tệp
+- **Tệp Markdown** - Ghi chú văn bản được lưu dưới dạng tệp Markdown thuần trên hệ thống tệp
 - **Cơ sở dữ liệu SQLite** - Siêu dữ liệu, tag, liên kết quan hệ và dữ liệu người dùng
 - **Tệp đính kèm** - Lưu trên hệ thống tệp cục bộ, hoặc tùy chọn trên kho đối tượng tương thích S3
 

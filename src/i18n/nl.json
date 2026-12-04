@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Welkom bij Poznote",
-    "content": "<p>Poznote is een platform voor notities en documentatie.</p>\n<br>\nOntdek <a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">alle functies</a> van Poznote.\n<br><br>\nKlik op de knop <code>+</code> om je eerste notitie te maken.\n<br><br>\nTyp in een notitie <code>/</code> of klik met de rechtermuisknop om het opdrachtenmenu te openen."
+    "content": "Poznote is een platform voor notities en documentatie.\n\nOntdek [alle functies](https://poznote.com/index.html#features) van Poznote.\n\nKlik op de knop `+` om je eerste notitie te maken.\n\nTyp in een notitie `/` of klik met de rechtermuisknop om het opdrachtenmenu te openen."
   },
   "markdown_syntax": {
     "menu_item": "Markdown-syntaxis",
@@ -65,7 +65,6 @@
     "calendar": "Kalender",
     "confirm_action": "Actie bevestigen",
     "confirmation": "Bevestiging",
-    "convert": "Converteren",
     "date": {
       "days_ago": "dagen geleden",
       "today": "Vandaag",
@@ -134,8 +133,8 @@
       "language": "De taal van de interface wijzigen.",
       "main_font": "Kies het lettertype dat in de hele applicatie wordt gebruikt.",
       "markdown_font": "Kies het lettertype van de Markdown-editor.",
-      "markdown_default_view_mode": "Kies of Markdown-notities openen in voorbeeld-, bewerk-, livevoorbeeld-, rich-text- of gesplitste modus.",
-      "markdown_new_note_view_mode": "Kies of een nieuwe Markdown-notitie opent in gesplitste weergave, bewerkmodus, livevoorbeeld of rich text. Met livevoorbeeld of rich text schakelen de andere notities ook naar die weergave. Op een telefoon opent een nieuwe notitie nooit in gesplitste weergave.",
+      "markdown_default_view_mode": "Kies of notities openen in voorbeeld-, bewerk-, livevoorbeeld-, rich-text- of gesplitste modus.",
+      "markdown_new_note_view_mode": "Kies of een nieuwe notitie opent in gesplitste weergave, bewerkmodus, livevoorbeeld of rich text. Met livevoorbeeld of rich text schakelen de andere notities ook naar die weergave. Op een telefoon opent een nieuwe notitie nooit in gesplitste weergave.",
       "font_size": "De lettergrootte van notities, zijbalk, codeblokken, de regels voor mappad, tags, bijlagen en backlinks en de instellingenpagina aanpassen.",
       "index_icon_scale": "De grootte van de pictogrammen in de notitielijst aanpassen.",
       "icon_rail_scale": "De grootte van de pictogrammen in de pictogrammenbalk aanpassen.",
@@ -143,7 +142,6 @@
       "date_time_format": "Kies hoe datums en tijden worden weergegeven.",
       "note_age_filter": "Alleen notities tonen die in het gekozen aantal dagen zijn bijgewerkt.",
       "tasklist_insert_order": "Kies of nieuwe taken bovenaan of onderaan takenlijsten worden toegevoegd.",
-      "diary_note_type": "Kies het notitieformaat voor nieuwe dagboekitems.",
       "diary_date_format": "Kies het datumformaat waarmee nieuwe dagboekitems een titel krijgen.",
       "show_created": "De aanmaakdatum in de kop van de notitie tonen.",
       "note_icons": "Aangepaste pictogrammen naast de notitietitels in de lijst tonen.",
@@ -153,11 +151,11 @@
       "folder_icon_opens_kanban": "Een klik op een mappictogram in de notitielijst opent de Kanban-weergave van de map in plaats van de pictogramkiezer. Het pictogram kan nog steeds worden gewijzigd via het mapmenu of de Kanban-weergave.",
       "folder_count_parentheses": "Het aantal notities van een map tussen haakjes tonen, zoals (12), in plaats van in een klein label.",
       "note_width": "De maximale breedte van de notitie-inhoud aanpassen, als percentage van de notitiekolom.",
-      "markdown_split_card_view": "Markdown-notities tonen in een omkaderde gesplitste weergave met editor en voorbeeld.",
+      "markdown_split_card_view": "Notities tonen in een omkaderde gesplitste weergave met editor en voorbeeld.",
       "markdown_split_preview_left": "In gesplitste modus het voorbeeld links en de editor rechts tonen.",
-      "markdown_heading_underline": "Een lijn tekenen onder de koppen van niveau 1 en 2 van Markdown-notities.",
+      "markdown_heading_underline": "Een lijn tekenen onder de koppen van niveau 1 en 2 van notities.",
       "markdown_editor_word_wrap": "Lange regels afbreken in de Markdown-editor en het livevoorbeeld in plaats van horizontaal te scrollen. De notitie zelf wordt niet gewijzigd. Rich text wordt altijd afgebroken.",
-      "markdown_colored": "Markdown-notities kleuren: kies een kleur voor elk kopniveau, inline code, de achtergrond van codeblokken, citaten, tabelkoppen en scheidingslijnen.",
+      "markdown_colored": "Notities kleuren: kies een kleur voor elk kopniveau, inline code, de achtergrond van codeblokken, citaten, tabelkoppen en scheidingslijnen.",
       "code_wrap": "Lange regels in codeblokken afbreken in plaats van horizontaal te scrollen.",
       "code_line_numbers": "Regelnummers tonen in codeblokken in het Markdown-voorbeeld.",
       "code_block_collapsed_lines": "Hoeveel regels van een codeblok zichtbaar blijven als het is ingeklapt, van 0 tot 100. Bij 0 toont een ingeklapt blok niets van zijn inhoud. Een blok met niet meer regels dan dit krijgt geen inklappijl, want inklappen zou niets verbergen.",
@@ -169,7 +167,7 @@
       "note_link_preview": "Als je een link naar een andere notitie aanwijst, verschijnt die notitie in een klein venster, alleen-lezen, zonder dat je de notitie verlaat waarin je bent. Niet op touchscreens.",
       "note_virtual_space": "Lege ruimte laten onder de laatste regel van een notitie, zodat het einde van de tekst tot het midden van het scherm kan worden gescrold in plaats van helemaal onderaan te blijven.",
       "default_image_border": "Afbeeldingen in notities standaard met een rand en zonder opvulling tonen.",
-      "spellcheck_html_notes": "De spellingcontrole van de browser inschakelen in rich text- en Markdown-notities.",
+      "spellcheck_html_notes": "Zet de spellingcontrole van de browser aan in notities.",
       "note_autocapitalize": "Op een telefoon begint het toetsenbord elke zin en elke nieuwe regel met een hoofdletter in notities en taken. Je toetsenbord kan dit ook voor alle apps uitschakelen.",
       "slash_menu_trigger": "Kies op een computer of het opdrachtenmenu opent door / te typen, met Alt + /, of helemaal niet via het toetsenbord. Een rechtermuisklik in een notitie opent het, ongeacht deze instelling.",
       "slash_menu_trigger_mobile": "Kies op mobiel of het opdrachtenmenu opent door / te typen, met Alt + / op een fysiek toetsenbord, of helemaal niet via het toetsenbord.",
@@ -214,7 +212,7 @@
       "login_disabled": "Kies de accounts die zonder wachtwoord openen. De inlogpagina toont ze onder het wachtwoordformulier, en iedereen die deze instantie kan bereiken kan ze openen. Als het enige account van de instantie is gekozen, is er helemaal geen inlogpagina. De API blijft om inloggegevens vragen.",
       "outbound_hosts": "Gebruikers die geen beheerder zijn kunnen webhooks, Git Sync en hun eigen AI-, transcriptie- of MCP-servers alleen met openbare internethosts verbinden. Geef hier de lokale hosts of netwerken op die ze mogen gebruiken, zoals een Ollama- of n8n-server. Beheerders zijn niet beperkt.",
       "embeds": "Notities kunnen inhoud van deze sites insluiten, zoals een YouTube-video of een GeoGebra-applet. Schakel de sites uit die je instantie nooit mag laden. Geen andere site kan worden ingesloten, en hier kan geen site worden toegevoegd.",
-      "markdown_view_cycle": "Kies de weergaven die het weergavemenu van een Markdown-notitie naast de klassieke weergave aanbiedt (voorbeeld, met het potlood om te bewerken). Weggelaten weergaven worden niet getoond. Als er geen is gekozen, wordt de knop verborgen. Op een telefoon biedt het menu nooit de gesplitste modus aan.",
+      "markdown_view_cycle": "Kies de weergaven die het weergavemenu van een notitie naast de klassieke weergave aanbiedt (voorbeeld, met het potlood om te bewerken). Weggelaten weergaven worden niet getoond. Als er geen is gekozen, wordt de knop verborgen. Op een telefoon biedt het menu nooit de gesplitste modus aan.",
       "connected_apps": "Chat-apps zoals ChatGPT of Claude via de MCP-server met je notities verbinden, en ze op elk moment loskoppelen.",
       "custom_logo": "Het Poznote-logo vervangen door je eigen logo, voor elke gebruiker: in het browsertabblad, op de inlogpagina, in de pictogrammenbalk en als pictogram van de geïnstalleerde app.",
       "two_factor_required": "Elk account dat met een wachtwoord inlogt moet tweestapsverificatie gebruiken. Een account zonder stelt het in bij de volgende keer inloggen, en sessies die zonder zijn geopend worden beëindigd. Het accountwachtwoord werkt dan niet meer via de API: apps gebruiken in plaats daarvan een app-wachtwoord. Inloggen via SSO valt hier niet onder, de identiteitsprovider regelt de tweede factor.",
@@ -566,7 +564,6 @@
       "note_font_size": "Lettergrootte",
       "note_age_filter": "Filter op leeftijd van notities",
       "tasklist_insert_order": "Invoegvolgorde van takenlijst",
-      "diary_default_note_type": "Formaat van dagboekitem",
       "diary_date_format": "Datumformaat van dagboekitem",
       "timezone": "Tijdzone",
       "date_time_format": "Datum- en tijdformaat",
@@ -735,7 +732,6 @@
     }
   },
   "download": "Downloaden",
-  "convert": "Converteren",
   "create": "Maken",
   "edit": "Bewerken",
   "delete": "Verwijderen",
@@ -796,8 +792,7 @@
   "attachments": {
     "empty": "Geen bijlagen.",
     "upload": {
-      "button_uploading": "Uploaden...",
-      "uploading": "Uploaden..."
+      "button_uploading": "Uploaden..."
     },
     "actions": {
       "view": "Bekijken",
@@ -936,12 +931,11 @@
     "insert_markdown": {
       "title": "Markdown invoegen",
       "menu_item": "Markdown invoegen",
-      "hint": "Plak of typ Markdown in het vak hieronder. Het wordt omgezet naar rich text die je kunt bekijken en daarna in je notitie kunt invoegen.",
+      "hint": "Plak of typ Markdown in het vak hieronder. Bekijk het resultaat in het voorbeeld en voeg het dan in je notitie in.",
       "placeholder": "Plak of typ hier Markdown",
       "preview_label": "Voorbeeld",
       "insert": "Invoegen",
-      "converting": "Omzetten...",
-      "error": "Omzetten mislukt. Probeer het opnieuw.",
+      "error": "Invoegen mislukt. Probeer het opnieuw.",
       "no_note": "Er is geen notitie geopend."
     },
     "update": {
@@ -1128,7 +1122,7 @@
     },
     "markdown_font": {
       "title": "Lettertype van de Markdown-editor",
-      "description": "Lettertype tijdens het bewerken van een Markdown-notitie. Het weergegeven voorbeeld houdt het lettertype van de app. De lettertypen zijn die op je apparaat.",
+      "description": "Lettertype tijdens het bewerken van een notitie. Het weergegeven voorbeeld houdt het lettertype van de app. De lettertypen zijn die op je apparaat.",
       "options": {
         "inherit": "Lettertype van de app (standaard)",
         "monospace": "Systeem-monospace"
@@ -1247,11 +1241,8 @@
     "create": {
       "title_in_folder": "Maken in {{folder}}",
       "folder_fallback": "map",
-      "note": {
-        "title": "Rich-text-notitie"
-      },
       "markdown": {
-        "title": "Markdown-notitie"
+        "title": "Notitie"
       },
       "task_list": {
         "title": "Takenlijst"
@@ -1303,20 +1294,6 @@
       "message": "Wat wil je verplaatsen?",
       "move_link_only": "Alleen deze snelkoppeling verplaatsen",
       "move_target_note": "De oorspronkelijke notitie verplaatsen"
-    },
-    "convert": {
-      "title": "Notitie omzetten",
-      "message": "Weet je zeker dat je deze notitie wilt omzetten?",
-      "to_html_title": "Omzetten naar rich text",
-      "to_html_message": "Hiermee wordt je Markdown-notitie omgezet naar een rich-text-notitie.",
-      "to_html_warning": "Voordat je deze notitie omzet, kun je haar dupliceren om een kopie te bewaren voor het geval de omzetting niet aan je verwachtingen voldoet.",
-      "to_markdown_title": "Omzetten naar Markdown",
-      "to_markdown_message": "Hiermee wordt je rich-text-notitie omgezet naar Markdown. Ingesloten afbeeldingen worden als bijlagen opgeslagen.",
-      "to_markdown_warning": "Voordat je deze notitie omzet, kun je haar dupliceren om een kopie te bewaren voor het geval de omzetting niet aan je verwachtingen voldoet.",
-      "converting": "Notitie omzetten...",
-      "success": "Notitie omgezet!",
-      "error": "Fout bij het omzetten van de notitie",
-      "duplicate_button": "Dupliceren"
     },
     "export": {
       "title": "Notitie exporteren",
@@ -1461,7 +1438,7 @@
     },
     "markdown_default_view_mode": {
       "title": "Standaardweergave",
-      "description": "Kies hoe Markdown-notities worden geopend:",
+      "description": "Kies hoe notities worden geopend:",
       "options": {
         "preview": "Voorbeeld",
         "edit": "Bewerken",
@@ -1717,7 +1694,6 @@
       "paste_note": "Hier plakken",
       "enter_note_name": "Voer een notitietitel in",
       "attachments": "Bijlagen",
-      "convert_note": "Notitie omzetten",
       "keep_offline": "Offline bewaren",
       "stop_offline": "Niet meer offline bewaren",
       "available_offline": "Offline beschikbaar in deze browser",
@@ -1832,8 +1808,7 @@
     "filter_folders": "Mappen filteren...",
     "filter_placeholder": "Notities filteren op titel, tags of ID...",
     "filter_type": "Filteren op type",
-    "type_html": "Rich text",
-    "type_markdown": "Markdown",
+    "type_markdown": "Notitie",
     "type_tasklist": "Takenlijst",
     "type_excalidraw": "Excalidraw",
     "filter_age": "Filteren op leeftijd",
@@ -1880,9 +1855,6 @@
     "list": "Lijst",
     "bullet_list": "Lijst met opsommingstekens",
     "numbered_list": "Genummerde lijst",
-    "lettered_list": "Lijst met letters",
-    "roman_list": "Lijst met Romeinse cijfers",
-    "dash_list": "Lijst met streepjes",
     "checklist": "Checklist",
     "done": "Klaar",
     "image": "Afbeelding",
@@ -1993,7 +1965,6 @@
     "copy": "Kopiëren",
     "cut": "Knippen",
     "paste": "Plakken",
-    "paste_plain": "Plakken zonder opmaak",
     "paste_blocked": "De browser staat Poznote hier niet toe het klembord te lezen. Gebruik {{shortcut}} om te plakken."
   },
   "api": {
@@ -2063,9 +2034,6 @@
       "align_left": "Links",
       "align_center": "Midden",
       "align_right": "Rechts",
-      "reset_column_widths": "Kolombreedtes herstellen",
-      "fit_to_content": "Tabel aan inhoud aanpassen",
-      "full_width": "Tabel op volle breedte",
       "formulas": "Formules",
       "formula_column": "Kolom",
       "formula_row": "Rij",
@@ -2105,10 +2073,9 @@
     "errors": {
       "create_task_list": "Fout bij het maken van de takenlijst",
       "create_task_list_prefix": "Fout bij het maken van de takenlijst: ",
-      "create_markdown_note": "Fout bij het maken van de Markdown-notitie",
-      "create_markdown_note_prefix": "Fout bij het maken van de Markdown-notitie: ",
-      "conversion_failed_prefix": "Conversiefout: {{error}}",
-      "network_error_converting": "Netwerkfout bij het converteren van de notitie"
+      "create_markdown_note": "Fout bij het maken van de notitie",
+      "create_markdown_note_prefix": "Fout bij het maken van de notitie: ",
+      "conversion_failed_prefix": "Conversiefout: {{error}}"
     },
     "toolbar": {
       "favorite_add": "Toevoegen aan favorieten",
@@ -2116,13 +2083,11 @@
       "public_note": "Notitie delen",
       "attachments_with_count": "Bijlagen ({{count}})",
       "menu_actions": "Menuacties",
-      "convert_to_html": "Converteren naar rich text",
       "note_width": "Notitiebreedte",
       "note_width_current": "Notitiebreedte: {{width}}",
       "note_width_default": "Standaard ({{width}})",
       "split_width": "Breedte van de gesplitste weergave",
       "split_resize": "Sleep om de panelen te vergroten of verkleinen",
-      "convert_to_markdown": "Converteren naar Markdown",
       "share_note": "Delen",
       "copy_as_markdown": "Kopiëren als Markdown",
       "copied_as_markdown": "Gekopieerd als Markdown",
@@ -2204,8 +2169,7 @@
       "value_copied": "{{value}} gekopieerd"
     },
     "editor": {
-      "placeholder_desktop": "Typ tekst, gebruik / of klik met de rechtermuisknop voor het opdrachtmenu, plak afbeeldingen of sleep een afbeelding naar de cursor.",
-      "placeholder_mobile": "Typ tekst of plak hier afbeeldingen..."
+      "placeholder_desktop": "Typ tekst, gebruik / of klik met de rechtermuisknop voor het opdrachtmenu, plak afbeeldingen of sleep een afbeelding naar de cursor."
     }
   },
   "editor": {
@@ -2282,7 +2246,6 @@
       "insert_excalidraw": "Excalidraw-diagram invoegen",
       "insert_emoji": "Emoji invoegen",
       "insert_table": "Tabel invoegen",
-      "insert_checklist": "Checklist invoegen",
       "toggle_checklist": "Checklist aan/uit",
       "remove_checklist": "Selectievakjes verwijderen",
       "add_separator": "Scheidingslijn toevoegen",
@@ -2313,10 +2276,6 @@
       "cancel": "Annuleren",
       "save": "Opslaan"
     },
-    "paste": {
-      "images_dropped_one": "1 afbeelding kon niet worden geplakt. Kopieer ze afzonderlijk om ze toe te voegen.",
-      "images_dropped_other": "{{count}} afbeeldingen konden niet worden geplakt. Kopieer ze een voor een om ze toe te voegen."
-    },
     "view_menu": {
       "title": "Weergave wijzigen",
       "classic": "Klassiek",
@@ -2343,22 +2302,11 @@
     "add_border_no_padding": "Rand zonder opvulling toevoegen",
     "remove_border_no_padding": "Rand zonder opvulling verwijderen",
     "delete_image": "Afbeelding verwijderen",
-    "links": "Links",
-    "open_link": "Link openen",
-    "add_link": "Link toevoegen",
-    "edit_link": "Link bewerken",
-    "remove_link": "Link verwijderen",
     "image_copied": "Afbeelding gekopieerd",
     "copy_failed": "De afbeelding kon niet worden gekopieerd.",
     "copy_blocked": "De browser laat Poznote alleen afbeeldingen kopiëren via HTTPS.",
     "link_modal": {
-      "title_add": "Link aan afbeelding toevoegen",
-      "title_edit": "Link van afbeelding bewerken",
-      "description": "Met deze link wordt de afbeelding klikbaar wanneer de notitie wordt gedeeld.",
-      "url_label": "Voer URL in:",
-      "url_placeholder": "https://www.example.com",
-      "cancel": "Annuleren",
-      "ok": "OK"
+      "url_label": "Voer URL in:"
     }
   },
   "backup_export": {
@@ -2717,7 +2665,7 @@
       },
       "import_notes": {
         "title": "Notities importeren?",
-        "body": "Hiermee worden alle HTML-bestanden uit de ZIP geïmporteerd. De bestanden worden toegevoegd aan je bestaande notities.",
+        "body": "Alle notities uit de ZIP worden geïmporteerd (HTML-bestanden worden omgezet naar Markdown). Ze worden aan je bestaande notities toegevoegd.",
         "confirm": "Ja, notities importeren"
       },
       "import_attachments": {
@@ -2740,7 +2688,7 @@
       "ok": "OK",
       "no_zip_selected_title": "Geen ZIP-bestand geselecteerd",
       "no_zip_selected_restore": "Selecteer een volledig ZIP-back-upbestand voordat je verdergaat met herstellen.",
-      "no_zip_selected_notes": "Selecteer een ZIP-bestand met HTML-notities voordat je verdergaat met importeren.",
+      "no_zip_selected_notes": "Selecteer een ZIP-bestand met notities voordat je importeert.",
       "no_zip_selected_attachments": "Selecteer een ZIP-bestand met bijlagen voordat je verdergaat met importeren.",
       "no_sql_selected_title": "Geen SQL-bestand geselecteerd",
       "no_sql_selected_body": "Selecteer een SQL-bestand voordat je verdergaat met de database-import.",
@@ -3630,17 +3578,6 @@
       "show_all": "Alles tonen",
       "no_changes": "Geen wijzigingen gevonden in debug."
     },
-    "limitations": {
-      "title": "Beperkingen van synchronisatie",
-      "element": "Element",
-      "html_notes": "HTML-notities",
-      "markdown_notes": "Markdown-notities",
-      "text_content": "Tekstinhoud",
-      "attachments": "Bestandsbijlagen",
-      "embedded_images": "Afbeeldingen",
-      "metadata": "Metadata (tags, datum, ID)",
-      "embedded_note": "Ingesloten afbeeldingen blijven behouden in HTML, maar worden niet weergegeven op {{provider}}"
-    },
     "not_configured": {
       "title": "{{provider}}-synchronisatie niet geconfigureerd",
       "description": "Om {{provider}}-synchronisatie te gebruiken, moet je je {{provider}}-inloggegevens configureren in het .env-bestand.",
@@ -3666,7 +3603,7 @@
       "name": "Notities op titel en mappen op naam, van A tot Z",
       "date_modified": "Laatst gewijzigde notities eerst",
       "date_created": "Laatst aangemaakte notities en mappen eerst",
-      "type": "Notities gegroepeerd op type (notitie, Markdown, takenlijst, tekening, link), daarna op titel",
+      "type": "Notities gegroepeerd per type (notitie, takenlijst, tekening, snelkoppeling), daarna op titel",
       "custom": "De volgorde die je instelt door notities en mappen te slepen"
     },
     "menu_items": {
@@ -3759,7 +3696,7 @@
       "user_description": "Aantal notities en schijfruimte die je account gebruikt.",
       "user_s3_notice": "Bijlagen worden in S3-opslag bewaard in plaats van lokaal, zoals de beheerder heeft ingesteld.",
       "db_help": "De database bewaart je instellingen en de ruwe tekst van je notities, gebruikt om snel te zoeken.",
-      "files_help": "De bestanden zijn de inhoud van je notities, in HTML- of Markdown-formaat.",
+      "files_help": "De bestanden zijn de inhoud van je notities.",
       "table_id": "ID",
       "table_account": "Account",
       "table_notes": "Notities",
@@ -5639,7 +5576,7 @@
     "tree_delete": "De geselecteerde notities en mappen naar de prullenbak verplaatsen",
     "focus_mode": "Focusmodus in- of uitschakelen",
     "search_notes": "De notities doorzoeken",
-    "markdown_view_toggle": "Een Markdown-notitie wisselen tussen bewerken en voorbeeld",
+    "markdown_view_toggle": "Een notitie wisselen tussen bewerken en voorbeeld",
     "new_note": "Een notitie maken:"
   },
   "account_note": {
@@ -5724,8 +5661,7 @@
     },
     "new": {
       "button": "Nieuwe notitie",
-      "note": "Notitie",
-      "markdown": "Markdown-notitie",
+      "markdown": "Notitie",
       "tasklist": "Takenlijst"
     },
     "note": {
@@ -5852,7 +5788,6 @@
     "no_differences": "Geen verschillen",
     "no_differences_hint": "Beide versies hebben dezelfde inhoud, titel en tags.",
     "no_previous": "Dit is de oudste revisie: er is niets eerder om mee te vergelijken.",
-    "text_compare_hint": "Rich-text-notities worden op hun tekst vergeleken: een wijziging van alleen de opmaak is niet zichtbaar.",
     "markdown_preview": "Voorbeeld",
     "markdown_source": "Bron",
     "empty_content": "(Lege inhoud)",
@@ -6169,5 +6104,13 @@
       "copy_only": "Alleen een beheerder kan een notitie naar een ander account verplaatsen: stuur een kopie.",
       "no_recipient": "Geef het account van de ontvanger op."
     }
+  },
+  "conversion_notice": {
+    "title": "Je notities zijn nu Markdown-notities",
+    "what": "Poznote 7.0 heeft je rich-textnotities omgezet naar Markdown. Ze behouden hun tekst, opmaak, afbeeldingen en bijlagen, en openen in de weergave Rich text, die ze toont zoals voorheen.",
+    "why": "Poznote had twee editors voor dezelfde notities, dus elke functie werd twee keer gebouwd en twee keer gerepareerd. Markdown is een standaard platte-tekstformaat dat AI-agents goed lezen en schrijven, en één editor maakt Poznote lichter, sneller en stabieler.",
+    "backup": "Op de server staat een volledige back-up van je account, gemaakt vlak voor de omzetting. Om terug te gaan naar versie 6, zet je hem terug in een Poznote 6-instantie.",
+    "download": "Back-up downloaden",
+    "close": "Begrepen"
   }
 }

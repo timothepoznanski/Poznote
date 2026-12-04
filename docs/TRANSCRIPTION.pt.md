@@ -90,7 +90,7 @@ Depois de configurada, a transcrição aparece em dois lugares.
 
 ### Ditar
 
-O ditado passa por **Gravar áudio**, em **Inserir** e **Mídia** no menu de comandos de toda nota, tanto em texto formatado quanto em Markdown, e na barra de edição acima do teclado no celular. Digitar `/dict`, `/voice` ou `/transcribe` encontra o item diretamente, já que o filtro também pesquisa nos submenus.
+O ditado passa por **Gravar áudio**, em **Inserir** e **Mídia** no menu de comandos de toda nota e na barra de edição acima do teclado no celular. Digitar `/dict`, `/voice` ou `/transcribe` encontra o item diretamente, já que o filtro também pesquisa nos submenus.
 
 Uma caixa de diálogo se abre, e a gravação começa quando você toca em **Iniciar**, que é também quando o navegador pede o microfone pela primeira vez. Uma barra de nível mostra que o microfone está realmente captando algo, e o cronômetro mostra o tempo decorrido em relação à duração máxima definida pelo administrador, por exemplo `1:12 / 10:00`.
 

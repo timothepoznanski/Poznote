@@ -515,6 +515,16 @@ docker compose up -d
 
 Ihre Daten bleiben im Verzeichnis `./data` erhalten und sind von der Aktualisierung nicht betroffen.
 
+### Aktualisierung auf 7.0
+
+Poznote 7.0 kennt für Textnotizen nur noch ein Format: Markdown. Der Notiztyp Rich Text entfällt, und eine Markdown-Notiz öffnet sich standardmäßig in der Ansicht **Rich Text**, die die Notiz schon beim Tippen formatiert darstellt und die Markdown-Syntax ausblendet, sodass sich das Schreiben wie bisher anfühlt.
+
+*   **Bei der Aktualisierung:** Jede Rich-Text-Notiz wird beim Start des aktualisierten Containers automatisch in Markdown umgewandelt, ohne dass Sie etwas tun müssen. Titel, Tags, Ordner, Anhänge und Datumsangaben bleiben unverändert, und auch die Versionen jeder Notiz werden umgewandelt. Beim Wiederherstellen einer Sicherung, die vor 7.0 erstellt wurde, werden deren Notizen auf dieselbe Weise umgewandelt.
+*   **Zuerst ein automatisches Backup:** Bei der Aktualisierung speichert Poznote, bevor irgendetwas geändert wird, ein vollständiges Backup jedes Kontos in `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`, ob es Rich-Text-Notizen hat oder nicht. Es enthält das Konto im Zustand von Version 6 und kann in einer 6.x-Instanz wiederhergestellt werden. Die Meldung beim ersten Besuch nach der Aktualisierung bietet den Download an. Wenn Sie zu Version 6 zurückkehren und erneut aktualisieren, wird es durch ein neues ersetzt. Es wird nicht erstellt, wenn auf dem Datenträger nicht genug freier Speicherplatz ist.
+*   **Die Originale bleiben erhalten:** Das HTML jeder umgewandelten Notiz wird in `data/users/{user id}/pre-7.0-html/{note id}.html` gespeichert, zusammen mit einer `report.json`, die für jede Notiz auflistet, was Markdown nicht übernehmen konnte. Erstellen Sie vor der Aktualisierung trotzdem ein [Backup](#sicherung--export). Dieser Ordner zählt nicht zu den Speicherkontingenten und ist nicht in den Poznote-Backups enthalten: Sobald Sie Ihre Notizen geprüft haben, können Sie ihn löschen, um den Platz freizugeben.
+*   **Was Markdown nicht übernehmen kann:** einen Link auf einem Bild, eine Listennummerierung mit Buchstaben oder römischen Ziffern (a, b, c oder i, ii, iii), Spaltenbreiten von Tabellen, verbundene Tabellenzellen, Hoch- und Tiefstellung. Der Text selbst bleibt immer erhalten.
+*   **Importe:** `.html`-Dateien und ältere Poznote-ZIP-Sicherungen mit `.html`-Notizen werden weiterhin angenommen. Ihre Notizen werden beim Import in Markdown umgewandelt.
+
 ### Beta-Versionen
 
 Beta-Versionen bringen neue Funktionen, bevor sie als stabile Version erscheinen, und sind auf der [Release-Seite](https://github.com/timothepoznanski/poznote/releases) als Vorabversionen aufgeführt. Sie werden unter dem Tag `latest-and-beta` veröffentlicht, das immer auf die neueste Version zeigt, ob Beta oder stabil.
@@ -675,26 +685,15 @@ Die vollständige Liste der Einschränkungen und die Endpunkte zur Verwaltung de
 
 ## Notiztypen
 
-Poznote bietet mehrere Notiztypen, die jeweils auf eine andere Arbeitsweise zugeschnitten sind. Rich Text und Markdown sind die beiden Notizformate; die übrigen unten bauen darauf auf.
+Poznote bietet mehrere Notiztypen, die jeweils auf eine andere Arbeitsweise zugeschnitten sind. Notizen werden in Markdown geschrieben; die übrigen Typen unten bauen darauf auf. Rich-Text-Notizen gibt es seit Poznote 7.0 nicht mehr, siehe [Aktualisierung auf 7.0](#aktualisierung-auf-70).
 
 <details>
-<summary><strong>Rich-Text-Notizen</strong></summary>
+<summary><strong>Notizen</strong></summary>
 &nbsp;
 
-*   **Editor:** Direkte WYSIWYG-Bearbeitung (What You See Is What You Get).
-*   **Speicherung:** Als `.html`-Dateien im Datenverzeichnis des Benutzers gespeichert. Da es sich um Standard-HTML handelt, lassen sie sich direkt in jedem Webbrowser öffnen.
-*   **Exklusive Funktionen:**
-    *   **Umfangreiche Formatierung:** Native Unterstützung für Textfarben, Hervorhebungen und Standard-HTML-Elemente.
-    *   **Interaktive Oberfläche:** Elemente lassen sich direkt im Editor bearbeiten.
-</details>
-
-<details>
-<summary><strong>Markdown-Notizen</strong></summary>
-&nbsp;
-
-*   **Editor:** Editor für Markdown-Syntax mit Echtzeit-Vorschau.
+*   **Editor:** Eine Notiz öffnet sich standardmäßig in der Ansicht **Rich Text**, die die Notiz schon beim Tippen formatiert darstellt und die Markdown-Syntax ausblendet. Die Ansichtsschaltfläche wechselt zur Live-Vorschau (die Syntax erscheint in der gerade bearbeiteten Zeile), zum Quelltext-Editor, zur Vorschau oder zur geteilten Ansicht.
 *   **Speicherung:** Als `.md`-Dateien im Datenverzeichnis des Benutzers gespeichert.
-*   **Exklusive Funktionen:**
+*   **Funktionen:**
     *   **Mermaid-Diagramme:** Native Unterstützung für die Erzeugung von Diagrammen (Flussdiagramme, Sequenzdiagramme usw.) über ` ```mermaid `-Codeblöcke.
     *   **Mathematische Formeln:** Zuverlässige LaTeX-Unterstützung für mathematische Formeln mit der Syntax `$ inline $` und `$$ block $$`.
     *   **Portabilität:** Standard-Markdown-Format, kompatibel mit jedem externen Editor oder Static-Site-Generator.
@@ -725,7 +724,7 @@ Poznote bietet mehrere Notiztypen, die jeweils auf eine andere Arbeitsweise zuge
 
 *   **Funktion:** Verwenden Sie vorformulierte Inhalte wieder, um Ihre Dokumentation zu vereinheitlichen, von der vollständigen Notiz bis zum kurzen Textbaustein.
 *   **Einrichtung:** Legen Sie die Notizen, die Sie wiederverwenden möchten, in einen Ordner namens `Templates` (Unterordner sind erlaubt). Ein Arbeitsbereich namens `Templates` funktioniert ebenfalls und steht in jedem Arbeitsbereich zur Verfügung. Der Name wird auch in der Sprache der Oberfläche erkannt (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **In eine Notiz einfügen:** Tippen Sie in einer Rich-Text- oder Markdown-Notiz `/template` (oder `/` gefolgt vom Titel der Vorlage) und wählen Sie eine Vorlage aus: Ihr Inhalt wird an der Cursorposition eingefügt und umgewandelt, falls Vorlage und Notiz nicht vom selben Typ sind.
+*   **In eine Notiz einfügen:** Tippen Sie in einer Notiz `/template` (oder `/` gefolgt vom Titel der Vorlage) und wählen Sie eine Vorlage aus: Ihr Inhalt wird an der Cursorposition eingefügt.
 *   **Neue Notiz aus einer Vorlage:** Duplizieren Sie die Vorlagennotiz, oder duplizieren Sie einen ganzen `Templates`-Ordner, um ein Projekt mit einer fertigen Ordnerstruktur zu beginnen.
 </details>
 
@@ -738,7 +737,7 @@ Poznote bietet mehrere Notiztypen, die jeweils auf eine andere Arbeitsweise zuge
 *   **Ein anderer Tag:** Die Kalender-Schaltfläche neben den Ansichtsoptionen wählt einen beliebigen Tag aus, auch auf dem Smartphone. Tage mit einem Eintrag sind mit einem Punkt markiert; die Auswahl eines solchen Tages öffnet seinen Eintrag, jeder andere Tag erhält einen neuen Eintrag mit diesem Datum.
 *   **Board-Ansicht:** Einträge werden als Karten angezeigt, nach Monat gruppiert und die neuesten zuerst, mit einem Filter, um frühere Einträge schnell zu finden.
 *   **Journalansicht:** Die Schriftrollen-Schaltfläche neben den Ansichtseinstellungen wechselt zu einer einzigen Lesespalte: jeder Eintrag mit seinem vollständigen Inhalt, die neuesten zuerst, nachgeladen beim Scrollen. Der Filter wirkt auch hier. Ein Klick auf einen Eintrag oder seinen Stift bearbeitet ihn direkt an Ort und Stelle; Änderungen werden beim Tippen gespeichert. Die Tag-Schaltfläche neben dem Stift macht die Tags des Eintrags bearbeitbar: Tags hinzufügen oder entfernen, ohne die Notiz zu öffnen.
-*   **Format:** Neue Einträge werden als Rich-Text- oder Markdown-Notizen angelegt, je nach der Einstellung „Format der Tagebucheinträge“ unter **Einstellungen > Verhalten**.
+*   **Format:** Neue Einträge sind Markdown-Notizen.
 </details>
 
 ## Versionen
@@ -751,7 +750,7 @@ Versionen bewahren frühere Stände des Inhalts einer Notiz samt Titel und Tags 
 
 *   **Verlauf:** Die linke Spalte listet die Versionen der Notiz nach Tagen gruppiert auf, jede mit ihrer Art: Automatisch, Manuell, Vor KI-Änderung oder Vor MCP-Änderung. Das Abzeichen „Aktuell“ kennzeichnet die Versionen, die mit der aktuellen Notiz identisch sind, „Unverändert“ die, die mit der Version davor identisch sind. Beide Abzeichen setzen auch denselben Titel und dieselben Tags voraus.
 *   **Inhalt:** Die Seite öffnet sich auf diesem Reiter, der die ausgewählte Version selbst gerendert anzeigt. Bei Markdown-Notizen sitzt ein Umschalter Vorschau/Quelltext neben den Reitern.
-*   **Änderungen:** Der zweite Reiter zeigt einen zeilenweisen Vergleich mit hervorgehobenen geänderten Wörtern, wahlweise gegenüber der aktuellen Version, der vorherigen Version oder einer beliebigen anderen Version. Der Vergleich wird Einspaltig oder Nebeneinander angezeigt, unveränderte Zeilen werden eingeklappt (per Klick aufklappbar), die Schaltflächen für die vorherige und nächste Änderung springen von einer Änderung zur nächsten, und die Anzahl der hinzugefügten und entfernten Zeilen wird angezeigt. Markdown-Notizen werden anhand ihres Quelltexts verglichen. Rich-Text-Notizen werden anhand ihres Textes verglichen, eine reine Formatierungsänderung ist also nicht zu sehen. Über dem Vergleich zeigt der Reiter die Titeländerung (alt → neu) sowie die Tags, die zwischen den beiden verglichenen Versionen hinzugefügt oder entfernt wurden.
+*   **Änderungen:** Der zweite Reiter zeigt einen zeilenweisen Vergleich mit hervorgehobenen geänderten Wörtern, wahlweise gegenüber der aktuellen Version, der vorherigen Version oder einer beliebigen anderen Version. Der Vergleich wird Einspaltig oder Nebeneinander angezeigt, unveränderte Zeilen werden eingeklappt (per Klick aufklappbar), die Schaltflächen für die vorherige und nächste Änderung springen von einer Änderung zur nächsten, und die Anzahl der hinzugefügten und entfernten Zeilen wird angezeigt. Markdown-Notizen werden anhand ihres Quelltexts verglichen. Über dem Vergleich zeigt der Reiter die Titeländerung (alt → neu) sowie die Tags, die zwischen den beiden verglichenen Versionen hinzugefügt oder entfernt wurden.
 *   **Aktionen:** Das Menü „Aktionen“ enthält „Diese Version wiederherstellen“, „Version speichern“, „Inhalt kopieren“ und „Diese Version löschen“. „Version speichern“ speichert sofort den aktuellen Inhalt, die übrigen Einträge wirken auf die ausgewählte Version.
 *   **Wiederherstellen:** Eine Wiederherstellung gibt der Notiz den Inhalt, den Titel und die Tags der Version zurück. Der Stand, den sie ersetzt, wird nicht gespeichert: Ist er wichtig, speichern Sie vorher eine Version („Version speichern“ im Menü Aktionen oder **Strg + Alt + S**). Ein wiederhergestellter Titel folgt den Regeln für das Umbenennen: Trägt bereits eine andere Notiz im selben Ordner diesen Titel, wird ein Zusatz wie „(1)“ angehängt. Eine Version, die gespeichert wurde, bevor Tags erfasst wurden, enthält keine Tags und lässt die Tags der Notiz unverändert.
 
@@ -789,7 +788,7 @@ Die Einstellungsseite ist in Abschnitte unterteilt, jeder mit den Karten, die zu
 - **Seitenleiste:** die Reihenfolge und die Farben der Schaltflächen der linken Symbolleiste (ein Rechtsklick auf eine davon öffnet ebenfalls die Farbauswahl), der Zeitfilter für Notizen, wo Notizen ohne Ordner stehen, das Abdunkeln der Ordner, in denen Sie nicht arbeiten.
 - **Notizinhalt:** die Breite der Notiz, die Vorschau von Anhängen, der Standardrahmen für Bilder, die Einfügestelle neuer Aufgaben, Codeblöcke, Anhänge und Backlinks am Ende einer Notiz, die Rechtschreibprüfung, das Tastenkürzel des Befehlsmenüs, der Platz der Formatierungsleiste.
 - **Markdown:** der Standard-Anzeigemodus, die Ansichten, die die Ansichtsschaltfläche einer Notiz durchläuft (Live-Vorschau, Rich Text, geteilt), die Schriftart des Editors, gerahmtes und farbiges Markdown.
-- **Tagebuch:** das Format, die Vorlage und das Datumsformat neuer Einträge.
+- **Tagebuch:** die Vorlage und das Datumsformat neuer Einträge.
 - **Synchronisierung und Verlauf:** Git Sync, die Offline-Notizen und wie lange Revisionen aufbewahrt werden (eine automatische Revision pro Tag jenseits der letzten 24 Stunden, und die Sicherheitsrevisionen pro Notiz).
 - **Mein Konto:** die Sprache der Oberfläche, die Zeitzone und das Datumsformat.
 
@@ -989,6 +988,7 @@ data/
     │   ├── entries/             # User's note files (HTML/MD)
     │   ├── attachments/         # User's attachments
     │   ├── snapshots/           # Earlier versions of the user's notes (revisions)
+    │   ├── pre-7.0-html/        # Rich-Text-Notizen im Zustand vor der Aktualisierung auf 7.0
     │   ├── backgrounds/         # Workspace background images
     │   └── backups/             # Backup archives prepared for download
     ├── 2/                       # User ID 2
@@ -1330,7 +1330,6 @@ Ein Passwort auf der Befehlszeile kann jeder Benutzer des Rechners in der Prozes
 
 Exportieren Sie einzelne Notizen über die Schaltfläche **Exportieren** in der Werkzeugleiste der Notiz:
 
-  - **Rich-Text-Notizen:** Export als HTML oder als einzelne HTML-Datei mit eingebetteten Bildern
   - **Markdown-Notizen:** Export als Markdown, als HTML oder als einzelne HTML-Datei mit eingebetteten Bildern
   - **Aufgabenlisten:** dieselben Optionen, dazu ein JSON-Rohexport der Liste
 
@@ -1366,6 +1365,7 @@ Ist ein Upload überhaupt nicht möglich, bietet die Seite **Wiederherstellen / 
 Importieren Sie eine oder mehrere HTML-, Markdown- oder Textnotizen direkt:
 
   - Unterstützt die Dateitypen `.html`, `.md`, `.markdown`, `.txt` und `.json`
+  - `.html`-Dateien werden in Markdown-Notizen umgewandelt
   - Bis zu 50 Dateien können gleichzeitig ausgewählt werden, einstellbar unter Einstellungen > Admin-Werkzeuge > Importlimits
 
 </details>
@@ -1377,7 +1377,7 @@ Importieren Sie eine oder mehrere HTML-, Markdown- oder Textnotizen direkt:
 
 Importieren Sie ein ZIP-Archiv mit mehreren Notizen:
 
-  - Unterstützt die Dateitypen `.html`, `.md`, `.markdown` oder `.txt`
+  - Unterstützt die Dateitypen `.html`, `.md`, `.markdown` oder `.txt`, wobei `.html`-Dateien in Markdown-Notizen umgewandelt werden
   - ZIP-Archive können bis zu 300 Dateien enthalten, einstellbar unter Einstellungen > Admin-Werkzeuge > Importlimits
   - Beim Import eines ZIP-Archivs erkennt Poznote die Ordnerstruktur automatisch und legt sie neu an
 
@@ -1475,7 +1475,7 @@ Poznote funktioniert auf zwei Arten auch ohne Netzwerk: Die zuletzt geänderten 
 Die in den letzten 5 Tagen geänderten Notizen werden in jedem Browser aufbewahrt, in dem Sie Poznote verwenden, und diese Kopie wird nach jedem Speichern aktualisiert. Im Unterricht, im Zug oder überall ohne WLAN öffnen Sie die gewohnte Poznote-Adresse: Der Browser zeigt die Offline-Version von Poznote mit derselben Seitenleiste, denselben Editoren, derselben Werkzeugleiste, derselben Suche und denselben Tabs (ein Doppelklick oder ein Mittelklick öffnet eine Notiz in einem neuen Tab, und die online geöffneten Tabs werden übernommen), listet aber nur die offline aufbewahrten Notizen auf.
 
 *   **Anmeldung:** Geben Sie das Passwort Ihrer letzten Anmeldung in diesem Browser ein, es wird ohne den Server geprüft. Haben Sie in diesem Browser nie Ihr Passwort eingegeben (SSO, automatische Anmeldung), öffnet sich das zuletzt verwendete Konto mit der Schaltfläche **Weiter als**.
-*   **Lesen und Bearbeiten:** Rich-Text-Notizen, Markdown-Notizen und Aufgabenlisten öffnen sich in ihrem gewohnten Editor, und neue Notizen können erstellt werden. Das /-Menü und das Rechtsklick-Menü funktionieren ebenfalls, ohne die Befehle, die den Server brauchen (hochzuladende Bilder und Dateien, Vorlagen, Zeichnungen, Links zu anderen Notizen). Andere Notiztypen, etwa Zeichnungen, bleiben nur online verfügbar. Änderungen bleiben im Browser, bis sie gesendet sind.
+*   **Lesen und Bearbeiten:** Markdown-Notizen und Aufgabenlisten öffnen sich in ihrem gewohnten Editor, und neue Notizen können erstellt werden. Das /-Menü und das Rechtsklick-Menü funktionieren ebenfalls, ohne die Befehle, die den Server brauchen (hochzuladende Bilder und Dateien, Vorlagen, Zeichnungen, Links zu anderen Notizen). Andere Notiztypen, etwa Zeichnungen, bleiben nur online verfügbar. Änderungen bleiben im Browser, bis sie gesendet sind.
 *   **Offline behalten:** Favoriten werden immer aufbewahrt, und **Offline behalten** im Menü einer Notiz oder eines Ordners (Unterordner eingeschlossen) bewahrt sie unabhängig vom Datum auf, mit allen Anhängen (PDF, Audio, Dateien) bis 25 MB pro Datei. Dasselbe Menü einer Notiz zeigt an, ob sie in diesem Browser offline verfügbar ist, und die Seiten Notizen und Ordner markieren die in diesem Browser offline verfügbaren Notizen und Ordner. Auf der Seite Notizen lassen sich über die Sammelaktionen auch mehrere Notizen auf einmal offline behalten (oder nicht mehr), und die Seite Ordner bietet **Offline behalten** im Menü jedes Ordners.
 *   **Offline-Seite:** Die Schaltfläche **Offline** der Symbolleiste listet die offline behaltenen Notizen und Ordner auf, wie die Seite Freigaben: Ordner als Baum mit ihren Notizen, der Grund, warum jede Notiz behalten wird (offline behalten, in einem offline behaltenen Ordner, Favorit, kürzlich geändert), ein Filter und eine Schaltfläche, um eine Notiz offline zu behalten oder damit aufzuhören. Ein Warnsymbol markiert eine Notiz, die dieser Browser noch nicht hat.
 *   **Wieder online:** Die Änderungen werden automatisch gesendet. Wurde eine Notiz inzwischen auch auf dem Server geändert, werden beide Fassungen nach Möglichkeit zusammengeführt, andernfalls wird Ihre Offline-Fassung als eigene Notiz mit dem Namen „... (Offline-Kopie)“ behalten. Eine inzwischen auf dem Server gelöschte Notiz wird neu angelegt.
@@ -1639,7 +1639,7 @@ Poznote setzt auf Einfachheit und Portabilität: keine komplexen Frameworks, kei
 - **Swagger UI**: Interaktive Oberfläche zur API-Dokumentation und zum Testen
 
 ### Speicherung
-- **HTML-/Markdown-Dateien**: Notizen werden als einfache HTML- oder Markdown-Dateien im Dateisystem gespeichert
+- **Markdown-Dateien**: Textnotizen werden als einfache Markdown-Dateien im Dateisystem gespeichert
 - **SQLite-Datenbank**: Metadaten, Tags, Beziehungen und Benutzerdaten
 - **Dateianhänge**: Im lokalen Dateisystem oder optional in einem S3-kompatiblen Objektspeicher gespeichert
 

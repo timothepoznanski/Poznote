@@ -303,7 +303,7 @@
                         userId: userId,
                         id: noteId,
                         isNew: false,
-                        type: note.type || 'note',
+                        type: note.type || 'markdown',
                         workspace: note.workspace || '',
                         folderId: note.folderId === undefined ? null : note.folderId,
                         heading: note.heading || '',
@@ -350,7 +350,7 @@
             userId: userId,
             id: -now,
             isNew: true,
-            type: fields.type || 'note',
+            type: fields.type || 'markdown',
             workspace: fields.workspace || '',
             folderId: fields.folderId === undefined ? null : fields.folderId,
             heading: fields.heading || '',
@@ -602,7 +602,7 @@
         var body = {
             heading: heading,
             content: entry.content,
-            type: entry.type || 'note',
+            type: entry.type || 'markdown',
             workspace: entry.workspace || undefined
         };
         if (entry.folderId) {
@@ -625,7 +625,7 @@
             userId: Number(userId),
             id: Number(note.id !== undefined && note.id !== null ? note.id : entry.id),
             heading: note.heading !== undefined ? String(note.heading) : entry.heading,
-            type: entry.type || 'note',
+            type: entry.type || 'markdown',
             workspace: note.workspace || entry.workspace || '',
             folderId: note.folder_id !== undefined ? note.folder_id : (entry.folderId === undefined ? null : entry.folderId),
             tags: entry.tags || '',

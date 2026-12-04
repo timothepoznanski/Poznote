@@ -188,10 +188,9 @@ function markdownOrderedListStart($marker) {
 /**
  * Opening tag of an ordered list. The note draws the numbers with the CSS
  * counter "item", which cannot read the start attribute, so a list that does
- * not start at 1 also carries the matching counter-reset: the markup
- * rich-text notes store since #1534 (poznoteListStartStyle() of
- * lib/html-sanitize.php). Same as _mdOrderedListOpenTag() in
- * js/markdown-parser.js.
+ * not start at 1 also carries the matching counter-reset (#1534, #1831,
+ * poznoteListStartStyle() of lib/html-sanitize.php). Same as
+ * _mdOrderedListOpenTag() in js/markdown-parser.js.
  */
 function markdownOrderedListOpenTag($start) {
     if ($start === null) {
@@ -608,23 +607,66 @@ function applyMarkdownInlineEmphasis($text) {
  * its "*" and "_" are not emphasis.
  */
 function renderMarkdownLinkText($linkText) {
-    $html = htmlspecialchars($linkText, ENT_QUOTES, 'UTF-8');
+    // A coloured span, a <br> and an <u> in the label are drawn, as in
+    // _mdRenderLinkText() (js/markdown-parser.js): a coloured link converted
+    // from a 6.x rich-text note writes "[<span style=…>label</span>](url)".
+    // Tags and addresses are set aside during the emphasis passes: a "*" or
+    // a "_" in a style or an address is not emphasis.
+    $setAside = [];
+    $protect = function($piece) use (&$setAside) {
+        $setAside[] = $piece;
+        return "\x00LNKTXT" . (count($setAside) - 1) . "\x00";
+    };
 
-    $addresses = [];
-    $html = preg_replace_callback('/(^|[\s(])(https?:\/\/[^\s<]+)/m', function($matches) use (&$addresses) {
+    $linkText = (string)$linkText;
+    $html = '';
+    $open = [];
+    $last = 0;
+    if (preg_match_all('/<span\s+style="([^"]+)">|<\/span>|<br\s*\/?>|<u(?=[\s\/>])([^>]*)>|<\/u>/i', $linkText, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+        foreach ($tags as $match) {
+            $html .= htmlspecialchars(substr($linkText, $last, $match[0][1] - $last), ENT_QUOTES, 'UTF-8');
+            $last = $match[0][1] + strlen($match[0][0]);
+            $tag = strtolower($match[0][0]);
+            if (strpos($tag, '<span') === 0) {
+                $html .= $protect('<span style="' . htmlspecialchars($match[1][0], ENT_QUOTES, 'UTF-8') . '">');
+                $open[] = 'span';
+            } elseif (strpos($tag, '<br') === 0) {
+                $html .= $protect('<br>');
+            } elseif (strpos($tag, '<u') === 0) {
+                $html .= $protect('<u' . sanitizeMarkdownPassthroughTagAttrs('u', isset($match[2]) ? $match[2][0] : '') . '>');
+                $open[] = 'u';
+            } else {
+                // A closing tag only closes what this text opened
+                $name = $tag === '</span>' ? 'span' : 'u';
+                if ($open && end($open) === $name) {
+                    array_pop($open);
+                    $html .= $protect('</' . $name . '>');
+                } else {
+                    $html .= htmlspecialchars($match[0][0], ENT_QUOTES, 'UTF-8');
+                }
+            }
+        }
+    }
+    $html .= htmlspecialchars(substr($linkText, $last), ENT_QUOTES, 'UTF-8');
+
+    $html = preg_replace_callback('/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use ($protect) {
         [$url, $trailing] = splitMarkdownAutolinkTrailing($matches[2]);
         if ($url === '') {
             return $matches[0];
         }
-        $addresses[] = $url;
-        return $matches[1] . "\x00LNKTXT" . (count($addresses) - 1) . "\x00" . $trailing;
+        return $matches[1] . $protect($url) . $trailing;
     }, $html);
 
     $html = applyMarkdownInlineEmphasis($html);
 
-    return preg_replace_callback('/\x00LNKTXT(\d+)\x00/', function($matches) use ($addresses) {
-        return $addresses[(int)$matches[1]];
+    $html = preg_replace_callback('/\x00LNKTXT(\d+)\x00/', function($matches) use ($setAside) {
+        return $setAside[(int)$matches[1]];
     }, $html);
+
+    while ($open) {
+        $html .= '</' . array_pop($open) . '>';
+    }
+    return $html;
 }
 
 /**
@@ -986,8 +1028,9 @@ function parseMarkdown($text, array $options = []) {
     
     // Only match $ if not preceded by \ or $ (to allow escaping and avoid matching $$)
     // and if not followed by a space (opening) and content doesn't end with a space (closing)
-    // also ensures it's not followed by a digit to avoid matching currency like $10 and $20
-    $text = preg_replace_callback('/(?<![\\\\$])\$(?!\\$)([^\s$](?:[^$]*?[^\s$])?)\$(?!\\d)/', function($matches) use (&$protectedMathInline, &$mathInlineIndex, &$placeholderSources) {
+    // also ensures it's not followed by a digit to avoid matching currency like $10 and $20.
+    // An escaped \$ never closes a formula (it cannot open one either, see the lookbehind).
+    $text = preg_replace_callback('/(?<![\\\\$])\$(?!\\$)([^\s$](?:[^$]*?[^\s$\\\\])?)\$(?!\\d)/', function($matches) use (&$protectedMathInline, &$mathInlineIndex, &$placeholderSources) {
         $math = trim($matches[1]);
         $placeholder = "\x00MATHINLINE" . $mathInlineIndex . "\x00";
         $placeholderSources[$placeholder] = $matches[0];
@@ -1283,13 +1326,16 @@ function parseMarkdown($text, array $options = []) {
         $protectedUrls = [];
 
         // Auto-link URLs in angle brackets: <https://example.com>
-        $text = preg_replace_callback('/&lt;(https?:\/\/[^>]+)&gt;/', function($matches) use (&$protectedUrls) {
+        $text = preg_replace_callback('/&lt;(https?:\/\/(?:(?!&lt;|&gt;)[^\s\x00])+)&gt;/', function($matches) use (&$protectedUrls) {
             $protectedUrls[] = '<a href="' . $matches[1] . '" target="_blank" rel="noopener">' . $matches[1] . '</a>';
             return "\x00URL" . (count($protectedUrls) - 1) . "\x00";
         }, $text);
 
         // Auto-link plain URLs like GitHub-style markdown behavior
-        $text = preg_replace_callback('/(^|[\s(])((?:https?:\/\/)[^\s<]+)/m', function($matches) use (&$protectedUrls) {
+        // (an address stops at a placeholder and at an escaped < or >:
+        // swallowing a protected span put its tag inside href="…", whose
+        // quote then let the span's style write attributes of the link)
+        $text = preg_replace_callback('/(^|[\s(])((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use (&$protectedUrls) {
             $prefix = $matches[1];
             $url = $matches[2];
             // (the emphasis markers closing a format right behind the address
@@ -1300,7 +1346,9 @@ function parseMarkdown($text, array $options = []) {
                 return $matches[0];
             }
 
-            $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+            // (the text is already escaped here: "&" is "&amp;", which a
+            // second escape showed as "&amp;" in the page)
+            $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8', false);
             $protectedUrls[] = '<a href="' . $safeUrl . '" target="_blank" rel="noopener">' . $safeUrl . '</a>';
             return $prefix . "\x00URL" . (count($protectedUrls) - 1) . "\x00" . $trailing;
         }, $text);
@@ -1366,7 +1414,53 @@ function parseMarkdown($text, array $options = []) {
     // else keeps the historical inline-styles-joined-by-<br> behavior. Blank
     // lines adjacent to those blocks are dropped since the block provides its
     // own spacing.
-    $renderQuoteLines = function($quoteLines) use ($applyInlineStyles) {
+    // A run of list lines inside a quote or a callout body (js/markdown-parser.js
+    // has the same): nested by indentation, with the start number of an
+    // ordered list and the box of a task. The boxes are disabled, having no
+    // data-line to write back to. Before 7.0 a rich-text callout could hold a
+    // list, and the conversion writes it as "> - item".
+    $renderQuoteList = function(array $listLines) use ($applyInlineStyles) {
+        $html = '';
+        $stack = [];
+        foreach ($listLines as $line) {
+            if (!preg_match('/^(\s*)([-*+]|(\d{1,9})[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/', $line, $m)) {
+                continue;
+            }
+            $indent = strlen(str_replace("\t", '    ', $m[1]));
+            $tag = $m[3] !== '' ? 'ol' : 'ul';
+            $task = isset($m[4]) && $m[4] !== '';
+            while ($stack && $indent < $stack[count($stack) - 1]['indent']) {
+                $html .= '</li></' . array_pop($stack)['tag'] . '>';
+            }
+            $top = $stack ? $stack[count($stack) - 1] : null;
+            if ($top && $indent === $top['indent'] && $tag !== $top['tag']) {
+                $html .= '</li></' . array_pop($stack)['tag'] . '>';
+                $top = $stack ? $stack[count($stack) - 1] : null;
+            }
+            if ($top && $indent === $top['indent']) {
+                $html .= '</li>';
+            } else {
+                if ($tag === 'ol') {
+                    $html .= markdownOrderedListOpenTag(markdownOrderedListStart($m[3]));
+                } else {
+                    $html .= $task ? '<ul class="task-list">' : '<ul>';
+                }
+                $stack[] = ['indent' => $indent, 'tag' => $tag];
+            }
+            if ($task) {
+                $html .= '<li class="task-list-item"><input type="checkbox" class="markdown-task-checkbox" disabled' . (strtolower($m[4]) === 'x' ? ' checked' : '') . '> <span class="task-text">' . $applyInlineStyles($m[5]) . '</span>';
+            } else {
+                $html .= '<li>' . $applyInlineStyles($m[5]);
+            }
+        }
+        while ($stack) {
+            $html .= '</li></' . array_pop($stack)['tag'] . '>';
+        }
+        return $html;
+    };
+
+    $renderQuoteLines = function($quoteLines) use ($applyInlineStyles, $renderQuoteList, &$renderQuoteLines) {
+        $quoteLines = array_values($quoteLines);
         $htmlParts = [];
         $textRun = [];
         $skipBlankAfterBlock = false;
@@ -1381,8 +1475,33 @@ function parseMarkdown($text, array $options = []) {
                 array_pop($textRun);
             }
         };
-        foreach ($quoteLines as $ql) {
-            if (preg_match('/^(#{1,6})\s+(.+)$/', $ql, $hm)) {
+        $count = count($quoteLines);
+        for ($qi = 0; $qi < $count; $qi++) {
+            $ql = $quoteLines[$qi];
+            if (preg_match('/^\s*(?:&gt;|>)/', $ql)) {
+                // A quote inside the quote ("> > text")
+                $nested = [];
+                while ($qi < $count && preg_match('/^\s*(?:&gt;|>)[ \t]?(.*)$/', $quoteLines[$qi], $nm)) {
+                    $nested[] = $nm[1];
+                    $qi++;
+                }
+                $qi--;
+                $trimTrailingBlanks();
+                $flushRun();
+                $htmlParts[] = '<blockquote>' . $renderQuoteLines($nested) . '</blockquote>';
+                $skipBlankAfterBlock = true;
+            } elseif (preg_match('/^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/', $ql)) {
+                $items = [];
+                while ($qi < $count && preg_match('/^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/', $quoteLines[$qi])) {
+                    $items[] = $quoteLines[$qi];
+                    $qi++;
+                }
+                $qi--;
+                $trimTrailingBlanks();
+                $flushRun();
+                $htmlParts[] = $renderQuoteList($items);
+                $skipBlankAfterBlock = true;
+            } elseif (preg_match('/^(#{1,6})\s+(.+)$/', $ql, $hm)) {
                 $trimTrailingBlanks();
                 $flushRun();
                 $level = strlen($hm[1]);
@@ -1589,13 +1708,13 @@ function parseMarkdown($text, array $options = []) {
         }
         
         // Blockquotes - collect multi-line blockquotes
-        if (preg_match('/^&gt;\s*(.*)$/', $line, $matches)) {
+        if (preg_match('/^&gt;[ \t]?(.*)$/', $line, $matches)) {
             $flushParagraph();
             $blockquoteLines = [];
             $blockquoteLines[] = $matches[1];
 
             // Continue collecting consecutive blockquote lines
-            while ($i + 1 < count($lines) && preg_match('/^&gt;\s*(.*)$/', $lines[$i + 1], $nextMatch)) {
+            while ($i + 1 < count($lines) && preg_match('/^&gt;[ \t]?(.*)$/', $lines[$i + 1], $nextMatch)) {
                 $i++;
                 $blockquoteLines[] = $nextMatch[1];
             }
@@ -1722,6 +1841,7 @@ function parseMarkdown($text, array $options = []) {
             $baseIndent = null;
             $baseMarkerType = null; // 'bullet' (-, *, +) or 'number' (1.)
             $startNumber = null; // first number of an ordered list (#1831)
+            $lastBaseNumber = null; // number of the last top-level item of an ordered list
             
             while ($currentIndex < count($lines)) {
                 $currentLine = $lines[$currentIndex];
@@ -1764,6 +1884,16 @@ function parseMarkdown($text, array $options = []) {
                         if ($lookMatch && $baseIndent !== null && strlen($lookMatches[1]) === $baseIndent && 
                             ($isTaskList || $lookMarkerType === $baseMarkerType)) {
                             $foundContinuation = true;
+                        }
+
+                        // "1." after a blank line, following an item numbered 2 or
+                        // more, is a list that starts again: two numbered lists a
+                        // rich-text note kept apart by an empty line (7.0
+                        // conversion). "1." everywhere stays one list, the lazy
+                        // numbering of Markdown. js/markdown-parser.js does the same.
+                        if ($foundContinuation && !$isTaskList && $baseMarkerType === 'number' && $baseIndent === 0
+                            && $lookMatches[2] === '1.' && $lastBaseNumber !== null && $lastBaseNumber >= 2) {
+                            $foundContinuation = false;
                         }
                         
                         break; // Stop after finding non-blank content
@@ -1827,6 +1957,10 @@ function parseMarkdown($text, array $options = []) {
                     if (!$isTaskList && $markerType === 'number') {
                         $startNumber = markdownOrderedListStart($marker);
                     }
+                }
+                if (!$isTaskList && $markerType === 'number' && $indent === $baseIndent) {
+                    $markerParts = explode('.', rtrim((string)$marker, '.'));
+                    $lastBaseNumber = (int)end($markerParts);
                 }
                 
                 // Special behavior: Marker type change at root level (indent=0) creates nested list
@@ -2029,7 +2163,8 @@ function parseMarkdown($text, array $options = []) {
                         $cellContent = $applyInlineStyles($row[$c]);
                         $alignment = isset($tableAlignments[$c]) ? $tableAlignments[$c] : '';
                         $alignAttr = $alignment !== '' ? ' style="text-align: ' . $alignment . ';"' : '';
-                        // Kept by a rich-text note the Markdown is converted to
+                        // The computed cell: css/table-picker.css marks it on
+                        // the trash page, which shows this output
                         $formulaAttr = isset($tableRows[$r]['formulas'][$c]) ? ' data-formula="' . $tableRows[$r]['formulas'][$c] . '"' : '';
                         $tableHTML .= '<' . $cellTag . $alignAttr . $formulaAttr . '>' . $cellContent . '</' . $cellTag . '>';
                     }
@@ -2055,162 +2190,3 @@ function parseMarkdown($text, array $options = []) {
     return restoreMarkdownBackslashEscapes(implode("\n", $result), $protectedEscapes);
 }
 
-/**
- * Adapts parseMarkdown() output for a rich-text (HTML) note.
- *
- * In the Markdown preview a code block gets its breathing room from the CSS
- * margins of <pre>, but ".noteentry pre" forces "margin: 0 !important", so a
- * converted note glues the code block to the paragraph above it and welds two
- * consecutive code blocks together. Rich-text notes have no such margin to
- * lean on, so the empty lines have to be real: an empty paragraph, the same
- * one parseMarkdown() already emits for authored blank lines. A task list is
- * rewritten for the same reason: the markup the Markdown preview styles means
- * nothing to a rich-text note, which has a checklist of its own.
- *
- * Used by every path that turns Markdown into the content of an HTML note
- * (the "Convert to HTML" action, the "Insert Markdown" modal, the AI
- * assistant, a Markdown diary template), so they can never drift apart.
- */
-function parseMarkdownForRichText($text) {
-    return addRichTextParagraphSpacing(
-        addRichTextCodeBlockSpacing(
-            convertTaskListsToChecklists(parseMarkdown($text))
-        )
-    );
-}
-
-/**
- * Turns the task lists of a Markdown rendering into the checklists a
- * rich-text note is made of.
- *
- * parseMarkdown() writes "- [x] text" as <ul class="task-list"> with a
- * <input class="markdown-task-checkbox">, markup the Markdown preview and the
- * public pages style themselves. A rich-text note knows nothing about it:
- * ".noteentry" carries no rule for it, so a converted list came out with the
- * bullets of a plain list, no strikethrough on a ticked line, and a checkbox
- * no script listens to. The editor's own checklist (js/checklist.js) is the
- * same list one level down, so the conversion writes that instead: same look
- * as the preview, and the boxes can be ticked, indented and edited like any
- * other checklist. Converting back reads both shapes (html_to_markdown.php),
- * so a note still goes to Markdown and back unchanged.
- */
-function convertTaskListsToChecklists($html) {
-    if (strpos($html, 'task-list') === false) {
-        return $html;
-    }
-
-    // The inline styles createChecklist() writes, so a converted list and one
-    // typed in the editor are the same markup
-    $html = str_replace(
-        '<ul class="task-list">',
-        '<ul class="checklist" style="list-style: none; padding-left: 0; margin: 8px 0;">',
-        $html
-    );
-
-    return preg_replace_callback(
-        '~<li class="task-list-item"[^>]*>\s*(<input\b[^>]*class="markdown-task-checkbox"[^>]*>)\s*<span class="task-text"([^>]*)>~',
-        function ($matches) {
-            // Search the input tag itself: "checked" is an attribute of its
-            // own there, never a value of another one
-            $checked = (bool) preg_match('/\schecked(?=[\s>=\/])/i', $matches[1]);
-            $text = '';
-            if (preg_match('/\sdata-text="([^"]*)"/', $matches[2], $attribute)) {
-                // Already escaped by parseMarkdown(), and data-value holds the
-                // same plain text data-text does
-                $text = $attribute[1];
-            }
-
-            return '<li class="checklist-item' . ($checked ? ' checklist-item-checked' : '') . '">'
-                . '<input type="checkbox" class="checklist-checkbox" contenteditable="false"'
-                . ($checked ? ' checked="checked" data-checked="1"' : ' data-checked="0"') . '>'
-                . ' <span class="checklist-text" data-value="' . $text . '">';
-        },
-        $html
-    ) ?? $html;
-}
-
-/**
- * Inserts an empty paragraph between two blocks that carry no air of their
- * own: a paragraph, a toggle and a separator.
- *
- * A blank line is what separates two blocks in Markdown, and a page that
- * renders Markdown shows that break as the air it puts under a paragraph. A
- * rich-text note gives a paragraph no margin at all (css/notes/noteentry.css),
- * so the break has no height there and the text came out of the conversion in
- * one block. A heading, a list or a quote bring their own margins and are
- * left alone; a toggle has next to none, so it counts with the paragraphs,
- * and a separator has none at all ("hr { margin: 0 }", css/notes/editor.css),
- * so the line the Markdown left under it was lost too. The empty paragraph is
- * what the editor itself writes for a blank line, and converting back folds
- * it into the paragraph break it came from, so a note can go back and forth
- * without collecting blank lines.
- *
- * Code blocks are left untouched: the blank lines inside one are its text.
- */
-function addRichTextParagraphSpacing($html) {
-    $spacer = '<p class="blank-line">&nbsp;</p>';
-
-    // Odd indexes hold the code blocks, even indexes the content between them
-    $parts = preg_split('/(<pre\b[^>]*>.*?<\/pre>)/s', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
-    if ($parts === false) {
-        return $html;
-    }
-
-    foreach ($parts as $index => $part) {
-        if ($index % 2 === 1) {
-            continue;
-        }
-        $parts[$index] = preg_replace(
-            '~(?<!class="blank-line">&nbsp;)(</(?:p|details)>|<hr\b[^>]*>)\s*\n\s*(?=<(?:p(?![^>]*class="blank-line")|details|hr)[\s>/])~',
-            '$1' . "\n" . $spacer . "\n",
-            $part
-        ) ?? $part;
-    }
-
-    return implode('', $parts);
-}
-
-/**
- * Inserts an empty paragraph above and below each top-level code block of an
- * HTML fragment, unless one is already there (or the block sits at an edge of
- * the fragment, where there is nothing to separate it from).
- */
-function addRichTextCodeBlockSpacing($html) {
-    $spacer = '<p class="blank-line">&nbsp;</p>';
-
-    // Odd indexes hold the code blocks, even indexes the content between them
-    $parts = preg_split('/(<pre\b[^>]*>.*?<\/pre>)/s', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
-    if ($parts === false || count($parts) < 2) {
-        return $html;
-    }
-
-    $out = '';
-    for ($i = 0, $n = count($parts); $i < $n; $i++) {
-        $part = $parts[$i];
-
-        if ($i % 2 === 1) {
-            // A code block: make sure an empty line precedes it
-            $needsSpacer = trim($out) !== ''
-                && !preg_match('/<p class="blank-line">(?:&nbsp;|\s)*<\/p>\s*$/', $out);
-            if ($needsSpacer) {
-                $out = rtrim($out, "\n") . "\n" . $spacer . "\n";
-            }
-            $out .= $part;
-            continue;
-        }
-
-        // Content following a code block: make sure an empty line separates it.
-        // Two consecutive code blocks leave only a newline here, and the next
-        // block adds the spacer itself through the branch above.
-        $needsSpacer = $i > 0
-            && trim($part) !== ''
-            && !preg_match('/^\s*<p class="blank-line">/', $part);
-        if ($needsSpacer) {
-            $out .= "\n" . $spacer . "\n" . ltrim($part, "\n");
-        } else {
-            $out .= $part;
-        }
-    }
-
-    return $out;
-}

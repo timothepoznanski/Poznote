@@ -14,7 +14,7 @@ function searchQueryDb(array $notes): PDO {
     $con = new Pdo\Sqlite('sqlite::memory:');
     $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $con->createFunction('remove_accents', fn($text) => poznoteFoldAccents((string)$text), 1);
-    $con->createFunction('search_clean_entry', fn($content, $type = 'note') => strip_tags((string)$content), 2);
+    $con->createFunction('search_clean_entry', fn($content, $type = 'markdown') => strip_tags((string)$content), 2);
     $con->exec('CREATE TABLE entries (id INTEGER PRIMARY KEY, heading TEXT, entry TEXT, tags TEXT, type TEXT DEFAULT \'note\')');
     $insert = $con->prepare('INSERT INTO entries (id, heading, entry, tags) VALUES (?, ?, ?, ?)');
     foreach ($notes as $note) {

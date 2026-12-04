@@ -109,7 +109,7 @@ class TasksController
     }
 
     /**
-     * Checklist items of the regular notes (HTML and markdown) of the
+     * Checklist items of the regular (Markdown) notes of the
      * workspace, grouped by note, most recently updated first. Notes without
      * any checklist item are left out. The on-disk entry file is read, as it
      * is the source of truth for note content.
@@ -119,7 +119,7 @@ class TasksController
         $sql = "SELECT id, heading, folder, folder_id, workspace, updated, favorite, type
                   FROM entries
                  WHERE trash = 0
-                   AND type IN ('note', 'markdown')";
+                   AND type = 'markdown'";
         $params = [];
         if ($workspace !== '') {
             $sql .= ' AND workspace = ?';
@@ -132,7 +132,7 @@ class TasksController
 
         $checklists = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $type = (string) ($row['type'] ?? 'note');
+            $type = (string) ($row['type'] ?? 'markdown');
             $filename = getEntryFilename((int) $row['id'], $type);
             if (!is_file($filename)) {
                 continue;

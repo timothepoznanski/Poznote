@@ -67,7 +67,8 @@ function poznoteTransferLinkFolderId(string $url): ?int
 }
 
 /**
- * Rewrite one piece of text (an HTML or Markdown note, or a task's text).
+ * Rewrite one piece of text (a note's Markdown, a drawing's HTML or a task's
+ * text).
  *
  * @param string $text
  * @param bool   $html          true when $text is HTML (escape what is inserted)
@@ -101,7 +102,7 @@ function poznoteTransferRewriteText(string $text, bool $html, array $noteMap, ar
         return 'index.php?' . $target[0] . '=' . $mark . $target[1] . $mark;
     };
 
-    // 1. HTML anchors, in HTML notes and as raw HTML inside Markdown
+    // 1. HTML anchors, as raw HTML inside Markdown or in a drawing's HTML
     $text = (string)preg_replace_callback('#<a\b([^>]*)>(.*?)</a\s*>#is', static function (array $m) use ($resolve, $newAddress, $noteMap, $mark) {
         $attrs = $m[1];
         $href = null;

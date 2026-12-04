@@ -105,7 +105,7 @@
                         ? ' data-shared-via-folder="1" data-shared-folder-name="' . htmlspecialchars($shared_via_folder_name, ENT_QUOTES) . '"'
                         : '';
                 
-                    $note_type = $row['type'] ?? 'note';
+                    $note_type = $row['type'] ?? 'markdown';
                     $note_type_attr = htmlspecialchars((string)$note_type, ENT_QUOTES);
                     
                     $filename = getEntryFilename($row["id"], $note_type);
@@ -207,14 +207,12 @@
                     echo '<button type="button" class="toolbar-btn btn-highlight text-format-btn" title="' . t_h('editor.toolbar.highlight') . '" data-action="toggle-yellow-highlight"><i class="lucide lucide-paintbrush"></i></button>';
                     echo '<button type="button" class="toolbar-btn btn-list-ul text-format-btn" title="' . t_h('editor.toolbar.bullet_list') . '" data-action="exec-unordered-list"><i class="lucide lucide-list-ul"></i></button>';
                     echo '<button type="button" class="toolbar-btn btn-list-ol text-format-btn" title="' . t_h('editor.toolbar.numbered_list') . '" data-action="exec-ordered-list"><i class="lucide lucide-list-ol"></i></button>';
-                    if ($note_type === 'markdown' || $note_type === 'note') {
-                        echo '<button type="button" class="toolbar-btn btn-task-list text-format-btn" title="' . t_h('editor.toolbar.toggle_checklist', [], 'Toggle checklist') . '" data-action="exec-task-list"><i class="lucide lucide-list-check"></i></button>';
-                    }
                     if ($note_type === 'markdown') {
+                        echo '<button type="button" class="toolbar-btn btn-task-list text-format-btn" title="' . t_h('editor.toolbar.toggle_checklist', [], 'Toggle checklist') . '" data-action="exec-task-list"><i class="lucide lucide-list-check"></i></button>';
                         echo '<button type="button" class="toolbar-btn btn-task-remove text-format-btn" title="' . t_h('editor.toolbar.remove_checklist', [], 'Remove checkboxes') . '" data-action="exec-task-remove"><i class="lucide lucide-minus-square"></i></button>';
                     }
                     echo '<button type="button" class="toolbar-btn btn-text-height text-format-btn" title="' . t_h('slash_menu.title', [], 'Title') . '" data-action="change-font-size"><i class="lucide lucide-type-height"></i></button>';
-                    if ($note_type === 'note' || $note_type === 'markdown') {
+                    if ($note_type === 'markdown') {
                         echo '<button type="button" class="toolbar-btn btn-align text-format-btn" title="' . t_h('slash_menu.align', [], 'Align') . '" data-action="change-alignment"><i class="lucide lucide-align-center"></i></button>';
                         echo '<button type="button" class="toolbar-btn btn-quote text-format-btn" title="' . t_h('slash_menu.quote', [], 'Quote') . '" data-action="change-quote"><i class="lucide lucide-quote"></i></button>';
                     }
@@ -223,7 +221,7 @@
                     // (Markdown notes too: the formats of the selection go, js/index-events.js)
                     echo '<button type="button" class="toolbar-btn btn-eraser text-format-btn" title="' . t_h('editor.toolbar.clear_formatting') . '" data-action="exec-remove-format"><i class="lucide lucide-eraser"></i></button>';
                     // Search and replace: kept last in the selection formatting toolbar
-                    if ($note_type === 'note' || $note_type === 'markdown') {
+                    if ($note_type === 'markdown') {
                         echo '<button type="button" class="toolbar-btn btn-search-replace-format text-format-btn" title="' . t_h('editor.toolbar.search_replace', [], 'Search and replace') . '" data-action="open-search-replace-modal" data-note-id="'.$row['id'].'"><i class="lucide lucide-search"></i></button>';
                     }
 
@@ -237,8 +235,6 @@
                         echo '</div>';
                         echo '</div>';
                     }
-
-                    echo '<button type="button" class="toolbar-btn btn-checklist note-action-btn" title="' . t_h('editor.toolbar.insert_checklist') . '" data-action="insert-checklist"><i class="lucide lucide-list-check"></i></button>';
 
                 
                     // Favorite / Share / Attachment buttons
@@ -382,12 +378,6 @@
                     }
 
                     if ($note_type === 'markdown') {
-                        echo '<button type="button" class="toolbar-btn btn-convert note-action-btn" data-action="show-convert-modal" data-note-id="'.$row['id'].'" data-convert-to="html" title="'.t_h('index.toolbar.convert_to_html', [], 'Convert to rich text').'"><i class="lucide lucide-refresh-cw-alt"></i></button>';
-                    } elseif ($note_type === 'note') {
-                        echo '<button type="button" class="toolbar-btn btn-convert note-action-btn" data-action="show-convert-modal" data-note-id="'.$row['id'].'" data-convert-to="markdown" title="'.t_h('index.toolbar.convert_to_markdown', [], 'Convert to Markdown').'"><i class="lucide lucide-refresh-cw-alt"></i></button>';
-                    }
-
-                    if ($note_type === 'note' || $note_type === 'markdown') {
                         echo '<button type="button" class="toolbar-btn btn-search-replace note-action-btn" title="' . t_h('editor.toolbar.search_replace', [], 'Search and replace') . '" data-action="open-search-replace-modal" data-note-id="'.$row['id'].'"><i class="lucide lucide-search"></i></button>';
                     }
 
@@ -443,13 +433,12 @@
                     // lists there when the row is too short
                     echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="show-snapshot" data-note-id="'.$row['id'].'"><i class="lucide lucide-history"></i> '.t_h('snapshot.menu_item', [], 'Revisions').'</button>';
 
-                    // "Insert rich text" (Markdown notes) and "Insert Markdown"
-                    // (HTML notes) are about the content, not the note: they
-                    // live in the Insert section of the slash menu
-                    // (js/slash-command.js, pasteConverted).
+                    // "Insert rich text" and "Insert Markdown" are about the
+                    // content, not the note: they live in the Insert section of
+                    // the slash menu (js/slash-command.js, pasteConverted).
 
                     // Search and replace button (only for note and markdown types, shown in mobile menu)
-                    if ($note_type === 'note' || $note_type === 'markdown') {
+                    if ($note_type === 'markdown') {
                         echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="trigger-mobile-action" data-selector=".btn-search-replace"><i class="lucide lucide-search"></i> '.t_h('editor.toolbar.search_replace', [], 'Search and replace').'</button>';
                         echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="insert-audio-file"><i class="lucide lucide-mic"></i> '.t_h('slash_menu.audio', [], 'Audio').'</button>';
                     }
@@ -496,12 +485,6 @@
                     }
                     echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="print-note" data-note-id="'.$row['id'].'" data-note-type="'.$note_type_attr.'"><i class="lucide lucide-printer"></i> '.t_h('common.print', [], 'Print').'</button>';
 
-                    // Convert button (only for markdown and note types, with appropriate icon)
-                    if ($note_type === 'markdown') {
-                        echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="trigger-mobile-action" data-selector=".btn-convert"><i class="lucide lucide-refresh-cw-alt"></i> '.t_h('index.toolbar.convert_to_html', [], 'Convert to rich text').'</button>';
-                    } elseif ($note_type === 'note') {
-                        echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="trigger-mobile-action" data-selector=".btn-convert"><i class="lucide lucide-refresh-cw-alt"></i> '.t_h('index.toolbar.convert_to_markdown', [], 'Convert to Markdown').'</button>';
-                    }
                     // Information, last: the same window as the (i) of the line
                     // under the title and the floating "..." menu (#noteInfoModal)
                     echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="show-note-info" data-note-id="'.$row['id'].'"><i class="lucide lucide-info"></i> '.t_h('common.information', [], 'Information').'</button>';
@@ -511,7 +494,7 @@
                     echo '</div>';
                     
                     // Search and replace bar (hidden by default) - inside note-header
-                    if ($note_type === 'note' || $note_type === 'markdown') {
+                    if ($note_type === 'markdown') {
                         echo '<div class="search-replace-bar" id="searchReplaceBar'.$row['id'].'" style="display: none;">';
                         echo '<div class="search-replace-controls">';
                         echo '<button type="button" class="search-replace-btn search-replace-toggle-btn" id="searchToggleReplaceBtn'.$row['id'].'" title="'.t_h('search_replace.toggle_replace', [], 'Toggle replace').'" aria-expanded="false"><i class="lucide lucide-chevron-down"></i></button>';
@@ -826,7 +809,7 @@
                         // tasks back from it.)
                         $display_content = '';
                     } else {
-                        // For all other notes (HTML, Excalidraw), use the file content directly
+                        // For all other notes (Excalidraw drawings), use the file content directly
                         $display_content = $entryfinal;
 
                         // Unescape media tags if they were HTML-escaped in the content
@@ -848,33 +831,31 @@
                     }
                     
                     $editable = 'true';
-                    $entry_editable = ($note_type === 'markdown') ? 'false' : $editable;
+                    // A Markdown note is edited by its own editor, a task list
+                    // builds its own interface, and a drawing changes only in
+                    // the Excalidraw editor: since 7.0 nothing is typed into
+                    // the entry of a drawing note (it was the rich-text editor's)
+                    $entry_editable = ($note_type === 'markdown' || $note_type === 'excalidraw') ? 'false' : $editable;
                     $excalidraw_attr = '';
 
                     $placeholder_desktop = t('index.editor.placeholder_desktop', [], 'Enter text, use / or right-click for command menu, paste images or drop an image at cursor.');
-                    $placeholder_mobile = t('index.editor.placeholder_mobile', [], 'Enter text or paste images here...');
                     $placeholder_attr = ' data-ph="' . htmlspecialchars($placeholder_desktop, ENT_QUOTES) . '"';
-                    // On mobile, slash command is not enabled for HTML + Markdown notes
-                    if ($note_type === 'note' || $note_type === 'markdown') {
-                        $placeholder_attr .= ' data-ph-mobile="' . htmlspecialchars($placeholder_mobile, ENT_QUOTES) . '"';
-                    }
 
                     $linked_note_id_attr = '';
                     if (isset($row['linked_note_id']) && $row['linked_note_id']) {
                         $linked_note_id_attr = ' data-linked-note-id="'.(int)$row['linked_note_id'].'"';
                     }
-                    $spellcheck_enabled = poznoteSettingEnabled($settings['spellcheck_html_notes'], false);
-                    $spellcheck_attr = ($note_type === 'note' && $spellcheck_enabled) ? 'true' : 'false';
                     // Auto-capitalisation setting (discussion 1793), on by default
                     $autocapitalize_attr = poznoteSettingEnabled($settings['note_autocapitalize'] ?? null, true) ? 'sentences' : 'off';
-                    $lang_attr = ($note_type === 'note' && $spellcheck_enabled) ? ' lang="'.htmlspecialchars(getUserLanguage(), ENT_QUOTES).'"' : '';
                     // A markdown note is written as its source and turned into the
                     // preview and the editor by js/markdown-view-modes.js, which only
                     // runs once the scripts are in. Until then the source showed as
                     // one block of characters (issue #1498): css/markdown.css keeps
                     // the entry out of sight while it carries this class.
                     $entry_class = 'noteentry' . ($note_type === 'markdown' ? ' markdown-pending' : '');
-                    echo '<div class="'.$entry_class.'" autocomplete="off" autocapitalize="'.$autocapitalize_attr.'" spellcheck="'.$spellcheck_attr.'"'.$lang_attr.' id="entry'.$row['id'].'" data-note-id="'.$row['id'].'" data-note-heading="'.htmlspecialchars($row['heading'] ?? '', ENT_QUOTES).'"'.$placeholder_attr.' contenteditable="'.$entry_editable.'" data-note-type="'.$note_type_attr.'"'.$data_attr.$excalidraw_attr.$linked_note_id_attr.'>'.$display_content.'</div>';
+                    // spellcheck stays off here: a Markdown note is checked by its
+                    // editor (CodeMirror, data-spellcheck on <body>)
+                    echo '<div class="'.$entry_class.'" autocomplete="off" autocapitalize="'.$autocapitalize_attr.'" spellcheck="false" id="entry'.$row['id'].'" data-note-id="'.$row['id'].'" data-note-heading="'.htmlspecialchars($row['heading'] ?? '', ENT_QUOTES).'"'.$placeholder_attr.' contenteditable="'.$entry_editable.'" data-note-type="'.$note_type_attr.'"'.$data_attr.$excalidraw_attr.$linked_note_id_attr.'>'.$display_content.'</div>';
                     // Under the note, the order the scripts leave once they
                     // ran: tiles right under it (renderAttachmentPreviewsNow()
                     // puts them there), then the backlinks, then the

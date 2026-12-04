@@ -241,7 +241,7 @@ components:
           enum: [0, 1]
         type:
           type: string
-          enum: [note, markdown, tasklist, excalidraw]
+          enum: [markdown, tasklist, excalidraw, linked]
         created:
           type: string
           format: date-time
@@ -682,7 +682,12 @@ paths:
                   example: "New Note"
                 content:
                   type: string
+                  description: Note content in Markdown. HTML is converted to Markdown.
                   example: "Note content here"
+                content_format:
+                  type: string
+                  enum: [markdown]
+                  description: The content is Markdown, stored as sent and never taken for HTML to convert.
                 entry:
                   type: string
                   description: Alternative field for content
@@ -706,8 +711,12 @@ paths:
                     parameter.
                 type:
                   type: string
-                  enum: [note, markdown, tasklist]
-                  default: note
+                  enum: [markdown, tasklist, excalidraw]
+                  default: markdown
+                  description: >
+                    Note type. "note" and "html", the rich text type of
+                    versions before 7.0, are still accepted: the note is
+                    created as Markdown and HTML content is converted.
                 tags:
                   oneOf:
                     - type: string
@@ -901,7 +910,7 @@ paths:
       tags: [Notes]
       summary: List notes usable as templates
       description: |
-        Notes the "/template" slash command can insert: HTML and Markdown notes
+        Notes the "/template" slash command can insert: Markdown notes
         kept in a folder named "Templates" (sub-folders included) or in a
         workspace named "Templates". The name is matched case-insensitively,
         in English or in the interface language.
@@ -975,6 +984,11 @@ paths:
                   type: string
                 content:
                   type: string
+                  description: New content. HTML sent to a Markdown note is converted to Markdown.
+                content_format:
+                  type: string
+                  enum: [markdown]
+                  description: The content is Markdown, stored as sent and never taken for HTML to convert. Useful when a note starts with HTML lines of its own.
                 tags:
                   oneOf:
                     - type: string
@@ -1413,7 +1427,7 @@ paths:
       summary: Get the note-link graph
       description: >
         Returns the graph used by the graph view: one node per non-trashed note
-        (note, markdown and tasklist types) and one edge per link between two
+        (notes and task lists) and one edge per link between two
         notes. `folders` lists the folders holding at least one of those notes,
         directly or through a subfolder. A node or a folder whose icon was
         customised carries it in `icon` and `icon_color`. With `limit` the
@@ -1506,7 +1520,7 @@ paths:
     get:
       tags: [Notes]
       summary: Get backlinks for a note
-      description: List all notes that link to this note (HTML links, URL parameters, and wiki-link syntax `[[Note Title]]`)
+      description: List all notes that link to this note (Markdown and HTML links, URL parameters, and wiki-link syntax `[[Note Title]]`)
       parameters:
         - $ref: '#/components/parameters/UserIdHeader'
         - name: id
@@ -1766,35 +1780,6 @@ paths:
           description: Invalid color or size
         '404':
           description: Note not found
-
-  /notes/{id}/convert:
-    post:
-      tags: [Notes]
-      summary: Convert note type (Markdown <-> HTML)
-      parameters:
-        - $ref: '#/components/parameters/UserIdHeader'
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [target]
-              properties:
-                target:
-                  type: string
-                  enum: [html, markdown]
-                  description: Target format
-      responses:
-        '200':
-          description: Note converted
-        '400':
-          description: Invalid or unsupported conversion
 
   /notes/{id}/lock:
     get:
@@ -2327,11 +2312,10 @@ paths:
                   checklists:
                     type: array
                     description: >
-                      Checklist items found in regular notes (HTML checklists
-                      and markdown "- [ ]" task lists), grouped by note. A
-                      task id here is the item's position in the note source
-                      (checkbox ordinal for HTML notes, 0-based line number
-                      for markdown notes), not a task id: these items are
+                      Checklist items found in regular notes (markdown "- [ ]"
+                      task lists), grouped by note. A task id here is the
+                      item's position in the note source (0-based line
+                      number), not a task id: these items are
                       toggled by rewriting the note content through
                       PATCH /notes/{id}, not through the per-task endpoints.
                     items:
@@ -2354,7 +2338,7 @@ paths:
                           type: boolean
                         type:
                           type: string
-                          enum: [note, markdown]
+                          enum: [markdown]
                         tasks:
                           type: array
                           items:
@@ -5414,7 +5398,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [note, markdown, tasklist, excalidraw]
+            enum: [markdown, tasklist, excalidraw]
       responses:
         '200':
           description: File download

@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "欢迎使用 Poznote",
-    "content": "<p>Poznote 是一个笔记和文档管理平台。</p>\n<br>\n了解 Poznote 提供的<a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">所有功能</a>。\n<br><br>\n点击 <code>+</code> 按钮创建第一篇笔记。\n<br><br>\n在笔记中输入 <code>/</code> 或点击右键以打开命令菜单。"
+    "content": "Poznote 是一个笔记和文档管理平台。\n\n了解 Poznote 提供的[所有功能](https://poznote.com/index.html#features)。\n\n点击 `+` 按钮创建第一篇笔记。\n\n在笔记中输入 `/` 或点击右键以打开命令菜单。"
   },
   "markdown_syntax": {
     "menu_item": "Markdown 语法",
@@ -44,7 +44,6 @@
     },
     "download": "下载",
     "print": "打印",
-    "convert": "转换",
     "create": "创建",
     "delete": "删除",
     "duplicate": "复制",
@@ -335,8 +334,7 @@
   "attachments": {
     "empty": "无附件。",
     "upload": {
-      "button_uploading": "正在上传...",
-      "uploading": "正在上传..."
+      "button_uploading": "正在上传..."
     },
     "actions": {
       "view": "查看",
@@ -490,8 +488,8 @@
       "language": "更改界面语言。",
       "main_font": "选择整个应用使用的字体。",
       "markdown_font": "选择 Markdown 编辑器使用的字体。",
-      "markdown_default_view_mode": "选择 Markdown 笔记以预览、编辑、实时预览、富文本还是分栏模式打开。",
-      "markdown_new_note_view_mode": "选择新建的 Markdown 笔记以分栏、编辑、实时预览还是富文本模式打开。选择实时预览或富文本后，其他笔记也会切换到该视图。在手机上新笔记不会以分栏模式打开。",
+      "markdown_default_view_mode": "选择笔记以预览、编辑、实时预览、富文本还是分栏模式打开。",
+      "markdown_new_note_view_mode": "选择新建的笔记以分栏、编辑、实时预览还是富文本模式打开。选择实时预览或富文本后，其他笔记也会切换到该视图。在手机上新笔记不会以分栏模式打开。",
       "font_size": "调整笔记、侧边栏、代码块、文件夹路径/标签/附件/反向链接行以及设置页面的字体大小。",
       "index_icon_scale": "调整笔记列表中图标的大小。",
       "icon_rail_scale": "调整图标侧边栏中图标的大小。",
@@ -499,7 +497,6 @@
       "date_time_format": "选择日期和时间的显示格式。",
       "note_age_filter": "仅显示在所选天数内更新过的笔记。",
       "tasklist_insert_order": "选择新任务添加到任务列表的顶部还是底部。",
-      "diary_note_type": "选择新日记条目使用的笔记格式。",
       "diary_date_format": "选择用于命名新日记条目的日期格式。",
       "show_created": "在笔记标题栏显示创建日期。",
       "note_icons": "在笔记列表的标题旁显示自定义图标。",
@@ -509,11 +506,11 @@
       "folder_icon_opens_kanban": "点击笔记列表中的文件夹图标将打开该文件夹的看板视图，而不是图标选择器。仍可通过文件夹菜单或看板视图更改图标。",
       "folder_count_parentheses": "以括号形式显示文件夹中的笔记数量，例如 (12)，而不是小标签。",
       "note_width": "调整笔记内容的最大宽度，以笔记栏宽度的百分比表示。",
-      "markdown_split_card_view": "以带边框的分栏视图（编辑器和预览）显示 Markdown 笔记。",
+      "markdown_split_card_view": "以带边框的分栏视图（编辑器和预览）显示笔记。",
       "markdown_split_preview_left": "在分栏模式下，将预览显示在左侧，编辑器显示在右侧。",
-      "markdown_heading_underline": "在 Markdown 笔记的一级和二级标题下方显示一条线。",
+      "markdown_heading_underline": "在笔记的一级和二级标题下方显示一条线。",
       "markdown_editor_word_wrap": "Markdown 编辑器和实时预览中的长行自动换行，而不是水平滚动。笔记本身不会被更改。富文本始终自动换行。",
-      "markdown_colored": "为 Markdown 笔记上色：为每级标题、行内代码、代码块背景、引用、表格表头和分隔线分别选择颜色。",
+      "markdown_colored": "为笔记上色：为每级标题、行内代码、代码块背景、引用、表格表头和分隔线分别选择颜色。",
       "code_wrap": "代码块中的长行自动换行，而不是水平滚动。",
       "code_line_numbers": "在 markdown 预览的代码块中显示行号。",
       "code_block_collapsed_lines": "代码块折叠后仍然显示的行数，范围 0 到 100。设为 0 时，折叠的代码块不显示任何代码。行数不超过这个值的代码块不会显示折叠按钮，因为折叠也不会隐藏任何内容。",
@@ -525,7 +522,7 @@
       "note_link_preview": "将鼠标悬停在指向其他笔记的链接上时，会在一个小窗口中以只读方式显示该笔记，无需离开当前笔记。触摸屏上不可用。",
       "note_virtual_space": "在笔记最后一行下方留出空白，这样可以把文本末尾滚动到屏幕中间，而不是停在最底部。",
       "default_image_border": "默认以带边框且无内边距的方式显示笔记中的图片。",
-      "spellcheck_html_notes": "在富文本和 Markdown 笔记中启用浏览器拼写检查。",
+      "spellcheck_html_notes": "在笔记中启用浏览器拼写检查。",
       "note_autocapitalize": "在手机上，键盘会在笔记和任务中将每个句子和每个新行的首字母大写。也可以在键盘设置中为所有应用关闭此功能。",
       "slash_menu_trigger": "在电脑上，选择通过输入 /、Alt + / 还是完全不用键盘打开命令菜单。无论此设置为何，在笔记中点击右键都会打开它。",
       "slash_menu_trigger_mobile": "在移动设备上，选择通过输入 /、使用实体键盘按 Alt + / 还是完全不用键盘打开命令菜单。",
@@ -570,7 +567,7 @@
       "login_disabled": "选择无需密码即可打开的账户。登录页面会在密码表单下方列出它们，任何能访问此实例的人都可以打开。当选中的是实例中唯一的账户时，将完全不显示登录页面。API 仍然要求提供凭据。",
       "outbound_hosts": "非管理员用户只能将 Webhook、Git Sync 和他们自己的 AI、转录或 MCP 服务器连接到公共互联网主机。在此列出允许他们使用的本地主机或网络，例如 Ollama 或 n8n 服务器。管理员不受限制。",
       "embeds": "笔记可以嵌入这些网站的内容，例如 YouTube 视频或 GeoGebra 小程序。关闭本实例不应加载的网站。其他网站无法嵌入，也无法在此添加网站。",
-      "markdown_view_cycle": "选择 Markdown 笔记的视图菜单在经典视图（预览，用铅笔编辑）之外提供的视图。未选中的视图不会列出。如果一个都没有选中，按钮将被隐藏。在手机上，菜单不会提供分屏模式。",
+      "markdown_view_cycle": "选择笔记的视图菜单在经典视图（预览，用铅笔编辑）之外提供的视图。未选中的视图不会列出。如果一个都没有选中，按钮将被隐藏。在手机上，菜单不会提供分屏模式。",
       "connected_apps": "通过 MCP 服务器将 ChatGPT、Claude 等聊天应用连接到你的笔记，并可随时断开连接。",
       "custom_logo": "为所有用户用您自己的标志替换 Poznote 标志：浏览器标签页、登录页面、图标栏以及已安装应用的图标。",
       "two_factor_required": "所有使用密码登录的账户都必须使用双重身份验证。尚未设置的账户会在下次登录时完成设置，未使用双重身份验证打开的会话将结束。账户密码将无法再通过 API 使用：应用需改用应用密码。SSO 登录不受影响，其第二重验证由身份提供商负责。",
@@ -957,7 +954,6 @@
       "note_font_size": "字体大小",
       "note_age_filter": "笔记时间筛选",
       "tasklist_insert_order": "任务列表插入顺序",
-      "diary_default_note_type": "日记条目格式",
       "diary_date_format": "日记条目日期格式",
       "timezone": "时区",
       "date_time_format": "日期和时间格式",
@@ -1221,7 +1217,6 @@
     }
   },
   "download": "下载",
-  "convert": "转换",
   "create": "创建",
   "edit": "编辑",
   "delete": "删除",
@@ -1358,7 +1353,6 @@
       "insert_excalidraw": "插入 Excalidraw 图表",
       "insert_emoji": "插入表情符号",
       "insert_table": "插入表格",
-      "insert_checklist": "插入清单",
       "toggle_checklist": "切换清单",
       "remove_checklist": "移除复选框",
       "add_separator": "添加分隔符",
@@ -1388,10 +1382,6 @@
       "remove": "移除链接",
       "cancel": "取消",
       "save": "保存"
-    },
-    "paste": {
-      "images_dropped_one": "有 1 张图片无法粘贴。请单独复制该图片后再粘贴。",
-      "images_dropped_other": "有 {{count}} 张图片无法粘贴。请逐张复制后再粘贴。"
     },
     "view_menu": {
       "title": "切换视图",
@@ -1476,12 +1466,11 @@
     "insert_markdown": {
       "title": "插入 Markdown",
       "menu_item": "插入 Markdown",
-      "hint": "请在下方的框中粘贴或输入 Markdown。它将被转换为富文本，你可以预览后再插入笔记。",
+      "hint": "在下方框中粘贴或输入 Markdown。在预览中查看效果，然后将其插入笔记。",
       "placeholder": "在此粘贴或输入 Markdown",
       "preview_label": "预览",
       "insert": "插入",
-      "converting": "正在转换...",
-      "error": "转换失败，请重试。",
+      "error": "插入失败，请重试。",
       "no_note": "没有打开的笔记。"
     },
     "update": {
@@ -1668,7 +1657,7 @@
     },
     "markdown_font": {
       "title": "Markdown 编辑器字体",
-      "description": "编辑 Markdown 笔记时使用的字体。渲染后的预览仍使用应用字体。字体将使用您设备上安装的字体。",
+      "description": "编辑笔记时使用的字体。渲染后的预览仍使用应用字体。字体将使用您设备上安装的字体。",
       "options": {
         "inherit": "应用字体（默认）",
         "monospace": "系统等宽字体"
@@ -1787,11 +1776,8 @@
     "create": {
       "title_in_folder": "在 {{folder}} 中创建",
       "folder_fallback": "文件夹",
-      "note": {
-        "title": "富文本笔记"
-      },
       "markdown": {
-        "title": "Markdown 笔记"
+        "title": "笔记"
       },
       "task_list": {
         "title": "任务列表"
@@ -1843,20 +1829,6 @@
       "message": "您想移动什么？",
       "move_link_only": "仅移动此快捷方式",
       "move_target_note": "移动原始笔记"
-    },
-    "convert": {
-      "title": "转换笔记",
-      "message": "您确定要转换此笔记吗？",
-      "to_html_title": "转换为富文本",
-      "to_html_message": "这将把您的 Markdown 笔记转换为富文本笔记。",
-      "to_html_warning": "在转换此笔记之前，您可以先复制一份以防转换不符合您的预期。",
-      "to_markdown_title": "转换为 Markdown",
-      "to_markdown_message": "这将把您的富文本笔记转换为 Markdown 格式。嵌入的图片将保存为附件。",
-      "to_markdown_warning": "在转换此笔记之前，您可以先复制一份以防转换不符合您的预期。",
-      "converting": "正在转换笔记...",
-      "success": "笔记转换成功！",
-      "error": "转换笔记失败",
-      "duplicate_button": "复制"
     },
     "export": {
       "title": "导出笔记",
@@ -1984,7 +1956,7 @@
     },
     "markdown_default_view_mode": {
       "title": "默认打开模式",
-      "description": "选择 Markdown 笔记的打开方式：",
+      "description": "选择笔记的打开方式：",
       "options": {
         "preview": "预览",
         "edit": "编辑",
@@ -2254,7 +2226,6 @@
       "delete_note": "删除笔记",
       "enter_note_name": "请输入笔记标题",
       "attachments": "附件",
-      "convert_note": "转换笔记",
       "copy_note": "复制",
       "cut_note": "剪切",
       "paste_note": "粘贴到此处",
@@ -2375,8 +2346,7 @@
     "age_recent": "仅近期",
     "all_types": "所有类型",
     "filter_type": "按类型筛选",
-    "type_html": "富文本",
-    "type_markdown": "Markdown",
+    "type_markdown": "笔记",
     "type_tasklist": "任务列表",
     "type_excalidraw": "Excalidraw",
     "empty": "未找到笔记。"
@@ -2418,9 +2388,6 @@
     "list": "列表",
     "bullet_list": "无序列表",
     "numbered_list": "有序列表",
-    "lettered_list": "字母列表",
-    "roman_list": "罗马数字列表",
-    "dash_list": "短横线列表",
     "checklist": "清单",
     "done": "已完成",
     "image": "图片",
@@ -2532,7 +2499,6 @@
     "copy": "复制",
     "cut": "剪切",
     "paste": "粘贴",
-    "paste_plain": "无格式粘贴",
     "paste_blocked": "浏览器不允许 Poznote 在此读取剪贴板。请使用 {{shortcut}} 粘贴。"
   },
   "api": {
@@ -2602,9 +2568,6 @@
       "align_left": "左对齐",
       "align_center": "居中",
       "align_right": "右对齐",
-      "reset_column_widths": "重置列宽",
-      "fit_to_content": "表格适应内容",
-      "full_width": "表格全宽",
       "formulas": "公式",
       "formula_column": "列",
       "formula_row": "行",
@@ -2644,10 +2607,9 @@
     "errors": {
       "create_task_list": "创建任务列表出错",
       "create_task_list_prefix": "创建任务列表出错: ",
-      "create_markdown_note": "创建 Markdown 笔记出错",
-      "create_markdown_note_prefix": "创建 Markdown 笔记出错: ",
-      "conversion_failed_prefix": "转换失败: {{error}}",
-      "network_error_converting": "转换笔记时网络错误"
+      "create_markdown_note": "创建笔记出错",
+      "create_markdown_note_prefix": "创建笔记出错: ",
+      "conversion_failed_prefix": "转换失败: {{error}}"
     },
     "toolbar": {
       "favorite_add": "添加到收藏",
@@ -2655,13 +2617,11 @@
       "public_note": "共享笔记",
       "attachments_with_count": "附件 ({{count}})",
       "menu_actions": "菜单操作",
-      "convert_to_html": "转换为富文本",
       "note_width": "笔记宽度",
       "note_width_current": "笔记宽度：{{width}}",
       "note_width_default": "默认（{{width}}）",
       "split_width": "分屏视图宽度",
       "split_resize": "拖动以调整分栏宽度",
-      "convert_to_markdown": "转换为 Markdown",
       "share_note": "共享笔记",
       "copy_as_markdown": "复制为 Markdown",
       "copied_as_markdown": "已复制为 Markdown",
@@ -2744,8 +2704,7 @@
       "value_copied": "已复制 {{value}}"
     },
     "editor": {
-      "placeholder_desktop": "输入文本，使用 / 或右键打开命令菜单，粘贴图片或在光标处拖放图片。",
-      "placeholder_mobile": "在此处输入文本或粘贴图片..."
+      "placeholder_desktop": "输入文本，使用 / 或右键打开命令菜单，粘贴图片或在光标处拖放图片。"
     }
   },
   "image_menu": {
@@ -2759,22 +2718,11 @@
     "add_border_no_padding": "添加边框（无内边距）",
     "remove_border_no_padding": "移除边框（无内边距）",
     "delete_image": "删除图片",
-    "links": "链接",
-    "open_link": "打开链接",
-    "add_link": "添加链接",
-    "edit_link": "编辑链接",
-    "remove_link": "移除链接",
     "image_copied": "图片已复制",
     "copy_failed": "无法复制图片。",
     "copy_blocked": "浏览器仅允许 Poznote 通过 HTTPS 复制图片。",
     "link_modal": {
-      "title_add": "向图片添加链接",
-      "title_edit": "编辑图片链接",
-      "description": "此链接将使图片在笔记共享时可点击。",
-      "url_label": "输入 URL:",
-      "url_placeholder": "https://www.example.com",
-      "cancel": "取消",
-      "ok": "确定"
+      "url_label": "输入 URL:"
     }
   },
   "backup_export": {
@@ -3136,7 +3084,7 @@
       },
       "import_notes": {
         "title": "导入笔记？",
-        "body": "这将从 ZIP 导入所有 HTML 文件。文件将被添加到您现有的笔记集合中。",
+        "body": "将导入 ZIP 中的所有笔记（HTML 文件会转换为 Markdown），并添加到现有笔记中。",
         "confirm": "是，开始导入笔记"
       },
       "import_attachments": {
@@ -3159,7 +3107,7 @@
       "ok": "确定",
       "no_zip_selected_target": "未选择 ZIP 文件",
       "no_zip_selected_restore": "在执行还原前，请先选择一个完整的备份 ZIP 文件。",
-      "no_zip_selected_notes": "在执行导入前，请先选择一个包含 HTML 笔记的 ZIP 文件。",
+      "no_zip_selected_notes": "导入前请选择包含笔记的 ZIP 文件。",
       "no_zip_selected_attachments": "在执行导入前，请先选择一个包含附件的 ZIP 文件。",
       "no_sql_selected_title": "未选择 SQL 文件",
       "no_sql_selected_body": "在执行数据库导入前，请先选择一个 SQL 文件。",
@@ -4240,17 +4188,6 @@
       "show_all": "显示全部",
       "no_changes": "调试信息中未找到更改。"
     },
-    "limitations": {
-      "title": "同步限制",
-      "element": "元素",
-      "html_notes": "HTML笔记",
-      "markdown_notes": "Markdown笔记",
-      "text_content": "文本内容",
-      "attachments": "文件附件",
-      "embedded_images": "图片",
-      "metadata": "元数据（标签、日期、ID）",
-      "embedded_note": "嵌入的图片保存在HTML中但不会在{{provider}}上显示"
-    },
     "not_configured": {
       "title": "{{provider}} 同步未配置",
       "description": "要使用 {{provider}} 同步，您需要在 .env 文件中配置 {{provider}} 凭据。",
@@ -4276,7 +4213,7 @@
       "name": "笔记按标题、文件夹按名称，从 A 到 Z",
       "date_modified": "最近修改的笔记在前",
       "date_created": "最近创建的笔记和文件夹在前",
-      "type": "笔记按类型分组（笔记、Markdown、任务列表、绘图、链接），再按标题",
+      "type": "笔记按类型分组（笔记、任务列表、绘图、快捷方式），再按标题排序",
       "custom": "你通过拖动笔记和文件夹设定的顺序"
     },
     "menu_items": {
@@ -4369,7 +4306,7 @@
       "user_description": "您账户的笔记数量和已用磁盘空间。",
       "user_s3_notice": "根据管理员的配置，附件存储在 S3 存储中而不是本地。",
       "db_help": "数据库存储您的设置以及用于快速搜索的笔记原始文本。",
-      "files_help": "文件是您的笔记内容，采用 HTML 或 Markdown 格式。",
+      "files_help": "这些文件是笔记的内容。",
       "table_id": "ID",
       "table_account": "账户",
       "table_notes": "笔记",
@@ -5900,7 +5837,7 @@
     "tree_delete": "将所选笔记和文件夹移到回收站",
     "focus_mode": "开启或关闭专注模式",
     "search_notes": "搜索笔记",
-    "markdown_view_toggle": "在编辑和预览之间切换 Markdown 笔记",
+    "markdown_view_toggle": "在编辑和预览之间切换笔记",
     "new_note": "新建笔记："
   },
   "account_note": {
@@ -5985,8 +5922,7 @@
     },
     "new": {
       "button": "新建笔记",
-      "note": "笔记",
-      "markdown": "Markdown 笔记",
+      "markdown": "笔记",
       "tasklist": "任务列表"
     },
     "note": {
@@ -6113,7 +6049,6 @@
     "no_differences": "没有差异",
     "no_differences_hint": "两个版本的内容、标题和标签都相同。",
     "no_previous": "这是最早的修订版本：之前没有可比较的内容。",
-    "text_compare_hint": "富文本笔记按文本比较：仅格式的更改不会显示。",
     "markdown_preview": "预览",
     "markdown_source": "源码",
     "empty_content": "（内容为空）",
@@ -6421,5 +6356,13 @@
       "copy_only": "只有管理员才能把笔记移动到另一个账户：请改为发送副本。",
       "no_recipient": "请填写接收账户。"
     }
+  },
+  "conversion_notice": {
+    "title": "你的笔记现在是 Markdown 笔记",
+    "what": "Poznote 7.0 已将你的富文本笔记转换为 Markdown。它们保留了文本、格式、图片和附件，并在“富文本”视图中打开，显示效果与以前相同。",
+    "why": "Poznote 以前为同一种笔记维护两个编辑器，每个功能都要开发和修复两次。Markdown 是 AI 智能体擅长读写的标准纯文本格式，而单一编辑器让 Poznote 更轻、更快、更稳定。",
+    "backup": "服务器上保存了你的账户在转换前的完整备份。如需回到 6 版本，请在 Poznote 6 实例中恢复它。",
+    "download": "下载备份",
+    "close": "知道了"
   }
 }

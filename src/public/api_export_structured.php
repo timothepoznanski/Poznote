@@ -75,7 +75,7 @@ $readmeContent .= "**Export date:** " . date('Y-m-d H:i:s') . "\n\n";
 
 $readmeContent .= "## Structure\n\n";
 $readmeContent .= "- Each folder from Poznote is represented as a directory in this archive\n";
-$readmeContent .= "- Notes are saved with their original type (.html or .md)\n";
+$readmeContent .= "- Notes and task lists are saved as .md files, drawings as .html\n";
 $readmeContent .= "- Markdown files include YAML front matter with metadata (title, tags, etc.)\n";
 $readmeContent .= "- Notes without a folder are placed in the 'Uncategorized' directory\n\n";
 
@@ -130,7 +130,7 @@ while ($row = $res_notes->fetch(PDO::FETCH_ASSOC)) {
     $noteId = $row['id'];
     $heading = $row['heading'] ?: 'New note';
     $folder_id = $row['folder_id'] ?? null;
-    $noteType = $row['type'] ?? 'note';
+    $noteType = $row['type'] ?? 'markdown';
     
     // Determine file extension
     $fileExtension = ($noteType === 'markdown' || $noteType === 'tasklist') ? 'md' : 'html';

@@ -461,7 +461,7 @@ function toggleTablePicker(triggerElement) {
 }
 
 function insertTable(rows, cols) {
-  // CodeMirror markdown editor: insert markdown table syntax
+  // Markdown table syntax, in the CodeMirror editor the picker was opened from
   const cmApi = window.PoznoteMarkdownCodeMirror;
   const cmContext = window.savedCodeMirrorTable || getCurrentTableCodeMirrorContext();
   if (cmContext && cmApi && typeof cmApi.isCodeMirrorEditor === 'function' && cmApi.isCodeMirrorEditor(cmContext.editor) && typeof cmApi.replaceRange === 'function') {
@@ -473,152 +473,10 @@ function insertTable(rows, cols) {
       const caretPos = placed.caret;
       cmApi.setSelection(cmContext.editor, caretPos, caretPos);
     }
-    window.savedCodeMirrorTable = null;
-    window.savedRanges.table = null;
-    return;
   }
 
   window.savedCodeMirrorTable = null;
-
-  // Use saved range if available, otherwise check current cursor position
-  if (window.savedRanges.table) {
-    // Restore the saved selection
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(window.savedRanges.table);
-
-    // Clear the saved range
-    window.savedRanges.table = null;
-  } else {
-    // Fallback: check if cursor is in editable note
-    if (!isCursorInEditableNote()) {
-      window.showCursorWarning();
-      return;
-    }
-  }
-
-  // Find the active note editor
-  const noteentry = document.querySelector('.noteentry[contenteditable="true"]');
-
-  if (!noteentry) {
-    console.error('No editable note found');
-    return;
-  }
-
-  // Focus the editor first
-  noteentry.focus();
-
-  // Build table HTML
-  let tableHTML = '<table class="inserted-table" style="border-collapse: collapse; width: 100%; margin: 12px 0;">';
-  tableHTML += '<tbody>';
-
-  for (let r = 0; r < rows; r++) {
-    tableHTML += '<tr>';
-    for (let c = 0; c < cols; c++) {
-      // A <br> keeps the height of a line without putting a character in the cell
-      tableHTML += '<td style="border: 1px solid #ddd; padding: 8px; min-width: 50px;"><br></td>';
-    }
-    tableHTML += '</tr>';
-  }
-
-  tableHTML += '</tbody></table><p><br></p>'; // Add paragraph after table
-
-  // Insert table at saved cursor position
-  try {
-    let insertSuccess = false;
-
-    // Try to restore the saved range
-    if (window.savedRanges.table) {
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(window.savedRanges.table);
-
-      // Try to insert at the saved position
-      insertSuccess = document.execCommand('insertHTML', false, tableHTML);
-
-      // Clean up saved range
-      window.savedRanges.table = null;
-    } else {
-      // No saved range, try current selection
-      const sel = window.getSelection();
-      if (sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-
-        // Make sure we're inside the noteentry
-        if (noteentry.contains(range.commonAncestorContainer) || noteentry === range.commonAncestorContainer) {
-          insertSuccess = document.execCommand('insertHTML', false, tableHTML);
-        }
-      }
-    }
-
-    // If insertHTML didn't work, use fallback insertion
-    if (!insertSuccess) {
-      const sel = window.getSelection();
-      let range;
-
-      if (window.savedRanges.table) {
-        range = window.savedRanges.table;
-        window.savedRanges.table = null;
-      } else if (sel.rangeCount > 0) {
-        range = sel.getRangeAt(0);
-      } else {
-        // Create a range at the end of noteentry
-        range = document.createRange();
-        range.selectNodeContents(noteentry);
-        range.collapse(false);
-      }
-
-      // Manual insertion using range
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = tableHTML;
-      const table = tempDiv.firstChild;
-
-      if (range) {
-        range.deleteContents();
-        range.insertNode(table);
-
-        // Move cursor after the table
-        range.setStartAfter(table);
-        range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
-    }
-
-    // Trigger input event to save
-    noteentry.dispatchEvent(new Event('input', { bubbles: true }));
-
-    // Focus on first cell
-    setTimeout(() => {
-      const insertedTable = noteentry.querySelector('table.inserted-table:last-of-type');
-      if (insertedTable) {
-        const firstCell = insertedTable.querySelector('td');
-        if (firstCell) {
-          // Place cursor in first cell
-          firstCell.focus();
-          const range = document.createRange();
-          const sel = window.getSelection();
-          range.selectNodeContents(firstCell);
-          range.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(range);
-        }
-      }
-    }, 100);
-
-  } catch (e) {
-    console.error('Error inserting table:', e);
-
-    // Final fallback: append to end of noteentry
-    try {
-      noteentry.insertAdjacentHTML('beforeend', tableHTML);
-      noteentry.dispatchEvent(new Event('input', { bubbles: true }));
-      window.savedRanges.table = null;
-    } catch (fallbackError) {
-      console.error('Fallback insertion also failed:', fallbackError);
-      window.savedRanges.table = null;
-    }
-  }
+  window.savedRanges.table = null;
 }
 
 // Ensure all toolbar functions are available in global scope
@@ -717,14 +575,13 @@ window.insertTable = insertTable;
 
     let editableElement = getEditorFromRange(rangeToRestore);
     if (!editableElement || !noteEntry.contains(editableElement)) {
-      editableElement = noteEntry.querySelector('.markdown-editor')
-        || (noteEntry.matches('[contenteditable="true"]') ? noteEntry : noteEntry.querySelector('[contenteditable="true"]'));
+      editableElement = noteEntry.querySelector('.markdown-editor');
     }
 
     return {
       noteEntry,
       editableElement,
-      noteType: (noteEntry.getAttribute('data-note-type') || 'note').toLowerCase()
+      noteType: (noteEntry.getAttribute('data-note-type') || '').toLowerCase()
     };
   }
 
@@ -831,15 +688,14 @@ window.insertTable = insertTable;
 
     const context = getMobileToolbarContext(toolbar, rangeToRestore);
     if (!context || !context.editableElement) return;
-    if (context.noteType !== 'note' && context.noteType !== 'markdown') return;
+    if (context.noteType !== 'markdown') return;
 
     const restoredRange = restoreMobileToolbarRange(context.editableElement, rangeToRestore);
     if (typeof window.insertAudioFileWithContext === 'function') {
       window.insertAudioFileWithContext({
         noteEntry: context.noteEntry,
         editableElement: context.editableElement,
-        savedRange: restoredRange,
-        isMarkdown: context.noteType === 'markdown'
+        savedRange: restoredRange
       });
     }
   };

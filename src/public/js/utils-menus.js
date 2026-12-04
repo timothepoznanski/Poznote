@@ -748,7 +748,7 @@ window.setNoteActionsMenuOffline = setNoteActionsMenuOffline;
 function populateNoteActionsMenu(menu, toggle) {
     var noteId = toggle.getAttribute('data-note-id') || '';
     var noteTitle = toggle.getAttribute('data-note-title') || '';
-    var noteType = toggle.getAttribute('data-note-type') || 'note';
+    var noteType = toggle.getAttribute('data-note-type') || 'markdown';
     var folderId = toggle.getAttribute('data-folder-id') || '';
     var folderName = toggle.getAttribute('data-folder') || '';
     var isFavorite = toggle.getAttribute('data-favorite') === '1';

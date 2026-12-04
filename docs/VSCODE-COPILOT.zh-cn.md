@@ -201,8 +201,6 @@ SSH 隧道或 VS Code 转发端口会将远程 MCP 服务器暴露到您的本�
 
 @poznote 将笔记 456 移动到文件夹 "Projects"
 
-@poznote 将笔记 123 转换为 Markdown
-
 @poznote 哪些笔记链接到了笔记 123？
 
 @poznote 为笔记 123 启用公开分享

@@ -404,27 +404,6 @@ class PoznoteClient:
             return data.get("notes", [])
         return []
 
-    def convert_content(self, content: str, source_type: str, target_type: str, user_id: str | int | None = None) -> str:
-        """Convert a piece of content between HTML ('note') and Markdown
-
-        Uses the same converters as whole-note conversion and the web
-        "/template" command, so a template pasted across note types looks the
-        same wherever it was inserted from.
-        """
-        if source_type == target_type or not content.strip():
-            return content
-        to_markdown = target_type == "markdown"
-        response = self.client.post(
-            "/convert-html" if to_markdown else "/convert-markdown",
-            json={"html": content} if to_markdown else {"markdown": content},
-            headers=self._headers_for_user(user_id),
-        )
-        response.raise_for_status()
-        data = response.json()
-        if data.get("success") is False:
-            raise ValueError(data.get("error") or "Conversion failed")
-        return str(data.get("markdown" if to_markdown else "html") or "")
-
     def create_note(
         self,
         title: str,
@@ -473,9 +452,14 @@ class PoznoteClient:
         target_workspace: str | None = None,
         folder: str | None = None,
         folder_id: int | None = None,
+        content_format: str | None = None,
     ) -> dict | None:
         """
         Update an existing note, and/or move it
+
+        ``content_format="markdown"`` tells Poznote the content is the note's
+        Markdown, so it is never taken for HTML to convert: for a write that
+        rebuilds the content from what the note already stores.
 
         ``workspace`` only scopes the lookup; ``target_workspace`` is the one
         that moves the note. ``folder`` (a name or a path) and ``folder_id``
@@ -489,6 +473,8 @@ class PoznoteClient:
 
         if content is not None:
             payload["content"] = content
+            if content_format is not None:
+                payload["content_format"] = content_format
         if title is not None:
             payload["heading"] = title
         if tags is not None:
@@ -1002,22 +988,6 @@ class PoznoteClient:
             return data.get("backlinks", [])
         return []
 
-    def convert_note(self, note_id: int, target: str, user_id: str | int | None = None) -> dict | None:
-        """Convert a note between HTML and Markdown formats
-
-        Args:
-            note_id: ID of the note to convert
-            target: Target format ('html' or 'markdown')
-            user_id: User profile ID to access (optional)
-        """
-        payload = {"target": target}
-        response = self.client.post(f"/notes/{note_id}/convert", json=payload, headers=self._headers_for_user(user_id))
-        response.raise_for_status()
-        data = response.json()
-        if data.get("success"):
-            return data
-        return None
-
     def rename_folder(
         self,
         folder_id: int,
@@ -1398,7 +1368,7 @@ class PoznoteClient:
         Returns the two families the API keeps apart:
           * 'notes'      - tasklist notes, whose task ids are stable and can be
                            passed to update_task / delete_task;
-          * 'checklists' - checkbox items found inside HTML/markdown notes,
+          * 'checklists' - checkbox items found inside Markdown notes,
                            whose id is the item's position in the source, not
                            an identifier. Those cannot be addressed per task.
         """

@@ -114,7 +114,7 @@ function poznotePruneSnapshotOnlyAttachments(PDO $con, $noteId) {
     }
 
     $currentContent = (string) ($row['entry'] ?? '');
-    $noteFile = getEntryFilename($noteId, $row['type'] ?? 'note');
+    $noteFile = getEntryFilename($noteId, $row['type'] ?? 'markdown');
     if (is_readable($noteFile)) {
         $fileContent = file_get_contents($noteFile);
         if ($fileContent !== false) {

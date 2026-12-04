@@ -174,9 +174,6 @@ claude "Mark note 123 as favorite in Poznote"
 # Move note to folder
 claude "Move note 456 to folder 'Projects' in Poznote"
 
-# Convert a note between HTML and Markdown
-claude "Convert note 123 in Poznote to Markdown"
-
 # Find the notes linking to a note
 claude "Which notes link to note 123 in Poznote?"
 

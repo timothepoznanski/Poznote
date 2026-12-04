@@ -86,32 +86,13 @@ def test_an_offset_past_the_end_returns_nothing_rather_than_failing():
 # =============================================================================
 
 def test_markdown_gets_a_blank_line_before_what_is_added():
-    merged = note_text.merge_append("# Log\n\n- first\n", "- second", "markdown")
+    merged = note_text.merge_append("# Log\n\n- first\n", "- second")
 
     assert merged == "# Log\n\n- first\n\n- second\n"
 
 
 def test_an_empty_markdown_note_gets_no_leading_blank_line():
-    assert note_text.merge_append("", "First line", "markdown") == "First line\n"
-
-
-def test_html_text_becomes_a_paragraph():
-    merged = note_text.merge_append("<ul><li>first</li></ul>", "second", "note")
-
-    # Concatenated raw, "second" would read as part of the list item.
-    assert merged == "<ul><li>first</li></ul><p>second</p>"
-
-
-def test_html_that_is_already_a_block_goes_in_untouched():
-    merged = note_text.merge_append("<p>first</p>", "<h2>Next</h2>", "note")
-
-    assert merged == "<p>first</p><h2>Next</h2>"
-
-
-def test_blank_lines_in_appended_html_text_become_paragraphs():
-    merged = note_text.merge_append("", "one\n\ntwo\nstill two", "note")
-
-    assert merged == "<p>one</p><p>two<br>still two</p>"
+    assert note_text.merge_append("", "First line") == "First line\n"
 
 
 # =============================================================================
@@ -119,7 +100,6 @@ def test_blank_lines_in_appended_html_text_become_paragraphs():
 # =============================================================================
 
 def test_text_notes_are_editable():
-    assert note_text.refuse_type("note", "append_to_note") is None
     assert note_text.refuse_type("markdown", "append_to_note") is None
     assert note_text.refuse_type(None, "append_to_note") is None
 

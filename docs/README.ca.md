@@ -515,6 +515,16 @@ docker compose up -d
 
 Les dades es conserven al directori `./data` i l'actualització no les afecta.
 
+### Actualització a la versió 7.0
+
+El Poznote 7.0 té un sol format per a les notes de text: el Markdown. El tipus de nota de text enriquit ja no existeix, i una nota Markdown s'obre per defecte a la vista **Text enriquit**, que mostra la nota formatada mentre escriviu i amaga la sintaxi Markdown, de manera que escriure es fa igual que abans.
+
+*   **En l'actualització:** cada nota de text enriquit es converteix automàticament a Markdown quan s'inicia el contenidor actualitzat, sense que hàgiu de fer res. Els títols, les etiquetes, les carpetes, els fitxers adjunts i les dates es queden com eren, i les revisions de cada nota també es converteixen. Restaurar una còpia de seguretat feta abans de la 7.0 en converteix les notes de la mateixa manera.
+*   **Primer, una còpia de seguretat automàtica:** durant l'actualització, abans de canviar res, Poznote desa una còpia de seguretat completa de cada compte, tingui o no notes de text enriquit, a `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Conté el compte tal com era a la versió 6 i es pot restaurar en una instància 6.x. El missatge que es mostra a la primera visita després de l'actualització ofereix descarregar-la. Si torneu a la versió 6 i actualitzeu de nou, se substitueix per una de nova. No es crea si el disc no té prou espai lliure.
+*   **Els originals es conserven:** l'HTML de cada nota convertida es desa a `data/users/{user id}/pre-7.0-html/{note id}.html`, amb un `report.json` que indica, nota per nota, el que el Markdown no ha pogut conservar. Igualment, feu una [còpia de seguretat](#còpia-de-seguretat--exportació) abans d'actualitzar. Aquesta carpeta no compta per a les quotes d'emmagatzematge i no s'inclou a les còpies de seguretat de Poznote: un cop hàgiu comprovat les notes, la podeu suprimir per alliberar l'espai.
+*   **El que el Markdown no pot conservar:** un enllaç en una imatge, la numeració de llistes amb lletres o xifres romanes (a, b, c o i, ii, iii), l'amplada de les columnes de les taules, les cel·les combinades i el superíndex i el subíndex. El text en si sempre es conserva.
+*   **Importacions:** els fitxers `.html` i les còpies de seguretat ZIP antigues del Poznote que contenen notes `.html` encara s'accepten. Les seves notes es converteixen a Markdown en importar-les.
+
 ### Versions beta
 
 Les versions beta porten funcions noves abans que es publiquin com a estables, i es llisten com a versions preliminars a la [pàgina de versions](https://github.com/timothepoznanski/poznote/releases). Es publiquen amb l'etiqueta `latest-and-beta`, que sempre apunta a la versió més recent, beta o estable.
@@ -674,26 +684,15 @@ La llista completa de límits i els punts finals que gestionen les contrasenyes 
 
 ## Tipus de notes
 
-El Poznote té diversos tipus de nota, cadascun pensat per a una manera de treballar diferent. El text enriquit i el Markdown són els dos formats de nota; els altres, més avall, s'hi basen.
+El Poznote té diversos tipus de nota, cadascun pensat per a una manera de treballar diferent. Les notes s'escriuen en Markdown; els altres tipus, més avall, s'hi basen. Les notes de text enriquit ja no existeixen des del Poznote 7.0, vegeu [Actualització a la versió 7.0](#actualització-a-la-versió-70).
 
 <details>
-<summary><strong>Notes de text enriquit</strong></summary>
+<summary><strong>Notes</strong></summary>
 &nbsp;
 
-*   **Editor:** edició WYSIWYG (el que veieu és el que obteniu) directa.
-*   **Emmagatzematge:** es desen com a fitxers `.html` al directori de dades de l'usuari. Com que són HTML estàndard, es poden obrir directament amb qualsevol navegador web.
-*   **Funcions exclusives:**
-    *   **Format enriquit:** compatibilitat nativa amb colors de text, ressaltat i elements HTML estàndard.
-    *   **Interfície interactiva:** manipulació directa dels elements a l'editor.
-</details>
-
-<details>
-<summary><strong>Notes Markdown</strong></summary>
-&nbsp;
-
-*   **Editor:** editor de sintaxi Markdown amb previsualització en temps real.
+*   **Editor:** una nota s'obre per defecte a la vista **Text enriquit**, que mostra la nota formatada mentre escriviu i amaga la sintaxi Markdown. El botó de vista passa a la previsualització en directe (la sintaxi apareix a la línia que s'edita), a l'editor del codi font, a la previsualització o a la pantalla partida.
 *   **Emmagatzematge:** es desen com a fitxers `.md` al directori de dades de l'usuari.
-*   **Funcions exclusives:**
+*   **Funcions:**
     *   **Diagrames Mermaid:** compatibilitat nativa per generar diagrames (diagrames de flux, de seqüència, etc.) amb blocs de codi ` ```mermaid `.
     *   **Equacions matemàtiques:** compatibilitat completa amb LaTeX per a fórmules matemàtiques amb la sintaxi `$ inline $` i `$$ block $$`.
     *   **Portabilitat:** format Markdown estàndard compatible amb qualsevol editor extern o generador de llocs estàtics.
@@ -724,7 +723,7 @@ El Poznote té diversos tipus de nota, cadascun pensat per a una manera de treba
 
 *   **Funcionalitat:** reutilitzeu contingut ja escrit per estandarditzar la documentació, des d'una nota completa fins a un fragment curt.
 *   **Configuració:** poseu les notes que voleu reutilitzar en una carpeta anomenada `Templates` (les subcarpetes també valen). Un espai de treball anomenat `Templates` també funciona i s'ofereix des de tots els espais de treball. El nom també es reconeix en la llengua de la interfície (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`, `Sjablonen`).
-*   **Inserció en una nota:** escriviu `/template` (o `/` seguit del títol de la plantilla) en una nota de text enriquit o Markdown i trieu una plantilla: el contingut s'enganxa al cursor, convertit si la plantilla i la nota no són del mateix tipus.
+*   **Inserció en una nota:** escriviu `/template` (o `/` seguit del títol de la plantilla) en una nota i trieu una plantilla: el contingut s'enganxa al cursor.
 *   **Nota nova a partir d'una plantilla:** dupliqueu la nota de plantilla, o dupliqueu tota una carpeta `Templates` per començar un projecte amb una estructura de carpetes ja preparada.
 </details>
 
@@ -737,8 +736,8 @@ El Poznote té diversos tipus de nota, cadascun pensat per a una manera de treba
 *   **Un altre dia:** el botó del calendari del costat dels controls de visualització tria qualsevol dia, també als telèfons. Els dies que ja tenen una entrada es marquen amb un punt; si en trieu un, se n'obre l'entrada, i si trieu un altre dia, es crea l'entrada d'aquella data.
 *   **Visualització de tauler:** les entrades es mostren com a targetes agrupades per mes, primer les més recents, amb un filtre per trobar ràpidament les entrades anteriors.
 *   **Visualització de diari:** el botó del desplaçament del costat dels controls de visualització passa a una sola columna de lectura: totes les entrades amb el contingut complet, primer les més recents, que es carreguen a mesura que us desplaceu. El filtre també funciona allà. Feu clic a una entrada, o al seu llapis, per editar-la allà mateix; els canvis es desen a mesura que escriviu. El botó de l'etiqueta del costat del llapis converteix les etiquetes de l'entrada en un editor: afegiu o traieu etiquetes sense obrir la nota.
-*   **Format:** les entrades noves es creen com a notes de text enriquit o Markdown, segons el paràmetre «Format de les entrades del diari» de **Paràmetres > Diari**.
-*   **Plantilla:** per començar cada entrada nova amb el mateix contingut (títols, caselles...), deseu aquella nota en una carpeta anomenada `Templates` de l'espai de treball i trieu-la amb «Plantilla del diari» al menú de l'espai de treball, a **Paràmetres > Espais de treball**. Cada espai de treball té la seva plantilla, triada entre les seves pròpies notes. La plantilla es converteix quan el seu format és diferent del de l'entrada.
+*   **Format:** les entrades noves són notes Markdown.
+*   **Plantilla:** per començar cada entrada nova amb el mateix contingut (títols, caselles...), deseu aquella nota en una carpeta anomenada `Templates` de l'espai de treball i trieu-la amb «Plantilla del diari» al menú de l'espai de treball, a **Paràmetres > Espais de treball**. Cada espai de treball té la seva plantilla, triada entre les seves pròpies notes.
 </details>
 
 ## Revisions
@@ -751,7 +750,7 @@ Les revisions conserven versions anteriors del contingut d'una nota, juntament a
 
 *   **Historial:** la columna de l'esquerra llista les revisions de la nota agrupades per dia, cadascuna amb l'etiqueta Automàtica, Manual, Abans de l'edició de la IA o Abans de l'edició d'MCP. Una insígnia «Actual» marca les revisions idèntiques a la nota actual, i «Sense canvis», les idèntiques a la revisió anterior. Totes dues insígnies també exigeixen el mateix títol i les mateixes etiquetes.
 *   **Contingut:** la pàgina s'obre en aquesta pestanya, que mostra la revisió seleccionada, renderitzada. Per a les notes Markdown, hi ha un commutador Previsualització/Font al costat de les pestanyes.
-*   **Canvis:** la segona pestanya mostra una comparació línia per línia, amb les paraules canviades ressaltades, respecte a la versió actual, la revisió anterior o qualsevol altra revisió. La comparació es mostra Unificada o Una al costat de l'altra, les línies sense canvis es pleguen (feu-hi clic per desplegar-les), els botons de canvi anterior i següent salten d'un canvi a l'altre, i es compten les línies afegides i eliminades. Les notes Markdown es comparen pel codi font. Les notes de text enriquit es comparen pel text, de manera que un canvi només de format no es mostra. Damunt de la comparació, la pestanya mostra el canvi de títol (antic → nou) i les etiquetes afegides o eliminades entre les dues versions comparades.
+*   **Canvis:** la segona pestanya mostra una comparació línia per línia, amb les paraules canviades ressaltades, respecte a la versió actual, la revisió anterior o qualsevol altra revisió. La comparació es mostra Unificada o Una al costat de l'altra, les línies sense canvis es pleguen (feu-hi clic per desplegar-les), els botons de canvi anterior i següent salten d'un canvi a l'altre, i es compten les línies afegides i eliminades. Les notes Markdown es comparen pel codi font. Damunt de la comparació, la pestanya mostra el canvi de títol (antic → nou) i les etiquetes afegides o eliminades entre les dues versions comparades.
 *   **Accions:** el menú «Accions» conté «Restaura aquesta revisió», «Desa una revisió», «Copia el contingut» i «Suprimeix aquesta revisió». «Desa una revisió» desa immediatament el contingut actual; les altres entrades actuen sobre la revisió seleccionada.
 *   **Restauració:** una restauració torna a la nota el contingut, el títol i les etiquetes de la revisió. L'estat que substitueix no es desa: si és important, primer deseu una revisió («Desa una revisió» al menú Accions, o **Ctrl+Alt+S**). Un títol restaurat segueix les regles de canvi de nom: si una altra nota de la mateixa carpeta ja té aquest títol, s'hi afegeix un sufix com ara «(1)». Una revisió desada abans que es registressin les etiquetes no té etiquetes i deixa intactes les etiquetes de la nota.
 
@@ -789,7 +788,7 @@ La pàgina de paràmetres es divideix en seccions, cadascuna amb les targetes qu
 - **Barra lateral:** l'ordre i els colors dels botons de la barra d'icones de l'esquerra (un clic dret sobre un d'ells també obre el selector de color), el filtre d'antiguitat de les notes, on es mostren les notes sense carpeta, l'atenuació de les carpetes en què no treballeu.
 - **Contingut de la nota:** l'amplada de la nota, les previsualitzacions dels adjunts, la vora per defecte de les imatges, on s'insereix una tasca nova, els blocs de codi, els adjunts i els backlinks al final d'una nota, la correcció ortogràfica, la drecera del menú d'ordres, el lloc de la barra de format.
 - **Markdown:** el mode de visualització per defecte, les vistes que recorre el botó de vista d'una nota (previsualització en directe, text enriquit, pantalla partida), la lletra de l'editor, el Markdown emmarcat i amb color.
-- **Diari:** el format, la plantilla i el format de data de les entrades noves.
+- **Diari:** la plantilla i el format de data de les entrades noves.
 - **Sincronització i historial:** Git Sync, les notes fora de línia i quant de temps es conserven les revisions (una revisió automàtica per dia més enllà de les darreres 24 hores, i les revisions de seguretat per nota).
 - **El meu compte:** l'idioma de la interfície, la zona horària i el format de data.
 
@@ -989,6 +988,7 @@ data/
     │   ├── entries/             # User's note files (HTML/MD)
     │   ├── attachments/         # User's attachments
     │   ├── snapshots/           # Earlier versions of the user's notes (revisions)
+    │   ├── pre-7.0-html/        # Notes de text enriquit tal com eren abans de l'actualització a la 7.0
     │   ├── backgrounds/         # Workspace background images
     │   └── backups/             # Backup archives prepared for download
     ├── 2/                       # User ID 2
@@ -1330,7 +1330,6 @@ Una contrasenya escrita a la línia d'ordres la pot llegir qualsevol usuari de l
 
 Exporteu notes individuals amb el botó **Exporta** de la barra d'eines de la nota:
 
-  - **Notes de text enriquit:** exportació a HTML, o a un sol fitxer HTML amb les imatges incrustades
   - **Notes Markdown:** exportació a Markdown, a HTML, o a un sol fitxer HTML amb les imatges incrustades
   - **Llistes de tasques:** les mateixes opcions, més una exportació JSON de les dades de la llista
 
@@ -1366,6 +1365,7 @@ Si la pujada no és possible de cap manera, la pàgina Restauració / Importaci�
 Importeu directament una o més notes HTML, Markdown o de text:
 
   - Admet els tipus de fitxer `.html`, `.md`, `.markdown`, `.txt` i `.json`
+  - Els fitxers `.html` es converteixen en notes Markdown
   - Es poden seleccionar fins a 50 fitxers alhora, configurable a Paràmetres > Eines d'administració > Límits d'importació
 
 </details>
@@ -1377,7 +1377,7 @@ Importeu directament una o més notes HTML, Markdown o de text:
 
 Importeu un arxiu ZIP que conté diverses notes:
 
-  - Admet els tipus de fitxer `.html`, `.md`, `.markdown` o `.txt`
+  - Admet els tipus de fitxer `.html`, `.md`, `.markdown` o `.txt`, i els fitxers `.html` es converteixen en notes Markdown
   - Els arxius ZIP poden contenir fins a 300 fitxers, configurable a Paràmetres > Eines d'administració > Límits d'importació
   - En importar un arxiu ZIP, el Poznote detecta i torna a crear automàticament l'estructura de carpetes
 
@@ -1475,7 +1475,7 @@ El Poznote continua funcionant sense xarxa de dues maneres: les notes que heu mo
 Les notes que heu modificat els últims 5 dies es conserven a cada navegador on feu servir el Poznote, i aquesta còpia s'actualitza després de cada desament. En una aula, en un tren o en qualsevol lloc sense wifi, obriu l'adreça habitual del Poznote: el navegador mostra la versió fora de línia del Poznote, amb la mateixa barra lateral, els editors, la barra d'eines, la cerca i les pestanyes (un doble clic o un clic amb el botó del mig obre una nota en una pestanya nova, i les pestanyes obertes en línia tornen a aparèixer), i només hi llista les notes conservades fora de línia.
 
 *   **Inici de sessió:** escriviu la contrasenya amb què vau iniciar la sessió per última vegada en aquest navegador; es comprova sense el servidor. Si no heu escrit mai la contrasenya en aquest navegador (SSO, inici de sessió automàtic), l'últim compte que s'hi ha fet servir s'obre amb un botó **Continua com a**.
-*   **Lectura i edició:** les notes de text enriquit, les notes Markdown i les llistes de tasques s'obren al seu editor habitual, i es poden crear notes noves. El menú / i el menú del botó dret també funcionen, sense les ordres que necessiten el servidor (imatges i fitxers per pujar, plantilles, dibuixos, enllaços a altres notes). Els altres tipus de nota, com els dibuixos, només estan disponibles en línia. Els canvis es conserven al navegador fins que s'envien.
+*   **Lectura i edició:** les notes Markdown i les llistes de tasques s'obren al seu editor habitual, i es poden crear notes noves. El menú / i el menú del botó dret també funcionen, sense les ordres que necessiten el servidor (imatges i fitxers per pujar, plantilles, dibuixos, enllaços a altres notes). Els altres tipus de nota, com els dibuixos, només estan disponibles en línia. Els canvis es conserven al navegador fins que s'envien.
 *   **Conserva fora de línia:** els preferits sempre es conserven, i **Conserva fora de línia**, al menú d'una nota o d'una carpeta (subcarpetes incloses), la conserva sigui quina sigui la data, amb tots els fitxers adjunts (PDF, àudio, fitxers) de fins a 25 MB cadascun. El mateix menú d'una nota indica si està disponible fora de línia en aquest navegador, i les pàgines Notes i Carpetes marquen les notes i les carpetes disponibles fora de línia en aquest navegador. La pàgina Notes també pot conservar diverses notes fora de línia alhora (o deixar de fer-ho) des de les accions en bloc, i la pàgina Carpetes té **Conserva fora de línia** al menú de cada carpeta.
 *   **Pàgina Fora de línia:** el botó **Fora de línia** de la barra lateral d'icones llista les notes i les carpetes conservades fora de línia, com la pàgina Comparticions: les carpetes com un arbre amb les seves notes, per què es conserva cada nota (conservada fora de línia, en una carpeta conservada fora de línia, preferida, modificada recentment), un filtre i un botó per conservar una nota fora de línia o deixar de fer-ho. Una icona d'avís marca les notes que aquest navegador encara no té.
 *   **De tornada en línia:** els canvis s'envien automàticament. Si mentrestant una nota també s'ha canviat al servidor, les dues versions es combinen quan és possible; si no, la vostra versió fora de línia es conserva com una nota separada anomenada «... (còpia fora de línia)». Una nota suprimida al servidor mentrestant es torna a crear.
@@ -1639,7 +1639,7 @@ El Poznote prioritza la simplicitat i la portabilitat: sense entorns de treball 
 - **Swagger UI** - Interfície interactiva de documentació i prova de l'API
 
 ### Emmagatzematge
-- **Fitxers HTML/Markdown** - Les notes s'emmagatzemen com a fitxers HTML o Markdown simples al sistema de fitxers
+- **Fitxers Markdown** - Les notes de text s'emmagatzemen com a fitxers Markdown simples al sistema de fitxers
 - **Base de dades SQLite** - Metadades, etiquetes, relacions i dades d'usuari
 - **Fitxers adjunts** - S'emmagatzemen al sistema de fitxers local o, opcionalment, en un emmagatzematge d'objectes compatible amb S3
 

@@ -1,5 +1,5 @@
 // Slash Command Menu for Poznote
-// Shows a command menu when user types "/" in an HTML note or in a Markdown note (edit mode)
+// Shows a command menu when user types "/" in a Markdown note (edit mode)
 
 (function () {
     'use strict';
@@ -63,7 +63,8 @@
     }
 
     // The character before the "/" at `offset` of the text node `container`, in
-    // a rich text note. The "/" can be the first character of its text node
+    // a contenteditable editor (the fallback of a Markdown editor that could not
+    // mount CodeMirror). The "/" can be the first character of its text node
     // (typed right after bold text, a link, a pasted span), so the walk goes
     // back through the line: a <br> or another block ends it ('').
     function charBeforeSlashInEditable(container, offset, root) {
@@ -101,7 +102,7 @@
     }
 
 
-    // Available languages for code blocks (used by HTML and Markdown menus).
+    // Available languages for code blocks.
     // Issue #1444: each row carries the mark of its language instead of the same
     // <> for twelve of them. The marks come from devicon and are emitted as CSS
     // masks by tools/generate-devicon-icons.py, so the shape stays recognisable
@@ -154,11 +155,6 @@
             });
         });
         return items;
-    }
-
-    function isSyntaxHighlightLanguage(language) {
-        var normalizedLanguage = String(language || '').trim().toLowerCase();
-        return !!(normalizedLanguage && typeof hljs !== 'undefined' && hljs && typeof hljs.getLanguage === 'function' && hljs.getLanguage(normalizedLanguage));
     }
 
     // Available callout / quote types (issue #1444). The icon mirrors the one the
@@ -935,234 +931,21 @@
         if (typeof api.setSelection === 'function') api.setSelection(editor, position, position);
     }
 
-    // True when the caret sits in an editable rich-text note
-    function isCaretInHtmlNote() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return false;
-        let node = selection.getRangeAt(0).startContainer;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        const noteEntry = node && node.closest ? node.closest('.noteentry') : null;
-        return !!(noteEntry && noteEntry.isContentEditable && noteEntry.getAttribute('data-note-type') !== 'markdown');
-    }
-
-    // deleteSlashText() leaves a selected zero-width space where a "/" that
-    // was not typed stood alone in its text node, for the node inserted next
-    // to replace. The execCommand paths below insert no node: take it out,
-    // unless it is all that holds the line open.
-    function dropSelectedSlashPlaceholder() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount || selection.isCollapsed) return;
-        const range = selection.getRangeAt(0);
-        const node = range.startContainer;
-        if (node.nodeType !== 3 || node !== range.endContainer || range.toString() !== '\u200B') return;
-        if (node.textContent === '\u200B' && !node.previousSibling && !node.nextSibling) return;
-        range.deleteContents();
-    }
-
-    // A link through insertHTML, the caret left after it. Firefox leaves the
-    // caret inside the new link, where the text typed next would join it.
-    function insertLinkHtmlUndoable(linkHtml) {
-        if (!isCaretInHtmlNote()) return false;
-        dropSelectedSlashPlaceholder();
-        if (!document.execCommand('insertHTML', false, linkHtml)) return false;
-
-        const selection = window.getSelection();
-        let node = selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        const link = node && node.closest ? node.closest('a') : null;
-        if (link) {
-            const after = document.createRange();
-            after.setStartAfter(link);
-            after.collapse(true);
-            selection.removeAllRanges();
-            selection.addRange(after);
-        }
-        return true;
-    }
-
-    // The rich-text note holding the caret
-    function getCaretNoteEntry() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return null;
-        let node = selection.getRangeAt(0).startContainer;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        return node && node.closest ? node.closest('.noteentry') : null;
-    }
-
-    // An inline format at a bare caret, on the browser's undo stack (issue
-    // #1580): a zero-width space is typed through execCommand, selected, and
-    // handed to `apply`, one of the toolbar's helpers for a selection. The
-    // caret ends after it, inside the format. Inserting the wrapper node
-    // directly was invisible to Ctrl+Z, and a redo put the text back in the
-    // wrong order.
-    function formatTypedCaretHolder(apply, keepTrailingHolder) {
-        if (!isCaretInHtmlNote()) return false;
-        dropSelectedSlashPlaceholder();
-        // keepTrailingHolder types a second one that stays after the format:
-        // Chrome rewrites an element inserted at the very end of a line
-        const typed = keepTrailingHolder ? '\u200B\u200B' : '\u200B';
-        if (!document.execCommand('insertText', false, typed)) return false;
-
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return false;
-        const range = selection.getRangeAt(0);
-        const node = range.startContainer;
-        const offset = range.startOffset;
-        if (node.nodeType !== 3 || offset < typed.length || node.textContent.substr(offset - typed.length, typed.length) !== typed) return true;
-
-        const holder = document.createRange();
-        holder.setStart(node, offset - typed.length);
-        holder.setEnd(node, offset - typed.length + 1);
-        selection.removeAllRanges();
-        selection.addRange(holder);
-        apply();
-        if (selection.rangeCount && !selection.isCollapsed) selection.collapseToEnd();
-        notifyCaretNoteChanged();
-        return true;
-    }
-
-    // Opens an empty line for a block when the line under the caret already
-    // holds something: a new paragraph after that line, the caret in it.
-    // insertHTML only keeps a block whole on an empty line, anywhere else
-    // Chrome merges parts of it with the text around.
-    function openEmptyLineAtCaret(noteEntry) {
-        const selection = window.getSelection();
-        let node = selection.getRangeAt(0).startContainer;
-        if (node.nodeType === 3) node = node.parentNode;
-        let line = node.closest('p, div, li, td, th, h1, h2, h3, h4, h5, h6, blockquote');
-        if (!line || !noteEntry.contains(line)) line = noteEntry;
-        if (line.textContent.replace(/[\s\u200B\u00A0]/g, '') === '' && !line.querySelector('img')) return;
-
-        if (line !== noteEntry) {
-            const lineEnd = document.createRange();
-            lineEnd.selectNodeContents(line);
-            lineEnd.collapse(false);
-            selection.removeAllRanges();
-            selection.addRange(lineEnd);
-        }
-        document.execCommand('insertParagraph');
-    }
-
-    // A block (quote, callout, toggle, code block) at the caret, on the
-    // browser's undo stack (issue #1580). `element` is serialised and goes in
-    // through insertHTML, on an empty line of its own (openEmptyLineAtCaret).
-    // Returns the element now in the
-    // note, a different object from the one passed, or null when the caller
-    // has to fall back on inserting the node itself.
-    function insertBlockElementUndoable(element, extraHtmlBefore, extraHtmlAfter) {
-        if (!isCaretInHtmlNote()) return null;
-        const noteEntry = getCaretNoteEntry();
-        if (!noteEntry) return null;
-
-        dropSelectedSlashPlaceholder();
-        openEmptyLineAtCaret(noteEntry);
-        if (typeof window.selectLineBreakAfterCaret === 'function') window.selectLineBreakAfterCaret();
-
-        const marker = 'data-slash-new';
-        element.setAttribute(marker, '1');
-        const html = (extraHtmlBefore || '') + element.outerHTML + (extraHtmlAfter || '');
-        element.removeAttribute(marker);
-        if (!document.execCommand('insertHTML', false, html)) return null;
-
-        const live = noteEntry.querySelector('[' + marker + ']');
-        if (live) live.removeAttribute(marker);
-        return live;
-    }
-
-    function notifyCaretNoteChanged() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return;
-        let node = selection.getRangeAt(0).startContainer;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        const noteEntry = node && node.closest ? node.closest('.noteentry') : null;
-        if (noteEntry) noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
-    // The toolbar's list command (js/toolbar-editor-utils.js), which keeps the
-    // list out of a <p>
-    function execListCommand(ordered) {
-        if (typeof window.execHtmlListCommand === 'function') return window.execHtmlListCommand(ordered);
-        return document.execCommand(ordered ? 'insertOrderedList' : 'insertUnorderedList');
-    }
-
-    // Turn the line under the caret into a heading (h1 to h6). formatBlock, the
-    // toolbar's path: the line itself becomes the heading and Ctrl+Z takes it
-    // back. Inserting an <hN> node at the caret left it nested in the line's
-    // paragraph, next to an empty line of its own, and outside the undo
-    // history (issue #1580).
-    function insertHeading(level) {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        if (isCaretInHtmlNote() && typeof window.applyHtmlBlockStyle === 'function') {
-            dropSelectedSlashPlaceholder();
-            window.applyHtmlBlockStyle(String(level));
-            notifyCaretNoteChanged();
-            if (window.outlinePanel && typeof window.outlinePanel.refresh === 'function') {
-                setTimeout(() => window.outlinePanel.refresh(), 50);
-            }
-            return;
-        }
-
-        const range = selection.getRangeAt(0);
-        const tag = 'h' + level;
-
-        // Create new heading
-        const heading = document.createElement(tag);
-        heading.appendChild(document.createElement('br'));
-
-        // Insert at cursor position
-        range.deleteContents();
-        range.insertNode(heading);
-
-        // Place cursor inside heading
-        const newRange = document.createRange();
-        newRange.setStart(heading, 0);
-        newRange.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(newRange);
-
-        // Trigger input event for autosave
-        const noteEntry = heading.closest('.noteentry');
-        if (noteEntry) {
-            noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-    }
-
     // Turn the line under the caret back into an ordinary line (no heading
-    // level), the "Normal text" of the toolbar's heading menu and of the
-    // selection menu: formatBlock in a rich-text note, the heading marks of
-    // the caret's line removed in a Markdown note
+    // level), the "Normal text" of the Title submenu: the heading marks of
+    // the caret's line are removed
     function insertNormalTextLine() {
-        if (isCaretInHtmlNote()) {
-            if (typeof window.applyHtmlBlockStyle !== 'function') return;
-            dropSelectedSlashPlaceholder();
-            window.applyHtmlBlockStyle('normal');
-            notifyCaretNoteChanged();
-        } else if (typeof window.applyMarkdownHeadingLevel === 'function') {
-            window.applyMarkdownHeadingLevel('normal');
-        } else {
-            return;
-        }
+        if (typeof window.applyMarkdownHeadingLevel !== 'function') return;
+        window.applyMarkdownHeadingLevel('normal');
         if (window.outlinePanel && typeof window.outlinePanel.refresh === 'function') {
-            setTimeout(() => window.outlinePanel.refresh(), isCaretInHtmlNote() ? 50 : 350);
+            setTimeout(() => window.outlinePanel.refresh(), 350);
         }
     }
 
-    // True when the caret's line is a heading: an hN (or a toggle title sized
-    // as one) in a rich-text note, a "#" line (or a sized <summary> line) in
-    // a Markdown note. "Normal text" in the Title submenu is only offered
+    // True when the caret's line is a heading: a "#" line (or a sized
+    // <summary> line). "Normal text" in the Title submenu is only offered
     // there, it has nothing to undo on an ordinary line.
     function isSlashCaretOnHeadingLine() {
-        if (isCaretInHtmlNote()) {
-            let node = window.getSelection().getRangeAt(0).startContainer;
-            if (node && node.nodeType === 3) node = node.parentNode;
-            if (!node || !node.closest) return false;
-            if (node.closest('h1, h2, h3, h4, h5, h6')) return true;
-            const summary = node.closest('summary');
-            return !!(summary && /\btoggle-h[1-6]\b/.test(summary.className || ''));
-        }
-
         const api = getMarkdownCodeMirrorApi();
         let editor = null;
         if (isMarkdownCodeMirrorEditor(codeMirrorSlashEditor)) editor = codeMirrorSlashEditor;
@@ -1186,116 +969,6 @@
                 || /^\s*<summary\b[^>]*\btoggle-h[1-6]\b/i.test(line);
         }
         return false;
-    }
-
-    // Inline code, a text colour or a highlight at the caret through the
-    // toolbar's helpers, so Ctrl+Z follows (formatTypedCaretHolder). False when
-    // the format has no such helper and the node has to be inserted directly.
-    function insertInlineElementUndoable(tagName, styleObj) {
-        if (tagName === 'code' && !styleObj && typeof window.insertInlineCode === 'function') {
-            return formatTypedCaretHolder(function () {
-                const noteEntry = getCaretNoteEntry();
-                window.insertInlineCode('\u200B');
-                // The caret goes inside the new <code>, after its placeholder
-                const selection = window.getSelection();
-                const caret = selection.rangeCount ? selection.getRangeAt(0) : null;
-                if (!noteEntry || !caret) return;
-                let target = null;
-                noteEntry.querySelectorAll('code').forEach(function (code) {
-                    if (code.textContent !== '\u200B' || code.closest('pre')) return;
-                    if (!target || caret.comparePoint(code, 0) <= 0) target = code;
-                });
-                if (!target || !target.firstChild) return;
-                const inside = document.createRange();
-                inside.setStart(target.firstChild, 1);
-                inside.collapse(true);
-                selection.removeAllRanges();
-                selection.addRange(inside);
-            }, true);
-        }
-        if (tagName !== 'span' || !styleObj) return false;
-        if (styleObj.color && typeof window.applyColorToSelection === 'function') {
-            return formatTypedCaretHolder(function () {
-                window.applyColorToSelection(styleObj.color === 'inherit' ? 'none' : styleObj.color);
-            });
-        }
-        if (styleObj.backgroundColor && typeof window.applyHighlightToSelection === 'function') {
-            return formatTypedCaretHolder(function () {
-                window.applyHighlightToSelection(styleObj.backgroundColor);
-            });
-        }
-        return false;
-    }
-
-    // Insert an inline HTML element (strong, em, mark, code, etc.)
-    function insertInlineElement(tagName, styleObj) {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        if (insertInlineElementUndoable(tagName, styleObj)) return;
-
-        const range = selection.getRangeAt(0);
-        const el = document.createElement(tagName);
-        if (styleObj) {
-            for (var key in styleObj) {
-                if (styleObj.hasOwnProperty(key)) el.style[key] = styleObj[key];
-            }
-        }
-        const textNode = document.createTextNode('\u200B'); // Zero-width space to place cursor
-        el.appendChild(textNode);
-
-        range.deleteContents();
-        range.insertNode(el);
-
-        const newRange = document.createRange();
-        newRange.setStart(textNode, 1);
-        newRange.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(newRange);
-
-        const noteEntry = el.closest('.noteentry');
-        if (noteEntry) {
-            noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-    }
-
-    // Bold, italic, strikethrough at the caret: the toolbar's execCommand, which
-    // arms the style for what is typed next and stays on the undo stack. The
-    // node inserted directly did not, and a redo put the text back in the wrong
-    // order (issue #1580). Kept for a phone, where the keyboard coming back up
-    // drops a style armed that way.
-    function insertInlineFormat(command, tagName) {
-        const isPhone = !!(window.matchMedia && window.matchMedia('(max-width: 800px)').matches);
-        if (!isPhone && isCaretInHtmlNote()) {
-            dropSelectedSlashPlaceholder();
-            if (document.execCommand(command)) return;
-        }
-        insertInlineElement(tagName);
-    }
-
-    // Insert bold text
-    function insertBold() {
-        insertInlineFormat('bold', 'strong');
-    }
-
-    // Insert italic text
-    function insertItalic() {
-        insertInlineFormat('italic', 'em');
-    }
-
-    // Insert strikethrough text
-    function insertStrikethrough() {
-        insertInlineFormat('strikeThrough', 's');
-    }
-
-    // Insert inline code
-    function insertCode() {
-        insertInlineElement('code');
-    }
-
-    // Insert colored text
-    function insertColor(color) {
-        insertInlineElement('span', color !== 'black' ? { color: color } : undefined);
     }
 
     // A palette value, var(--pz-color-red, #dc2626), so the colour follows the
@@ -1345,484 +1018,6 @@
         });
     }
 
-    // Insert a code block, optionally without syntax highlighting.
-    // With no language at all, a plain block is inserted: no language badge,
-    // no syntax highlighting and no line numbers (see .plain-block).
-    function insertCodeBlock(language, disableHighlight) {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        const range = selection.getRangeAt(0);
-
-        // Create code block (pre > code structure)
-        let pre = document.createElement('pre');
-        let code = document.createElement('code');
-
-        if (!language) {
-            pre.classList.add('plain-block');
-        }
-
-        // Add a badge for the selected mode and only attach a highlight.js class when needed
-        if (language) {
-            const languageBadge = disableHighlight ? 'CODE' : language;
-            code.setAttribute('data-language', languageBadge);
-            pre.setAttribute('data-language', languageBadge);
-            if (!disableHighlight && isSyntaxHighlightLanguage(language)) {
-                code.className = 'language-' + language;
-            }
-        }
-
-        // Keep a real text insertion point before the visual empty line.
-        let caretTextNode = document.createTextNode('');
-        const br = document.createElement('br');
-        code.appendChild(caretTextNode);
-        code.appendChild(br);
-        pre.appendChild(code);
-
-        // Through insertHTML when possible, so Ctrl+Z takes the block back
-        // (issue #1580). What follows works on the block now in the note.
-        // The block goes in with the host js/copy-code-on-focus.js would put
-        // around it: wrapped afterwards, the <pre> is no longer where the
-        // browser inserted it and Firefox cannot undo the insertion. Firefox
-        // also adds the line break of an empty block itself, a second one
-        // would show as an extra line.
-        const host = document.createElement('div');
-        host.className = 'code-block-actions-host';
-        host.style.position = 'relative';
-        host.style.maxWidth = '100%';
-        host.style.boxSizing = 'border-box';
-        const hostedPre = pre.cloneNode(true);
-        if (/Gecko\/\d/.test(navigator.userAgent)) {
-            const hostedBreak = hostedPre.querySelector('code > br');
-            if (hostedBreak) hostedBreak.remove();
-        }
-        host.appendChild(hostedPre);
-        const liveHost = insertBlockElementUndoable(host);
-        const livePre = liveHost ? liveHost.querySelector('pre') : null;
-        const liveCode = livePre ? livePre.querySelector('code') : null;
-        if (liveCode) {
-            pre = livePre;
-            code = liveCode;
-            caretTextNode = document.createTextNode('');
-            code.insertBefore(caretTextNode, code.firstChild);
-        } else {
-            // Insert at cursor position
-            range.deleteContents();
-            range.insertNode(pre);
-        }
-
-        function focusNoteEntry() {
-            const noteEntry = pre.closest('.noteentry');
-            if (!noteEntry) return null;
-
-            try {
-                noteEntry.focus({ preventScroll: true });
-            } catch (err) {
-                noteEntry.focus();
-            }
-
-            return noteEntry;
-        }
-
-        function placeCaretInsideCodeBlock() {
-            const sel = window.getSelection();
-            if (!sel) return;
-
-            const newRange = document.createRange();
-            if (caretTextNode.parentNode === code) {
-                newRange.setStart(caretTextNode, 0);
-            } else {
-                newRange.setStart(code, 0);
-            }
-            newRange.collapse(true);
-
-            sel.removeAllRanges();
-            sel.addRange(newRange);
-        }
-
-        function applyHighlightingIfNeeded() {
-            if (language && !disableHighlight && isSyntaxHighlightLanguage(language) && typeof window.applySyntaxHighlighting === 'function') {
-                window.applySyntaxHighlighting(pre);
-            }
-        }
-
-        function isCodeBlockEmpty() {
-            return (code.textContent || '').length === 0;
-        }
-
-        // Ensure the containing noteentry is focused
-        const noteEntry = focusNoteEntry();
-        if (noteEntry) {
-            placeCaretInsideCodeBlock();
-
-            setTimeout(function () {
-                focusNoteEntry();
-                placeCaretInsideCodeBlock();
-                applyHighlightingIfNeeded();
-                noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-            }, 0);
-
-            setTimeout(function () {
-                if (!isCodeBlockEmpty()) return;
-                focusNoteEntry();
-                placeCaretInsideCodeBlock();
-            }, 50);
-        } else {
-            placeCaretInsideCodeBlock();
-
-            setTimeout(applyHighlightingIfNeeded, 10);
-        }
-    }
-
-    // Return to normal text (remove formatting)
-    function insertNormalText() {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        const range = selection.getRangeAt(0);
-
-        // Check if we're inside a formatting element (code, strong, em, mark, s, etc.)
-        let currentNode = range.startContainer;
-        if (currentNode.nodeType === 3) {
-            currentNode = currentNode.parentNode;
-        }
-
-        // Find if we're inside a formatting element
-        const formattingTags = ['CODE', 'STRONG', 'EM', 'MARK', 'S', 'SPAN', 'B', 'I', 'U'];
-        let formattingElement = null;
-        let node = currentNode;
-
-        while (node && !node.classList?.contains('noteentry')) {
-            if (formattingTags.includes(node.tagName)) {
-                formattingElement = node;
-                break;
-            }
-            node = node.parentNode;
-        }
-
-        // Outside inline code, the toolbar's Clear formatting on a typed
-        // placeholder does the same and Ctrl+Z follows (issue #1580)
-        if (!currentNode.closest('code') && formatTypedCaretHolder(function () { document.execCommand('removeFormat'); })) {
-            return;
-        }
-
-        // Create span that resets all formatting to default
-        const span = document.createElement('span');
-        // Don't hardcode a light-theme text color; inherit from the editor (works in dark mode too).
-        span.style.color = 'inherit';
-        span.style.backgroundColor = 'transparent';
-        span.style.fontWeight = 'normal';
-        span.style.fontStyle = 'normal';
-        span.style.textDecoration = 'none';
-        span.style.fontSize = 'inherit';
-        span.style.fontFamily = 'inherit';
-
-        const textNode = document.createTextNode('\u200B');
-        span.appendChild(textNode);
-
-        range.deleteContents();
-
-        // If inside a formatting element, insert after it
-        if (formattingElement) {
-            formattingElement.parentNode.insertBefore(span, formattingElement.nextSibling);
-        } else {
-            range.insertNode(span);
-        }
-
-        const newRange = document.createRange();
-        newRange.setStart(textNode, 1);
-        newRange.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(newRange);
-
-        // Trigger input event for autosave
-        const noteEntry = span.closest('.noteentry');
-        if (noteEntry) {
-            noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-    }
-
-    // Build an empty callout (aside.callout with title + body) or a plain
-    // blockquote. The body holds a zero-width space so the caret can land in it.
-    function buildCalloutElement(type) {
-        let element;
-
-        if (!type || type === 'plain') {
-            // Plain blockquote
-            element = document.createElement('blockquote');
-            const textNode = document.createTextNode('\u200B');
-            element.appendChild(textNode);
-        } else {
-            // Callout with icon and title
-            element = document.createElement('aside');
-            element.className = 'callout callout-' + type;
-
-            // Create title div
-            const titleDiv = document.createElement('div');
-            titleDiv.className = 'callout-title';
-
-            // Add icon SVG
-            const iconSvgs = {
-                'note': '<svg class="callout-icon-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>',
-                'tip': '<svg class="callout-icon-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>',
-                'important': '<svg class="callout-icon-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7.25 4.75v4.5a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-1.5 0ZM8 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>',
-                'warning': '<svg class="callout-icon-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>',
-                'caution': '<svg class="callout-icon-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.47.22A.75.75 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.75.75 0 0 1-.22.53l-4.25 4.25A.75.75 0 0 1 11 16H5a.75.75 0 0 1-.53-.22L.22 11.53A.75.75 0 0 1 0 11V5a.75.75 0 0 1 .22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>'
-            };
-
-            titleDiv.innerHTML = iconSvgs[type] || iconSvgs['note'];
-
-            const titleSpan = document.createElement('span');
-            titleSpan.className = 'callout-title-text';
-            const defaultTitle = type.charAt(0).toUpperCase() + type.slice(1);
-            titleSpan.textContent = (window.t ? window.t('slash_menu.callout_' + type, null, defaultTitle) : defaultTitle);
-            titleDiv.appendChild(titleSpan);
-
-            // Create body div
-            const bodyDiv = document.createElement('div');
-            bodyDiv.className = 'callout-body';
-            const textNode = document.createTextNode('\u200B');
-            bodyDiv.appendChild(textNode);
-
-            element.appendChild(titleDiv);
-            element.appendChild(bodyDiv);
-        }
-
-        return element;
-    }
-
-    // Where typed content goes: the body of a callout, the blockquote itself
-    function getCalloutBody(element) {
-        return element.querySelector('.callout-body') || element;
-    }
-
-    // Insert a callout block (note, warning, info, etc.)
-    function insertCallout(type) {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        const range = selection.getRangeAt(0);
-        let element = buildCalloutElement(type);
-
-        // Through insertHTML when possible, so Ctrl+Z takes the block back
-        // (issue #1580)
-        const liveElement = insertBlockElementUndoable(element);
-        if (liveElement) {
-            element = liveElement;
-        } else {
-            // Insert at cursor position
-            range.deleteContents();
-            range.insertNode(element);
-        }
-
-        // Prepare the desired selection inside the element but don't apply it yet
-        const newRange = document.createRange();
-        const targetNode = getCalloutBody(element);
-        const textNode = targetNode.firstChild || targetNode;
-
-        if (textNode.nodeType === 3) {
-            newRange.setStart(textNode, 1);
-        } else {
-            newRange.setStart(textNode, 0);
-        }
-        newRange.collapse(true);
-
-        // Ensure the containing noteentry is focused so the caret stays inside.
-        // Apply the selection after focusing (short timeout) to avoid focus stealing.
-        const noteEntry = element.closest('.noteentry');
-        if (noteEntry) {
-            try { noteEntry.focus({ preventScroll: true }); } catch (err) { noteEntry.focus(); }
-            setTimeout(function () {
-                const sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(newRange);
-                // Trigger input event for autosave
-                noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-            }, 10);
-        } else {
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(newRange);
-        }
-    }
-
-    // Move the selected blocks of an HTML note into a callout (discussion
-    // #1465). Like the markdown version the selection is widened to whole
-    // blocks: the siblings of the nearest block container (the note itself,
-    // a list item, a table cell, another callout body) that the selection
-    // touches, so a partial selection still wraps the paragraphs it spans.
-    function wrapHtmlSelectionInCallout(type) {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount || selection.isCollapsed) return;
-
-        const range = selection.getRangeAt(0);
-        let common = range.commonAncestorContainer;
-        if (common.nodeType === 3) common = common.parentNode;
-        const editable = common.closest ? common.closest('[contenteditable="true"]') : null;
-        const noteEntry = editable ? editable.closest('.noteentry') : null;
-        if (!noteEntry) return;
-
-        // Already in a quote or a callout: that block changes type, it is
-        // not quoted a second time inside itself
-        const existingQuote = common.closest('aside.callout, blockquote');
-        if (existingQuote && existingQuote !== editable && editable.contains(existingQuote)) {
-            changeHtmlQuoteType(existingQuote, type, noteEntry);
-            return;
-        }
-
-        const container = common.closest('.callout-body, blockquote, li, td, th, .toggle-content, [contenteditable="true"]');
-        if (!container || !editable.contains(container)) return;
-
-        // The direct child of `container` holding a range boundary
-        const childAt = function (node, offset) {
-            if (node === container) {
-                return node.childNodes[Math.min(offset, node.childNodes.length - 1)] || null;
-            }
-            while (node && node.parentNode !== container) node = node.parentNode;
-            return node;
-        };
-        const first = childAt(range.startContainer, range.startOffset);
-        let last = childAt(range.endContainer, range.endOffset);
-        if (!first || !last) return;
-
-        // A triple-click or a drag past a line end parks the selection end at
-        // the very start of the next block: nothing of it is selected
-        if (last !== first && range.endContainer !== container) {
-            const head = document.createRange();
-            head.selectNodeContents(last);
-            head.setEnd(range.endContainer, range.endOffset);
-            if (head.toString() === '' && last.previousSibling) last = last.previousSibling;
-        }
-
-        const moved = [];
-        for (let node = first; node; node = node.nextSibling) {
-            moved.push(node);
-            if (node === last) break;
-        }
-        if (!moved.length || moved[moved.length - 1] !== last) return;
-
-        // A selection that covers one whole quote or callout (triple-click)
-        if (moved.length === 1 && moved[0].nodeType === 1 && moved[0].matches('aside.callout, blockquote')) {
-            changeHtmlQuoteType(moved[0], type, noteEntry);
-            return;
-        }
-
-        // Inline content sitting directly in the container ends with a <br>:
-        // the callout is a block of its own, that break would add a blank line
-        const lastMoved = moved[moved.length - 1];
-        const isBlock = lastMoved.nodeType === 1 && /^(DIV|P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|ASIDE|DETAILS)$/.test(lastMoved.tagName);
-        const trailingBreak = !isBlock && lastMoved.nextSibling && lastMoved.nextSibling.nodeName === 'BR'
-            ? lastMoved.nextSibling
-            : null;
-
-        const element = buildCalloutElement(type);
-        const body = getCalloutBody(element);
-        body.textContent = '';
-
-        performHtmlUndoableStep(noteEntry, function apply() {
-            container.insertBefore(element, moved[0]);
-            moved.forEach(function (node) { body.appendChild(node); });
-            if (trailingBreak) trailingBreak.remove();
-
-            const newRange = document.createRange();
-            newRange.selectNodeContents(body);
-            newRange.collapse(false);
-            selection.removeAllRanges();
-            selection.addRange(newRange);
-        }, function revert() {
-            moved.forEach(function (node) { container.insertBefore(node, element); });
-            if (trailingBreak) container.insertBefore(trailingBreak, element);
-            element.remove();
-
-            const newRange = document.createRange();
-            newRange.setStartBefore(moved[0]);
-            newRange.setEndAfter(moved[moved.length - 1]);
-            selection.removeAllRanges();
-            selection.addRange(newRange);
-        });
-    }
-
-    // Ctrl+Z / Ctrl+Y for the edits of an HTML note made on the DOM itself
-    // (quote wrap, quote type change). An HTML note relies on the browser's
-    // undo history, which never sees such an edit, and the insertHTML route
-    // is no way out here: Chrome merges the last selected block with the
-    // next one and nests the new block in the quote it should replace. So
-    // these steps keep their own history: apply() and revert() move the very
-    // same nodes back and forth, which leaves the browser's own steps on
-    // either side working. A step is only taken back while the note reads
-    // exactly as the step left it: anything typed since is undone first by
-    // the browser, then the step comes next.
-    //
-    // state(), when given, reads only the part of the note the step changes
-    // (a checklist, js/checklist.js): serializing the whole note twice per
-    // Enter is felt on a long one. The state after is read once the input
-    // event has run, since its handlers may still tidy the part up.
-    const HTML_UNDO_LIMIT = 50;
-    const htmlUndoHistories = new WeakMap();
-
-    function performHtmlUndoableStep(noteEntry, apply, revert, state) {
-        const read = typeof state === 'function' ? state : function () { return noteEntry.innerHTML; };
-        const step = { apply: apply, revert: revert, read: read, before: read(), after: '' };
-        apply();
-        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        step.after = read();
-        let history = htmlUndoHistories.get(noteEntry);
-        if (!history) {
-            history = { undo: [], redo: [] };
-            htmlUndoHistories.set(noteEntry, history);
-        }
-        history.undo.push(step);
-        if (history.undo.length > HTML_UNDO_LIMIT) history.undo.shift();
-        history.redo = [];
-    }
-
-    // Takes back (or replays) the latest step of this note when the note is
-    // in the state that step expects; true when it did
-    function runHtmlUndoStep(noteEntry, isUndo) {
-        const history = htmlUndoHistories.get(noteEntry);
-        if (!history) return false;
-        const from = isUndo ? history.undo : history.redo;
-        const step = from[from.length - 1];
-        if (!step || step.read() !== (isUndo ? step.after : step.before)) return false;
-        from.pop();
-        if (isUndo) {
-            step.revert();
-            history.redo.push(step);
-        } else {
-            step.apply();
-            history.undo.push(step);
-        }
-        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-        return true;
-    }
-
-    function htmlUndoTarget(target) {
-        const noteEntry = target && target.closest ? target.closest('.noteentry') : null;
-        return noteEntry && noteEntry.getAttribute('contenteditable') === 'true' ? noteEntry : null;
-    }
-
-    function handleHtmlUndoKeydown(e) {
-        if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey) return;
-        const key = typeof window.poznoteShortcutKey === 'function' ? window.poznoteShortcutKey(e) : String(e.key || '').toLowerCase();
-        const isUndo = key === 'z' && !e.shiftKey;
-        const isRedo = (key === 'y' && !e.shiftKey) || (key === 'z' && e.shiftKey);
-        if (!isUndo && !isRedo) return;
-        const noteEntry = htmlUndoTarget(e.target);
-        if (noteEntry && runHtmlUndoStep(noteEntry, isUndo)) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-    }
-
-    // The Undo / Redo of the browser's context menu, or of a phone keyboard
-    function handleHtmlUndoBeforeInput(e) {
-        if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return;
-        const noteEntry = htmlUndoTarget(e.target);
-        if (noteEntry && runHtmlUndoStep(noteEntry, e.inputType === 'historyUndo')) {
-            e.preventDefault();
-        }
-    }
-
     // The default titles of the callouts, translated and English: a title
     // that is one of them follows the type, any other is the user's own
     function isDefaultCalloutTitle(text) {
@@ -1835,329 +1030,31 @@
         });
     }
 
-    function calloutTypeOf(element) {
-        if (!element.matches('aside.callout')) return 'plain';
-        const match = /(?:^|\s)callout-(?!title|body)([\w-]+)/.exec(element.className);
-        return match ? match[1] : 'note';
-    }
-
-    // Give an existing blockquote or callout another type: its content moves
-    // into a new block of that type, a custom callout title is kept (as the
-    // first paragraph of a plain blockquote)
-    function changeHtmlQuoteType(existing, type, noteEntry) {
-        const targetType = type || 'plain';
-        const oldType = calloutTypeOf(existing);
-        const selection = window.getSelection();
-        // The content stays selected, so another type can be picked right away
-        const selectBody = function (block) {
-            const newRange = document.createRange();
-            newRange.selectNodeContents(getCalloutBody(block));
-            selection.removeAllRanges();
-            selection.addRange(newRange);
-        };
-        if (oldType === targetType) {
-            selectBody(existing);
-            return;
-        }
-
-        const isCallout = oldType !== 'plain';
-        const oldBody = isCallout ? existing.querySelector(':scope > .callout-body') : existing;
-        const oldTitleEl = isCallout ? existing.querySelector(':scope > .callout-title .callout-title-text') : null;
-        const customTitle = oldTitleEl && !isDefaultCalloutTitle(oldTitleEl.textContent) ? oldTitleEl.textContent.trim() : '';
-
-        const element = buildCalloutElement(targetType);
-        const body = getCalloutBody(element);
-        body.textContent = '';
-        if (customTitle) {
-            const newTitleEl = element.querySelector('.callout-title-text');
-            if (newTitleEl) {
-                newTitleEl.textContent = customTitle;
-            } else {
-                const titleParagraph = document.createElement('p');
-                titleParagraph.textContent = customTitle;
-                body.appendChild(titleParagraph);
-            }
-        }
-        // The very nodes move between the two blocks, both ways, so the
-        // browser's own undo steps around this one still find them
-        const kids = oldBody ? Array.prototype.slice.call(oldBody.childNodes) : [];
-        if (!kids.length) body.appendChild(document.createTextNode('\u200B'));
-
-        performHtmlUndoableStep(noteEntry, function apply() {
-            kids.forEach(function (node) { body.appendChild(node); });
-            existing.replaceWith(element);
-            selectBody(element);
-        }, function revert() {
-            element.replaceWith(existing);
-            if (oldBody) kids.forEach(function (node) { oldBody.appendChild(node); });
-            selectBody(existing);
-        });
-    }
-
-    // The quote or callout holding the selection of an HTML note (the
-    // innermost one), or one the selection covers whole (triple-click)
-    function getHtmlSelectionQuote() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return null;
-        const range = selection.getRangeAt(0);
-        let common = range.commonAncestorContainer;
-        if (common.nodeType === 3) common = common.parentNode;
-        const editable = common && common.closest ? common.closest('[contenteditable="true"]') : null;
-        if (!editable || !editable.closest('.noteentry')) return null;
-        let quote = common.closest('aside.callout, blockquote');
-        if (quote && quote !== editable && editable.contains(quote)) return quote;
-        const node = range.startContainer.childNodes ? range.startContainer.childNodes[range.startOffset] : null;
-        quote = node && node.nodeType === 1 && node.matches('aside.callout, blockquote') && range.intersectsNode(node) ? node : null;
-        return quote && editable.contains(quote) ? quote : null;
-    }
-
     // What the selection is, in the terms of the Quote menu: 'normal', 'plain'
-    // (a blockquote) or a callout type, null when it cannot be told (Markdown
-    // lines partly quoted). Lights the toolbar's Quote button and marks the
-    // current choice in its menu.
-    function getSelectionQuoteType(isMarkdown) {
-        if (isMarkdown) {
-            return typeof window.getMarkdownSelectionQuoteType === 'function' ? window.getMarkdownSelectionQuoteType() : null;
-        }
-        const quote = getHtmlSelectionQuote();
-        return quote ? calloutTypeOf(quote) : 'normal';
-    }
-
-    // Back to normal text: the quote or callout holding the selection (the
-    // innermost one) is taken apart, its content goes back in its place. A
-    // custom callout title is kept as the first line. Loose inline content
-    // (a blockquote typed into directly) becomes a line of its own, a <div>
-    // like the lines typed in the editor. Undoable like the other quote edits.
-    function unwrapHtmlSelectionQuote() {
-        const selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return;
-        const existing = getHtmlSelectionQuote();
-        if (!existing) return;
-        const noteEntry = existing.closest('.noteentry');
-        if (!noteEntry) return;
-
-        const isCallout = calloutTypeOf(existing) !== 'plain';
-        const oldBody = isCallout ? existing.querySelector(':scope > .callout-body') : existing;
-        const oldTitleEl = isCallout ? existing.querySelector(':scope > .callout-title .callout-title-text') : null;
-        const customTitle = oldTitleEl && !isDefaultCalloutTitle(oldTitleEl.textContent) ? oldTitleEl.textContent.trim() : '';
-        const kids = oldBody ? Array.prototype.slice.call(oldBody.childNodes) : [];
-        const isBlockNode = function (node) {
-            return node.nodeType === 1 && /^(DIV|P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|ASIDE|DETAILS|HR|FIGURE)$/.test(node.tagName);
-        };
-
-        // The pieces put in the quote's place: its blocks, and a new line
-        // for each run of inline nodes (a <br> ends a run)
-        const units = [];
-        if (customTitle) {
-            const titleLine = document.createElement('div');
-            titleLine.textContent = customTitle;
-            units.push({ node: titleLine, inline: [] });
-        }
-        let run = null;
-        kids.forEach(function (node) {
-            if (isBlockNode(node)) {
-                run = null;
-                units.push({ node: node, inline: null });
-                return;
-            }
-            if (!run) {
-                run = { node: document.createElement('div'), inline: [] };
-                units.push(run);
-            }
-            run.inline.push(node);
-            if (node.nodeName === 'BR') run = null;
-        });
-        // A run that is only a zero-width space or blank text is no line
-        const isEmptyRun = function (unit) {
-            return unit.inline && unit.inline.length && unit.inline.every(function (node) {
-                return node.nodeType === 3 && !node.textContent.replace(/[\u200B\s]/g, '');
-            });
-        };
-        const kept = units.filter(function (unit) { return !isEmptyRun(unit); });
-        if (!kept.length) {
-            const emptyLine = document.createElement('div');
-            emptyLine.appendChild(document.createElement('br'));
-            kept.push({ node: emptyLine, inline: [] });
-        }
-
-        const parent = existing.parentNode;
-        performHtmlUndoableStep(noteEntry, function apply() {
-            kept.forEach(function (unit) {
-                if (unit.inline) unit.inline.forEach(function (node) { unit.node.appendChild(node); });
-                // A trailing <br> ends the line, the <div> does that already
-                const lastInline = unit.inline && unit.inline[unit.inline.length - 1];
-                if (lastInline && lastInline.nodeName === 'BR' && unit.inline.length > 1) lastInline.remove();
-                parent.insertBefore(unit.node, existing);
-            });
-            existing.remove();
-
-            const newRange = document.createRange();
-            newRange.setStartBefore(kept[0].node);
-            newRange.setEndAfter(kept[kept.length - 1].node);
-            selection.removeAllRanges();
-            selection.addRange(newRange);
-        }, function revert() {
-            parent.insertBefore(existing, kept[0].node);
-            // Every original child goes back, in its order, wrappers emptied
-            if (oldBody) kids.forEach(function (node) { oldBody.appendChild(node); });
-            kept.forEach(function (unit) { if (unit.node.parentNode === parent) unit.node.remove(); });
-
-            const newRange = document.createRange();
-            newRange.selectNodeContents(oldBody || existing);
-            selection.removeAllRanges();
-            selection.addRange(newRange);
-        });
+    // (a blockquote) or a callout type, null when it cannot be told (lines
+    // partly quoted). Lights the toolbar's Quote button and marks the current
+    // choice in its menu.
+    function getSelectionQuoteType() {
+        return typeof window.getMarkdownSelectionQuoteType === 'function' ? window.getMarkdownSelectionQuoteType() : null;
     }
 
     // Turn the selection into a blockquote or a callout of type `typeId` (an
     // id of CALLOUT_TYPES): the selection menu's Quote entries and the
     // toolbar's Quote button (js/toolbar-format.js changeQuote) both come here
-    function applyQuoteToSelection(typeId, isMarkdown) {
+    function applyQuoteToSelection(typeId) {
         if (typeId === 'normal') {
-            if (isMarkdown) {
-                if (typeof window.removeMarkdownQuote === 'function') {
-                    window.removeMarkdownQuote({ isDefaultTitle: isDefaultCalloutTitle });
-                }
-            } else {
-                unwrapHtmlSelectionQuote();
+            if (typeof window.removeMarkdownQuote === 'function') {
+                window.removeMarkdownQuote({ isDefaultTitle: isDefaultCalloutTitle });
             }
             return;
         }
         const type = CALLOUT_TYPES.find(function (c) { return c.id === typeId; }) || CALLOUT_TYPES[0];
-        if (isMarkdown) {
-            // The bracket keyword stays English for the parser, the title is translated
-            if (typeof window.applyMarkdownCallout === 'function') {
-                const label = window.t ? window.t(type.labelKey, null, type.fallback) : type.fallback;
-                window.applyMarkdownCallout(type.id === 'plain' ? '' : '[!' + type.fallback + '] ' + label, {
-                    isDefaultTitle: isDefaultCalloutTitle
-                });
-            }
-        } else {
-            wrapHtmlSelectionInCallout(type.id);
-        }
-    }
-
-    // Insert a toggle block (js/toggle-block.js): closed and empty, the
-    // caret in its header where the placeholder is. Nothing is added around
-    // it, Enter in the header opens the line after it when one is wanted.
-    function insertToggle() {
-        const selection = window.getSelection();
-        if (!selection.rangeCount || !window.PoznoteToggleBlock) return;
-
-        let details = window.PoznoteToggleBlock.createElement();
-
-        // Through insertHTML when possible, so Ctrl+Z takes the block back
-        // (issue #1580)
-        const live = insertBlockElementUndoable(details);
-        if (live) {
-            details = live;
-        } else {
-            const range = selection.getRangeAt(0);
-            range.deleteContents();
-            range.insertNode(details);
-        }
-
-        const header = details.querySelector('summary');
-        const noteEntry = details.closest('.noteentry');
-        const caret = document.createRange();
-        caret.selectNodeContents(header || details);
-        caret.collapse(true);
-
-        // As for a callout: the note takes the focus first, the caret goes in
-        // a tick later so nothing steals it back
-        if (noteEntry) {
-            try { noteEntry.focus({ preventScroll: true }); } catch (err) { noteEntry.focus(); }
-            setTimeout(function () {
-                const sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(caret);
-                noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-            }, 10);
-        } else {
-            selection.removeAllRanges();
-            selection.addRange(caret);
-        }
-    }
-
-    // A bullet list whose marker is a dash carries this class (#1606): <ul>
-    // has no marker attribute of its own, and both sanitizers keep classes.
-    const DASH_LIST_CLASS = 'dash-list';
-
-    // The plain <ul> the caret or the selection starts in, checklists left
-    // out. The start, not the common ancestor: a double-clicked last word of
-    // an item ends in the block that follows the list.
-    function selectionBulletList() {
-        const selection = window.getSelection();
-        let node = selection && selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        const list = node && node.closest ? node.closest('ul, ol') : null;
-        if (!list || list.tagName !== 'UL' || !list.closest('.noteentry')) return null;
-        if (list.matches('.checklist, .task-list') || list.querySelector(':scope > li > input[type="checkbox"]')) return null;
-        return list;
-    }
-
-    // Bullet list or dash list on the selected lines. A bullet list already
-    // there only changes its marker, since insertUnorderedList would toggle
-    // it back to paragraphs; asking for the marker it has does toggle it.
-    function applyBulletList(dash) {
-        let list = selectionBulletList();
-        const wasDash = list ? list.classList.contains(DASH_LIST_CLASS) : null;
-        if (!list || wasDash === dash) {
-            if (!execListCommand(false)) return false;
-            list = selectionBulletList();
-            if (!list || wasDash !== null) return true;
-        }
-        list.classList.toggle(DASH_LIST_CLASS, dash);
-        if (!list.classList.length) list.removeAttribute('class');
-        return true;
-    }
-
-    // Insert a list (ordered or unordered). `markerType` is the <ol> type
-    // attribute: 'a' for a lettered list, 'i' for roman numerals (#1429),
-    // or 'dash' for a bullet list with dashes (#1606).
-    function insertList(ordered, markerType) {
-        const selection = window.getSelection();
-        if (!selection.rangeCount) return;
-
-        // The toolbar's path: the line itself becomes the list item, outside
-        // its paragraph, and Ctrl+Z takes it back (issue #1580)
-        if (isCaretInHtmlNote()) dropSelectedSlashPlaceholder();
-        if (isCaretInHtmlNote() && (ordered ? execListCommand(true) : applyBulletList(markerType === 'dash'))) {
-            if (ordered && markerType) {
-                let node = selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
-                if (node && node.nodeType === 3) node = node.parentNode;
-                const ol = node && node.closest ? node.closest('ol') : null;
-                if (ol) ol.setAttribute('type', markerType);
-            }
-            notifyCaretNoteChanged();
-            return;
-        }
-
-        const range = selection.getRangeAt(0);
-
-        // Create new list
-        const list = document.createElement(ordered ? 'ol' : 'ul');
-        if (ordered && markerType) list.setAttribute('type', markerType);
-        if (!ordered && markerType === 'dash') list.className = DASH_LIST_CLASS;
-        const li = document.createElement('li');
-        li.appendChild(document.createElement('br'));
-        list.appendChild(li);
-
-        // Insert at cursor position
-        range.deleteContents();
-        range.insertNode(list);
-
-        // Place cursor inside li
-        const newRange = document.createRange();
-        newRange.setStart(li, 0);
-        newRange.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(newRange);
-
-        // Trigger input event for autosave
-        const noteEntry = list.closest('.noteentry');
-        if (noteEntry) {
-            noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
+        // The bracket keyword stays English for the parser, the title is translated
+        if (typeof window.applyMarkdownCallout === 'function') {
+            const label = window.t ? window.t(type.labelKey, null, type.fallback) : type.fallback;
+            window.applyMarkdownCallout(type.id === 'plain' ? '' : '[!' + type.fallback + '] ' + label, {
+                isDefaultTitle: isDefaultCalloutTitle
+            });
         }
     }
 
@@ -2333,97 +1230,6 @@
                                 if (typeof showNotificationPopup === 'function') showNotificationPopup('Upload failed: ' + window.apiErrorMessage(error), 'error');
                             });
                     }
-                } else {
-                    // Handle HTML image insertion via attachment upload
-                    if (!noteEntry) {
-                        if (typeof showNotificationPopup === 'function') {
-                            showNotificationPopup('Cannot upload image: note not found', 'error');
-                        }
-                        return;
-                    }
-
-                    const noteId = noteEntry.id.replace('entry', '');
-                    if (!noteId || noteId === '' || noteId === 'search') {
-                        if (typeof showNotificationPopup === 'function') {
-                            showNotificationPopup('Cannot upload image: note ID not found', 'error');
-                        }
-                        return;
-                    }
-
-                    // Insert a placeholder while uploading
-                    const placeholderId = 'image-upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-                    const placeholderHtml = '<img src="" alt="Uploading..." class="image-uploading-placeholder" data-upload-placeholder-id="' + placeholderId + '" />';
-                    if (range && selection) {
-                        selection.removeAllRanges();
-                        selection.addRange(range);
-                    }
-                    const inserted = insertImagePlaceholderAtSelection(placeholderHtml);
-                    let placeholderImg = noteEntry.querySelector('[data-upload-placeholder-id="' + placeholderId + '"]');
-
-                    if (!inserted) {
-                        noteEntry.insertAdjacentHTML('beforeend', placeholderHtml);
-                        placeholderImg = noteEntry.querySelector('[data-upload-placeholder-id="' + placeholderId + '"]');
-                    }
-
-                    showUploadPlaceholderPreview(placeholderImg, file);
-
-                    // Upload the file as attachment
-                    const formData = new FormData();
-                    formData.append('note_id', noteId);
-                    formData.append('file', file);
-                    if (typeof selectedWorkspace !== 'undefined' && selectedWorkspace) {
-                        formData.append('workspace', selectedWorkspace);
-                    }
-
-                    fetch('/api/v1/notes/' + noteId + '/attachments', {
-                        method: 'POST',
-                        body: formData
-                    })
-                        .then(window.readApiJson)
-                        .then(data => {
-                            if (data.success) {
-                                // Replace placeholder with actual image
-                                const imgSrc = '/api/v1/notes/' + noteId + '/attachments/' + data.attachment_id;
-
-                                if (placeholderImg) {
-                                    finishUploadPlaceholder(placeholderImg, imgSrc, file.name);
-                                }
-
-                                window.noteid = noteId;
-
-                                if (typeof window.markNoteAsModified === 'function') {
-                                    window.markNoteAsModified();
-                                }
-
-                                if (typeof reinitializeImageClickHandlers === 'function') {
-                                    setTimeout(() => reinitializeImageClickHandlers(), 50);
-                                }
-
-                                // Update attachment count
-                                if (typeof updateAttachmentCountInMenu === 'function') {
-                                    updateAttachmentCountInMenu(noteId);
-                                }
-
-                                setTimeout(() => {
-                                    if (typeof saveNoteToServer === 'function') {
-                                        saveNoteToServer();
-                                    } else if (typeof window.saveNoteImmediately === 'function') {
-                                        window.saveNoteImmediately();
-                                    }
-                                }, 100);
-                            } else {
-                                discardUploadPlaceholder(placeholderImg);
-                                if (typeof showNotificationPopup === 'function') {
-                                    showNotificationPopup('Upload failed: ' + window.apiErrorMessage(data), 'error');
-                                }
-                            }
-                        })
-                        .catch(error => {
-                            discardUploadPlaceholder(placeholderImg);
-                            if (typeof showNotificationPopup === 'function') {
-                                showNotificationPopup('Upload failed: ' + window.apiErrorMessage(error), 'error');
-                            }
-                        });
                 }
             }
 
@@ -2500,7 +1306,7 @@
     //   { mode: 'journal' }   calendar, inserts a link to that day's diary
     //                         entry (diary.php?date=, which opens or creates it)
     // resolveSlashDateRequest() turns a request into { text, href? } and each
-    // editor kind (HTML, Markdown, plain input) inserts that result its own way.
+    // editor kind (Markdown, plain input) inserts that result its own way.
 
     function formatSlashDate(date) {
         return (typeof window.poznoteFormatDateOnly === 'function')
@@ -2594,97 +1400,6 @@
                 parseInt(time.substring(0, 2), 10), parseInt(time.substring(3, 5), 10));
             onResult({ text: mode === 'time' ? formatSlashTime(stamp) : formatSlashDateTime(stamp) });
         }, onDismiss, options);
-    }
-
-    function escapeSlashHtml(value) {
-        return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    // Insert a date section result in an HTML editor
-    function insertDate(request) {
-        // Find current editor context to restore later
-        const context = getEditorContext();
-        if (!context) return;
-
-        // The native picker steals focus, which can wipe the selection before
-        // the change handler runs (mobile especially); keep a copy now.
-        let savedInsertionRange = null;
-        try {
-            const sel = window.getSelection();
-            if (sel && sel.rangeCount > 0 && context.editableElement.contains(sel.getRangeAt(0).commonAncestorContainer)) {
-                savedInsertionRange = sel.getRangeAt(0).cloneRange();
-            }
-        } catch (e) {
-            console.debug('slash-command: insertDate() failed:', e);
-        }
-
-        const anchorRect = getCursorAnchorRect(context.editableElement, savedInsertionRange);
-        resolveSlashDateRequest(anchorRect, request, function (result) {
-            // Focus the editor back before inserting
-            focusEditableElement(context.editableElement);
-
-            // Put the caret back in the editor if the picker wiped it
-            try {
-                const sel = window.getSelection();
-                const inEditor = sel && sel.rangeCount > 0
-                    && context.editableElement.contains(sel.getRangeAt(0).commonAncestorContainer);
-                if (!inEditor && sel) {
-                    let range = savedInsertionRange;
-                    if (!range || !context.editableElement.contains(range.commonAncestorContainer)) {
-                        range = document.createRange();
-                        range.selectNodeContents(context.editableElement);
-                        range.collapse(false);
-                    }
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                }
-            } catch (e) {
-                console.debug('slash-command: insertDate() failed:', e);
-            }
-
-            const html = result.href
-                ? '<a href="' + escapeSlashHtml(result.href) + '">' + escapeSlashHtml(result.text) + '</a>&nbsp;'
-                : escapeSlashHtml(result.text);
-            // execCommand first, so Ctrl+Z takes the date back (issue #1580)
-            let insertedByCommand = false;
-            if (isCaretInHtmlNote()) {
-                dropSelectedSlashPlaceholder();
-                if (result.href) {
-                    // The space is typed apart: at the end of the inserted
-                    // markup, Chrome wraps it in a span with a fixed font size
-                    insertedByCommand = insertLinkHtmlUndoable('<a href="' + escapeSlashHtml(result.href) + '">' + escapeSlashHtml(result.text) + '</a>');
-                    if (insertedByCommand) document.execCommand('insertText', false, '\u00A0');
-                } else {
-                    insertedByCommand = document.execCommand('insertText', false, result.text);
-                }
-            }
-            if (insertedByCommand) {
-                // done
-            } else if (typeof window.insertHTMLAtSelection === 'function') {
-                window.insertHTMLAtSelection(html);
-            } else {
-                // Fallback for HTML notes
-                const selection = window.getSelection();
-                if (selection && selection.rangeCount) {
-                    const range = selection.getRangeAt(0);
-                    range.deleteContents();
-                    if (result.href) {
-                        const link = document.createElement('a');
-                        link.href = result.href;
-                        link.textContent = result.text;
-                        range.insertNode(link);
-                    } else {
-                        range.insertNode(document.createTextNode(result.text));
-                    }
-                }
-            }
-
-            // Trigger input event for autosave
-            const noteEntry = context.noteEntry;
-            if (noteEntry) {
-                noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        });
     }
 
     // Insert a date section result in a Markdown editor
@@ -2786,27 +1501,24 @@
     // Dictation needs a transcription server; index.php says whether this user
     // has one (see poznoteResolveSttConfig()). Read at menu-open time rather
     // than at load, so it holds whatever the page was served with.
-    // Diagram entries, listed at the root of the menu: Excalidraw in every
-    // note, Mermaid only in Markdown notes because HTML notes never render it
+    // Diagram entries, listed at the root of the menu: Excalidraw and Mermaid
     // (discussion #1404)
-    function buildDiagramItems(t, common, withMermaid) {
+    function buildDiagramItems(t, common) {
         const items = [common.excalidraw];
-        if (withMermaid) {
-            items.push({
-                id: 'mermaid',
-                icon: 'lucide-shapes',
-                label: t('slash_menu.mermaid', null, 'Mermaid'),
-                submenu: MERMAID_DIAGRAMS.map(function (d) {
-                    return {
-                        id: d.id,
-                        icon: d.icon,
-                        label: t(d.labelKey, null, d.fallback),
-                        // Caret at the end of the last diagram line, before the closing fence
-                        action: function () { insertMarkdownAtCursor('```mermaid\n' + d.source + '\n```\n', -5); }
-                    };
-                })
-            });
-        }
+        items.push({
+            id: 'mermaid',
+            icon: 'lucide-shapes',
+            label: t('slash_menu.mermaid', null, 'Mermaid'),
+            submenu: MERMAID_DIAGRAMS.map(function (d) {
+                return {
+                    id: d.id,
+                    icon: d.icon,
+                    label: t(d.labelKey, null, d.fallback),
+                    // Caret at the end of the last diagram line, before the closing fence
+                    action: function () { insertMarkdownAtCursor('```mermaid\n' + d.source + '\n```\n', -5); }
+                };
+            })
+        });
         return items;
     }
 
@@ -2967,67 +1679,6 @@
         });
     }
 
-    // Insert an embedded task-list marker in an HTML editor; tasklist-embed.js
-    // hydrates it into the interactive widget (the fallback link inside is what
-    // public and exported notes show).
-    function insertTaskListEmbedHtml(editable, range, target) {
-        if (!editable || !target) return;
-
-        try {
-            focusEditableElement(editable);
-
-            const sel = window.getSelection();
-            if (range && sel) {
-                sel.removeAllRanges();
-                sel.addRange(range);
-            }
-
-            const t = window.t || ((key, params, fallback) => fallback);
-            const embed = document.createElement('div');
-            embed.className = 'tasklist-embed';
-            embed.setAttribute('data-task-embed', target.id);
-            embed.setAttribute('contenteditable', 'false');
-
-            const link = document.createElement('a');
-            link.className = 'tasklist-embed-link';
-            link.href = 'index.php?note=' + target.id;
-            link.textContent = target.heading || t('note_reference.untitled', null, 'Untitled');
-            embed.appendChild(link);
-
-            const selection = window.getSelection();
-            if (selection && selection.rangeCount > 0) {
-                const r = selection.getRangeAt(0);
-                r.deleteContents();
-                r.insertNode(embed);
-
-                // Keep an editable paragraph after the widget so typing can continue
-                const after = document.createElement('p');
-                after.innerHTML = '<br>';
-                if (embed.nextSibling) {
-                    embed.parentNode.insertBefore(after, embed.nextSibling);
-                } else {
-                    embed.parentNode.appendChild(after);
-                }
-
-                const nr = document.createRange();
-                nr.setStart(after, 0);
-                nr.collapse(true);
-                selection.removeAllRanges();
-                selection.addRange(nr);
-            } else {
-                editable.appendChild(embed);
-            }
-
-            editable.dispatchEvent(new Event('input', { bubbles: true }));
-
-            if (typeof window.initializeTaskListEmbeds === 'function') {
-                window.initializeTaskListEmbeds(editable);
-            }
-        } catch (e) {
-            console.debug('slash-command: insertTaskListEmbedHtml() failed:', e);
-        }
-    }
-
     // Return title commands for the slash menu (specific to title field)
     function getTitleSlashCommands() {
         const t = window.t || ((key, params, fallback) => fallback);
@@ -3125,7 +1776,6 @@
         if (!context) return;
 
         const insertionContext = captureEditorInsertionContext();
-        const targetType = context.noteType === 'markdown' ? 'markdown' : 'note';
         const noteEntry = insertionContext.noteEntry || context.noteEntry;
         const currentNoteId = noteEntry && noteEntry.getAttribute
             ? String(noteEntry.getAttribute('data-note-id') || '')
@@ -3147,7 +1797,7 @@
                 } else {
                     restoreInsertionFocus(insertionContext);
                 }
-                insertTemplate(note, insertionContext, targetType);
+                insertTemplate(note, insertionContext);
             },
             onCancel: function () { restoreInsertionFocus(insertionContext); }
         });
@@ -3181,106 +1831,31 @@
         }
     }
 
-    function convertTemplateContent(content, sourceType, targetType) {
-        if (sourceType === targetType || content.trim() === '') {
+    // A template that is not a Markdown note is converted on the server, as
+    // HTML arriving anywhere else is
+    function convertTemplateContent(content, sourceType) {
+        if (sourceType === 'markdown' || content.trim() === '') {
             return Promise.resolve(content);
         }
 
-        // Both converters are the ones used for whole-note conversion, so a
-        // template pasted across note types looks like a converted note would.
-        const toMarkdown = targetType === 'markdown';
-        return fetch(toMarkdown ? '/api/v1/convert-html' : '/api/v1/convert-markdown', {
+        return fetch('/api/v1/convert-html', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(toMarkdown ? { html: content } : { markdown: content })
+            body: JSON.stringify({ html: content })
         })
             .then(window.readApiJson)
             .then(data => {
                 if (!data || data.success === false) {
                     throw new Error((data && data.error) || 'Conversion failed');
                 }
-                return String((toMarkdown ? data.markdown : data.html) || '');
+                return String(data.markdown || '');
             });
-    }
-
-    // Insert HTML at the caret the slash menu was opened from
-    function insertHtmlAtContext(context, html) {
-        const editable = context && context.editableElement;
-        if (!editable) return;
-
-        const savedRange = context.savedRange;
-        let range = (savedRange && editable.contains(savedRange.commonAncestorContainer)) ? savedRange : null;
-        if (!range) {
-            // No caret left in this note: append rather than drop the content
-            range = document.createRange();
-            range.selectNodeContents(editable);
-            range.collapse(false);
-        }
-
-        // Focusing the note or selecting in it would reopen the phone keyboard:
-        // straight into the range then, off the undo stack
-        const keepKeyboardClosed = !!context.keepKeyboardClosed;
-        let inserted = false;
-
-        if (!keepKeyboardClosed) {
-            focusEditableElement(editable);
-
-            try {
-                const selection = window.getSelection();
-                if (selection) {
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                }
-            } catch (e) {
-                console.debug('slash-command: insertHtmlAtContext() failed:', e);
-            }
-
-            // execCommand keeps the insertion in the undo stack and fires the input
-            // event the autosave listens to, like a paste does
-            try {
-                inserted = document.execCommand('insertHTML', false, html);
-            } catch (e) {
-                inserted = false;
-            }
-        }
-
-        if (!inserted) {
-            const selection = keepKeyboardClosed ? null : window.getSelection();
-            const target = keepKeyboardClosed
-                ? range
-                : (selection && selection.rangeCount ? selection.getRangeAt(0) : null);
-            const container = document.createElement('div');
-            container.innerHTML = html;
-            const fragment = document.createDocumentFragment();
-            let lastNode = null;
-            while (container.firstChild) {
-                lastNode = fragment.appendChild(container.firstChild);
-            }
-            if (target) {
-                target.deleteContents();
-                target.insertNode(fragment);
-                if (lastNode && selection) {
-                    const after = document.createRange();
-                    after.setStartAfter(lastNode);
-                    after.collapse(true);
-                    selection.removeAllRanges();
-                    selection.addRange(after);
-                }
-            } else {
-                editable.appendChild(fragment);
-            }
-            editable.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-
-        if (typeof window.markNoteAsModified === 'function') {
-            window.markNoteAsModified();
-        }
     }
 
     // Paste a template note's content at the caret captured when the picker
     // opened: the content arrives asynchronously, after the menu is gone.
-    function insertTemplate(note, insertionContext, targetType) {
+    function insertTemplate(note, insertionContext) {
         if (!note || !insertionContext) return;
 
         const t = window.t || ((key, params, fallback) => fallback);
@@ -3291,16 +1866,11 @@
                 if (!data || !data.success || !data.note) {
                     throw new Error((data && data.error) || 'Template not found');
                 }
-                const sourceType = data.note.type === 'markdown' ? 'markdown' : 'note';
-                return convertTemplateContent(String(data.note.content || ''), sourceType, targetType);
+                return convertTemplateContent(String(data.note.content || ''), data.note.type);
             })
             .then(content => {
                 if (content === '') return;
-                if (targetType === 'markdown') {
-                    insertMarkdownAtContext(insertionContext, content, 0);
-                } else {
-                    insertHtmlAtContext(insertionContext, content);
-                }
+                insertMarkdownAtContext(insertionContext, content, 0);
             })
             .catch(error => {
                 console.error('slash-command: insertTemplate() failed:', error);
@@ -3310,43 +1880,29 @@
             });
     }
 
-    // Aligns the paragraph under the caret, or every paragraph of the selection.
-    // The note is read from the editable element executeCommand() kept.
+    // Aligns the paragraph under the caret, or every paragraph of the selection
     function applyAlignment(align) {
-        const editable = window._slashCommandSavedEditableElement;
-        const noteEntry = editable && editable.closest ? editable.closest('.noteentry') : null;
-        const isMarkdown = noteEntry
-            ? noteEntry.getAttribute('data-note-type') === 'markdown'
-            : (typeof window.isInMarkdownEditor === 'function' && window.isInMarkdownEditor());
-        if (isMarkdown) {
-            if (typeof window.applyMarkdownAlignment === 'function') window.applyMarkdownAlignment(align);
-        } else if (typeof window.applyHtmlAlignment === 'function') {
-            window.applyHtmlAlignment(align);
-        }
+        if (typeof window.applyMarkdownAlignment === 'function') window.applyMarkdownAlignment(align);
     }
 
-    // Paste content written for the other kind of note, converted on the way
-    // in: Markdown into a rich text note (js/insert-markdown-modal.js), rich
-    // text into a Markdown note (js/paste-markdown-modal.js). One command id
-    // for both, each note type only ever shows its own. The two used to sit
-    // in the note's ⋮ menu (discussion #1577). Both dialogs convert on the
-    // server, hence OFFLINE_UNAVAILABLE_COMMANDS.
-    function getPasteConvertedSlashCommand(t, isMarkdown) {
-        // The dialogs are part of the notes page only (modals.php);
+    // Paste rich text, converted to Markdown on the way in
+    // (js/paste-markdown-modal.js). It used to sit in the note's ⋮ menu
+    // (discussion #1577). The dialog converts on the server, hence
+    // OFFLINE_UNAVAILABLE_COMMANDS.
+    function getPasteConvertedSlashCommand(t) {
+        // The dialog is part of the notes page only (modals.php);
         // filterSlashCommands() drops the missing entry elsewhere
-        if (!document.getElementById(isMarkdown ? 'pasteMarkdownModal' : 'insertMarkdownModal')) {
+        if (!document.getElementById('pasteMarkdownModal')) {
             return null;
         }
         return {
             id: 'paste-markdown',
             icon: 'lucide-clipboard',
-            label: isMarkdown
-                ? t('modals.paste_markdown.menu_item', null, 'Insert rich text')
-                : t('modals.insert_markdown.menu_item', null, 'Insert Markdown'),
+            label: t('modals.paste_markdown.menu_item', null, 'Insert rich text'),
             // The dialog takes the focus; the insertion gives it back
             noRefocus: true,
             action: function () {
-                var show = isMarkdown ? window.showPasteMarkdownModal : window.showInsertMarkdownModal;
+                var show = window.showPasteMarkdownModal;
                 if (typeof show !== 'function') return;
                 var context = getEditorContext();
                 var noteEntry = savedNoteEntry || (context && context.noteEntry);
@@ -3385,7 +1941,7 @@
         };
     }
 
-    // Return slash commands common between HTML and Markdown modes
+    // Return the slash commands shared by the caret menu and the selection menu
     function getCommonSlashCommands() {
         var t = window.t || (function (key, params, fallback) { return fallback; });
         return {
@@ -3498,7 +2054,7 @@
                     }
                 }
             },
-            // Rich-text notes: an inline text-align; Markdown: <p align="…">
+            // A <p align="…"> wrapped around the lines in the Markdown source
             align: {
                 id: 'align',
                 icon: 'lucide-align-center',
@@ -3527,369 +2083,12 @@
         };
     }
 
-    // Slash command menu items - actions match toolbar exactly
-    // Order matches toolbar
-    // Use a function to get translated labels at runtime
-    function getSlashCommands() {
-        const t = window.t || ((key, params, fallback) => fallback);
-        var common = getCommonSlashCommands();
-        return filterSlashCommands([
-            {
-                id: 'normal',
-                icon: 'lucide-align-left',
-                label: t('slash_menu.clear_formatting_at_cursor', null, 'Clear formatting at cursor'),
-                action: function () {
-                    insertNormalText();
-                }
-            },
-            {
-                id: 'title',
-                icon: 'lucide-text-height',
-                label: t('slash_menu.title', null, 'Title'),
-                submenu: [
-                    ...(isSlashCaretOnHeadingLine() ? [{ id: 'normal-text', label: t('slash_menu.normal_text', null, 'Normal text'), action: () => insertNormalTextLine() }] : []),
-                    { id: 'h1', label: t('slash_menu.heading_1', null, 'Heading 1'), action: () => insertHeading(1) },
-                    { id: 'h2', label: t('slash_menu.heading_2', null, 'Heading 2'), action: () => insertHeading(2) },
-                    { id: 'h3', label: t('slash_menu.heading_3', null, 'Heading 3'), action: () => insertHeading(3) },
-                    { id: 'h4', label: t('slash_menu.heading_4', null, 'Heading 4'), action: () => insertHeading(4) },
-                    { id: 'h5', label: t('slash_menu.heading_5', null, 'Heading 5'), action: () => insertHeading(5) },
-                    { id: 'h6', label: t('slash_menu.heading_6', null, 'Heading 6'), action: () => insertHeading(6) }
-                ]
-            },
-            {
-                id: 'format',
-                icon: 'lucide-bold',
-                label: t('slash_menu.format_text', null, 'Format text'),
-                submenu: [
-                    { id: 'bold', icon: 'lucide-bold', label: t('slash_menu.bold', null, 'Bold'), action: () => insertBold() },
-                    { id: 'italic', icon: 'lucide-italic', label: t('slash_menu.italic', null, 'Italic'), action: () => insertItalic() },
-                    { id: 'strikethrough', icon: 'lucide-strikethrough', label: t('slash_menu.strikethrough', null, 'Strikethrough'), action: () => insertStrikethrough() }
-                ]
-            },
-            common.align,
-            {
-                id: 'color',
-                icon: 'lucide-palette',
-                label: t('slash_menu.color', null, 'Color'),
-                submenu: paletteColorItems(function (value) { insertColor(value); }).concat([
-                    { id: 'default', icon: 'lucide-circle', iconColor: 'var(--pz-text)', label: t('colors.default', null, 'Default'), action: () => insertColor('inherit') }
-                ])
-            },
-            {
-                id: 'highlight',
-                icon: 'lucide-paintbrush',
-                label: t('slash_menu.highlight', null, 'Highlight'),
-                submenu: paletteHighlightItems(function (value) { insertInlineElement('span', { backgroundColor: value }); })
-            },
-            {
-                id: 'code',
-                icon: 'lucide-code',
-                label: t('slash_menu.code', null, 'Code'),
-                submenu: [
-                    { id: 'inline-code', icon: 'lucide-terminal', label: t('slash_menu.inline_code', null, 'Inline code'), action: () => insertCode() },
-                    {
-                        id: 'plain-block',
-                        icon: 'lucide-file-text',
-                        label: t('slash_menu.plain_block', null, 'Plain block'),
-                        action: function () {
-                            insertCodeBlock('', true);
-                        }
-                    },
-                    {
-                        id: 'code-normal',
-                        icon: 'lucide-file-code',
-                        label: t('slash_menu.code_block', null, 'Code block'),
-                        action: function () {
-                            insertCodeBlock('code', true);
-                        }
-                    },
-                    ...buildCodeLanguageItems(t, function (l) { insertCodeBlock(l.lang, !!l.disableHighlight); })
-                ]
-            },
-            {
-                id: 'list',
-                icon: 'lucide-list-ul',
-                label: t('slash_menu.list', null, 'List'),
-                submenu: [
-                    { id: 'bullets', icon: 'lucide-list-ul', label: t('slash_menu.bullet_list', null, 'Bullet list'), action: () => insertList(false) },
-                    { id: 'dashes', icon: 'lucide-list-dash', label: t('slash_menu.dash_list', null, 'Dash list'), action: () => insertList(false, 'dash') },
-                    { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => insertList(true) },
-                    { id: 'letters', icon: 'lucide-list-lettered', label: t('slash_menu.lettered_list', null, 'Lettered list'), action: () => insertList(true, 'a') },
-                    { id: 'roman', icon: 'lucide-list-roman', label: t('slash_menu.roman_list', null, 'Roman numeral list'), action: () => insertList(true, 'i') },
-                    {
-                        id: 'checklist',
-                        icon: 'lucide-list-check',
-                        label: t('slash_menu.checklist', null, 'Checklist'),
-                        // "/todo" and "/task" reach the checklist whatever the UI
-                        // language; its items show up on the global tasks page
-                        action: () => {
-                            if (typeof window.insertChecklist === 'function') {
-                                window.insertChecklist();
-                            }
-                        }
-                    },
-                    {
-                        id: 'done',
-                        icon: 'lucide-check-square',
-                        label: t('slash_menu.done', null, 'Done'),
-                        action: () => {
-                            if (typeof window.insertChecklist === 'function') {
-                                window.insertChecklist({ checked: true });
-                            }
-                        }
-                    },
-                    {
-                        id: 'tasklist-embed',
-                        icon: 'lucide-layout-list',
-                        label: t('slash_menu.tasklist_embed', null, 'Task list'),
-                        action: function () {
-                            if (typeof window.openTaskListPickerModal !== 'function') return;
-
-                            // Capture the insertion point now: the slash globals are
-                            // cleared right after the action while the modal is open
-                            const editable = savedEditableElement || window._slashCommandSavedEditableElement;
-                            const range = (window._slashCommandSavedRange && typeof window._slashCommandSavedRange.cloneRange === 'function')
-                                ? window._slashCommandSavedRange.cloneRange()
-                                : null;
-
-                            window.openTaskListPickerModal(function (target) {
-                                insertTaskListEmbedHtml(editable, range, target);
-                            });
-                        }
-                    }
-                ]
-            },
-            {
-                id: 'quote',
-                icon: 'lucide-info-circle',
-                label: t('slash_menu.quote', null, 'Quote'),
-                submenu: CALLOUT_TYPES.map(function (c) {
-                    return { id: c.id, icon: c.icon, iconColor: c.iconColor, label: t(c.labelKey, null, c.fallback), action: function () { insertCallout(c.id); } };
-                })
-            },
-            {
-                id: 'insert',
-                icon: 'lucide-plus',
-                label: t('slash_menu.insert', null, 'Insert'),
-                submenu: [
-                    {
-                        id: 'toggle',
-                        icon: 'lucide-caret-down',
-                        label: t('slash_menu.toggle', null, 'Toggle'),
-                        action: function () {
-                            insertToggle();
-                        }
-                    },
-                    common.recordAudio,
-                    common.emoji,
-                    common.symbols,
-                    {
-                        id: 'table',
-                        icon: 'lucide-table',
-                        label: t('slash_menu.table', null, 'Table'),
-                        // The size picker takes the focus; executeCommand() gave it
-                        // back to the note, where Enter then broke the line instead
-                        // of inserting the table (issue #1686)
-                        noRefocus: true,
-                        action: function () {
-                            if (typeof window.toggleTablePicker === 'function') {
-                                window.toggleTablePicker();
-                            }
-                        }
-                    },
-                    {
-                        id: 'separator',
-                        icon: 'lucide-minus',
-                        label: t('slash_menu.separator', null, 'Separator'),
-                        action: function () {
-                            if (typeof window.insertSeparator === 'function') {
-                                window.insertSeparator();
-                            }
-                        }
-                    },
-                    getPasteConvertedSlashCommand(t, false)
-                ]
-            },
-            ...buildDiagramItems(t, common, false),
-            buildDateSection(t, insertDate, true),
-            {
-                id: 'link-menu',
-                icon: 'lucide-link',
-                label: t('slash_menu.link', null, 'Link'),
-                submenu: [
-                    {
-                        id: 'link',
-                        icon: 'lucide lucide-link',
-                        label: t('slash_menu.link', null, 'Link'),
-                        action: function () {
-                            if (typeof window.showLinkModal === 'function') {
-                                // Save the note entry and editable element before they get cleared
-                                const noteEntry = savedNoteEntry;
-                                const editableElement = savedEditableElement;
-
-                                // Get current selection if any
-                                const sel = window.getSelection();
-                                const hasSelection = sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed;
-                                const selectedText = hasSelection ? sel.toString() : '';
-
-                                // Save the current range/position, with fallback to the
-                                // range saved by executeCommand (in case hideSlashMenu lost it)
-                                let savedRange = null;
-                                if (sel && sel.rangeCount > 0) {
-                                    savedRange = sel.getRangeAt(0).cloneRange();
-                                }
-                                if (!savedRange && window._slashCommandSavedRange) {
-                                    savedRange = window._slashCommandSavedRange.cloneRange();
-                                }
-
-                                window.showLinkModal('https://', selectedText, function (url, text) {
-                                    if (!url) return;
-
-                                    // Create a new link element
-                                    const a = document.createElement('a');
-                                    a.href = url;
-                                    a.textContent = text || url;
-                                    a.target = '_blank';
-                                    a.rel = 'noopener noreferrer';
-
-                                    // Focus the editable element first
-                                    if (editableElement) {
-                                        try { editableElement.focus({ preventScroll: true }); } catch (e) { editableElement.focus(); }
-                                    }
-
-                                    // Restore selection and insert link
-                                    try {
-                                        const sel = window.getSelection();
-                                        if (savedRange) {
-                                            sel.removeAllRanges();
-                                            sel.addRange(savedRange);
-
-                                            // Replace the selected text with the link:
-                                            // through execCommand so Ctrl+Z takes it back
-                                            // (issue #1580), which also leaves the caret
-                                            // after the link
-                                            if (!insertLinkHtmlUndoable(a.outerHTML)) {
-                                                savedRange.deleteContents();
-                                                savedRange.insertNode(a);
-
-                                                // Position cursor after the link
-                                                const newRange = document.createRange();
-                                                newRange.setStartAfter(a);
-                                                newRange.setEndAfter(a);
-                                                sel.removeAllRanges();
-                                                sel.addRange(newRange);
-                                            }
-                                        } else if (sel && sel.rangeCount > 0) {
-                                            // Fallback: insert at current position
-                                            const range = sel.getRangeAt(0);
-                                            range.insertNode(a);
-                                            range.setStartAfter(a);
-                                            range.setEndAfter(a);
-                                            sel.removeAllRanges();
-                                            sel.addRange(range);
-                                        } else if (editableElement) {
-                                            // Last resort: append to editable element
-                                            editableElement.appendChild(a);
-                                        }
-                                    } catch (e) {
-                                        console.error('Error inserting link:', e);
-                                        // Absolute fallback
-                                        if (editableElement) {
-                                            editableElement.appendChild(a);
-                                        }
-                                    }
-
-                                    // Trigger input event for autosave
-                                    if (noteEntry) {
-                                        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-                                    }
-
-                                    // Save the note
-                                    if (typeof window.saveNoteImmediately === 'function') {
-                                        window.saveNoteImmediately();
-                                    }
-                                });
-                            }
-                        }
-                    },
-                    common.noteReference,
-                    common.folderReference,
-                    {
-                        id: 'link-to-attachment',
-                        icon: 'lucide lucide-paperclip',
-                        label: t('slash_menu.link_to_attachment', null, 'Link to attachment'),
-                        action: function () {
-                            if (typeof window.openAttachmentPickerModal === 'function') {
-                                window.openAttachmentPickerModal();
-                            }
-                        }
-                    }
-                ]
-            },
-            {
-                id: 'media',
-                icon: 'lucide-image',
-                label: t('slash_menu.media', null, 'Media'),
-                submenu: [
-                    common.image,
-                    common.attachedImage,
-                    supportsCameraCapture() ? common.takePhoto : null,
-                    {
-                        id: 'youtube-video',
-                        icon: 'lucide lucide-video',
-                        label: t('slash_menu.youtube', null, 'YouTube'),
-                        action: function () {
-                            if (typeof window.insertYouTubeVideo === 'function') {
-                                window.insertYouTubeVideo();
-                            }
-                        }
-                    },
-                    {
-                        id: 'bilibili-video',
-                        icon: 'lucide lucide-video',
-                        label: t('slash_menu.bilibili', null, 'Bilibili'),
-                        action: function () {
-                            if (typeof window.insertStreamingVideo === 'function') {
-                                window.insertStreamingVideo();
-                            }
-                        }
-                    },
-                    {
-                        id: 'mp4-video',
-                        icon: 'lucide lucide-video',
-                        label: t('slash_menu.mp4_video', null, 'MP4 video'),
-                        action: function () {
-                            if (typeof window.insertMp4Video === 'function') {
-                                window.insertMp4Video();
-                            }
-                        }
-                    },
-                    {
-                        id: 'audio-file',
-                        icon: 'lucide lucide-music',
-                        label: t('slash_menu.audio', null, 'Audio'),
-                        action: function () {
-                            if (typeof window.insertAudioFile === 'function') {
-                                window.insertAudioFile();
-                            }
-                        }
-                    },
-                    common.recordAudio
-                ]
-            },
-            getTemplateSlashCommand(),
-            common.cancel
-        ]);
-    }
-
     // Slash command menu items for Markdown notes (edit mode)
-    // Keep labels close to the HTML menu, but insert Markdown syntax.
-    // Return slash menu commands for Markdown notes
     function getMarkdownSlashCommands() {
         const t = window.t || ((key, params, fallback) => fallback);
         var common = getCommonSlashCommands();
         // "Clear formatting at cursor" comes first, and only while writing in some
-        // formatting (bold, a colour, inline code...), as in an HTML note. The
+        // formatting (bold, a colour, inline code...). The
         // editor reads it from the Markdown around the caret, and leaving
         // puts the caret past the closing marker.
         var markdownApi = getMarkdownCodeMirrorApi();
@@ -3938,7 +2137,7 @@
                 submenu: [
                     { id: 'inline-code', icon: 'lucide-terminal', label: t('slash_menu.inline_code', null, 'Inline code'), action: () => wrapMarkdownSelection('`', '`', 1) },
                     {
-                        // A bare ``` fence: no badge, like the HTML menu's plain block
+                        // A bare ``` fence: no language, so no badge
                         id: 'plain-block',
                         icon: 'lucide-file-text',
                         label: t('slash_menu.plain_block', null, 'Plain block'),
@@ -4017,8 +2216,8 @@
                 submenu: paletteColorItems(function (value) {
                     wrapMarkdownSelection('<span style="color:' + value + '">', '</span>');
                 }).concat([
-                    // (as in an HTML note: the colour leaves the selection, or
-                    // the caret leaves the coloured text)
+                    // (the colour leaves the selection, or the caret leaves
+                    // the coloured text)
                     {
                         id: 'default',
                         icon: 'lucide-circle',
@@ -4054,8 +2253,8 @@
                         icon: 'lucide-caret-down',
                         label: t('slash_menu.toggle', null, 'Toggle'),
                         action: function () {
-                            // Closed and empty, as in a rich-text note, the
-                            // caret in the header ready for the title. The
+                            // Closed and empty, the caret in the header ready
+                            // for the title. The
                             // blank lines around the block are what makes
                             // Markdown read it as HTML, not spacing.
                             insertMarkdownAtCursor('\n<details class="toggle-block">\n<summary class="toggle-header"></summary>\n\n</details>', -22);
@@ -4068,10 +2267,10 @@
                         id: 'table',
                         icon: 'lucide-table',
                         label: t('slash_menu.table', null, 'Table'),
-                        // The size picker takes the focus, see the HTML entry
+                        // The size picker takes the focus
                         noRefocus: true,
                         action: function () {
-                            // The size picker, as in HTML notes (js/toolbar-tables.js)
+                            // The size picker (js/toolbar-tables.js)
                             if (typeof window.toggleTablePicker === 'function') {
                                 window.toggleTablePicker();
                             } else {
@@ -4087,11 +2286,11 @@
                             insertMarkdownAtCursor('\n---\n', 0);
                         }
                     },
-                    getPasteConvertedSlashCommand(t, true),
+                    getPasteConvertedSlashCommand(t),
                     getLiveInsertMarkdownSlashCommand(t, markdownApi, markdownEditor)
                 ]
             },
-            ...buildDiagramItems(t, common, true),
+            ...buildDiagramItems(t, common),
             buildDateSection(t, insertDateMarkdown, true),
             {
                 id: 'link-menu',
@@ -4295,13 +2494,12 @@
 
     // Slash menu opened on a text selection (issue #1410): only the commands
     // that act on the selected text. Link and the Markdown inline wrappers
-    // already handle a selection and are reused as they are. The rich-text
-    // insert* functions would replace the text, so those go through the same
-    // helpers as the toolbar buttons.
-    function getSelectionSlashCommands(isMarkdown) {
+    // already handle a selection and are reused as they are; the others go
+    // through the same helpers as the toolbar buttons.
+    function getSelectionSlashCommands() {
         const t = window.t || ((key, params, fallback) => fallback);
         const common = getCommonSlashCommands();
-        const full = isMarkdown ? getMarkdownSlashCommands() : getSlashCommands();
+        const full = getMarkdownSlashCommands();
         const findIn = (list, id) => (list || []).find(c => c.id === id) || null;
         const pick = (parentId, id) => {
             const parent = findIn(full, parentId);
@@ -4309,39 +2507,23 @@
         };
 
         const applyBlockStyle = function (style) {
-            if (isMarkdown) {
-                if (typeof window.applyMarkdownHeadingLevel === 'function') window.applyMarkdownHeadingLevel(style);
-            } else if (typeof window.applyHtmlBlockStyle === 'function') {
-                window.applyHtmlBlockStyle(style);
-                if (savedNoteEntry) savedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-            }
+            if (typeof window.applyMarkdownHeadingLevel === 'function') window.applyMarkdownHeadingLevel(style);
             if (window.outlinePanel && typeof window.outlinePanel.refresh === 'function') {
-                // Markdown waits for the preview debounce (300ms)
-                setTimeout(() => window.outlinePanel.refresh(), isMarkdown ? 350 : 50);
+                // Waits for the preview debounce (300ms)
+                setTimeout(() => window.outlinePanel.refresh(), 350);
             }
         };
 
-        // The toolbar highlight helpers: markdown writes ==text== for yellow
-        // and a styled span otherwise, HTML goes through hiliteColor
+        // The toolbar highlight helper: ==text== for yellow and a styled span
+        // otherwise
         const applyHighlight = function (value) {
-            if (isMarkdown) {
-                if (typeof window.applyMarkdownHighlight === 'function') window.applyMarkdownHighlight(value);
-            } else if (typeof window.applyHighlightToSelection === 'function') {
-                window.applyHighlightToSelection(value);
-            }
+            if (typeof window.applyMarkdownHighlight === 'function') window.applyMarkdownHighlight(value);
         };
         const highlight = {
             id: 'highlight',
             icon: 'lucide-paintbrush',
             label: t('slash_menu.highlight', null, 'Highlight'),
-            submenu: paletteHighlightItems(applyHighlight).concat(isMarkdown ? [] : [
-                {
-                    id: 'highlight-none',
-                    icon: 'lucide-ban',
-                    label: t('editor.colors.none', null, 'None'),
-                    action: () => applyHighlight('none')
-                }
-            ])
+            submenu: paletteHighlightItems(applyHighlight)
         };
 
         // Wraps the selected lines / blocks instead of inserting an empty callout
@@ -4358,47 +2540,15 @@
                     iconColor: c.iconColor,
                     label: label,
                     action: function () {
-                        applyQuoteToSelection(c.id, isMarkdown);
+                        applyQuoteToSelection(c.id);
                     }
                 };
             })
         };
 
-        // Turns the selected lines / blocks into a list, the toolbar list
-        // buttons' path. markerType is the HTML <ol type> ('a', 'i'): an
-        // ordered list already under the selection only changes its marker,
-        // since insertOrderedList would toggle it back to paragraphs.
-        const selectionOrderedList = function () {
-            const sel = window.getSelection();
-            let node = sel && sel.rangeCount ? sel.getRangeAt(0).commonAncestorContainer : null;
-            if (node && node.nodeType === 3) node = node.parentNode;
-            const ol = node && node.closest ? node.closest('ol') : null;
-            return ol && savedNoteEntry && savedNoteEntry.contains(ol) ? ol : null;
-        };
-        const applyList = function (kind, markerType) {
-            if (isMarkdown) {
-                if (typeof window.toggleMarkdownList === 'function') window.toggleMarkdownList(kind);
-                return;
-            }
-            if (kind === 'task') {
-                if (typeof window.toggleChecklistSelection === 'function') window.toggleChecklistSelection();
-                return;
-            }
-            if (kind === 'ul') {
-                applyBulletList(markerType === 'dash');
-                if (savedNoteEntry) savedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-                return;
-            }
-            let ol = selectionOrderedList();
-            const currentType = ol ? (ol.getAttribute('type') || '') : null;
-            if (!ol || currentType === (markerType || '')) {
-                execListCommand(true);
-                ol = selectionOrderedList();
-                if (!ol || currentType !== null) return;
-            }
-            if (markerType) ol.setAttribute('type', markerType);
-            else ol.removeAttribute('type');
-            if (savedNoteEntry) savedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
+        // Turns the selected lines into a list, the toolbar list buttons' path
+        const applyList = function (kind) {
+            if (typeof window.toggleMarkdownList === 'function') window.toggleMarkdownList(kind);
         };
         const list = {
             id: 'list',
@@ -4406,16 +2556,10 @@
             label: t('slash_menu.list', null, 'List'),
             submenu: [
                 { id: 'bullets', icon: 'lucide-list-ul', label: t('slash_menu.bullet_list', null, 'Bullet list'), action: () => applyList('ul') },
-                { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => applyList('ol') }
-            ].concat(isMarkdown ? [] : [
-                { id: 'dashes', icon: 'lucide-list-dash', label: t('slash_menu.dash_list', null, 'Dash list'), action: () => applyList('ul', 'dash') },
-                { id: 'letters', icon: 'lucide-list-lettered', label: t('slash_menu.lettered_list', null, 'Lettered list'), action: () => applyList('ol', 'a') },
-                { id: 'roman', icon: 'lucide-list-roman', label: t('slash_menu.roman_list', null, 'Roman numeral list'), action: () => applyList('ol', 'i') }
-            ]).concat([
-                { id: 'checklist', icon: 'lucide-list-check', label: t('slash_menu.checklist', null, 'Checklist'), action: () => applyList('task') }
-            ]).concat(isMarkdown ? [
+                { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => applyList('ol') },
+                { id: 'checklist', icon: 'lucide-list-check', label: t('slash_menu.checklist', null, 'Checklist'), action: () => applyList('task') },
                 { id: 'task-remove', icon: 'lucide-minus-square', label: t('editor.toolbar.remove_checklist', null, 'Remove checkboxes'), action: () => applyList('task-remove') }
-            ] : [])
+            ]
         };
 
         const underline = {
@@ -4423,44 +2567,11 @@
             icon: 'lucide-underline',
             label: t('editor.toolbar.underline', null, 'Underline'),
             action: function () {
-                if (isMarkdown) {
-                    if (typeof window.applyMarkdownUnderline === 'function') window.applyMarkdownUnderline();
-                } else {
-                    document.execCommand('underline');
-                }
+                if (typeof window.applyMarkdownUnderline === 'function') window.applyMarkdownUnderline();
             }
         };
-        // Same order as the selection toolbar; the eraser is HTML only there too
-        const format = isMarkdown
-            ? [pick('format', 'bold'), pick('format', 'italic'), underline, pick('format', 'strikethrough')]
-            : [
-                { id: 'bold', icon: 'lucide-bold', label: t('slash_menu.bold', null, 'Bold'), action: () => document.execCommand('bold') },
-                { id: 'italic', icon: 'lucide-italic', label: t('slash_menu.italic', null, 'Italic'), action: () => document.execCommand('italic') },
-                underline,
-                { id: 'strikethrough', icon: 'lucide-strikethrough', label: t('slash_menu.strikethrough', null, 'Strikethrough'), action: () => document.execCommand('strikeThrough') },
-                { id: 'remove-format', icon: 'lucide-eraser', label: t('editor.toolbar.clear_formatting', null, 'Clear formatting'), action: () => (typeof window.clearHtmlFormatting === 'function' ? window.clearHtmlFormatting() : document.execCommand('removeFormat')) }
-            ];
-
-        const color = isMarkdown
-            ? findIn(full, 'color')
-            : {
-                id: 'color',
-                icon: 'lucide-palette',
-                label: t('slash_menu.color', null, 'Color'),
-                submenu: paletteColorItems(function (value) {
-                    if (typeof window.applyColorToSelection === 'function') window.applyColorToSelection(value);
-                }).concat([
-                    {
-                        id: 'default',
-                        icon: 'lucide-circle',
-                        iconColor: 'var(--pz-text)',
-                        label: t('colors.default', null, 'Default'),
-                        action: function () {
-                            if (typeof window.applyColorToSelection === 'function') window.applyColorToSelection('none');
-                        }
-                    }
-                ])
-            };
+        // Same order as the selection toolbar
+        const format = [pick('format', 'bold'), pick('format', 'italic'), underline, pick('format', 'strikethrough')];
 
         return filterSlashCommands([
             {
@@ -4485,32 +2596,20 @@
             },
             common.align,
             list,
-            color,
+            findIn(full, 'color'),
             highlight,
             {
                 id: 'code',
                 icon: 'lucide-code',
                 label: t('slash_menu.code', null, 'Code'),
                 submenu: [
-                    isMarkdown ? pick('code', 'inline-code') : {
-                        id: 'inline-code',
-                        icon: 'lucide-terminal',
-                        label: t('slash_menu.inline_code', null, 'Inline code'),
-                        action: function () {
-                            if (typeof window.toggleInlineCode === 'function') window.toggleInlineCode();
-                            if (savedNoteEntry) savedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                    },
+                    pick('code', 'inline-code'),
                     {
                         id: 'code-normal',
                         icon: 'lucide-file-code',
                         label: t('slash_menu.code_block', null, 'Code block'),
                         action: function () {
-                            if (isMarkdown) {
-                                if (typeof window.applyMarkdownCodeBlock === 'function') window.applyMarkdownCodeBlock();
-                            } else if (typeof window.toggleCodeBlock === 'function') {
-                                window.toggleCodeBlock();
-                            }
+                            if (typeof window.applyMarkdownCodeBlock === 'function') window.applyMarkdownCodeBlock();
                         }
                     }
                 ]
@@ -4530,8 +2629,8 @@
                 }
             },
             // The menu replaces the browser one on a right-click, so it has to
-            // cover the clipboard. execCommand works on the restored selection
-            // in both editors: CodeMirror handles the cut event itself.
+            // cover the clipboard. execCommand works on the restored selection:
+            // CodeMirror handles the cut event itself.
             {
                 id: 'copy',
                 icon: 'lucide-copy',
@@ -4544,38 +2643,25 @@
                 icon: 'lucide-scissors',
                 label: t('slash_menu.cut', null, 'Cut'),
                 shortcut: formatClipboardShortcut('X'),
-                action: function () {
-                    document.execCommand('cut');
-                    if (!isMarkdown && savedNoteEntry) savedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-                }
+                action: () => document.execCommand('cut')
             }
-        ].concat(getClipboardPasteCommands(isMarkdown), [common.cancel]));
+        ].concat(getClipboardPasteCommands(), [common.cancel]));
     }
 
     // Paste for the menu that replaces the browser one on a right-click (issue
-    // #1515). Markdown notes only ever take the plain text, so one entry is
-    // enough there; rich-text notes also get the Ctrl+Shift+V flavour.
-    function getClipboardPasteCommands(isMarkdown) {
+    // #1515). A Markdown note only ever takes the plain text, so one entry is
+    // enough.
+    function getClipboardPasteCommands() {
         const t = window.t || ((key, params, fallback) => fallback);
-        const commands = [
+        return [
             {
                 id: 'paste',
                 icon: 'lucide-clipboard-paste',
                 label: t('slash_menu.paste', null, 'Paste'),
                 shortcut: formatClipboardShortcut('V'),
-                action: () => pasteFromClipboard(false)
+                action: () => pasteFromClipboard()
             }
         ];
-        if (!isMarkdown) {
-            commands.push({
-                id: 'paste-plain',
-                icon: 'lucide-clipboard',
-                label: t('slash_menu.paste_plain', null, 'Paste without formatting'),
-                shortcut: formatClipboardShortcut('V', true),
-                action: () => pasteFromClipboard(true)
-            });
-        }
-        return commands;
     }
 
     // The keyboard equivalent shown beside Copy, Cut and Paste, the way the
@@ -4588,11 +2674,10 @@
 
     // execCommand('paste') is refused to web pages, so the clipboard is read
     // through the async Clipboard API and handed to the note as a paste event:
-    // the handlers of a Ctrl+V (image upload, rich text cleanup, code blocks,
-    // URLs, CodeMirror) then run exactly as they would. Chrome puts only the
-    // plain text on the event of a Ctrl+Shift+V, which is what plainOnly does.
-    // A paste nothing took is inserted as text, the browser's own fallback.
-    async function pasteFromClipboard(plainOnly) {
+    // the handlers of a Ctrl+V (image upload, code blocks, URLs, CodeMirror)
+    // then run exactly as they would. A paste nothing took is inserted as
+    // text, the browser's own fallback.
+    async function pasteFromClipboard() {
         const editable = savedEditableElement || window._slashCommandSavedEditableElement;
         if (!editable) return;
 
@@ -4609,7 +2694,7 @@
         const data = new DataTransfer();
         try {
             if (!navigator.clipboard) throw new Error('Clipboard API unavailable');
-            if (plainOnly || typeof navigator.clipboard.read !== 'function') {
+            if (typeof navigator.clipboard.read !== 'function') {
                 data.setData('text/plain', await navigator.clipboard.readText());
             } else {
                 const items = await readClipboardItems();
@@ -4627,7 +2712,7 @@
         } catch (e) {
             // Plain HTTP (no Clipboard API) or a refused permission
             console.debug('slash-command: pasteFromClipboard() failed:', e);
-            showClipboardBlockedToast(plainOnly);
+            showClipboardBlockedToast();
             focusEditableElement(editable);
             return;
         }
@@ -4644,8 +2729,8 @@
         const target = active && editable.contains(active) ? active : editable;
         const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
         // Firefox empties the clipboardData of an event built by a page, so
-        // a rich-text note pasted as plain text there: its paste handler
-        // (js/events-rte-paste.js) reads what the menu read instead
+        // the image paste handler (js/events-rte-paste.js) reads what the
+        // menu read instead
         window._poznoteMenuPasteData = data;
         try {
             target.dispatchEvent(event);
@@ -4677,9 +2762,9 @@
     }
 
     // The keyboard still pastes where the menu cannot read the clipboard
-    function showClipboardBlockedToast(plainOnly) {
+    function showClipboardBlockedToast() {
         const t = window.t || ((key, params, fallback) => fallback);
-        const shortcut = formatClipboardShortcut('V', plainOnly);
+        const shortcut = formatClipboardShortcut('V');
         const fallback = 'The browser does not let Poznote read the clipboard here. Use {{shortcut}} to paste.';
         const message = t('slash_menu.paste_blocked', { shortcut: shortcut }, fallback).replace('{{shortcut}}', shortcut);
 
@@ -4751,7 +2836,7 @@
         if (codeMirrorEditor) {
             const snapshot = getCodeMirrorSelectionSnapshot(codeMirrorEditor);
             if (!snapshot || snapshot.start === snapshot.end) return false;
-            context = { editor: codeMirrorEditor, start: snapshot.start, end: snapshot.end, markdown: true };
+            context = { editor: codeMirrorEditor, start: snapshot.start, end: snapshot.end };
         } else {
             const sel = window.getSelection();
             if (!sel || !sel.rangeCount || sel.isCollapsed) return false;
@@ -4763,12 +2848,11 @@
             const noteEntry = editable ? editable.closest('.noteentry') : null;
             if (!noteEntry || target.closest('.noteentry') !== noteEntry) return false;
 
-            const noteType = noteEntry.getAttribute('data-note-type');
-            if (noteType === 'tasklist') return false;
-            const isMarkdown = noteType === 'markdown';
-            if (isMarkdown && !editable.classList.contains('markdown-editor')) return false;
+            // The contenteditable fallback of a Markdown editor
+            if (noteEntry.getAttribute('data-note-type') !== 'markdown') return false;
+            if (!editable.classList.contains('markdown-editor')) return false;
 
-            context = { editor: editable, range: range.cloneRange(), markdown: isMarkdown };
+            context = { editor: editable, range: range.cloneRange() };
         }
 
         hideSlashMenu();
@@ -4777,7 +2861,7 @@
         savedEditableElement = context.editor;
         savedNoteEntry = context.editor.closest('.noteentry');
 
-        activeCommands = getSelectionSlashCommands(context.markdown);
+        activeCommands = getSelectionSlashCommands();
         filterText = '';
         selectedIndex = 0;
         filteredCommands = getFilteredCommands('');
@@ -4846,20 +2930,18 @@
 
         if (!editableElement || !noteEntry) return null;
 
-        const noteType = noteEntry.getAttribute('data-note-type');
-        if (noteType === 'tasklist') return null;
+        // Markdown is the only note type with text editing
+        if (noteEntry.getAttribute('data-note-type') !== 'markdown') return null;
 
-        if (noteType === 'markdown') {
-            // Slash menu only in Markdown edit mode (inside .markdown-editor)
-            if (!editableElement.classList || !editableElement.classList.contains('markdown-editor')) return null;
-            try {
-                if (window.getComputedStyle(editableElement).display === 'none') return null;
-            } catch (e) {
-                console.debug('slash-command: getEditorContext() failed:', e);
-            }
+        // Slash menu only in Markdown edit mode (inside .markdown-editor)
+        if (!editableElement.classList || !editableElement.classList.contains('markdown-editor')) return null;
+        try {
+            if (window.getComputedStyle(editableElement).display === 'none') return null;
+        } catch (e) {
+            console.debug('slash-command: getEditorContext() failed:', e);
         }
 
-        return { noteType: noteType || 'note', noteEntry, editableElement };
+        return { noteType: 'markdown', noteEntry, editableElement };
     }
 
     // A command matches the typed filter through the words the menu shows
@@ -4872,7 +2954,7 @@
     // Filter slash menu commands based on search text
     function getFilteredCommands(searchText) {
         const isMobile = window.innerWidth < 768;
-        const commands = (activeCommands || getSlashCommands()).filter(cmd => {
+        const commands = (activeCommands || []).filter(cmd => {
             if (isMobile && cmd.mobileHidden) return false;
             if (!isMobile && cmd.mobileOnly) return false;
             return true;
@@ -4982,59 +3064,8 @@
             .join('');
     }
 
-    // The ids of a submenu's entries already applied where the menu was opened
-    // (the selection, or the caret), so the menu can mark them (issue #1580):
-    // heading level, bold / italic / underline / strikethrough, alignment and
-    // list type. Rich-text notes only: Markdown would have to parse the line.
-    function getActiveSubmenuItemIds(parentId) {
-        const ids = [];
-        const noteEntry = savedNoteEntry;
-        if (!noteEntry || codeMirrorSlashEditor || isTextFieldElement(savedEditableElement)) return ids;
-        if (noteEntry.getAttribute('data-note-type') === 'markdown' || !noteEntry.isContentEditable) return ids;
-
-        const sel = window.getSelection();
-        const range = (selectionSlashContext && selectionSlashContext.range) || (sel && sel.rangeCount ? sel.getRangeAt(0) : null);
-        let node = range ? range.startContainer : null;
-        if (node && node.nodeType === 3) node = node.parentNode;
-        if (!node || !node.closest || !noteEntry.contains(node)) return ids;
-
-        const within = function (selector) {
-            const el = node.closest(selector);
-            return el && el !== noteEntry && noteEntry.contains(el) ? el : null;
-        };
-
-        if (parentId === 'title') {
-            const heading = within('h1, h2, h3, h4, h5, h6');
-            ids.push(heading ? heading.tagName.toLowerCase() : 'normal');
-        } else if (parentId === 'format') {
-            [['bold', 'bold'], ['italic', 'italic'], ['underline', 'underline'], ['strikethrough', 'strikeThrough']].forEach(function (pair) {
-                try {
-                    if (document.queryCommandState(pair[1])) ids.push(pair[0]);
-                } catch (e) { /* ignore */ }
-            });
-        } else if (parentId === 'align') {
-            const block = within('p, div, li, h1, h2, h3, h4, h5, h6, blockquote, td, th') || noteEntry;
-            const align = window.getComputedStyle(block).textAlign;
-            if (align === 'center' || align === 'right' || align === 'justify') ids.push('align-' + align);
-            else if (align === 'end') ids.push('align-right');
-            else ids.push('align-left');
-        } else if (parentId === 'list') {
-            const item = within('li');
-            const list = item ? item.parentElement : null;
-            if (list && list.tagName === 'UL' && !item.querySelector(':scope > input[type="checkbox"]')) {
-                ids.push(list.classList.contains(DASH_LIST_CLASS) ? 'dashes' : 'bullets');
-            } else if (list && list.tagName === 'OL') {
-                const type = list.getAttribute('type');
-                ids.push(type === 'a' ? 'letters' : (type === 'i' ? 'roman' : 'numbers'));
-            }
-        }
-        return ids;
-    }
-
-    // Build submenu HTML for level 2 menu items. parentId is the entry the
-    // submenu opens from, for the marks on the formats already applied.
-    function buildSubmenuHTML(items, parentId) {
-        const activeIds = parentId ? getActiveSubmenuItemIds(parentId) : [];
+    // Build submenu HTML for level 2 menu items
+    function buildSubmenuHTML(items) {
         const isMobile = window.innerWidth < 768;
         const t = window.t || ((key, params, fallback) => fallback);
 
@@ -5068,7 +3099,6 @@
                     '<div class="slash-command-item' + selectedClass + disabledClass + '" data-submenu-id="' + item.id + '" data-submenu-index="' + idx + '" data-has-sub-submenu="' + hasSubmenu + '">' +
                     iconHtml +
                     '<span class="slash-command-label">' + escapeHtml(item.label) + hintHtml + '</span>' +
-                    (activeIds.indexOf(item.id) !== -1 ? '<i class="lucide lucide-check slash-command-active-mark"></i>' : '') +
                     submenuIndicator +
                     '</div>'
                 );
@@ -5555,7 +3585,7 @@
 
         submenuElement = document.createElement('div');
         submenuElement.className = 'slash-command-menu slash-command-submenu';
-        submenuElement.innerHTML = buildSubmenuHTML(cmd.submenu, cmd.id);
+        submenuElement.innerHTML = buildSubmenuHTML(cmd.submenu);
 
         document.body.appendChild(submenuElement);
         positionSubmenu(submenuElement, parentItem);
@@ -5624,7 +3654,8 @@
 
     // A '/' put in by a right-click or the Insert button was not typed: it
     // takes no room in the note while the menu is open, nor does the filter
-    // typed after it. In a rich text note it sits in a span.slash-button-hidden
+    // typed after it. In a contenteditable editor (a Markdown editor's
+    // fallback) it sits in a span.slash-button-hidden
     // (css/slash-commands.css), let go of before a command inserts anything
     // (releaseHiddenButtonSlash); in CodeMirror the bridge hides the range
     // (setHiddenRange, which grows with the typed filter). Every command still
@@ -5653,7 +3684,7 @@
         if (!slashMenuElement) releaseHiddenButtonSlash();
     }
 
-    // The '/' of a rich text note leaves its hidden span, keeping its text node
+    // The '/' of a contenteditable editor leaves its hidden span, keeping its text node
     // (slashTextNode stays valid) and the caret
     function releaseHiddenButtonSlash() {
         document.querySelectorAll('.noteentry span.' + HIDDEN_SLASH_CLASS).forEach(span => {
@@ -5903,7 +3934,7 @@
                 foundCmd = filteredCmd;
             } else {
                 // Fallback to original commands
-                const cmd = (activeCommands || getSlashCommands()).find(c => c.id === commandId);
+                const cmd = (activeCommands || []).find(c => c.id === commandId);
                 if (!cmd) return;
 
                 // If command has a submenu, display it instead of executing
@@ -6624,7 +4655,7 @@
             return;
         }
 
-        activeCommands = ctx.noteType === 'markdown' ? getMarkdownSlashCommands() : getSlashCommands();
+        activeCommands = getMarkdownSlashCommands();
 
         filterText = '';
         selectedIndex = 0;
@@ -6751,7 +4782,7 @@
             return true;
         }
 
-        // HTML notes (contenteditable)
+        // The contenteditable fallback of a Markdown editor
         const noteEntry = target.closest && target.closest('.noteentry');
         if (!noteEntry) return false;
         if (!getEditorContext()) return false;
@@ -6810,7 +4841,7 @@
     // the browser menu is not missed, and the insert menu at a bare caret.
     // Desktop only, a long press on a phone selects a word and shows the native
     // selection toolbar. The attachment menu runs first and takes the event when
-    // it opens; the table menu is left the cells it owns.
+    // it opens.
     const CODE_BLOCK_CONTROLS_SELECTOR = '.code-block-copy-btn, .code-block-delete-btn, .code-block-line-numbers-btn, ' +
         '.code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary, .cm-live-code-actions';
 
@@ -6825,10 +4856,6 @@
         // text: a right-click on one belongs to the Hide menu of Element
         // visibility (js/hide-element-menu.js), not to the commands of the note
         if (e.target && e.target.closest && e.target.closest(CODE_BLOCK_CONTROLS_SELECTOR)) return;
-        // Highlighted cells of a table (a drag from cell to cell) belong to
-        // the table menu (js/table-context-menu.js): Copy, Delete rows / columns
-        if (e.target && e.target.closest && e.target.closest('.noteentry .pz-cell-selected') &&
-            window.pzTableCellSelection && window.pzTableCellSelection.isActive()) return;
 
         // A link under the pointer: its "Manage link" dialog (js/toolbar-links.js)
         if (typeof window.openLinkModalFromContextMenu === 'function' && window.openLinkModalFromContextMenu(e)) {
@@ -6859,9 +4886,7 @@
             // Paste leads the menu here, where the browser menu used to offer
             // it (issue #1515); the typed "/" menu stays as it was
             if (slashMenuElement) {
-                const isMarkdown = !!codeMirrorSlashEditor
-                    || !!(savedNoteEntry && savedNoteEntry.getAttribute('data-note-type') === 'markdown');
-                activeCommands = getClipboardPasteCommands(isMarkdown).concat(activeCommands || []);
+                activeCommands = getClipboardPasteCommands().concat(activeCommands || []);
                 updateMenuContent();
                 // The menu was placed before these rows were added: it is
                 // taller now, and its foot went under the window's edge
@@ -6908,11 +4933,13 @@
             return openSlashMenuAtCaret(codeMirrorEditor, { hideSlash: true });
         }
 
-        // The body of a note only: the title and task inputs keep the browser
-        // menu, which is the only way left to paste into them with the mouse.
+        // The body of a Markdown note only (its fallback editor, when
+        // CodeMirror did not start): the title and task inputs keep the
+        // browser menu, which is the only way left to paste into them with
+        // the mouse, and a drawing's entry takes no text.
         const editable = target.closest('[contenteditable="true"]');
         const noteEntry = editable && editable.closest ? editable.closest('.noteentry') : null;
-        if (!noteEntry || noteEntry.getAttribute('data-note-type') === 'tasklist') return false;
+        if (!noteEntry || noteEntry.getAttribute('data-note-type') !== 'markdown') return false;
         if (!placeCaretAtPoint(editable, e.clientX, e.clientY)) return false;
 
         return openSlashMenuAtCaret(editable, { hideSlash: true });
@@ -6971,8 +4998,6 @@
         document.addEventListener('contextmenu', handleSelectionContextMenu);
         document.addEventListener('keydown', handleAltSlashShortcut, true);
         document.addEventListener('keydown', handleKeydown, true);
-        document.addEventListener('keydown', handleHtmlUndoKeydown, true);
-        document.addEventListener('beforeinput', handleHtmlUndoBeforeInput, true);
         document.addEventListener('mousedown', handleClickOutside, true);
         window.addEventListener('resize', handleSlashMenuViewportResize);
 
@@ -7017,7 +5042,7 @@
     }
 
     // Process a Bilibili URL and insert the corresponding iframe
-    function processStreamingVideoUrl(url, isMarkdown, editableElement, savedRange, noteEntry, savedCodeMirrorSelection) {
+    function processStreamingVideoUrl(url, editableElement, savedRange, noteEntry, savedCodeMirrorSelection) {
         const t = window.t || ((key, params, fallback) => fallback);
 
         if (!url) return;
@@ -7063,80 +5088,17 @@
             return;
         }
 
-        if (isMarkdown) {
-            // For markdown, insert iframe HTML directly
-            const iframeMarkdown = '<iframe width="560" height="315" src="' + escapeHtmlAttributeValue(embedUrl) + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allowfullscreen></iframe>\n\n';
-            insertMarkdownAtContext({
-                noteEntry,
-                editableElement,
-                savedRange,
-                codeMirrorSelection: savedCodeMirrorSelection
-            }, iframeMarkdown, 0);
-        } else {
-            // For HTML notes
-            const iframeHtml = '<iframe width="560" height="315" src="' + escapeHtmlAttributeValue(embedUrl) + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allowfullscreen></iframe>';
-
-            // Focus the editable element first
-            if (editableElement) {
-                editableElement.focus();
-            }
-
-            // Restore selection and insert iframe
-            try {
-                const sel = window.getSelection();
-                let range;
-
-                if (savedRange) {
-                    sel.removeAllRanges();
-                    sel.addRange(savedRange);
-                    range = savedRange;
-                } else if (sel && sel.rangeCount > 0) {
-                    range = sel.getRangeAt(0);
-                } else {
-                    // No saved range and no current range, try to create one at the end of editableElement
-                    if (editableElement) {
-                        range = document.createRange();
-                        range.selectNodeContents(editableElement);
-                        range.collapse(false);
-                        sel.removeAllRanges();
-                        sel.addRange(range);
-                    } else {
-                        return; // Cannot insert without a valid target
-                    }
-                }
-
-                // Create a temporary container to parse the HTML
-                const tempContainer = document.createElement('div');
-                tempContainer.innerHTML = iframeHtml;
-                const iframeElement = tempContainer.firstChild;
-
-                // Insert iframe at cursor position
-                range.deleteContents();
-                range.insertNode(iframeElement);
-
-                // Move cursor after iframe
-                range.setStartAfter(iframeElement);
-                range.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(range);
-
-                // Add paragraph after iframe for continued editing
-                const br = document.createElement('br');
-                range.insertNode(br);
-                range.setStartAfter(br);
-                range.collapse(true);
-
-                // Trigger save if noteEntry exists
-                if (noteEntry && noteEntry.id) {
-                    window.scheduleSaveNote(noteEntry.id, noteEntry.noteType);
-                }
-            } catch (error) {
-                console.error('Error inserting streaming video:', error);
-            }
-        }
+        // The player goes in as raw HTML, which a Markdown note keeps
+        const iframeMarkdown = '<iframe width="560" height="315" src="' + escapeHtmlAttributeValue(embedUrl) + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allowfullscreen></iframe>\n\n';
+        insertMarkdownAtContext({
+            noteEntry,
+            editableElement,
+            savedRange,
+            codeMirrorSelection: savedCodeMirrorSelection
+        }, iframeMarkdown, 0);
     }
 
-    function processYouTubeUrl(url, isMarkdown, editableElement, savedRange, noteEntry, savedCodeMirrorSelection) {
+    function processYouTubeUrl(url, editableElement, savedRange, noteEntry, savedCodeMirrorSelection) {
         const t = window.t || ((key, params, fallback) => fallback);
 
         if (!url) return;
@@ -7165,88 +5127,14 @@
             return;
         }
 
-        if (isMarkdown) {
-            // For markdown, insert iframe HTML directly
-            const iframeMarkdown = '<iframe width="560" height="315" src="https://www.youtube.com/embed/' + videoId + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>\n\n';
-            insertMarkdownAtContext({
-                noteEntry,
-                editableElement,
-                savedRange,
-                codeMirrorSelection: savedCodeMirrorSelection
-            }, iframeMarkdown, 0);
-        } else {
-            // For HTML notes
-            // Create iframe HTML
-            const iframeHtml = '<iframe width="560" height="315" src="https://www.youtube.com/embed/' + videoId + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
-
-            // Focus the editable element first
-            if (editableElement) {
-                editableElement.focus();
-            }
-
-            // Restore selection and insert iframe
-            try {
-                const sel = window.getSelection();
-                let range;
-
-                if (savedRange) {
-                    sel.removeAllRanges();
-                    sel.addRange(savedRange);
-                    range = savedRange;
-                } else if (sel && sel.rangeCount > 0) {
-                    range = sel.getRangeAt(0);
-                } else {
-                    // No saved range and no current range, try to create one at the end of editableElement
-                    if (editableElement) {
-                        range = document.createRange();
-                        range.selectNodeContents(editableElement);
-                        range.collapse(false);
-                        sel.removeAllRanges();
-                        sel.addRange(range);
-                    } else {
-                        return; // Cannot insert without a valid target
-                    }
-                }
-
-                // Create a temporary container to parse the HTML
-                const tempContainer = document.createElement('div');
-                tempContainer.innerHTML = iframeHtml;
-                const iframeElement = tempContainer.firstChild;
-
-                // Insert with spacing
-                const fragment = document.createDocumentFragment();
-
-                const lineBefore = document.createElement('div');
-                lineBefore.innerHTML = '<br>';
-                fragment.appendChild(lineBefore);
-
-                fragment.appendChild(iframeElement);
-
-                const lineAfter = document.createElement('div');
-                lineAfter.innerHTML = '<br>';
-                fragment.appendChild(lineAfter);
-
-                range.deleteContents();
-                range.insertNode(fragment);
-
-                // Move cursor after
-                range.collapse(false);
-                sel.removeAllRanges();
-                sel.addRange(range);
-
-                // Trigger input event
-                if (noteEntry) {
-                    noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-                }
-
-                // Mark as modified and save
-                if (typeof window.markNoteAsModified === 'function') {
-                    window.markNoteAsModified();
-                }
-            } catch (e) {
-                console.error('Error inserting YouTube iframe:', e);
-            }
-        }
+        // The player goes in as raw HTML, which a Markdown note keeps
+        const iframeMarkdown = '<iframe width="560" height="315" src="https://www.youtube.com/embed/' + videoId + '" frameborder="0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-top-navigation-by-user-activation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>\n\n';
+        insertMarkdownAtContext({
+            noteEntry,
+            editableElement,
+            savedRange,
+            codeMirrorSelection: savedCodeMirrorSelection
+        }, iframeMarkdown, 0);
     }
 
     // Check if a file is an MP4 video
@@ -7279,7 +5167,7 @@
     }
 
     // Generic media upload: handles both MP4 video and audio uploads. mediaType: 'video' | 'audio'
-    function insertUploadedMedia(mediaType, isMarkdown, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset) {
+    function insertUploadedMedia(mediaType, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset) {
         var isVideo = (mediaType === 'video');
         var logPrefix = isVideo ? '[MP4]' : '[AUDIO]';
         var acceptType = isVideo ? 'video/mp4' : 'audio/*';
@@ -7431,73 +5319,23 @@
 
                         // replaceRange() focuses CodeMirror; its update listener
                         // fires the input event either way
-                        var insertedInMarkdown = isMarkdown && keepKeyboardClosed && savedCodeMirrorSelection
+                        var insertedInMarkdown = keepKeyboardClosed && savedCodeMirrorSelection
                             && markdownApi && typeof markdownApi.replaceRangeKeepSelection === 'function'
                             && markdownApi.replaceRangeKeepSelection(savedCodeMirrorSelection.editor,
                                 Math.min(savedCodeMirrorSelection.start, savedCodeMirrorSelection.end),
                                 Math.max(savedCodeMirrorSelection.start, savedCodeMirrorSelection.end),
                                 mediaHtml + markdownSuffix);
 
-                        if (isMarkdown) {
-                            if (!insertedInMarkdown) {
-                                insertMarkdownAtContext({
-                                    noteEntry,
-                                    editableElement,
-                                    savedRange,
-                                    codeMirrorSelection: savedCodeMirrorSelection,
-                                    tightBlock: tight
-                                }, mediaHtml + markdownSuffix, 0);
-                                if (editableElement) {
-                                    editableElement.dispatchEvent(new Event('input', { bubbles: true }));
-                                }
-                            }
-                        } else {
-                            try {
-                                var sel = window.getSelection();
-                                var range;
-                                if (savedRange) {
-                                    range = savedRange;
-                                } else if (sel && sel.rangeCount > 0) {
-                                    range = sel.getRangeAt(0);
-                                } else if (editableElement) {
-                                    range = document.createRange();
-                                    range.selectNodeContents(editableElement);
-                                    range.collapse(false);
-                                    if (!keepKeyboardClosed) {
-                                        sel.removeAllRanges();
-                                        sel.addRange(range);
-                                    }
-                                }
-
-                                if (range) {
-                                    if (keepKeyboardClosed) sel = null;
-                                    var temp = document.createElement('div');
-                                    temp.innerHTML = mediaHtml;
-                                    var mediaEl = temp.firstChild;
-
-                                    var fragment = document.createDocumentFragment();
-                                    if (!tight) {
-                                        var lineBefore = document.createElement('div');
-                                        lineBefore.innerHTML = '<br>';
-                                        fragment.appendChild(lineBefore);
-                                    }
-                                    fragment.appendChild(mediaEl);
-                                    if (!tight) {
-                                        var lineAfter = document.createElement('div');
-                                        lineAfter.innerHTML = '<br>';
-                                        fragment.appendChild(lineAfter);
-                                    }
-
-                                    range.deleteContents();
-                                    range.insertNode(fragment);
-                                    range.collapse(false);
-                                    if (sel) {
-                                        sel.removeAllRanges();
-                                        sel.addRange(range);
-                                    }
-                                }
-                            } catch (e) {
-                                console.error('Error inserting ' + mediaType + ':', e);
+                        if (!insertedInMarkdown) {
+                            insertMarkdownAtContext({
+                                noteEntry,
+                                editableElement,
+                                savedRange,
+                                codeMirrorSelection: savedCodeMirrorSelection,
+                                tightBlock: tight
+                            }, mediaHtml + markdownSuffix, 0);
+                            if (editableElement) {
+                                editableElement.dispatchEvent(new Event('input', { bubbles: true }));
                             }
                         }
 
@@ -7548,13 +5386,13 @@
     }
 
     // Backward-compatible wrapper for MP4 video uploads
-    function insertUploadedMp4(isMarkdown, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection) {
-        insertUploadedMedia('video', isMarkdown, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection);
+    function insertUploadedMp4(preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection) {
+        insertUploadedMedia('video', preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection);
     }
 
     // Backward-compatible wrapper for audio uploads
-    function insertUploadedAudio(isMarkdown, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset) {
-        insertUploadedMedia('audio', isMarkdown, preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset);
+    function insertUploadedAudio(preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset) {
+        insertUploadedMedia('audio', preferredNoteEntry, preferredEditableElement, savedRange, savedCodeMirrorSelection, preset);
     }
 
     // ============================================================================
@@ -7566,9 +5404,6 @@
     window.POZNOTE_QUOTE_CHOICES = QUOTE_CHOICES;
     window.applyQuoteToSelection = applyQuoteToSelection;
     window.getSelectionQuoteType = getSelectionQuoteType;
-    // The undo steps of DOM edits in an HTML note, also used by the list
-    // item move of js/list-item-move.js (discussion #1819)
-    window.poznoteHtmlUndoableStep = performHtmlUndoableStep;
 
     // Opens the menu from a button instead of a typed '/' (mobile editor bar):
     // the formatting menu on a selection, the insert menu at a bare caret. The
@@ -7587,9 +5422,6 @@
 
         const noteEntry = options.noteEntry || savedNoteEntry;
         const editableElement = options.editableElement || savedEditableElement;
-        const isMarkdown = typeof options.isMarkdown === 'boolean'
-            ? options.isMarkdown
-            : !!(noteEntry && noteEntry.getAttribute && noteEntry.getAttribute('data-note-type') === 'markdown');
 
         let savedRange = options.savedRange || null;
         if (savedRange && typeof savedRange.cloneRange === 'function') {
@@ -7612,34 +5444,7 @@
         // dropped on the note waits for it before uploading the next one)
         // options.tight: no empty line above or below the player (a dropped file)
         var preset = options.file ? { file: options.file, onError: options.onUploadError, onInserted: options.onInserted, keepKeyboardClosed: !!options.keepKeyboardClosed, tight: !!options.tight } : null;
-        insertUploadedAudio(isMarkdown, noteEntry, editableElement, savedRange, savedCodeMirrorSelection, preset);
-    };
-
-    // Insert YouTube video into HTML note (exposed globally)
-    window.insertYouTubeVideo = function () {
-        const t = window.t || ((key, params, fallback) => fallback);
-
-        if (typeof window.showYouTubeModal !== 'function') {
-            // Fallback to prompt if modal not available
-            const url = prompt(t('slash_menu.youtube_url_prompt', null, 'Enter YouTube video URL or ID:'), 'https://www.youtube.com/watch?v=');
-            if (url) processYouTubeUrl(url, false, null, null, null);
-            return;
-        }
-
-        // Save the note entry and editable element before they get cleared
-        const noteEntry = savedNoteEntry;
-        const editableElement = savedEditableElement;
-
-        // Save the current range/position
-        let savedRange = null;
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            savedRange = sel.getRangeAt(0).cloneRange();
-        }
-
-        window.showYouTubeModal(function (url) {
-            processYouTubeUrl(url, false, editableElement, savedRange, noteEntry);
-        });
+        insertUploadedAudio(noteEntry, editableElement, savedRange, savedCodeMirrorSelection, preset);
     };
 
     // Insert YouTube video into Markdown note (exposed globally)
@@ -7650,7 +5455,7 @@
         if (typeof window.showYouTubeModal !== 'function') {
             // Fallback to prompt if modal not available
             const url = prompt(t('slash_menu.youtube_url_prompt', null, 'Enter YouTube video URL or ID:'), 'https://www.youtube.com/watch?v=');
-            if (url) processYouTubeUrl(url, true, insertionContext.editableElement, insertionContext.savedRange, insertionContext.noteEntry, insertionContext.codeMirrorSelection);
+            if (url) processYouTubeUrl(url, insertionContext.editableElement, insertionContext.savedRange, insertionContext.noteEntry, insertionContext.codeMirrorSelection);
             return;
         }
 
@@ -7661,34 +5466,7 @@
         const savedCodeMirrorSelection = insertionContext.codeMirrorSelection;
 
         window.showYouTubeModal(function (url) {
-            processYouTubeUrl(url, true, editableElement, savedRange, noteEntry, savedCodeMirrorSelection);
-        });
-    };
-
-    // Insert streaming video into HTML note (exposed globally)
-    window.insertStreamingVideo = function () {
-        const t = window.t || ((key, params, fallback) => fallback);
-
-        if (typeof window.showStreamingVideoModal !== 'function') {
-            // Fallback to prompt if modal not available
-            const url = prompt(t('slash_menu.streaming_video_url_prompt', null, 'Enter streaming video URL (YouTube, Vimeo, etc.):'), 'https://www.youtube.com/embed/');
-            if (url) processStreamingVideoUrl(url, false, null, null, null);
-            return;
-        }
-
-        // Save the note entry and editable element before they get cleared
-        const noteEntry = savedNoteEntry;
-        const editableElement = savedEditableElement;
-
-        // Save the current range/position
-        let savedRange = null;
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            savedRange = sel.getRangeAt(0).cloneRange();
-        }
-
-        window.showStreamingVideoModal(function (url) {
-            processStreamingVideoUrl(url, false, editableElement, savedRange, noteEntry);
+            processYouTubeUrl(url, editableElement, savedRange, noteEntry, savedCodeMirrorSelection);
         });
     };
 
@@ -7700,7 +5478,7 @@
         if (typeof window.showStreamingVideoModal !== 'function') {
             // Fallback to prompt if modal not available
             const url = prompt(t('slash_menu.streaming_video_url_prompt', null, 'Enter streaming video URL (YouTube, Vimeo, etc.):'), 'https://www.youtube.com/embed/');
-            if (url) processStreamingVideoUrl(url, true, insertionContext.editableElement, insertionContext.savedRange, insertionContext.noteEntry, insertionContext.codeMirrorSelection);
+            if (url) processStreamingVideoUrl(url, insertionContext.editableElement, insertionContext.savedRange, insertionContext.noteEntry, insertionContext.codeMirrorSelection);
             return;
         }
 
@@ -7711,39 +5489,14 @@
         const savedCodeMirrorSelection = insertionContext.codeMirrorSelection;
 
         window.showStreamingVideoModal(function (url) {
-            processStreamingVideoUrl(url, true, editableElement, savedRange, noteEntry, savedCodeMirrorSelection);
+            processStreamingVideoUrl(url, editableElement, savedRange, noteEntry, savedCodeMirrorSelection);
         });
-    };
-
-    // Insert MP4 video into HTML note (exposed globally)
-    window.insertMp4Video = function () {
-        const noteEntry = savedNoteEntry;
-        const editableElement = savedEditableElement;
-        let savedRange = null;
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            savedRange = sel.getRangeAt(0).cloneRange();
-        }
-        insertUploadedMp4(false, noteEntry, editableElement, savedRange);
-    };
-
-    // Insert audio file into HTML note (exposed globally)
-    window.insertAudioFile = function () {
-        const noteEntry = savedNoteEntry;
-        const editableElement = savedEditableElement;
-        let savedRange = null;
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            savedRange = sel.getRangeAt(0).cloneRange();
-        }
-        insertUploadedAudio(false, noteEntry, editableElement, savedRange);
     };
 
     // Insert MP4 video into Markdown note (exposed globally)
     window.insertMp4VideoMarkdown = function () {
         const insertionContext = captureEditorInsertionContext();
         insertUploadedMp4(
-            true,
             insertionContext.noteEntry,
             insertionContext.editableElement,
             insertionContext.savedRange,
@@ -7755,7 +5508,6 @@
     window.insertAudioFileMarkdown = function () {
         const insertionContext = captureEditorInsertionContext();
         insertUploadedAudio(
-            true,
             insertionContext.noteEntry,
             insertionContext.editableElement,
             insertionContext.savedRange,

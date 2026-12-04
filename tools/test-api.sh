@@ -399,7 +399,7 @@ expect_status "GET /notes/search?q=test" "200" \
 
 expect_status "POST /notes (create)" "201" \
   "${AUTH[@]}" "${DATA_H[@]}" -X POST \
-  -d '{"heading":"API Test Note","content":"<p>Hello from test script</p>","tags":"api-test","type":"note"}' \
+  -d '{"heading":"API Test Note","content":"Hello from **test script**","tags":"api-test","type":"markdown"}' \
   "${API}/notes" || true
 NOTE_ID=$(json_field "id" "$LAST_BODY")
 
@@ -411,7 +411,7 @@ if [[ "$NOTE_ID" =~ ^[0-9]+$ ]]; then
     "${API}/notes/resolve?reference=API+Test+Note" || true
   expect_status "PATCH /notes/{id} (update)" "200" \
     "${AUTH[@]}" "${DATA_H[@]}" -X PATCH \
-    -d '{"heading":"API Test Note Updated","content":"<p>Updated</p>"}' \
+    -d '{"heading":"API Test Note Updated","content":"Updated"}' \
     "${API}/notes/${NOTE_ID}" || true
   expect_status "PUT /notes/{id}/tags" "200" \
     "${AUTH[@]}" "${DATA_H[@]}" -X PUT \
@@ -436,10 +436,13 @@ if [[ "$NOTE_ID" =~ ^[0-9]+$ ]]; then
   DUP_ID=$(json_field "id" "$LAST_BODY")
   [[ "$DUP_ID" =~ ^[0-9]+$ ]] && silent_delete "${API}/notes/${DUP_ID}"
 
-  # convert: type "note" (HTML) → markdown requires {"target":"markdown"}
-  expect_status "POST /notes/{id}/convert (HTML→markdown)" "200" \
+  # A legacy rich-text create (type "note", HTML content) is stored as Markdown
+  expect_status "POST /notes (legacy HTML type, converted)" "201" \
     "${AUTH[@]}" "${DATA_H[@]}" -X POST \
-    -d '{"target":"markdown"}' "${API}/notes/${NOTE_ID}/convert" || true
+    -d '{"heading":"API Test Legacy HTML","content":"<p>Hello <b>legacy</b></p>","type":"note"}' \
+    "${API}/notes" || true
+  LEGACY_ID=$(json_field "id" "$LAST_BODY")
+  [[ "$LEGACY_ID" =~ ^[0-9]+$ ]] && silent_delete "${API}/notes/${LEGACY_ID}"
 
   # ── Note Sharing ────────────────────────────────────────────────────────
   section "Note Sharing"

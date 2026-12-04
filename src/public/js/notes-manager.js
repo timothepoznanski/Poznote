@@ -8,7 +8,6 @@
         txtError:       body.getAttribute('data-txt-error') || 'Error',
         txtUntitled:    body.getAttribute('data-txt-untitled') || 'Untitled',
         txtNoFolder:    body.getAttribute('data-txt-no-folder') || 'No folder',
-        txtTypeHtml:    body.getAttribute('data-txt-type-html') || 'Rich text',
         txtTypeMarkdown: body.getAttribute('data-txt-type-markdown') || 'Markdown',
         txtTypeTasklist: body.getAttribute('data-txt-type-tasklist') || 'Tasklist',
         txtTypeExcalidraw: body.getAttribute('data-txt-type-excalidraw') || 'Excalidraw',
@@ -135,8 +134,7 @@
     }
 
     function normalizeNoteType(noteType) {
-        var normalized = String(noteType || 'note').toLowerCase();
-        return normalized === 'note' ? 'html' : normalized;
+        return String(noteType || 'markdown').toLowerCase();
     }
 
     function getNoteTypeLabel(noteType) {
@@ -144,13 +142,12 @@
         if (normalized === 'markdown') return cfg.txtTypeMarkdown;
         if (normalized === 'tasklist') return cfg.txtTypeTasklist;
         if (normalized === 'excalidraw') return cfg.txtTypeExcalidraw;
-        return cfg.txtTypeHtml;
+        return cfg.txtTypeMarkdown;
     }
 
     function getNoteTypeIcon(noteType) {
         var normalized = normalizeNoteType(noteType);
-        if (normalized === 'markdown') return 'lucide-file-code';
-        if (normalized === 'tasklist') return 'lucide-list-todo';
+                if (normalized === 'tasklist') return 'lucide-list-todo';
         if (normalized === 'excalidraw') return 'lucide-brush';
         return 'lucide-file-text';
     }

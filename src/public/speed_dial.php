@@ -32,7 +32,7 @@ function speedDialBuildLinkTile(array $link): array {
 
 function speedDialBuildItem(array $note, string $workspace): array {
     $noteId = (int)$note['id'];
-    $type = (string)($note['type'] ?? 'note');
+    $type = (string)($note['type'] ?? 'markdown');
     $heading = trim((string)($note['heading'] ?? ''));
     if ($heading === '') $heading = t('common.untitled', [], 'Untitled');
     $noteUrl = 'index.php?note=' . $noteId . '&newtab=1' . ($workspace !== '' ? '&workspace=' . urlencode($workspace) : '');
@@ -41,8 +41,6 @@ function speedDialBuildItem(array $note, string $workspace): array {
     $rows = [];
     if ($type === 'markdown') {
         $rows = poznoteSpeedDialParseMarkdown($raw);
-    } elseif ($type !== 'tasklist') {
-        $rows = poznoteSpeedDialParseHtml($raw);
     }
     $links = array_merge(...($rows ?: [[]]));
 

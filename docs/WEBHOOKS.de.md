@@ -191,7 +191,7 @@ Benutzerereignisse beschreiben die betroffene Notiz mit einem `note`-Objekt. Die
 |---|---|---|
 | `id` | integer | Notiz-ID, verwendbar mit der [REST-API](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Notiztitel |
-| `type` | string | `note` (HTML) oder `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` oder `linked` |
 | `workspace` | string | Arbeitsbereich, der die Notiz enthält |
 | `folder` | string | Ordner, der die Notiz enthält |
 | `created` | string | Erstellungszeitstempel |

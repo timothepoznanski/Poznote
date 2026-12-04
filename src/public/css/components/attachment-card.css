@@ -3,13 +3,11 @@
  * ("Attachment links as cards", inserted by "Link to attachment",
  * js/attachments.js). It stays a plain link in the stored content,
  *   <a class="attachment-card attachment-card-pdf" href="/api/v1/notes/N/attachments/ID">name</a>
- * on a line of its own: in a rich text note, and as an HTML line in a Markdown
- * note, which its parsers render inside a <div class="attachment-card-line">
- * (markdown_parser.php, js/markdown-parser.js). It needs no script to show and
- * degrades to a link wherever this sheet is missing (exports). The rules do
- * not depend on the wrapper: in a rich text note the line is whatever <div>
- * the editor made. The icon of its kind of file and the download arrow are
- * drawn here, as masks.
+ * on a line of its own, an HTML line in a Markdown note, which its parsers
+ * render inside a <div class="attachment-card-line"> (markdown_parser.php,
+ * js/markdown-parser.js). It needs no script to show and degrades to a link
+ * wherever this sheet is missing (exports). The icon of its kind of file and
+ * the download arrow are drawn here, as masks.
  */
 
 .attachment-card {
@@ -135,22 +133,10 @@ html body a.attachment-card[href].attachment-card-file {
     --attachment-card-icon: var(--attachment-card-icon-file);
 }
 
-/* Rich text note: no caret on the line of a card. Chrome draws a caret put
-   beside it against its edge, which reads as a caret in the name; typing or
-   Enter on that line goes to a line of its own (js/attachments.js). */
-.noteentry[contenteditable="true"] :is(div, p):has(> a.attachment-card[href]) {
-    caret-color: transparent;
-}
-
 /* "Attachment previews" on: the preview tile of the file in place of the card
-   (js/attachments.js). In a rich text note the card stays in the content,
-   hidden, with the preview right after it; in a Markdown note the parser
-   draws the preview alone. The tile takes the width chosen for the previews
-   above the note (--pz-attachment-preview-size). */
-html body a.attachment-card[href]:has(+ .attachment-card-preview) {
-    display: none;
-}
-
+   (js/attachments.js), which the Markdown parser draws alone. The tile takes
+   the width chosen for the previews above the note
+   (--pz-attachment-preview-size). */
 .attachment-card-preview {
     display: block;
     box-sizing: border-box;
@@ -158,18 +144,11 @@ html body a.attachment-card[href]:has(+ .attachment-card-preview) {
     margin: 4px 0;
 }
 
-/* The tile is a block, so the <br> that ends the card's line (several lines
-   in one paragraph, what converting a Markdown note to rich text writes)
-   would draw an empty line under it. */
-.attachment-card-preview + br {
-    display: none;
-}
-
 /* A link to an attachment that is shown as a link, whatever the "Attachment
    links as cards" setting (a link in a sentence, which never becomes a card,
    and every attachment link once the setting is off, cards included) gets a
    small paperclip before it, so that it reads as a file and not as a web
-   link. Rich text note and the Markdown preview: the link itself; Live
+   link. The Markdown preview: the link itself; Live
    preview and Rich text views of a Markdown note: the mark CodeMirror puts on
    the link's text (build/markdown-editor/src/live-preview.js). A link around
    an image or a player, and the links of a preview tile, are left alone.

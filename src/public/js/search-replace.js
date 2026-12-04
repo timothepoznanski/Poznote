@@ -442,12 +442,7 @@
         const bar = getSearchBar(noteId);
         
         // Clear highlights first
-        const hadHighlights = clearHighlights(noteId);
-        
-        // Save the note if highlights were removed (to persist the cleanup)
-        if (hadHighlights && typeof window.saveNote === 'function') {
-            window.saveNote(noteId);
-        }
+        clearHighlights(noteId);
         
         // Clear state
         const state = getNoteState(noteId);
@@ -917,6 +912,8 @@
             return;
         }
 
+        // The plain contenteditable Markdown editor, used when CodeMirror
+        // could not start: the matches are highlight spans in its DOM
         if (currentMatch && currentMatch.parentNode && noteEntry) {
             const editableTarget = currentMatch.closest && currentMatch.closest('.markdown-editor');
 
@@ -966,11 +963,6 @@
                 clearHighlights(noteId);
                 if (countEl) countEl.textContent = tr('search_replace.no_matches', {}, 'No results');
                 state.currentIndex = -1;
-                
-                // Save the note to persist the cleanup
-                if (typeof window.saveNote === 'function') {
-                    setTimeout(() => window.saveNote(noteId), 100);
-                }
             }
 
             // Mark note as modified
@@ -1040,7 +1032,8 @@
             return;
         }
 
-        // Focus the note to enable execCommand
+        // The plain contenteditable Markdown editor (CodeMirror could not
+        // start): focus it to enable execCommand
         const searchRoot = getSearchContentRoot(noteId);
         (searchRoot || noteEntry).focus();
         state.suppressClearOnInput = true;
@@ -1085,11 +1078,6 @@
         // Mark note as modified
         if (typeof window.markNoteAsModified === 'function') {
             window.markNoteAsModified();
-        }
-        
-        // Save the note
-        if (typeof window.saveNote === 'function') {
-            setTimeout(() => window.saveNote(noteId), 100);
         }
     }
 
@@ -1189,11 +1177,6 @@
                     // Update count display
                     const countEl = document.getElementById('searchCount' + noteId);
                     if (countEl) countEl.textContent = '';
-                    
-                    // Save the note to persist the cleanup
-                    if (typeof window.saveNote === 'function') {
-                        setTimeout(() => window.saveNote(noteId), 100);
-                    }
                 }
             };
             

@@ -125,7 +125,7 @@ function buildNoteCardPreview($noteId, $type, $withSearch = true, $withLinks = f
         }, $text);
         $text = str_replace(['**', '__', '*', '`', '> '], ' ', $text);
     } else {
-        // HTML notes: turn line-breaking tags into newlines before stripping
+        // Other notes (a drawing's HTML): turn line-breaking tags into newlines before stripping
         // so the excerpt keeps the note's line structure.
         $text = $raw;
         if ($withLinks) {
@@ -214,15 +214,13 @@ function buildNoteCardPreview($noteId, $type, $withSearch = true, $withLinks = f
 }
 
 /**
- * Checklist items of a regular (HTML or markdown) note, in document order,
+ * Checklist items of a note (its Markdown checkboxes), in document order,
  * as the global tasks page lists them next to the tasklist notes.
  *
  * Each item is ['index' => int, 'text' => string, 'completed' => bool]. The
  * index is what the client uses to toggle the item back in the note source,
- * so it must be computed the same way on both sides:
- *   - HTML notes: the ordinal of the item's <input class="checklist-checkbox">
- *     among all such inputs of the note (js: input.checklist-checkbox);
- *   - markdown notes: the 0-based line number of the "- [ ] text" line.
+ * so it must be computed the same way on both sides: the 0-based line number
+ * of the "- [ ] text" line of a Markdown note.
  * Items with an empty label are skipped but still consume an index.
  *
  * @return array<int, array{index:int, text:string, completed:bool}>
@@ -231,57 +229,7 @@ function extractNoteChecklistItems(string $content, string $type): array {
     if ($type === 'markdown') {
         return extractMarkdownChecklistItems($content);
     }
-    if ($type === 'note') {
-        return extractHtmlChecklistItems($content);
-    }
     return [];
-}
-
-/**
- * Checklist items of an HTML note (see extractNoteChecklistItems). The
- * checkbox markup is the one js/checklist.js writes: the checked state lives
- * in data-checked when present (the editor keeps it in sync), otherwise in
- * the checked attribute (the sanitizer only persists the latter). The item
- * label is the text following the checkbox up to the end of its <li>, the
- * start of a nested list, or the next checkbox.
- */
-function extractHtmlChecklistItems(string $html): array {
-    if ($html === '' || stripos($html, 'checklist-checkbox') === false) {
-        return [];
-    }
-    if (!preg_match_all('/<input\b[^>]*>/i', $html, $matches, PREG_OFFSET_CAPTURE)) {
-        return [];
-    }
-
-    $items = [];
-    $index = 0;
-    foreach ($matches[0] as $match) {
-        $tag = $match[0];
-        if (!preg_match('/\bclass\s*=\s*["\']([^"\']*)["\']/i', $tag, $classMatch)
-            || !preg_match('/(?:^|\s)checklist-checkbox(?:\s|$)/', $classMatch[1])) {
-            continue;
-        }
-
-        $rest = substr($html, $match[1] + strlen($tag));
-        $end = preg_match('/<(?:ul|ol)\b|<\/li\s*>|<input\b/i', $rest, $endMatch, PREG_OFFSET_CAPTURE)
-            ? $endMatch[0][1]
-            : strlen($rest);
-        $text = html_entity_decode(strip_tags(substr($rest, 0, $end)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = trim((string)preg_replace('/\s+/u', ' ', str_replace(["\u{200B}", "\u{00A0}"], ' ', $text)));
-
-        if (preg_match('/\sdata-checked=["\']?([01])/i', $tag, $dataChecked)) {
-            $completed = $dataChecked[1] === '1';
-        } else {
-            $completed = (bool)preg_match('/\schecked(?=[\s>=\/])/i', $tag);
-        }
-
-        if ($text !== '') {
-            $items[] = ['index' => $index, 'text' => $text, 'completed' => $completed];
-        }
-        $index++;
-    }
-
-    return $items;
 }
 
 /**

@@ -8,8 +8,7 @@
  *
  * What is read: the selection when there is one, otherwise the main content
  * of the page as Readability finds it (the whole body when it finds none).
- * The result is returned twice, as Markdown for a Markdown note and as
- * cleaned HTML for an HTML note, each written in the note's own format.
+ * The result is returned as Markdown, the format of every text note.
  */
 /* global Readability, TurndownService, turndownPluginGfm */
 (() => {
@@ -250,71 +249,6 @@
     return service.turndown(root).replace(/\n{3,}/g, '\n\n').trim();
   }
 
-  const BLOCK = 'p, h1, h2, h3, h4, h5, h6, ul, ol, pre, blockquote, table, figure, hr, div, article, section, main, header, footer, aside, dl';
-  const WRAPPER = 'div, article, section, main, header, footer, aside';
-  // Containers whose text between children is only the page's indentation
-  const NO_LOOSE_TEXT = 'ul, ol, table, thead, tbody, tfoot, tr, blockquote, figure, dl';
-
-  /**
-   * The page's layout boxes mean nothing in a note: a wrapper that holds
-   * blocks is unwrapped, one that holds text becomes a paragraph, and the
-   * indentation between blocks goes, so the note gets a flat run of blocks.
-   */
-  function flattenForHtml(root) {
-    Array.from(root.querySelectorAll(WRAPPER)).reverse().forEach(el => {
-      const hasBlock = Array.from(el.children).some(child => child.matches(BLOCK));
-      if (hasBlock) {
-        el.replaceWith(...el.childNodes);
-      } else if (el.textContent.trim() || el.querySelector('img')) {
-        const p = document.createElement('p');
-        p.append(...el.childNodes);
-        el.replaceWith(p);
-      } else {
-        el.remove();
-      }
-    });
-    const loose = [root, ...root.querySelectorAll(NO_LOOSE_TEXT)];
-    loose.forEach(parent => {
-      Array.from(parent.childNodes).forEach(node => {
-        if (node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) {
-          node.remove();
-        }
-      });
-    });
-    // Inline content left at the top level (a selection inside one paragraph) gets its own paragraph
-    let run = null;
-    Array.from(root.childNodes).forEach(node => {
-      const inline = node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.matches(BLOCK));
-      if (inline) {
-        if (!run) {
-          run = document.createElement('p');
-          node.before(run);
-        }
-        run.append(node);
-      } else {
-        run = null;
-      }
-    });
-    return root;
-  }
-
-  /**
-   * HTML notes give a paragraph no margin and write an empty line as an empty
-   * paragraph, so one is put between two paragraphs, as the app does when it
-   * converts Markdown to rich text. Headings, lists and quotes carry their own.
-   */
-  function spaceParagraphs(root) {
-    root.querySelectorAll('p, pre, table, figure').forEach(el => {
-      const next = el.nextElementSibling;
-      if (next && next.matches('p, pre, table, figure')) {
-        const blank = document.createElement('p');
-        blank.append(document.createElement('br'));
-        el.after(blank);
-      }
-    });
-    return root;
-  }
-
   globalThis.poznoteClipPage = () => {
     const selected = selectionRoot();
     const source = selected ? { root: selected, title: '' } : articleRoot();
@@ -324,13 +258,10 @@
     const images = Array.from(new Set(Array.from(root.querySelectorAll('img[src]'))
       .map(img => img.getAttribute('src'))
       .filter(src => /^https?:/i.test(src))));
-    const markdown = markdownOf(root);
-    const html = spaceParagraphs(flattenForHtml(root.cloneNode(true))).innerHTML.trim();
     return {
       selection: Boolean(selected),
       title: source.title || document.title || '',
-      markdown,
-      html,
+      markdown: markdownOf(root),
       images
     };
   };

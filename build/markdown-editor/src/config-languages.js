@@ -1,7 +1,7 @@
 // Stream grammars for two configuration languages of fenced code blocks
 // (discussion #1763): TOML, and Terraform / HCL. They colour the same things
 // as the highlight.js grammars of js/hljs-config-languages.js, which paint
-// the same blocks in the preview, an HTML note and a public page, so a block
+// the same blocks in the preview and on a public page, so a block
 // keeps its colours from one view to the other.
 //
 // @codemirror/legacy-modes has a TOML mode, but it stops colouring keys after

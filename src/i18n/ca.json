@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Us donem la benvinguda al Poznote",
-    "content": "<p>El Poznote és una plataforma per prendre notes i elaborar documentació.</p>\n<br>\nDescobriu <a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">totes les funcions</a> que inclou el Poznote.\n<br><br>\nFeu clic al botó <code>+</code> per crear la primera nota.\n<br><br>\nDins d'una nota, escriviu <code>/</code> o feu clic amb el botó dret per obrir el menú d'ordres."
+    "content": "El Poznote és una plataforma per prendre notes i elaborar documentació.\n\nDescobriu [totes les funcions](https://poznote.com/index.html#features) que inclou el Poznote.\n\nFeu clic al botó `+` per crear la primera nota.\n\nDins d'una nota, escriviu `/` o feu clic amb el botó dret per obrir el menú d'ordres."
   },
   "markdown_syntax": {
     "menu_item": "Sintaxi Markdown",
@@ -65,7 +65,6 @@
     "calendar": "Calendari",
     "confirm_action": "Confirmació de l'acció",
     "confirmation": "Confirmació",
-    "convert": "Converteix",
     "date": {
       "days_ago": "dies enrere",
       "today": "Avui",
@@ -134,8 +133,8 @@
       "language": "Canvieu la llengua de la interfície.",
       "main_font": "Trieu el tipus de lletra que es fa servir a tota l'aplicació.",
       "markdown_font": "Trieu el tipus de lletra de l'editor Markdown.",
-      "markdown_default_view_mode": "Trieu si les notes Markdown s'obren en mode de previsualització, d'edició, de previsualització en directe, de text enriquit o dividit.",
-      "markdown_new_note_view_mode": "Trieu si una nota Markdown nova s'obre en mode dividit, d'edició, de previsualització en directe o de text enriquit. Amb la previsualització en directe o el text enriquit, les altres notes també passen a aquesta vista. En un telèfon, una nota nova no s'obre mai en mode dividit.",
+      "markdown_default_view_mode": "Trieu si les notes s'obren en mode de previsualització, d'edició, de previsualització en directe, de text enriquit o dividit.",
+      "markdown_new_note_view_mode": "Trieu si una nota nova s'obre en mode dividit, d'edició, de previsualització en directe o de text enriquit. Amb la previsualització en directe o el text enriquit, les altres notes també passen a aquesta vista. En un telèfon, una nota nova no s'obre mai en mode dividit.",
       "font_size": "Ajusteu la mida de la lletra de les notes, la barra lateral, els blocs de codi, les línies de ruta de la carpeta, etiquetes, fitxers adjunts i enllaços entrants i la pàgina de paràmetres.",
       "index_icon_scale": "Ajusteu la mida de les icones de la llista de notes.",
       "icon_rail_scale": "Ajusteu la mida de les icones de la barra lateral d'icones.",
@@ -143,7 +142,6 @@
       "date_time_format": "Trieu com es mostren les dates i les hores.",
       "note_age_filter": "Mostra només les notes actualitzades dins del nombre de dies triat.",
       "tasklist_insert_order": "Trieu si les tasques noves s'afegeixen a dalt o a baix de les llistes de tasques.",
-      "diary_note_type": "Trieu el format de nota de les entrades noves del diari.",
       "diary_date_format": "Trieu el format de data que es fa servir com a títol de les entrades noves del diari.",
       "show_created": "Mostra la data de creació a la capçalera de la nota.",
       "note_icons": "Mostra icones personalitzades al costat dels títols de les notes a la llista.",
@@ -153,11 +151,11 @@
       "folder_icon_opens_kanban": "Un clic a la icona d'una carpeta a la llista de notes obre la visualització Kanban de la carpeta en lloc del selector d'icones. La icona es pot continuar canviant des del menú de la carpeta o des de la visualització Kanban.",
       "folder_count_parentheses": "Mostra el nombre de notes d'una carpeta entre parèntesis, com ara (12), en lloc d'una pastilla petita.",
       "note_width": "Ajusteu l'amplada màxima del contingut de la nota, com a percentatge de la columna de la nota.",
-      "markdown_split_card_view": "Mostra les notes Markdown en una visualització dividida amb marc, amb l'editor i la previsualització.",
+      "markdown_split_card_view": "Mostra les notes en una visualització dividida amb marc, amb l'editor i la previsualització.",
       "markdown_split_preview_left": "En mode dividit, mostra la previsualització a l'esquerra i l'editor a la dreta.",
-      "markdown_heading_underline": "Dibuixa una línia sota els títols de nivell 1 i 2 de les notes Markdown.",
+      "markdown_heading_underline": "Dibuixa una línia sota els títols de nivell 1 i 2 de les notes.",
       "markdown_editor_word_wrap": "Ajusta les línies llargues a l'editor Markdown i a la previsualització en directe en lloc de desplaçar-les horitzontalment. La nota no es modifica. El text enriquit sempre s'ajusta.",
-      "markdown_colored": "Acoloreix les notes Markdown: trieu un color per a cada nivell de títol, el codi en línia, el fons dels blocs de codi, les cites, les capçaleres de taula i els separadors.",
+      "markdown_colored": "Acoloreix les notes: trieu un color per a cada nivell de títol, el codi en línia, el fons dels blocs de codi, les cites, les capçaleres de taula i els separadors.",
       "code_wrap": "Ajusta les línies llargues als blocs de codi en lloc de desplaçar-les horitzontalment.",
       "code_line_numbers": "Mostra els números de línia als blocs de codi de la previsualització Markdown.",
       "code_block_collapsed_lines": "Quantes línies d'un bloc de codi continuen visibles un cop plegat, de 0 a 100. Amb 0, un bloc plegat no mostra res del seu codi. Un bloc que no tingui més línies que això no rep la fletxa per plegar, plegar-lo no amagaria res.",
@@ -169,7 +167,7 @@
       "note_link_preview": "En passar el ratolí per un enllaç a una altra nota, aquesta nota es mostra en una finestra petita, només de lectura, sense sortir de la nota on ets. No a les pantalles tàctils.",
       "note_virtual_space": "Deixa espai buit sota l'última línia d'una nota, de manera que el final del text es pugui desplaçar fins al mig de la pantalla en lloc de quedar-se a baix de tot.",
       "default_image_border": "Mostra per defecte les imatges de les notes amb vora i sense farciment.",
-      "spellcheck_html_notes": "Activa el corrector ortogràfic del navegador a les notes de text enriquit i Markdown.",
+      "spellcheck_html_notes": "Activa el corrector ortogràfic del navegador a les notes.",
       "note_autocapitalize": "En un telèfon, el teclat comença cada frase i cada línia nova amb majúscula a les notes i les tasques. El vostre teclat també ho pot desactivar per a totes les aplicacions.",
       "slash_menu_trigger": "En un ordinador, trieu si el menú d'ordres s'obre escrivint /, amb Alt + / o gens des del teclat. Un clic amb el botó dret en una nota l'obre independentment d'aquest paràmetre.",
       "slash_menu_trigger_mobile": "En un mòbil, trieu si el menú d'ordres s'obre escrivint /, amb Alt + / des d'un teclat físic o gens des del teclat.",
@@ -214,7 +212,7 @@
       "login_disabled": "Trieu els comptes que s'obren sense contrasenya. La pàgina d'inici de sessió els llista sota el formulari de contrasenya, i qualsevol que arribi a aquesta instància els pot obrir. Quan es tria l'únic compte de la instància, no hi ha pàgina d'inici de sessió. L'API continua demanant credencials.",
       "outbound_hosts": "Els usuaris que no són administradors només poden connectar els webhooks, la sincronització amb Git i els seus propis servidors d'IA, de transcripció o MCP a amfitrions públics d'Internet. Llisteu aquí els amfitrions o les xarxes locals que poden fer servir, com ara un servidor d'Ollama o d'n8n. Els administradors no tenen límits.",
       "embeds": "Les notes poden incrustar contingut d'aquests llocs, com un vídeo de YouTube o una applet de GeoGebra. Desactiveu els que la vostra instància no hagi de carregar mai. Cap altre lloc es pot incrustar, i aquí no s'hi poden afegir llocs.",
-      "markdown_view_cycle": "Trieu les visualitzacions que ofereix el menú de visualització d'una nota Markdown, a més de la visualització clàssica (previsualització, amb el llapis per editar). Les visualitzacions excloses no hi apareixen. Si no en trieu cap, el botó s'amaga. En un telèfon, el menú no ofereix mai el mode dividit.",
+      "markdown_view_cycle": "Trieu les visualitzacions que ofereix el menú de visualització d'una nota, a més de la visualització clàssica (previsualització, amb el llapis per editar). Les visualitzacions excloses no hi apareixen. Si no en trieu cap, el botó s'amaga. En un telèfon, el menú no ofereix mai el mode dividit.",
       "connected_apps": "Connecteu aplicacions de xat com ara ChatGPT o Claude a les notes mitjançant el servidor MCP i desconnecteu-les en qualsevol moment.",
       "custom_logo": "Substituïu el logotip del Poznote pel vostre, per a tots els usuaris: a la pestanya del navegador, a la pàgina d'inici de sessió, a la barra lateral d'icones i com a icona de l'aplicació instal·lada.",
       "two_factor_required": "Tots els comptes que inicien la sessió amb contrasenya han de fer servir l'autenticació de dos factors. Un compte que no la té la configura en el proper inici de sessió, i les sessions obertes sense aquesta autenticació es tanquen. La contrasenya del compte deixa de funcionar a través de l'API: les aplicacions han de fer servir una contrasenya d'aplicació. Els inicis de sessió amb SSO no s'hi veuen afectats, ja que el proveïdor d'identitat en gestiona el segon factor.",
@@ -566,7 +564,6 @@
       "note_font_size": "Mida de la lletra",
       "note_age_filter": "Filtre per antiguitat de les notes",
       "tasklist_insert_order": "Ordre d'inserció a les llistes de tasques",
-      "diary_default_note_type": "Format de les entrades del diari",
       "diary_date_format": "Format de data de les entrades del diari",
       "timezone": "Fus horari",
       "date_time_format": "Format de data i hora",
@@ -735,7 +732,6 @@
     }
   },
   "download": "Baixa",
-  "convert": "Converteix",
   "create": "Crea",
   "edit": "Edita",
   "delete": "Suprimeix",
@@ -796,8 +792,7 @@
   "attachments": {
     "empty": "No hi ha cap fitxer adjunt.",
     "upload": {
-      "button_uploading": "S'està pujant...",
-      "uploading": "S'està pujant..."
+      "button_uploading": "S'està pujant..."
     },
     "actions": {
       "view": "Mostra",
@@ -936,12 +931,11 @@
     "insert_markdown": {
       "title": "Insereix Markdown",
       "menu_item": "Insereix Markdown",
-      "hint": "Enganxeu o escriviu Markdown al quadre de sota. Es converteix a text enriquit, que podeu previsualitzar i inserir a la nota.",
+      "hint": "Enganxeu o escriviu Markdown al quadre de sota. Comproveu com es veu a la previsualització i després inseriu-lo a la vostra nota.",
       "placeholder": "Enganxeu o escriviu Markdown aquí",
       "preview_label": "Previsualització",
       "insert": "Insereix",
-      "converting": "S'està convertint...",
-      "error": "No s'ha pogut fer la conversió. Torneu-ho a provar.",
+      "error": "No s’ha pogut inserir. Torneu-ho a provar.",
       "no_note": "No hi ha cap nota oberta."
     },
     "update": {
@@ -1128,7 +1122,7 @@
     },
     "markdown_font": {
       "title": "Tipus de lletra de l'editor Markdown",
-      "description": "Tipus de lletra que es fa servir mentre s'edita una nota Markdown. La previsualització renderitzada manté el tipus de lletra de l'aplicació. Es fan servir els tipus de lletra instal·lats al dispositiu.",
+      "description": "Tipus de lletra que es fa servir mentre s'edita una nota. La previsualització renderitzada manté el tipus de lletra de l'aplicació. Es fan servir els tipus de lletra instal·lats al dispositiu.",
       "options": {
         "inherit": "Tipus de lletra de l'aplicació (per defecte)",
         "monospace": "Monoespaiat del sistema"
@@ -1247,11 +1241,8 @@
     "create": {
       "title_in_folder": "Crea a {{folder}}",
       "folder_fallback": "carpeta",
-      "note": {
-        "title": "Nota de text enriquit"
-      },
       "markdown": {
-        "title": "Nota Markdown"
+        "title": "Nota"
       },
       "task_list": {
         "title": "Llista de tasques"
@@ -1303,20 +1294,6 @@
       "message": "Què voleu moure?",
       "move_link_only": "Mou només aquesta drecera",
       "move_target_note": "Mou la nota original"
-    },
-    "convert": {
-      "title": "Conversió de la nota",
-      "message": "Segur que voleu convertir aquesta nota?",
-      "to_html_title": "Converteix a text enriquit",
-      "to_html_message": "La nota Markdown es convertirà en una nota de text enriquit.",
-      "to_html_warning": "Abans de convertir aquesta nota, potser la voleu duplicar per conservar-ne una còpia per si la conversió no és la que esperàveu.",
-      "to_markdown_title": "Converteix a Markdown",
-      "to_markdown_message": "La nota de text enriquit es convertirà a format Markdown. Les imatges incrustades es desaran com a fitxers adjunts.",
-      "to_markdown_warning": "Abans de convertir aquesta nota, potser la voleu duplicar per conservar-ne una còpia per si la conversió no és la que esperàveu.",
-      "converting": "S'està convertint la nota...",
-      "success": "S'ha convertit la nota.",
-      "error": "S'ha produït un error en convertir la nota",
-      "duplicate_button": "Duplica"
     },
     "export": {
       "title": "Exportació de la nota",
@@ -1461,7 +1438,7 @@
     },
     "markdown_default_view_mode": {
       "title": "Mode de visualització per defecte",
-      "description": "Trieu com s'obren les notes Markdown:",
+      "description": "Trieu com s'obren les notes:",
       "options": {
         "preview": "Previsualització",
         "edit": "Edició",
@@ -1717,7 +1694,6 @@
       "paste_note": "Enganxa aquí",
       "enter_note_name": "Introduïu un títol per a la nota",
       "attachments": "Fitxers adjunts",
-      "convert_note": "Converteix la nota",
       "keep_offline": "Conserva fora de línia",
       "stop_offline": "Deixa de conservar fora de línia",
       "available_offline": "Disponible fora de línia en aquest navegador",
@@ -1832,8 +1808,7 @@
     "filter_folders": "Filtra les carpetes...",
     "filter_placeholder": "Filtra les notes pel títol, les etiquetes o l'ID...",
     "filter_type": "Filtra per tipus",
-    "type_html": "Text enriquit",
-    "type_markdown": "Markdown",
+    "type_markdown": "Nota",
     "type_tasklist": "Llista de tasques",
     "type_excalidraw": "Excalidraw",
     "filter_age": "Filtra per antiguitat",
@@ -1880,9 +1855,6 @@
     "list": "Llista",
     "bullet_list": "Llista de pics",
     "numbered_list": "Llista numerada",
-    "lettered_list": "Llista amb lletres",
-    "roman_list": "Llista amb xifres romanes",
-    "dash_list": "Llista de guions",
     "checklist": "Llista de comprovació",
     "done": "Fet",
     "image": "Imatge",
@@ -1993,7 +1965,6 @@
     "copy": "Copia",
     "cut": "Retalla",
     "paste": "Enganxa",
-    "paste_plain": "Enganxa sense format",
     "paste_blocked": "El navegador no permet que el Poznote llegeixi el porta-retalls aquí. Feu servir {{shortcut}} per enganxar."
   },
   "api": {
@@ -2063,9 +2034,6 @@
       "align_left": "Esquerra",
       "align_center": "Centre",
       "align_right": "Dreta",
-      "reset_column_widths": "Restableix l'amplada de les columnes",
-      "fit_to_content": "Ajusta la taula al contingut",
-      "full_width": "Taula d'amplada completa",
       "formulas": "Fórmules",
       "formula_column": "Columna",
       "formula_row": "Fila",
@@ -2105,10 +2073,9 @@
     "errors": {
       "create_task_list": "S'ha produït un error en crear la llista de tasques",
       "create_task_list_prefix": "S'ha produït un error en crear la llista de tasques: ",
-      "create_markdown_note": "S'ha produït un error en crear la nota Markdown",
-      "create_markdown_note_prefix": "S'ha produït un error en crear la nota Markdown: ",
-      "conversion_failed_prefix": "Error de conversió: {{error}}",
-      "network_error_converting": "S'ha produït un error de xarxa en convertir la nota"
+      "create_markdown_note": "S'ha produït un error en crear la nota",
+      "create_markdown_note_prefix": "S'ha produït un error en crear la nota: ",
+      "conversion_failed_prefix": "Error de conversió: {{error}}"
     },
     "toolbar": {
       "favorite_add": "Afegeix als preferits",
@@ -2116,13 +2083,11 @@
       "public_note": "Comparteix la nota",
       "attachments_with_count": "Fitxers adjunts ({{count}})",
       "menu_actions": "Accions del menú",
-      "convert_to_html": "Converteix a text enriquit",
       "note_width": "Amplada de la nota",
       "note_width_current": "Amplada de la nota: {{width}}",
       "note_width_default": "Per defecte ({{width}})",
       "split_width": "Amplada de la visualització dividida",
       "split_resize": "Arrossegueu per canviar la mida de les subfinestres",
-      "convert_to_markdown": "Converteix a Markdown",
       "share_note": "Comparteix",
       "copy_as_markdown": "Copia com a Markdown",
       "copied_as_markdown": "Copiat com a Markdown",
@@ -2204,8 +2169,7 @@
       "value_copied": "{{value}} copiat"
     },
     "editor": {
-      "placeholder_desktop": "Escriviu text, feu servir / o el botó dret per obrir el menú d'ordres, enganxeu imatges o deixeu anar una imatge al cursor.",
-      "placeholder_mobile": "Escriviu text o enganxeu imatges aquí..."
+      "placeholder_desktop": "Escriviu text, feu servir / o el botó dret per obrir el menú d'ordres, enganxeu imatges o deixeu anar una imatge al cursor."
     }
   },
   "editor": {
@@ -2282,7 +2246,6 @@
       "insert_excalidraw": "Insereix un diagrama d'Excalidraw",
       "insert_emoji": "Insereix un emoji",
       "insert_table": "Insereix una taula",
-      "insert_checklist": "Insereix una llista de comprovació",
       "toggle_checklist": "Commuta la llista de comprovació",
       "remove_checklist": "Elimina les caselles de selecció",
       "add_separator": "Afegeix un separador",
@@ -2313,10 +2276,6 @@
       "cancel": "Cancel·la",
       "save": "Desa"
     },
-    "paste": {
-      "images_dropped_one": "No s'ha pogut enganxar 1 imatge. Copieu-la sola per afegir-la.",
-      "images_dropped_other": "No s'han pogut enganxar {{count}} imatges. Copieu-les d'una en una per afegir-les."
-    },
     "view_menu": {
       "title": "Canvia la visualització",
       "classic": "Clàssica",
@@ -2343,22 +2302,11 @@
     "add_border_no_padding": "Afegeix una vora sense farciment",
     "remove_border_no_padding": "Elimina la vora sense farciment",
     "delete_image": "Suprimeix la imatge",
-    "links": "Enllaços",
-    "open_link": "Obre l'enllaç",
-    "add_link": "Afegeix un enllaç",
-    "edit_link": "Edita l'enllaç",
-    "remove_link": "Elimina l'enllaç",
     "image_copied": "S'ha copiat la imatge",
     "copy_failed": "No s'ha pogut copiar la imatge.",
     "copy_blocked": "El navegador només permet que el Poznote copiï imatges amb HTTPS.",
     "link_modal": {
-      "title_add": "Afegiment d'un enllaç a la imatge",
-      "title_edit": "Edició de l'enllaç de la imatge",
-      "description": "Aquest enllaç permetrà fer clic a la imatge quan es comparteixi la nota.",
-      "url_label": "Introduïu l'URL:",
-      "url_placeholder": "https://www.exemple.cat",
-      "cancel": "Cancel·la",
-      "ok": "D'acord"
+      "url_label": "Introduïu l'URL:"
     }
   },
   "backup_export": {
@@ -2717,7 +2665,7 @@
       },
       "import_notes": {
         "title": "Voleu importar les notes?",
-        "body": "S'importaran tots els fitxers HTML del ZIP. Els fitxers s'afegiran a la col·lecció de notes existent.",
+        "body": "S’importaran totes les notes del ZIP (els fitxers HTML es converteixen a Markdown). S’afegeixen a les vostres notes existents.",
         "confirm": "Sí, importa les notes"
       },
       "import_attachments": {
@@ -2740,7 +2688,7 @@
       "ok": "D'acord",
       "no_zip_selected_title": "No s'ha seleccionat cap fitxer ZIP",
       "no_zip_selected_restore": "Seleccioneu un fitxer ZIP de còpia de seguretat completa abans de continuar amb la restauració.",
-      "no_zip_selected_notes": "Seleccioneu un fitxer ZIP que contingui notes HTML abans de continuar amb la importació.",
+      "no_zip_selected_notes": "Seleccioneu un fitxer ZIP que contingui notes abans d’importar.",
       "no_zip_selected_attachments": "Seleccioneu un fitxer ZIP que contingui fitxers adjunts abans de continuar amb la importació.",
       "no_sql_selected_title": "No s'ha seleccionat cap fitxer SQL",
       "no_sql_selected_body": "Seleccioneu un fitxer SQL abans de continuar amb la importació de la base de dades.",
@@ -3630,17 +3578,6 @@
       "show_all": "Mostra-ho tot",
       "no_changes": "No s'ha trobat cap canvi a la depuració."
     },
-    "limitations": {
-      "title": "Limitacions de la sincronització",
-      "element": "Element",
-      "html_notes": "Notes HTML",
-      "markdown_notes": "Notes Markdown",
-      "text_content": "Contingut de text",
-      "attachments": "Fitxers adjunts",
-      "embedded_images": "Imatges",
-      "metadata": "Metadades (etiquetes, data, identificador)",
-      "embedded_note": "Les imatges incrustades es conserven a l'HTML però no es mostren a {{provider}}"
-    },
     "not_configured": {
       "title": "La sincronització amb {{provider}} no està configurada",
       "description": "Per fer servir la sincronització amb {{provider}}, heu de configurar les credencials de {{provider}} al fitxer .env.",
@@ -3666,7 +3603,7 @@
       "name": "Notes per títol i carpetes per nom, de la A a la Z",
       "date_modified": "Les notes modificades més recentment primer",
       "date_created": "Les notes i les carpetes creades més recentment primer",
-      "type": "Notes agrupades per tipus (nota, Markdown, llista de tasques, dibuix, enllaç) i després per títol",
+      "type": "Notes agrupades per tipus (nota, llista de tasques, dibuix, drecera), després per títol",
       "custom": "L'ordre que definiu arrossegant les notes i les carpetes"
     },
     "menu_items": {
@@ -3759,7 +3696,7 @@
       "user_description": "Nombre de notes i espai de disc que fa servir el vostre compte.",
       "user_s3_notice": "Els fitxers adjunts s'emmagatzemen a l'emmagatzematge S3 en lloc de localment, tal com ho ha configurat l'administrador.",
       "db_help": "La base de dades emmagatzema els paràmetres i el text sense format de les notes, que es fa servir per a les cerques ràpides.",
-      "files_help": "Els fitxers són el contingut de les notes, en format HTML o Markdown.",
+      "files_help": "Els fitxers són el contingut de les vostres notes.",
       "table_id": "ID",
       "table_account": "Compte",
       "table_notes": "Notes",
@@ -5639,7 +5576,7 @@
     "tree_delete": "Mou les notes i les carpetes seleccionades a la paperera",
     "focus_mode": "Activa o desactiva el mode de concentració",
     "search_notes": "Cerca a les notes",
-    "markdown_view_toggle": "Canvia una nota Markdown entre el mode d'edició i el de previsualització",
+    "markdown_view_toggle": "Canvia una nota entre el mode d'edició i el de previsualització",
     "new_note": "Crea una nota:"
   },
   "account_note": {
@@ -5724,8 +5661,7 @@
     },
     "new": {
       "button": "Nota nova",
-      "note": "Nota",
-      "markdown": "Nota Markdown",
+      "markdown": "Nota",
       "tasklist": "Llista de tasques"
     },
     "note": {
@@ -5852,7 +5788,6 @@
     "no_differences": "No hi ha diferències",
     "no_differences_hint": "Les dues versions tenen el mateix contingut, títol i etiquetes.",
     "no_previous": "Aquesta és la revisió més antiga: no n'hi ha cap d'anterior per comparar-la.",
-    "text_compare_hint": "Les notes de text enriquit es comparen pel text: un canvi només de format no es mostra.",
     "markdown_preview": "Previsualització",
     "markdown_source": "Font",
     "empty_content": "(Contingut buit)",
@@ -6169,5 +6104,13 @@
       "copy_only": "Només un administrador pot moure una nota a un altre compte: envieu-ne una còpia.",
       "no_recipient": "Indiqueu el compte de destinació."
     }
+  },
+  "conversion_notice": {
+    "title": "Les vostres notes ara són notes Markdown",
+    "what": "Poznote 7.0 ha convertit les vostres notes de text enriquit a Markdown. Conserven el text, el format, les imatges i els fitxers adjunts, i s'obren a la vista Text enriquit, que les mostra com abans.",
+    "why": "Poznote tenia dos editors per a les mateixes notes, de manera que cada funcionalitat es construïa i es corregia dues vegades. Markdown és un format de text pla estàndard que els agents d'IA llegeixen i escriuen bé, i un sol editor fa Poznote més lleuger, més ràpid i més estable.",
+    "backup": "Al servidor es conserva una còpia de seguretat completa del vostre compte, feta just abans de la conversió. Per tornar a la versió 6, restaureu-la en una instància de Poznote 6.",
+    "download": "Baixeu la còpia de seguretat",
+    "close": "Entesos"
   }
 }

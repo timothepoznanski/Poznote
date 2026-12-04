@@ -31,7 +31,7 @@
 
     // Groups come from two sources: tasklist notes (source 'tasklist', full
     // task objects with due dates, importance...) and the checklists found in
-    // regular HTML/markdown notes (source 'checklist', plain text + completed
+    // Markdown notes (source 'checklist', plain text + completed
     // only, toggled by rewriting the note content)
     function isChecklistNote(note) {
         return !!note && note.source === 'checklist';
@@ -1400,27 +1400,6 @@
         return lines.join('\n');
     }
 
-    // Flip the n-th checklist checkbox of an HTML note (same ordinal the API
-    // used: document order of input.checklist-checkbox), mirroring what
-    // js/checklist.js writes when the box is clicked in the editor. Returns
-    // null when the checkbox no longer exists.
-    function toggleHtmlChecklistItem(content, index, completed) {
-        var doc = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + String(content || '') + '</body></html>', 'text/html');
-        var boxes = doc.querySelectorAll('input.checklist-checkbox');
-        var box = boxes[index];
-        if (!box) return null;
-        if (completed) {
-            box.setAttribute('checked', 'checked');
-            box.setAttribute('data-checked', '1');
-        } else {
-            box.removeAttribute('checked');
-            box.setAttribute('data-checked', '0');
-        }
-        var item = box.closest('.checklist-item');
-        if (item) item.classList.toggle('checklist-item-checked', completed);
-        return doc.body.innerHTML;
-    }
-
     // Toggle one checklist item of a regular note by rewriting the note
     // content through the notes API (read-modify-write, like tasklist
     // notes). The item is re-located in the freshly read content, so a
@@ -1436,13 +1415,9 @@
                     if (!data || !data.success || !data.note) {
                         throw new Error(config.txtError);
                     }
-                    var noteType = data.note.type || 'note';
-                    var index = parseInt(task.id, 10);
                     var newContent = null;
-                    if (noteType === 'markdown') {
-                        newContent = toggleMarkdownChecklistLine(data.note.content, index, completed);
-                    } else if (noteType === 'note') {
-                        newContent = toggleHtmlChecklistItem(data.note.content, index, completed);
+                    if (data.note.type === 'markdown') {
+                        newContent = toggleMarkdownChecklistLine(data.note.content, parseInt(task.id, 10), completed);
                     }
                     if (newContent === null) {
                         throw new Error(config.txtError);

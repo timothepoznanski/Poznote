@@ -13,10 +13,10 @@
  * more hosts than this one. So the frame is hidden and a short explanation
  * takes its place, with a link to the page the note meant to show.
  *
- * The notice is presentation only and must never reach the stored note: the
- * frame keeps every attribute it had, and stripSearchHighlights() in js/notes.js
- * drops the notice and the marker from the copy that is saved, compared and
- * drafted. Nothing here changes the note, so opening one cannot make it dirty.
+ * The notice is presentation only and must never reach the stored note: it is
+ * drawn in the rendered preview or an editor widget, both rebuilt from the
+ * Markdown source, which keeps the tag as written. Nothing here changes the
+ * note, so opening one cannot make it dirty.
  */
 
 (function () {
@@ -254,7 +254,6 @@
         return buildNotice(host || '?', src, source).outerHTML;
     }
 
-    window.poznoteEmbedSrcAllowed = embedSrcAllowed;
     window.poznoteBlockedEmbedNoticeHtml = blockedEmbedNoticeHtml;
     window.poznoteMarkBlockedEmbeds = markBlockedEmbeds;
 

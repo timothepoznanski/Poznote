@@ -179,21 +179,6 @@ html[data-theme='dark'] .image-menu-slider-head > i {
     color: var(--pz-text-muted);
 }
 
-html[data-theme='dark'] .image-submenu {
-    background: var(--pz-bg);
-    border-color: var(--pz-border);
-}
-
-html[data-theme='dark'] .image-submenu-item {
-    color: var(--pz-text);
-    border-bottom-color: var(--pz-border);
-}
-
-html[data-theme='dark'] .image-submenu-item:hover {
-    background-color: var(--pz-surface);
-    color: var(--pz-accent-text-hover);
-}
-
 html[data-theme='dark'] .image-menu-item[data-action='delete-image'] i {
     color: var(--pz-danger-text-hover);
 }

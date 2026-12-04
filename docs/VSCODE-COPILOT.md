@@ -201,8 +201,6 @@ Once configured, you can interact with your Poznote instance directly from VS Co
 
 @poznote Move note 456 to folder "Projects"
 
-@poznote Convert note 123 to Markdown
-
 @poznote Which notes link to note 123?
 
 @poznote Enable public sharing for note 123

@@ -1493,7 +1493,7 @@
     display: none;
 }
 
-/* "Insert Markdown" modal of HTML notes, the mirror of the paste modal above.
+/* "Insert Markdown" modal, the mirror of the paste modal above.
    It reuses the paste-markdown-* layout classes (the Markdown source box is
    the same monospace textarea) and only adds the rendered HTML preview. */
 .insert-markdown-preview {
@@ -2097,5 +2097,56 @@
     .modal-content .move-destination-tab span {
         white-space: normal;
         text-align: center;
+    }
+}
+
+/* ============================================
+   7.0 notice (#conversionNoticeModal), js/conversion-notice.js
+   ============================================ */
+
+#conversionNoticeModal .conversion-notice-content {
+    --modal-max-width: 560px;
+    max-width: 560px;
+}
+
+/* Focused by script on opening, only to move focus into the dialog */
+#conversionNoticeModal .conversion-notice-content:focus {
+    outline: none;
+}
+
+#conversionNoticeModal .conversion-notice-content p {
+    line-height: 1.5;
+}
+
+#conversionNoticeModal .modal-buttons {
+    margin-top: 20px;
+}
+
+#conversionNoticeModal .conversion-notice-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+/* The icon takes the text colour of the button, not the muted icon grey */
+#conversionNoticeModal .conversion-notice-download .lucide {
+    color: inherit;
+    background-color: currentColor;
+    opacity: 1;
+}
+
+/* Stacked like the other dialog buttons on a phone: modals/responsive.css
+   gives its block layout, height and spacing to <button>s only, and the
+   download is a link */
+@media (max-width: 800px) {
+    #conversionNoticeModal .conversion-notice-download {
+        display: flex !important;
+        width: 100%;
+        height: 44px;
+        margin: 0 0 10px !important;
+        box-sizing: border-box;
+        font-size: 16px;
     }
 }

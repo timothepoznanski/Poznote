@@ -585,6 +585,21 @@ const codeCloseLineDecoration = Decoration.line({ class: 'cm-live-code-close' })
 
 const underlineDecoration = Decoration.mark({ class: 'cm-live-underline' })
 
+// A <br> written in a line (a line break inside a list item, as the 7.0
+// conversion writes Shift+Enter of a rich-text list): its tag is squeezed
+// like the other hidden syntax and this draws the break the preview shows
+class LineBreakWidget extends WidgetType {
+  eq() { return true }
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'cm-live-br'
+    span.appendChild(document.createElement('br'))
+    return span
+  }
+  ignoreEvent() { return false }
+}
+const lineBreakDecoration = Decoration.widget({ widget: new LineBreakWidget(), side: 1 })
+
 // The spacing of the preview, which a public share renders too: what each
 // line is part of, so that css/markdown.css can give the space between two
 // blocks the margin the preview puts there (spacingKindOf() below)
@@ -963,7 +978,7 @@ class CodeActionsWidget extends WidgetType {
     }
     actions.appendChild(button)
 
-    // Then the bin, as on the code blocks of an HTML note (Ctrl+Z brings the
+    // Then the bin, as on the code blocks of the preview (Ctrl+Z brings the
     // block back)
     const remove = document.createElement('button')
     const removeLabel = translate('editor.code_block_delete.title', 'Delete code block')
@@ -1242,6 +1257,18 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   function decorateInlineHtml(line, keepSource) {
     const text = line.text
     if (text.indexOf('<') === -1 && text.indexOf('==') === -1) return
+
+    if (!keepSource && text.indexOf('<') !== -1) {
+      const breakRegex = /<br\s*\/?>/gi
+      let match
+      while ((match = breakRegex.exec(text))) {
+        const from = line.from + match.index
+        const to = from + match[0].length
+        if (isInsideCode(from) || touches(from, to)) continue
+        hide(from, to)
+        decorations.push(lineBreakDecoration.range(to))
+      }
+    }
 
     if (text.indexOf('<') !== -1) {
       const tagRegex = /<(\/?)(u|span)\b([^<>]*)>/gi
@@ -1802,9 +1829,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
             if (!revealSyntax && list && doc.lineAt(node.from).to > node.to) {
               neverShown.push(squeezedMarker.range(node.from, skipSpaces(node.to)))
             }
-            // Set in from the margin like the lists of the preview and of an
-            // HTML note, each level 24px further (the source indents a
-            // level by two or three spaces only)
+            // Set in from the margin like the lists of the preview, each
+            // level 24px further (the source indents a level by two or three
+            // spaces only)
             if (list) {
               let depth = 0
               for (let parent = list.parent; parent; parent = parent.parent) {
@@ -2676,7 +2703,7 @@ function setupTableEditing(view, block) {
   block.addEventListener('paste', event => {
     if (!block._liveEditingCell || !event.clipboardData) return
     event.preventDefault()
-    // Cells copied (here, from an HTML note, a spreadsheet): one per cell
+    // Cells copied (here, from a web page table, a spreadsheet): one per cell
     const grid = parseClipboardCells(event.clipboardData)
     if (grid && pasteCellGrid(view, block, block._liveEditingCell, grid)) return
     // Plain text, whatever was copied, its lines kept as line breaks
@@ -2737,13 +2764,12 @@ function setupTableEditing(view, block) {
 }
 
 // --- Several cells selected (rich text) -------------------------------------
-// As in an HTML note (js/table-cell-selection.js): a drag from one cell to
-// another selects the rectangle of cells between them. Ctrl/Cmd+C copies them
-// (an HTML table, as the HTML note's selection does, each cell carrying its
-// Markdown in data-md, plus tab-separated text), Ctrl/Cmd+X cuts them,
+// A drag from one cell to another selects the rectangle of cells between
+// them. Ctrl/Cmd+C copies them (an HTML table, each cell carrying its
+// Markdown in data-md, plus tab-separated text, so a spreadsheet takes them), Ctrl/Cmd+X cuts them,
 // Delete/Backspace empties them, Ctrl/Cmd+Z and Y undo and redo, Escape or a
 // click drops the selection. Cells
-// copied this way, from an HTML note or from a spreadsheet, pasted in a cell
+// copied this way, from a web page table or from a spreadsheet, pasted in a cell
 // being typed in fill the cells from there, rows and columns added as needed.
 // The selection is kept as row and column indexes: the cells themselves are
 // replaced each time the table is drawn again.
@@ -4943,7 +4969,7 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
 })
 
 // Rich text: a heading whose whole text has just been deleted goes back to a
-// plain line, as in an HTML note (#1785). Its "## " is out of sight, so the
+// plain line, as a word processor does (#1785). Its "## " is out of sight, so the
 // line looked empty and still drew the "Heading N" placeholder, and what was
 // typed next became a heading again. Only after a deletion that leaves the
 // line with markers alone: a heading inserted empty from a menu keeps its
@@ -5157,7 +5183,7 @@ function splitInlineFormatsOnEnter(view) {
   if (!around.length) {
     if (pos !== main.head) view.dispatch({ selection: { anchor: pos } })
     // Rich text: bold typed up to the end of the line goes on on the next
-    // one, as it does in an HTML note. Nothing is written until a character
+    // one, as it does in a word processor. Nothing is written until a character
     // is typed (armPendingFormat), so a line left empty stays empty.
     const carried = ended.filter(construct => construct.kind === 'mark')
     if (carried.length && !isSyntaxRevealed()) {
@@ -5574,8 +5600,8 @@ function deletePendingSpaceOnBackspace(view) {
 
 const SPACES_REGEX = /^[ \t\u00a0]+$/
 
-// Rich text, Tab on a line of text: four spaces at the caret, as in an HTML
-// note (non-breaking ones in turn, or Markdown shows a single space). The
+// Rich text, Tab on a line of text: four spaces at the caret, as in a word
+// processor (non-breaking ones in turn, or Markdown shows a single space). The
 // editor's own Tab indents the line, and a line indented twice is read as a
 // code block. In a list, in code and in a table Tab keeps its own meaning.
 export function insertTabSpacesInText(view) {
@@ -6226,7 +6252,10 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
       if (copy) {
         const block = findFencedCodeAt(view.state, view.posAtDOM(copy))
         const text = block ? block.getChild('CodeText') : null
-        const code = text ? view.state.doc.sliceString(text.from, text.to) : ''
+        // A line of code starting with ``` carries a zero-width space that
+        // keeps it from closing the block (html_to_markdown.php): the copy
+        // gets the code as it was written
+        const code = text ? view.state.doc.sliceString(text.from, text.to).replace(/^(\s*)​(?=```)/gm, '$1') : ''
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(code).then(() => {
             const copyIcons = window.poznoteCodeBlockCopyIcons

@@ -524,7 +524,7 @@ async function getPublicShare(noteId) {
                 shared: true, 
                 url: data.url, 
                 workspace: data.workspace || '',
-                noteType: data.noteType || 'note',
+                noteType: data.noteType || 'markdown',
                 accessMode: data.accessMode || 'full',
                 indexable: !!Number(data.indexable),
                 hasPassword: !!data.hasPassword,
@@ -535,7 +535,7 @@ async function getPublicShare(noteId) {
         }
         return {
             shared: false,
-            noteType: data.noteType || 'note',
+            noteType: data.noteType || 'markdown',
             accessMode: data.accessMode || 'full',
             workspace: data.workspace || '',
             // { folderId, folderName } of the nearest shared folder holding the note

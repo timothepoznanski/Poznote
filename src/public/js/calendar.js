@@ -468,7 +468,7 @@ class MiniCalendar {
                     heading: diary.title || dateStr,
                     folder_name: diary.folder,
                     workspace: diary.workspace,
-                    type: diary.noteType === 'markdown' ? 'markdown' : 'note',
+                    type: 'markdown',
                     created_date: dateStr
                 })
             });
@@ -544,7 +544,6 @@ class MiniCalendar {
                     id: d.noteId,
                     folder: d.folder,
                     workspace: d.workspace,
-                    noteType: d.noteType,
                     title: d.title,
                     name: d.name
                 }))

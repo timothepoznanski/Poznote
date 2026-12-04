@@ -14,9 +14,7 @@ const AI_DIAGRAM_PREFIX = '/poznote-diagram/';
  *
  * A diagram is a <div class="excalidraw-container"> that keeps its scene as
  * JSON in data-excalidraw around the preview image. The model never sees that
- * markup (issue #1579): a rich-text note reaches it as Markdown, where the
- * container came out as a plain image and was written back as one, no longer
- * editable; in a Markdown note the JSON, megabytes of it with an embedded
+ * markup (issue #1579): in a note the JSON, megabytes of it with an embedded
  * photo, filled the read budget and had to be copied back to the letter.
  *
  * The open tag is read quote by quote: a browser serialises the JSON with
@@ -58,8 +56,7 @@ function aiFindEmbeddedDiagrams($content) {
 
 /**
  * The note with each embedded diagram swapped for a short image placeholder,
- * which survives the Markdown round trip of a rich-text note and reads as an
- * ordinary image line in a Markdown one. aiRestoreEmbeddedDiagrams() puts the
+ * which reads as an ordinary image line in the note's Markdown. aiRestoreEmbeddedDiagrams() puts the
  * diagrams back when the note is written.
  */
 function aiHideEmbeddedDiagrams($content, $asMarkdown) {

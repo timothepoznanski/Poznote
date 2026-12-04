@@ -92,10 +92,8 @@ html[data-theme='dark'] div[contentEditable=true]:empty:before {
    Code Blocks
    ============================================ */
 
-/* Pre blocks and code-block class */
-html[data-theme='dark'] .noteentry pre,
-html[data-theme='dark'] .code-block,
-html[data-theme='dark'] pre.code-block {
+/* Pre blocks */
+html[data-theme='dark'] .noteentry pre {
     background-color: var(--pz-code-bg) !important;
     border-color: var(--pz-border) !important;
     color: var(--pz-text-muted) !important;
@@ -133,15 +131,8 @@ html[data-theme='dark'] .noteentry code[class*="language-"] {
     color: var(--pz-syntax-text) !important;
 }
 
-/* Code block placeholders */
-html[data-theme='dark'] p.code-block-placeholder-before[data-ph]:empty:before,
-html[data-theme='dark'] p.code-block-placeholder-after[data-ph]:empty:before {
-    opacity: 0.6;
-}
-
 /* Code block copy button */
 html[data-theme='dark'] .code-block-copy-btn,
-html[data-theme='dark'] pre.code-block .code-block-copy-btn,
 html[data-theme='dark'] .noteentry pre .code-block-copy-btn,
 html[data-theme='dark'] .public-note .content pre .code-block-copy-btn,
 html[data-theme='dark'] .code-block-actions-host > .code-block-copy-btn,
@@ -170,7 +161,6 @@ html[data-theme='dark'] .code-block-actions-host > :is(.code-block-copy-btn, .co
 }
 
 html[data-theme='dark'] .code-block-delete-btn,
-html[data-theme='dark'] pre.code-block .code-block-delete-btn,
 html[data-theme='dark'] .noteentry pre .code-block-delete-btn,
 html[data-theme='dark'] .public-note .content pre .code-block-delete-btn,
 html[data-theme='dark'] .code-block-actions-host > .code-block-delete-btn {
@@ -178,7 +168,6 @@ html[data-theme='dark'] .code-block-actions-host > .code-block-delete-btn {
 }
 
 html[data-theme='dark'] .code-block-copy-btn:hover,
-html[data-theme='dark'] pre.code-block .code-block-copy-btn:hover,
 html[data-theme='dark'] .noteentry pre .code-block-copy-btn:hover,
 html[data-theme='dark'] .public-note .content pre .code-block-copy-btn:hover,
 html[data-theme='dark'] .code-block-actions-host > .code-block-copy-btn:hover,
@@ -193,7 +182,6 @@ html[data-theme='dark'] .code-block-actions-host > .code-block-collapse-btn:hove
 }
 
 html[data-theme='dark'] .code-block-delete-btn:hover,
-html[data-theme='dark'] pre.code-block .code-block-delete-btn:hover,
 html[data-theme='dark'] .noteentry pre .code-block-delete-btn:hover,
 html[data-theme='dark'] .public-note .content pre .code-block-delete-btn:hover,
 html[data-theme='dark'] .code-block-actions-host > .code-block-delete-btn:hover {
@@ -201,7 +189,6 @@ html[data-theme='dark'] .code-block-actions-host > .code-block-delete-btn:hover 
 }
 
 html[data-theme='dark'] .code-block-copy-btn.copied,
-html[data-theme='dark'] pre.code-block .code-block-copy-btn.copied,
 html[data-theme='dark'] .noteentry pre .code-block-copy-btn.copied {
     background: transparent !important;
     color: var(--pz-success-text-hover) !important;
@@ -257,8 +244,7 @@ html[data-theme='dark'] .highlight {
 
 /* Highlighting inside code blocks (search/highlight marks, not syntax) */
 :where(html[data-theme='dark']) pre mark[style*="background"],
-:where(html[data-theme='dark']) code mark[style*="background"],
-html[data-theme='dark'] .code-block mark[style*="background"] {
+:where(html[data-theme='dark']) code mark[style*="background"] {
     background-color: var(--pz-warning-soft) !important;
     background-image: none !important;
     color: var(--pz-warning-text) !important;

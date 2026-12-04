@@ -228,7 +228,7 @@
     "message": "アップロードできませんでした"
   },
   "unsupportedNoteType": {
-    "message": "ページを追加できるのは、HTMLまたはMarkdownのノートだけです。"
+    "message": "ページを追加できるのは、Markdownのノートだけです。"
   },
   "noteChanged": {
     "message": "その間にノートが変更されました。もう一度お試しください。"

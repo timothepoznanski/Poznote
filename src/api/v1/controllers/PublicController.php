@@ -44,7 +44,7 @@ class PublicController {
         $note = $this->getNote($noteId);
         if (!$note) return;
         
-        $type = $note['type'] ?? 'note';
+        $type = $note['type'] ?? 'markdown';
         $content = $this->getNoteContent($noteId, $type, $note['entry'] ?? '');
         $updatedContent = $content;
 
@@ -153,7 +153,7 @@ class PublicController {
         $note = $this->getNote($noteId);
         if (!$note) return;
         
-        $type = $note['type'] ?? 'note';
+        $type = $note['type'] ?? 'markdown';
         if ($type !== 'tasklist' && $type !== 'markdown') {
             $this->sendError(400, 'Note type does not support adding tasks publicly');
             return;
@@ -200,7 +200,7 @@ class PublicController {
         
         $noteId = $sharedNote['note_id'];
         $note = $this->getNote($noteId);
-        if (!$note || ($note['type'] ?? 'note') !== 'tasklist') {
+        if (!$note || ($note['type'] ?? 'markdown') !== 'tasklist') {
             $this->sendError(400, 'Only tasklist notes support public deletion of items');
             return;
         }
@@ -224,12 +224,12 @@ class PublicController {
 
     /**
      * PATCH /api/v1/public/notes/content
-     * Replaces the text content of a publicly shared HTML or markdown note.
+     * Replaces the text content of a publicly shared note (Markdown).
      * Only allowed when the share's access_mode is 'edit'.
      * Query Params:
      *   - token: The shared note token
      * Body (JSON):
-     *   - content: The new note content (HTML for 'note', raw source for 'markdown')
+     *   - content: The new note content (the Markdown source)
      */
     public function updateNoteContent(): void {
         $sharedNote = $this->resolveSharedNoteFromRequest();
@@ -251,8 +251,8 @@ class PublicController {
         $note = $this->getNote($noteId);
         if (!$note) return;
 
-        $type = $note['type'] ?? 'note';
-        if ($type !== 'note' && $type !== 'markdown') {
+        $type = $note['type'] ?? '';
+        if ($type !== 'markdown') {
             $this->sendError(400, 'This note type does not support public text editing');
             return;
         }
@@ -265,12 +265,15 @@ class PublicController {
             return;
         }
 
-        // Never trust the submitted markup, whoever holds the link: the
+        // Never trust the submitted text, whoever holds the link: the
         // sanitizer itself runs in saveNote() so no public write path can
-        // skip it. Only the URL normalisation is specific to this endpoint.
-        if ($type === 'note') {
-            $content = $this->stripPublicUrlBase($content);
-            $content = $this->stripShareTokensFromAttachmentUrls($content);
+        // skip it.
+
+        // A share page opened before 7.0 and left open edits the note as
+        // HTML: what it sends becomes Markdown, as on the app's own save.
+        require_once __DIR__ . '/../../../lib/html-note-migration.php';
+        if (!poznoteContentIsDeclaredMarkdown($input) && poznoteContentLooksLikeHtml($content)) {
+            $content = poznoteIncomingHtmlToMarkdown($this->con, $noteId, $content);
         }
 
         $filename = getEntryFilename($noteId, $type);
@@ -453,46 +456,6 @@ class PublicController {
     }
 
     /**
-     * public_note.php used to rewrite attachment URLs to protocol-relative
-     * //host form for display (root-relative since #1628). Reverse that before
-     * saving so content from a page opened before the change keeps the same
-     * relative URLs the in-app editor produces.
-     */
-    private function stripPublicUrlBase(string $content): string {
-        $host = $_SERVER['HTTP_HOST'] ?? '';
-        if ($host === '') {
-            return $content;
-        }
-        $scriptDir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
-        $scriptDir = preg_replace('#/api/v1$#', '', $scriptDir);
-        $base = preg_quote($host . $scriptDir, '#');
-        return preg_replace(
-            '#(src|href)=(["\']?)(?:https?:)?//' . $base . '(/(?:api/v1/notes/\d+/attachments/|data/(?:users/\d+/)?attachments/))#i',
-            '$1=$2$3',
-            $content
-        );
-    }
-
-    /**
-     * Attachment URLs displayed on the public page carry the share token as a
-     * query parameter. Never persist it into the note: the owner may renew the
-     * token, and the stored note must keep working inside the app.
-     */
-    private function stripShareTokensFromAttachmentUrls(string $content): string {
-        return preg_replace_callback(
-            '#(src|href)=(["\']?)([^"\'\s>]*api/v1/notes/\d+/attachments/[^"\'\s>]*)#i',
-            function ($m) {
-                $url = preg_replace('/([?&])(?:token|folder_token)=[^&#"\'\s>]*/i', '$1', $m[3]);
-                $url = str_replace('?&', '?', $url);
-                $url = preg_replace('/&{2,}/', '&', $url);
-                $url = rtrim($url, '?&');
-                return $m[1] . '=' . $m[2] . $url;
-            },
-            $content
-        );
-    }
-
-    /**
      * Resolve the shared note targeted by the current request. Two ways in:
      *   - ?token=X            : a direct note share (shared_notes row)
      *   - ?folder_token=X&note_id=Y : a note reached through a shared folder;
@@ -578,14 +541,14 @@ class PublicController {
         // shortcut in an edit-shared folder is the owner's decision to expose
         // that note, exactly like the read path already does.
         $resolvedNoteId = (int)$noteEntry['id'];
-        $resolvedType = $noteEntry['type'] ?? 'note';
+        $resolvedType = $noteEntry['type'] ?? 'markdown';
         if ($resolvedType === 'linked' && !empty($noteEntry['linked_note_id'])) {
             $stmt = $this->con->prepare('SELECT id, type FROM entries WHERE id = ? AND trash = 0');
             $stmt->execute([(int)$noteEntry['linked_note_id']]);
             $originalNote = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($originalNote) {
                 $resolvedNoteId = (int)$originalNote['id'];
-                $resolvedType = $originalNote['type'] ?? 'note';
+                $resolvedType = $originalNote['type'] ?? 'markdown';
             }
         }
 
@@ -604,7 +567,7 @@ class PublicController {
         if ($noteType === 'tasklist') {
             return 'full';
         }
-        return in_array($noteType, ['note', 'markdown'], true) ? 'edit' : 'read_only';
+        return $noteType === 'markdown' ? 'edit' : 'read_only';
     }
 
     private function validateTokenAndGetNote(string $token): ?array {
@@ -745,10 +708,10 @@ class PublicController {
      * endpoint cannot forget it (GHSA-vv49-2463-g2gj).
      */
     private function saveNote(int $noteId, string $type, string $content): void {
-        if ($type === 'note') {
-            $content = (string)sanitizeHtml($content);
-        } elseif ($type === 'markdown') {
+        if ($type === 'markdown') {
             $content = (string)sanitizeMarkdownContent($content);
+        } elseif ($type !== 'tasklist') {
+            $content = (string)sanitizeHtml($content);
         }
 
         // Automatic snapshot of the content this write replaces, at most one

@@ -517,7 +517,7 @@
         fetchJson(url)
             .then(function (fresh) {
                 if (state !== current) return;
-                if ((fresh.type || 'note') !== 'tasklist') {
+                if ((fresh.type || 'markdown') !== 'tasklist') {
                     // Converted since the board was drawn: the full editor
                     // is the only one that knows this type now
                     closeNow();

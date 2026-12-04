@@ -41,8 +41,9 @@
 
     /**
      * Add the Enlarge button to every rendered diagram among `nodes` (all the
-     * page's diagrams when omitted). The button is left out of editable
-     * content, where it would be saved with the note.
+     * page's diagrams when omitted). A diagram inside content being edited
+     * gets none: only a rendered view (the preview, an editor widget, a
+     * public share) carries the button.
      */
     function decorate(nodes) {
         var list = nodes ? Array.prototype.slice.call(nodes) : Array.prototype.slice.call(document.querySelectorAll('.mermaid'));

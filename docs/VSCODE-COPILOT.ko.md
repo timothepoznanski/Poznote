@@ -201,8 +201,6 @@ SSH 터널이나 VS Code 포트 전달을 통해 원격 MCP 서버에 로컬 컴
 
 @poznote 456번 노트를 "Projects" 폴더로 옮겨줘
 
-@poznote 123번 노트를 마크다운으로 변환해줘
-
 @poznote 123번 노트를 링크하는 노트가 뭐야?
 
 @poznote 123번 노트의 공개 공유를 켜줘

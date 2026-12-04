@@ -90,7 +90,7 @@ Nach der Konfiguration erscheint die Transkription an zwei Stellen.
 
 ### Diktieren
 
-Das Diktieren läuft über **Audio aufnehmen**, unter **Einfügen** und **Medien** im Slash-Menü jeder Notiz, bei Rich-Text- wie bei Markdown-Notizen, und auf dem Smartphone in der Bearbeitungsleiste über der Tastatur. Mit `/dict`, `/voice` oder `/transcribe` finden Sie den Eintrag direkt, da der Filter auch Untermenüs durchsucht.
+Das Diktieren läuft über **Audio aufnehmen**, unter **Einfügen** und **Medien** im Slash-Menü jeder Notiz und auf dem Smartphone in der Bearbeitungsleiste über der Tastatur. Mit `/dict`, `/voice` oder `/transcribe` finden Sie den Eintrag direkt, da der Filter auch Untermenüs durchsucht.
 
 Ein Dialog öffnet sich, und die Aufnahme beginnt, wenn Sie auf **Starten** drücken; dann fragt der Browser beim ersten Mal auch nach dem Mikrofon. Ein Pegelbalken zeigt, dass das Mikrofon tatsächlich etwas aufnimmt, und der Timer zeigt die verstrichene Zeit im Verhältnis zur vom Administrator festgelegten Höchstdauer, zum Beispiel `1:12 / 10:00`.
 

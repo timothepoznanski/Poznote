@@ -140,23 +140,10 @@
     font-weight: var(--pz-weight-bold);
 }
 
-/* In the editor the triangle is the control and the rest of the header is
-   text, so the pointer says which is which: a hand over the triangle, a
-   caret over the title. js/toggle-block.js marks <body> while the pointer is
-   in the strip it treats as the triangle, and :hover below names the one
-   header that can be under it, so what is shown is what a click will do. The
-   mark is on <body> and not on the header because a header is note content,
-   where a runtime class would be saved with the note. A header nobody can
-   edit (a public share, a locked note) keeps the plain <details> behaviour,
-   where the whole header toggles. */
-.noteentry[contenteditable="true"] .toggle-block>summary {
-    cursor: text;
-}
-
-body.pz-toggle-marker-hover .noteentry[contenteditable="true"] .toggle-block>summary:hover {
-    cursor: pointer;
-}
-
+/* js/toggle-block.js marks <body> while the pointer is in the strip it
+   treats as the triangle, and :hover below names the one header that can be
+   under it. The mark is on <body> and not on the header because a header is
+   note content. */
 /* The patch behind the triangle, so it reads as a button under the pointer.
    It is the spread of a shadow rather than a background of its own: the
    triangle is drawn with borders on a box of no size, which leaves nowhere
@@ -168,9 +155,8 @@ body.pz-toggle-marker-hover .toggle-block>summary:hover::before {
     opacity: 1;
 }
 
-/* A second summary is a browser accident (a split header, a drop):
-   js/toggle-block.js folds it back into the first, this keeps it out of
-   sight until it does. */
+/* A second summary (left behind by an old edit of the block) stays out of
+   sight. */
 .toggle-block>summary~summary {
     display: none !important;
 }

@@ -46,8 +46,8 @@ $uiCustomizationPanelAiLabel = t_h('ai_chat.toolbar_button', [], 'AI assistant')
  * act. Each combination is a list of keys; "mod" is Ctrl (⌘ on macOS) and
  * "alt" Alt (⌥ on macOS), swapped by js/ui-customization-panel.js on open;
  * a literal "Ctrl" stays Ctrl on macOS too.
- * The handlers live in js/keyboard-shortcuts.js (general), js/events-rte-notes.js
- * plus build/markdown-editor/src/main.js (editor), js/checklist.js, js/slash-command.js,
+ * The handlers live in js/keyboard-shortcuts.js (general),
+ * build/markdown-editor/src/main.js (editor), js/slash-command.js,
  * js/emoji-autocomplete.js, js/tree-undo-clipboard.js and js/tree-keyboard-nav.js (tree). The editor and
  * the tree share keys (Ctrl+Z, Ctrl+C / X / V, Del), so each section says it
  * only answers while its own pane has the focus (js/pane-focus.js).
@@ -57,8 +57,7 @@ $pzShortcutFilterPlaceholder = t_h('keyboard_shortcuts.filter_placeholder', [], 
 // new_note_shortcut_type setting, saved by js/ui-customization-panel.js)
 $pzNewNoteShortcutType = function_exists('getSetting') ? trim((string)getSetting('new_note_shortcut_type', 'markdown')) : 'markdown';
 $pzNewNoteShortcutTypes = [
-    'note' => t_h('modals.create.note.title', [], 'Rich text note'),
-    'markdown' => t_h('modals.create.markdown.title', [], 'Markdown note'),
+    'markdown' => t_h('modals.create.markdown.title', [], 'Note'),
     'tasklist' => t_h('modals.create.task_list.title', [], 'Task List'),
 ];
 if (!isset($pzNewNoteShortcutTypes[$pzNewNoteShortcutType])) {
@@ -73,7 +72,7 @@ $pzShortcutGroups = [
             ['keys' => [['mod', 'S']], 'label' => t_h('keyboard_shortcuts.save_note', [], 'Save the note')],
             ['keys' => [['mod', 'alt', 'S']], 'label' => t_h('keyboard_shortcuts.snapshot', [], 'Save a revision of the note')],
             ['keys' => [['mod', 'Shift', 'F']], 'label' => t_h('keyboard_shortcuts.search_replace', [], 'Search and replace in the note')],
-            ['keys' => [['mod', 'E']], 'label' => t_h('keyboard_shortcuts.markdown_view_toggle', [], 'Switch a Markdown note between edit and preview')],
+            ['keys' => [['mod', 'E']], 'label' => t_h('keyboard_shortcuts.markdown_view_toggle', [], 'Switch a note between edit and preview')],
             ['keys' => [['alt', '↑'], ['alt', '↓']], 'label' => t_h('keyboard_shortcuts.note_nav', [], 'Previous or next note in the folder')],
             ['keys' => [['Ctrl', '↑'], ['Ctrl', '↓']], 'label' => t_h('keyboard_shortcuts.note_scroll', [], 'Scroll the note up or down')],
             ['keys' => [['Esc']], 'label' => t_h('keyboard_shortcuts.close', [], 'Close a menu, panel or window')],

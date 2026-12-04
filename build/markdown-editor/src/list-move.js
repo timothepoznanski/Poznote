@@ -4,7 +4,6 @@
 // A selection over several items of the same list moves them together. An
 // item never leaves its list: at the top or the bottom nothing happens, and
 // outside a list the keys keep CodeMirror's or the browser's meaning.
-// HTML notes have the same keys (src/public/js/list-item-move.js).
 //
 // The list is read from the lines and their indentation, the way the note
 // shows it, and not from the syntax tree: the CommonMark parser nests an

@@ -191,7 +191,7 @@ User events describe the note concerned with a `note` object. The exact fields d
 |---|---|---|
 | `id` | integer | Note id, usable with the [REST API](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Note title |
-| `type` | string | `note` (HTML) or `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` or `linked` |
 | `workspace` | string | Workspace containing the note |
 | `folder` | string | Folder containing the note |
 | `created` | string | Creation timestamp |

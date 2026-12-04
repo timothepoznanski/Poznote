@@ -4,8 +4,7 @@
  *
  * A mention is plain text. Nothing is stored when it is written, so every
  * way of writing a note (the editors, the API, MCP, the AI chat, a restored
- * revision) mentions the same way, and so do Markdown and rich text notes:
- * a note mentions someone when its text holds "@" followed by the username
+ * revision) mentions the same way: a note mentions someone when its text holds "@" followed by the username
  * of a member of its workspace, the owner or one of the accounts it is
  * shared with. The notes are found when they are asked for, by reading the
  * owner's database.
@@ -34,8 +33,9 @@ function poznoteMentionPattern(string $username): string {
 
 /**
  * The text of a note as its reader sees it, from the content kept in
- * entries.entry: Markdown as it is, the task texts of a task list, and rich
- * text without its tags (an address in a link's href mentions nobody).
+ * entries.entry: Markdown as it is, the task texts of a task list, and any
+ * other HTML (a drawing's) without its tags (an address in a link's href
+ * mentions nobody).
  */
 function poznoteMentionPlainText(string $content, string $type): string {
     if ($type === 'markdown') {
@@ -271,7 +271,7 @@ function poznoteCollectMentions(int $userId, bool $includeHandled = false, ?int 
 
         foreach ($rows as $row) {
             $noteId = (int)$row['id'];
-            $type = (string)($row['type'] ?? 'note');
+            $type = (string)($row['type'] ?? 'markdown');
             $text = poznoteMentionPlainText((string)$row['entry'], $type);
             $count = poznoteCountMentions($text, $username);
             if ($count === 0) {

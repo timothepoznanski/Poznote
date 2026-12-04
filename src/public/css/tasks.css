@@ -997,8 +997,7 @@ html[data-theme='dark'] .task-actions-menu-item.is-danger i[class*="lucide-"] {
 
 
 /* Tasklist note styles - Hide separator and table buttons for tasklist notes */
-.innernote[data-tasklist-note="true"] .btn-table,
-.innernote[data-tasklist-note="true"] .btn-checklist {
+.innernote[data-tasklist-note="true"] .btn-table {
     display: none !important;
 }
 
