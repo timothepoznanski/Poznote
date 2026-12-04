@@ -21,6 +21,11 @@
  * reshuffled), and a locked note is converted like any other: the lock keeps
  * the author from rewriting the text, the format change is not theirs.
  *
+ * Before that, an account moving from 6.x (or older) to 7.0 in place is
+ * backed up whole, rich-text notes or not (poznoteBackUpAccountMovingTo7(),
+ * called by the bootstrap): data/users/{id}/pre-7.0-html/
+ * poznote_backup_before_7.0.zip, rewritten at each such update.
+ *
  * Nothing is thrown away: the original HTML of every converted note is kept
  * in data/users/{id}/pre-7.0-html/{note id}.html, with a report.json saying
  * what Markdown could not keep for each note (lettered list numbering, table
@@ -53,6 +58,19 @@ const POZNOTE_PRE_7_BACKUP_NAME = 'poznote_backup_before_7.0.zip';
 
 /** Account setting: the 7.0 notice (modals/conversion_notice_modal.php) is still to show */
 const POZNOTE_CONVERSION_NOTICE_SETTING = 'html_conversion_notice';
+
+/** The schema version that brought the conversion: a database below it is moving to 7.0 */
+const POZNOTE_HTML_MIGRATION_SCHEMA = 57;
+
+/**
+ * Account setting: the bootstrap under way needs no backup of its own. Written
+ * once the backup is taken, so a second request of the same update does not
+ * take another one (which would hold notes already converted), and by a
+ * restore, which brings an archive the user already has. The bootstrap drops
+ * it when it stamps the schema version, so the next update from a 6.x
+ * database backs up again.
+ */
+const POZNOTE_PRE_7_BACKUP_DONE_SETTING = 'pre7_backup_done';
 
 function poznotePre7BackupPath(string $userDir): string
 {
@@ -96,13 +114,16 @@ function poznotePre7BackupFits(int $estimate, $freeHere, $freeTemp, bool $sameFi
 }
 
 /**
- * The backup of the account before 7.0 converts it. Taken once (an archive
- * already there is kept), skipped when the disk has no room for it: the
- * conversion goes on anyway, a 7.0 instance cannot show a rich-text note,
- * and the original of every note stays in pre-7.0-html. Attachments kept in
- * an S3 bucket are not copied: the conversion does not touch them.
+ * The backup of the account before 7.0 converts it. Rewritten at each update
+ * from 6.x (an account taken back to 6.x and updated again gets the state it
+ * had in 6.x this time, not the one of its first update). Skipped when the
+ * disk has no room for it: the conversion goes on anyway, a 7.0 instance
+ * cannot show a rich-text note, and the original of every note stays in
+ * pre-7.0-html. An archive from an earlier update is then left as it was.
+ * Attachments kept in an S3 bucket are not copied: the conversion does not
+ * touch them.
  *
- * @return string|null the archive, or null when there is none
+ * @return string|null the archive, or null when none was written
  */
 function poznoteMakePre7Backup(int $userId, string $userDir, ?callable $log = null): ?string
 {
@@ -110,9 +131,6 @@ function poznoteMakePre7Backup(int $userId, string $userDir, ?callable $log = nu
         error_log('[poznote] ' . $message);
     };
     $target = poznotePre7BackupPath($userDir);
-    if (is_file($target)) {
-        return $target;
-    }
     $userDir = rtrim($userDir, '/');
     $keepDir = dirname($target);
     if (!is_dir($keepDir) && !@mkdir($keepDir, 0755, true) && !is_dir($keepDir)) {
@@ -152,6 +170,64 @@ function poznoteMakePre7Backup(int $userId, string $userDir, ?callable $log = nu
     @chmod($target, 0640);
     $log('pre-7.0 backup of account ' . $userId . ' written to ' . $target);
     return $target;
+}
+
+/**
+ * Whether a bootstrap moves this database from an older Poznote to 7.0. A
+ * database created right now has nothing to back up, and one at 57 or above
+ * was updated already. A database without a version (a very old one, or a
+ * restored one, which carries the backup marker) counts as moving. Pure.
+ */
+function poznoteBootstrapMovesTo7(bool $isFreshDatabase, int $storedVersion): bool
+{
+    return !$isFreshDatabase && $storedVersion < POZNOTE_HTML_MIGRATION_SCHEMA;
+}
+
+/**
+ * The backup of an account the bootstrap is moving to 7.0, whatever its notes
+ * (an account without a single rich-text note is backed up too). Runs under
+ * the lock of the conversion, and looks again once it holds it: another
+ * request may have finished the update meanwhile, or taken the backup and
+ * started converting, in which case a second archive would hold converted
+ * notes and replace the good one.
+ *
+ * @return string|null the archive, or null when none was written
+ */
+function poznoteBackUpAccountMovingTo7(PDO $con, string $userDir, int $userId, ?callable $log = null): ?string
+{
+    $userDir = rtrim($userDir, '/');
+    if (!is_dir($userDir)) {
+        @mkdir($userDir, 0755, true);
+    }
+    $lock = @fopen($userDir . '/.html-migration.lock', 'c');
+    if ($lock) {
+        flock($lock, LOCK_EX);
+    }
+    try {
+        $setting = $con->prepare('SELECT value FROM settings WHERE key = ?');
+        $setting->execute(['schema_version']);
+        $stored = $setting->fetchColumn();
+        if ($stored !== false && (int)$stored >= POZNOTE_HTML_MIGRATION_SCHEMA) {
+            return null;
+        }
+        $setting->execute([POZNOTE_PRE_7_BACKUP_DONE_SETTING]);
+        if ($setting->fetchColumn() !== false) {
+            return null;
+        }
+        $setting->closeCursor();
+
+        $path = poznoteMakePre7Backup($userId, $userDir, $log);
+        // Recorded even when the backup could not be made: every request of a
+        // conversion left unfinished would otherwise build it again
+        $con->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+            ->execute([POZNOTE_PRE_7_BACKUP_DONE_SETTING, '1']);
+        return $path;
+    } finally {
+        if ($lock) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
 }
 
 /** The note types since 7.0: every text note is Markdown */
@@ -420,12 +496,13 @@ function poznoteExtractDataImagesFromHtml(string $html, int $noteId, array $exis
  * @return array{converted: int, retyped: int, failed: int, snapshots: int, losses: array<string, int>}
  */
 /**
- * $backupUserId: the update itself (the database bootstrap). The account is
- * backed up before anything changes and the 7.0 notice is left for its next
- * visit. A restore or a Git pull passes nothing: what they convert came from
- * an archive or a repository that is still there.
+ * $noticeUserId: the update itself (the database bootstrap, or the startup
+ * script). The 7.0 notice is left for the account's next visit. A restore or
+ * a Git pull passes nothing: what they convert came from an archive or a
+ * repository that is still there. The backup of the account is taken before,
+ * by poznoteBackUpAccountMovingTo7().
  */
-function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = null, ?int $backupUserId = null): array
+function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = null, ?int $noticeUserId = null): array
 {
     $stats = ['converted' => 0, 'retyped' => 0, 'failed' => 0, 'snapshots' => 0, 'losses' => []];
     $userDir = rtrim($userDir, '/');
@@ -470,10 +547,6 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
         $toExcalidraw = $con->prepare('UPDATE entries SET type = ? WHERE id = ? AND ' . POZNOTE_LEGACY_HTML_NOTE_SQL);
         $toMarkdown = $con->prepare("UPDATE entries SET type = 'markdown', entry = ?, attachments = ? WHERE id = ? AND " . POZNOTE_LEGACY_HTML_NOTE_SQL);
 
-        if ($rows && $backupUserId !== null && $backupUserId > 0) {
-            poznoteMakePre7Backup($backupUserId, $userDir, $log);
-        }
-
         foreach ($rows as $row) {
             $id = (int)$row['id'];
             $htmlFile = $entriesDir . '/' . $id . '.html';
@@ -498,9 +571,9 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
                     if (!is_dir($keepDir)) {
                         @mkdir($keepDir, 0755, true);
                     }
-                    if (!is_file($keepDir . '/' . $id . '.html')) {
-                        @file_put_contents($keepDir . '/' . $id . '.html', $html);
-                    }
+                    // Rewritten like the backup: a note converted again (an
+                    // account taken back to 6.x) keeps its latest original
+                    @file_put_contents($keepDir . '/' . $id . '.html', $html);
                 }
 
                 $tmp = $mdFile . '.tmp-' . getmypid();
@@ -540,7 +613,7 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
         if ($report['notes'] && is_dir($keepDir)) {
             @file_put_contents($reportPath, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
-        if ($stats['converted'] > 0 && $backupUserId !== null) {
+        if ($stats['converted'] > 0 && $noticeUserId !== null) {
             try {
                 $con->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
                     ->execute([POZNOTE_CONVERSION_NOTICE_SETTING, '1']);

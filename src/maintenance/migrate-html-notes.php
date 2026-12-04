@@ -6,8 +6,10 @@ declare(strict_types=1);
 // (lib/html-note-migration.php). Each account's database is opened the way a
 // request of that account opens it (poznoteOpenAccountDatabase), so the
 // schema bootstrap of db_connect.php runs in that account's context, with its
-// attachment storage, and performs the conversion itself. An account that
-// was already converted costs one COUNT query.
+// attachment storage, and performs the conversion itself, after the backup
+// of the account (pre-7.0-html/poznote_backup_before_7.0.zip), taken for
+// every account moving from 6.x, rich-text notes or not. An account that was
+// already updated costs two small queries.
 //
 // The same conversion runs on an account's first request after the update,
 // so a failure here never loses anything: it is logged and startup goes on.
@@ -50,8 +52,7 @@ sort($userIds);
 $failures = 0;
 foreach ($userIds as $userId) {
     try {
-        // Count first, so an account with nothing left to convert is not
-        // logged at all.
+        // Look first, so an account already updated is not opened nor logged
         $probe = new PDO('sqlite:' . $usersDir . '/' . $userId . '/database/poznote.db');
         $probe->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pending = 0;
@@ -60,13 +61,35 @@ foreach ($userIds as $userId) {
         } catch (Throwable $e) {
             $pending = 0; // no entries table yet: nothing to convert
         }
+        $movingTo7 = false;
+        try {
+            $stored = $probe->query("SELECT value FROM settings WHERE key = 'schema_version'")->fetchColumn();
+            $movingTo7 = $stored !== false && (int)$stored < POZNOTE_HTML_MIGRATION_SCHEMA;
+        } catch (Throwable $e) {
+            $movingTo7 = false; // no settings table: a database never used
+        }
         $probe = null;
-        if ($pending === 0) {
+        if ($pending === 0 && !$movingTo7) {
             continue;
         }
 
-        htmlMigrationLog('account ' . $userId . ': ' . $pending . ' rich-text note(s) to convert');
+        $backupPath = poznotePre7BackupPath($usersDir . '/' . $userId);
+        $backupBefore = is_file($backupPath) ? (string)@filemtime($backupPath) . ':' . (string)@filesize($backupPath) : '';
+        if ($pending > 0) {
+            htmlMigrationLog('account ' . $userId . ': ' . $pending . ' rich-text note(s) to convert');
+        }
+        // Opening the account runs the bootstrap: backup, then conversion
         $con = poznoteOpenAccountDatabase($userId);
+        clearstatcache(true, $backupPath);
+        $backupAfter = is_file($backupPath) ? (string)@filemtime($backupPath) . ':' . (string)@filesize($backupPath) : '';
+        if ($movingTo7) {
+            htmlMigrationLog('account ' . $userId . ': ' . ($backupAfter !== '' && $backupAfter !== $backupBefore
+                ? 'backup written to ' . $backupPath
+                : 'no new backup written'));
+        }
+        if ($pending === 0) {
+            continue;
+        }
         $left = (int)$con->query('SELECT COUNT(*) FROM entries WHERE ' . POZNOTE_LEGACY_HTML_NOTE_SQL)->fetchColumn();
         if ($left > 0) {
             // The bootstrap skipped it (schema already current, lock held by

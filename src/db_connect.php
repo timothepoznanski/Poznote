@@ -959,9 +959,14 @@ try {
         $htmlMigrationComplete = true;
         try {
             require_once __DIR__ . '/lib/html-note-migration.php';
-            // The update itself: the account is backed up first, and told
-            // about the change on its next visit
+            // The update itself: the account is backed up first, whatever its
+            // notes, and told about the change on its next visit if it had
+            // rich-text notes. A restore marks the database so that it is not
+            // backed up (lib/backup-restore.php): the user has the archive.
             $htmlMigrationUserId = ctype_digit(basename($dataDir)) ? (int)basename($dataDir) : null;
+            if ($htmlMigrationUserId !== null && poznoteBootstrapMovesTo7($isFreshDatabase, $currentVersion)) {
+                poznoteBackUpAccountMovingTo7($con, $dataDir, $htmlMigrationUserId);
+            }
             $htmlMigration = poznoteMigrateHtmlNotes($con, $dataDir, null, $htmlMigrationUserId);
             $htmlMigrationComplete = ($htmlMigration['failed'] ?? 0) === 0;
             // The settings that could still name the rich-text type
@@ -1186,6 +1191,8 @@ try {
         // === Update schema version (last, so a failed bootstrap retries on the next request) ===
         if ($htmlMigrationComplete) {
             $con->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '" . $CURRENT_SCHEMA_VERSION . "')");
+            // The update is over: the next one from a 6.x database backs up again
+            $con->exec("DELETE FROM settings WHERE key = 'pre7_backup_done'");
         }
     }
     // --- End schema versioning ---

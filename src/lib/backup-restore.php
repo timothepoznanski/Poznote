@@ -538,6 +538,11 @@ function restoreDatabaseFromFile($sqlFile, $alreadyValidated = false) {
         $versionCon = new PDO('sqlite:' . $dbPath);
         $versionCon->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         poznoteForgetRestoredSchemaVersion($versionCon);
+        // The bootstrap about to run is not an update of this account from
+        // 6.x: no automatic pre-7.0 backup, which would replace the one taken
+        // at the real update with notes the restore converts
+        // (lib/html-note-migration.php)
+        $versionCon->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('pre7_backup_done', '1')");
         $versionCon = null;
     } catch (Exception $e) {
         error_log('restoreDatabaseFromFile: could not reset the schema version: ' . $e->getMessage());
