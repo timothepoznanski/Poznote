@@ -428,8 +428,6 @@ body.mobile-formatting-toolbar-active #taskEditModal.modal,
 body.mobile-keyboard-open #taskEditModal.modal,
 body.mobile-formatting-toolbar-active #taskListPickerModal.modal,
 body.mobile-keyboard-open #taskListPickerModal.modal,
-body.mobile-formatting-toolbar-active #imageLinkModal.modal,
-body.mobile-keyboard-open #imageLinkModal.modal,
 body.mobile-formatting-toolbar-active #taskDueModal.modal,
 body.mobile-keyboard-open #taskDueModal.modal,
 body.mobile-formatting-toolbar-active #attachmentPickerModal.modal,
@@ -463,8 +461,6 @@ body.mobile-formatting-toolbar-active #taskEditModal .modal-content,
 body.mobile-keyboard-open #taskEditModal .modal-content,
 body.mobile-formatting-toolbar-active #taskListPickerModal .modal-content,
 body.mobile-keyboard-open #taskListPickerModal .modal-content,
-body.mobile-formatting-toolbar-active #imageLinkModal .modal-content,
-body.mobile-keyboard-open #imageLinkModal .modal-content,
 body.mobile-formatting-toolbar-active #taskDueModal .modal-content,
 body.mobile-keyboard-open #taskDueModal .modal-content,
 body.mobile-formatting-toolbar-active #attachmentPickerModal .modal-content,
@@ -556,7 +552,6 @@ body.mobile-keyboard-open.has-background-image #right_col .note-header {
 
 /* Hide scrollbar inside code blocks on mobile */
 pre::-webkit-scrollbar,
-.code-block::-webkit-scrollbar,
 pre code::-webkit-scrollbar,
 pre code.hljs::-webkit-scrollbar,
 .hljs::-webkit-scrollbar {
@@ -566,7 +561,6 @@ pre code.hljs::-webkit-scrollbar,
 }
 
 pre,
-.code-block,
 pre code,
 pre code.hljs,
 .hljs {
@@ -811,12 +805,10 @@ a.links_arbo_left::-webkit-scrollbar,
     background-color: var(--pz-surface-hover);
 }
 
-/* Tables in note view (mobile): none is squeezed to the screen width any more.
-   A table of an HTML note keeps its natural layout and, once wider than the
-   note, scrolls sideways in its own box like on a computer
-   (js/note-table-scroll.js, css/markdown.css); squeezed into a fixed layout,
-   a table of eight columns broke every word down to one letter per line.
-   Markdown tables have a box of their own that scrolls (css/markdown.css, #1701).
+/* Tables in note view (mobile): none is squeezed to the screen width any more
+   (squeezed into a fixed layout, a table of eight columns broke every word
+   down to one letter per line). Markdown tables have a box of their own that
+   scrolls (css/markdown.css, #1701).
    The rules below only keep a stray table of a Markdown preview (outside its
    scroll box) inside the screen.
 */
@@ -894,11 +886,6 @@ a.links_arbo_left::-webkit-scrollbar,
 .innernote[data-tasklist-note="true"] .folder-breadcrumb > .folder-path-segment:not(:last-child),
 .innernote[data-tasklist-note="true"] .folder-breadcrumb > .folder-path-separator {
     display: none;
-}
-
-/* Mobile placeholder for editable content */
-div[contentEditable=true][data-ph-mobile]:empty:before {
-    content: attr(data-ph-mobile);
 }
 
 /* System folder icons sizing */

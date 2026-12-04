@@ -157,7 +157,7 @@ class TrashController {
             // Delete files and attachments
             foreach ($rows as $row) {
                 // Delete note file
-                $filePath = getEntryFilename((int)$row['id'], $row['type'] ?? 'note');
+                $filePath = getEntryFilename((int)$row['id'], $row['type'] ?? 'markdown');
                 if (file_exists($filePath)) {
                     @unlink($filePath);
                 }
@@ -234,7 +234,7 @@ class TrashController {
                 return;
             }
             
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
 
             // Delete attachment files (local disk or S3 bucket) and snapshots
             deleteNoteFilesForGood($noteId, $note['attachments'] ?? '');

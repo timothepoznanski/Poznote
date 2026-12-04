@@ -90,7 +90,7 @@ Une fois configurée, la transcription apparaît à deux endroits.
 
 ### Dicter
 
-La dictée passe par **Enregistrer un audio**, sous **Insérer** et **Médias** dans le menu slash de chaque note, en texte enrichi comme en Markdown, et dans la barre d'édition au-dessus du clavier sur téléphone. Taper `/dict`, `/voice` ou `/transcribe` le trouve directement, car le filtre cherche aussi dans les sous-menus.
+La dictée passe par **Enregistrer un audio**, sous **Insérer** et **Médias** dans le menu slash de chaque note, et dans la barre d'édition au-dessus du clavier sur téléphone. Taper `/dict`, `/voice` ou `/transcribe` le trouve directement, car le filtre cherche aussi dans les sous-menus.
 
 Une boîte de dialogue s'ouvre, et l'enregistrement démarre quand vous appuyez sur **Démarrer**, qui est aussi le moment où le navigateur demande l'accès au microphone la première fois. Une barre de niveau montre que le microphone capte bien quelque chose, et le minuteur affiche le temps écoulé par rapport à la durée maximale fixée par l'administrateur, par exemple `1:12 / 10:00`.
 

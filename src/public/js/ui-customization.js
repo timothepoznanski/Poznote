@@ -25,7 +25,6 @@
     };
 
     var CREATE_MENU_OPTION_SELECTORS = {
-        'card:create-note-card': '.create-note-option[data-type="html"]',
         'card:create-markdown-note-card': '.create-note-option[data-type="markdown"]',
         'card:create-task-list-card': '.create-note-option[data-type="list"]',
         'card:create-folder-card': '.create-note-option[data-type="folder"]',

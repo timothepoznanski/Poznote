@@ -271,8 +271,10 @@ function buildNoteIconClass($iconClass, $defaultIcon = 'lucide-file-text') {
 /**
  * Default icon for a note that has no custom icon of its own.
  *
- * Task lists and markdown notes get a type-specific icon so they can be told
- * apart from plain HTML notes at a glance in the notes list. Always on: the
+ * Task lists get a type-specific icon so they can be told apart from the
+ * notes at a glance in the notes list; every other note has the generic file
+ * icon (Markdown notes had a code icon of their own while rich-text notes
+ * existed, before 7.0). Always on: the
  * former 'type_based_note_icons' setting was removed, a stale '0' row in the
  * settings table is ignored.
  *
@@ -281,17 +283,11 @@ function buildNoteIconClass($iconClass, $defaultIcon = 'lucide-file-text') {
  * data-default-icon attribute stamped by renderEditableNoteIcon() below.
  */
 function defaultNoteIconForType($noteType) {
-    switch (strtolower((string)($noteType ?: 'note'))) {
-        case 'tasklist':
-            return 'lucide-list-todo';
-        case 'markdown':
-            return 'lucide-file-code';
-        default:
-            return 'lucide-file-text';
-    }
+    // A note (Markdown) has the generic file icon; a task list its own.
+    return strtolower((string)$noteType) === 'tasklist' ? 'lucide-list-todo' : 'lucide-file-text';
 }
 
-function renderEditableNoteIcon($noteId, $noteTitle, $iconClass = '', $iconColor = '', $extraClasses = '', $noteType = 'note') {
+function renderEditableNoteIcon($noteId, $noteTitle, $iconClass = '', $iconColor = '', $extraClasses = '', $noteType = 'markdown') {
     $hasCustomNoteIcon = !empty($iconClass);
     $defaultIcon = defaultNoteIconForType($noteType);
     $noteIconClass = buildNoteIconClass($hasCustomNoteIcon ? $iconClass : $defaultIcon, $defaultIcon);

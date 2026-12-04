@@ -614,7 +614,7 @@ function renderFolderActionsMenu($currentWorkspace = '') {
  *
  * @param int $noteId Note ID
  * @param string $noteTitle Note title (used by the icon picker and rename)
- * @param string $noteType Note type ('note', 'markdown', 'tasklist', ...)
+ * @param string $noteType Note type ('markdown', 'tasklist', 'excalidraw', 'linked')
  * @param int|string|null $folderId Containing folder ID
  * @param string $folderName Containing folder name
  * @param bool $isFavorite Whether the note is marked as favorite, which picks

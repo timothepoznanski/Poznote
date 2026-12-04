@@ -10,8 +10,8 @@ test('folders nest under their parent and notes under their folder, in workspace
             ['id' => 3, 'name' => 'Old', 'parent_id' => null, 'workspace' => 'Archive'],
         ],
         [
-            ['id' => 10, 'heading' => 'Kickoff', 'folder_id' => 2, 'workspace' => 'Team', 'type' => 'note'],
-            ['id' => 11, 'heading' => 'Roadmap', 'folder_id' => 1, 'workspace' => 'Team', 'type' => 'note'],
+            ['id' => 10, 'heading' => 'Kickoff', 'folder_id' => 2, 'workspace' => 'Team', 'type' => 'markdown'],
+            ['id' => 11, 'heading' => 'Roadmap', 'folder_id' => 1, 'workspace' => 'Team', 'type' => 'markdown'],
             ['id' => 12, 'heading' => 'Loose', 'folder_id' => null, 'workspace' => 'Team', 'type' => 'tasklist'],
         ]
     );
@@ -116,12 +116,12 @@ test('one sort mode orders every folder and the root alike', function () {
 test('the type mode groups notes by kind, then by title', function () {
     $notes = [
         ['id' => 1, 'heading' => 'draw', 'folder_id' => null, 'workspace' => 'W', 'type' => 'excalidraw'],
-        ['id' => 2, 'heading' => 'zeta', 'folder_id' => null, 'workspace' => 'W', 'type' => 'note'],
+        ['id' => 2, 'heading' => 'zeta', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
         ['id' => 3, 'heading' => 'todo', 'folder_id' => null, 'workspace' => 'W', 'type' => 'tasklist'],
-        ['id' => 4, 'heading' => 'alpha', 'folder_id' => null, 'workspace' => 'W', 'type' => 'note'],
+        ['id' => 4, 'heading' => 'alpha', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
         ['id' => 5, 'heading' => 'readme', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
     ];
 
     $tree = poznoteBuildAccountTree([['name' => 'W']], [], $notes, 'type_asc');
-    assertSame(['alpha', 'zeta', 'readme', 'todo', 'draw'], array_column($tree[0]['notes'], 'title'));
+    assertSame(['alpha', 'readme', 'zeta', 'todo', 'draw'], array_column($tree[0]['notes'], 'title'));
 });

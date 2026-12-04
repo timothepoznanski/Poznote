@@ -37,7 +37,8 @@ try {
         $workspace = getFirstWorkspaceName();
     }
 
-    $noteType = getDiaryDefaultNoteType();
+    // Every diary entry is a Markdown note, the only text note type since 7.0
+    $noteType = 'markdown';
     // Title to create the entry with, in the configured diary date format.
     $entryTitle = formatDiaryEntryTitle($date);
     $diaries = [];

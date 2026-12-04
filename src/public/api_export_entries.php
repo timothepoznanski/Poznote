@@ -62,7 +62,7 @@ if ($stmt_right) {
         $tags = $row["tags"] ? ' - ' . htmlspecialchars($row["tags"], ENT_QUOTES, 'UTF-8') : '';
         
         // Determine the correct file extension based on note type
-        $noteType = $row["type"] ?? 'note';
+        $noteType = $row["type"] ?: 'markdown';
         $noteTypeMap[(int) $row['id']] = $noteType;
         $fileExtension = ($noteType === 'markdown') ? 'md' : 'html';
         
@@ -123,7 +123,7 @@ foreach ($files as $name => $file) {
                     if ($noteType === null) {
                         $typeStmt = $con->prepare('SELECT type FROM entries WHERE id = ? AND trash = 0');
                         $typeStmt->execute([$noteId]);
-                        $noteType = $typeStmt->fetchColumn() ?: 'note';
+                        $noteType = $typeStmt->fetchColumn() ?: 'markdown';
                         $noteTypeMap[$noteId] = $noteType;
                     }
 

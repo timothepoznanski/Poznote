@@ -191,7 +191,7 @@ https://poznote.example.com/index.php?note=42&workspace=Poznote
 |---|---|---|
 | `id` | integer | [REST API](API-REST.md)에서 사용하는 노트 ID(`GET /api/v1/notes/{id}`) |
 | `heading` | string | 노트 제목 |
-| `type` | string | `note`(HTML) 또는 `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` 또는 `linked` |
 | `workspace` | string | 노트가 속한 작업 공간 |
 | `folder` | string | 노트가 속한 폴더 |
 | `created` | string | 생성 시각 |

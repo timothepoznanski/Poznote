@@ -182,7 +182,7 @@
             userId: userId,
             id: Number(note.id),
             heading: note.heading || '',
-            type: note.type || 'note',
+            type: note.type || 'markdown',
             workspace: note.workspace || '',
             folderId: note.folder_id === undefined ? null : note.folder_id,
             tags: note.tags || '',
@@ -1103,7 +1103,7 @@
             useLimits(account);
             return fetchNotes(ids).then(function (notes) {
                 var kept = notes.filter(function (note) {
-                    return note.type === 'note' || note.type === 'markdown' || note.type === 'tasklist';
+                    return note.type === 'markdown' || note.type === 'tasklist';
                 });
                 var keptIds = {};
                 kept.forEach(function (note) { keptIds[note.id] = true; });

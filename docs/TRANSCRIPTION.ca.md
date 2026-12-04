@@ -90,7 +90,7 @@ Un cop configurada, la transcripció apareix en dos llocs.
 
 ### Dictat
 
-El dictat passa per **Enregistra àudio**, a **Insereix** i **Multimèdia** al menú de barra de qualsevol nota, tant de text enriquit com Markdown, i a la barra d'edició de damunt del teclat en un telèfon. Si escriviu `/dict`, `/voice` o `/transcribe`, el trobeu directament, perquè el filtre cerca als submenús.
+El dictat passa per **Enregistra àudio**, a **Insereix** i **Multimèdia** al menú de barra de qualsevol nota i a la barra d'edició de damunt del teclat en un telèfon. Si escriviu `/dict`, `/voice` o `/transcribe`, el trobeu directament, perquè el filtre cerca als submenús.
 
 S'obre un diàleg, i l'enregistrament comença quan premeu **Inicia**, que també és quan el navegador demana el micròfon la primera vegada. Una barra de nivell mostra que el micròfon realment capta so, i el comptador mostra el temps transcorregut respecte a la durada màxima definida per l'administrador, per exemple `1:12 / 10:00`.
 

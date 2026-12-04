@@ -561,7 +561,8 @@ function setupPreviewInteractivity(noteId, roots) {
         window.PoznoteToggleBlock.restoreState(previewDiv);
     }
 
-    // Right-click context menu on tables in preview (same gesture as HTML tables)
+    // Right-click context menu on tables in preview (the same menu as the
+    // editor views give a table)
     var previewTables = _mdQueryPreviewRoots(scopes, 'table[data-start-line]');
     previewTables.forEach(function(table) {
         if (table._mdTableClickHandler) {

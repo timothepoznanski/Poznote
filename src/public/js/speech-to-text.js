@@ -210,7 +210,7 @@
      * read from the live selection once the dialog is up.
      */
     function captureInsertionContext() {
-        var context = { noteEntry: null, editable: null, range: null, markdownEditor: null, markdownSelection: null };
+        var context = { noteEntry: null, markdownEditor: null, markdownSelection: null };
 
         var api = markdownApi();
         var activeMarkdown = null;
@@ -229,25 +229,6 @@
             return context;
         }
 
-        try {
-            var sel = window.getSelection();
-            if (sel && sel.rangeCount > 0) {
-                var range = sel.getRangeAt(0);
-                var container = range.commonAncestorContainer;
-                if (container.nodeType === 3) container = container.parentNode;
-                var editable = container.closest ? container.closest('[contenteditable="true"]') : null;
-                var noteEntry = container.closest ? container.closest('.noteentry') : null;
-                if (editable && noteEntry) {
-                    context.editable = editable;
-                    context.noteEntry = noteEntry;
-                    context.range = range.cloneRange();
-                    return context;
-                }
-            }
-        } catch (e) {
-            console.debug('speech-to-text: captureInsertionContext() failed:', e);
-        }
-
         // No caret: the attachment flow reaches here, and so does a dictation
         // started right after the note was opened. The note itself is enough
         // to append to.
@@ -260,8 +241,6 @@
                 var inner = openNote.querySelector('.markdown-editor');
                 if (inner && isMarkdownEditor(inner)) {
                     context.markdownEditor = inner;
-                } else if (openNote.getAttribute('contenteditable') === 'true') {
-                    context.editable = openNote;
                 }
             }
         }
@@ -277,7 +256,7 @@
     function captureContextAfter(anchor, attachmentId) {
         var noteEntry = anchor && anchor.closest ? anchor.closest('.noteentry') : null;
         if (!noteEntry) return null;
-        var context = { noteEntry: noteEntry, editable: null, range: null, markdownEditor: null, markdownSelection: null, ownParagraph: false };
+        var context = { noteEntry: noteEntry, markdownEditor: null, markdownSelection: null, ownParagraph: false };
 
         var api = markdownApi();
         var editor = isMarkdownEditor(noteEntry) ? noteEntry : noteEntry.querySelector('.markdown-editor');
@@ -295,36 +274,7 @@
             context.ownParagraph = true;
             return context;
         }
-
-        if (noteEntry.getAttribute('contenteditable') !== 'true') return null;
-        // After the top-level block holding the attachment, so a link inside a
-        // paragraph does not get the transcript spliced into its sentence
-        var block = anchor;
-        while (block.parentNode && block.parentNode !== noteEntry) {
-            block = block.parentNode;
-        }
-        if (block.parentNode !== noteEntry) return null;
-        var range = document.createRange();
-        range.setStartAfter(block);
-        range.collapse(true);
-        context.editable = noteEntry;
-        context.range = range;
-        return context;
-    }
-
-    function escapeHtml(text) {
-        return String(text)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-    }
-
-    /** Plain text as rich-text markup: blank lines separate paragraphs. */
-    function textToHtml(text) {
-        var blocks = String(text).split(/\n{2,}/);
-        return blocks.map(function (block) {
-            return '<div>' + escapeHtml(block).replace(/\n/g, '<br>') + '</div>';
-        }).join('');
+        return null;
     }
 
     function insertIntoMarkdown(context, text) {
@@ -355,50 +305,6 @@
         return true;
     }
 
-    function insertIntoRichText(context, text) {
-        var editable = context.editable;
-        if (!editable || !document.body.contains(editable)) return false;
-
-        var html = textToHtml(text);
-        var hasRange = !!(context.range && editable.contains(context.range.commonAncestorContainer));
-
-        if (!context.keepKeyboardClosed) {
-            try { editable.focus({ preventScroll: true }); } catch (e) { editable.focus(); }
-
-            if (hasRange && typeof window.insertHTMLAtSelection === 'function') {
-                try {
-                    var sel = window.getSelection();
-                    sel.removeAllRanges();
-                    sel.addRange(context.range);
-                    if (window.insertHTMLAtSelection(html)) return true;
-                } catch (e) {
-                    console.debug('speech-to-text: insertIntoRichText() failed:', e);
-                }
-            }
-        }
-
-        var holder = document.createElement('div');
-        holder.innerHTML = html;
-        var fragment = document.createDocumentFragment();
-        while (holder.firstChild) fragment.appendChild(holder.firstChild);
-
-        // Keyboard kept closed: straight into the saved range, since focusing
-        // the editable or even setting the selection in it would reopen it
-        if (context.keepKeyboardClosed && hasRange) {
-            try {
-                context.range.deleteContents();
-                context.range.insertNode(fragment);
-                return true;
-            } catch (e) {
-                console.debug('speech-to-text: insertIntoRichText() failed:', e);
-            }
-        }
-
-        // No usable caret: append at the end of the note
-        editable.appendChild(fragment);
-        return true;
-    }
-
     /**
      * Put the transcript in the note and let autosave see it. Returns false
      * when there is nothing to insert into, which the caller reports rather
@@ -408,10 +314,9 @@
         text = String(text || '').trim();
         if (text === '' || !context) return false;
 
-        var done = context.markdownEditor ? insertIntoMarkdown(context, text) : insertIntoRichText(context, text);
-        if (!done) return false;
+        if (!insertIntoMarkdown(context, text)) return false;
 
-        var target = context.markdownEditor || context.editable;
+        var target = context.markdownEditor;
         if (target) {
             try {
                 target.dispatchEvent(new Event('input', { bubbles: true }));
@@ -970,15 +875,12 @@
             return;
         }
 
-        var isMarkdown = !!context.markdownEditor;
         var options = {
             file: file,
             noteEntry: context.noteEntry,
-            editableElement: isMarkdown ? context.markdownEditor : context.editable,
-            isMarkdown: isMarkdown,
-            savedRange: isMarkdown ? null : context.range,
+            editableElement: context.markdownEditor,
             keepKeyboardClosed: !!context.keepKeyboardClosed,
-            codeMirrorSelection: (isMarkdown && context.markdownSelection)
+            codeMirrorSelection: (context.markdownEditor && context.markdownSelection)
                 ? { editor: context.markdownEditor, start: context.markdownSelection.start, end: context.markdownSelection.end }
                 : null,
             // A failed upload must not lose what was just recorded
@@ -1186,17 +1088,11 @@
             }
 
             // Where the note references the attachment, so the text lands right
-            // after it. A Markdown note is searched in its source, which only
-            // needs an element inside the note.
-            var anchor = isMarkdown ? noteEntry : noteEntry.querySelector(
-                '[data-attachment-id="' + quote(attachmentId) + '"], ' +
-                'a[href*="attachments/' + quote(attachmentId) + '"], ' +
-                'iframe[src*="attachment=' + quote(attachmentId) + '"], ' +
-                'iframe[data-audio-src*="attachments/' + quote(attachmentId) + '"], ' +
-                'audio[src*="attachments/' + quote(attachmentId) + '"], ' +
-                'video[src*="attachments/' + quote(attachmentId) + '"]'
-            );
-            window.transcribeAttachment(noteId, attachmentId, job.filename || '', anchor || undefined);
+            // after it. Only a Markdown note has text to reference it from, and
+            // it is searched in its source, which only needs an element inside
+            // the note. Any other note (a task list) still gets the transcript
+            // to review, without an anchor.
+            window.transcribeAttachment(noteId, attachmentId, job.filename || '', isMarkdown ? noteEntry : undefined);
         })();
     }
 })();

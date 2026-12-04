@@ -151,7 +151,6 @@ $settingsPageUserKeys = [
     'snapshots_keep_count',
     'snapshots_safety_keep_count',
     'tasklist_insert_order',
-    'diary_default_note_type',
     'diary_date_format',
     'toolbar_mode',
     'timezone',
@@ -1137,7 +1136,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
             <!-- Show Note Created / Show Note Icons / Show Folder Counts: moved to
                  the "Element visibility" modal (panel:note-created-date,
                  panel:note-icons, panel:folder-note-count). Task lists and
-                 markdown notes always get their own default icon
+                 notes always get their own default icon
                  (lib/icons.php defaultNoteIconForType). -->
 
             <!-- The browser tab takes the title and the icon of the open note
@@ -1432,9 +1431,9 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
             <div class="settings-group-title"><?php echo t_h('settings.groups.editing', [], 'Editing'); ?></div>
             <div class="settings-group">
 
-                <!-- Spellcheck in HTML notes -->
+                <!-- Spellcheck in notes (the setting keeps its spellcheck_html_notes key) -->
                 <div class="home-card" id="spellcheck-html-notes-card">
-                    <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.spellcheck_html_notes', [], 'Enable the browser spell checker in rich text and Markdown notes.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                    <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.spellcheck_html_notes', [], 'Enable the browser spell checker in notes.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                     <div class="home-card-icon"><i class="lucide lucide-list-check"></i></div>
                     <div class="home-card-content">
                         <span class="home-card-title"><?php echo t_h('display.cards.spellcheck_html_notes', [], 'Spell check'); ?></span>
@@ -1628,16 +1627,16 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- Default View Mode (split, the default / preview / edit / live preview / rich text / last used) -->
             <div class="home-card settings-inline-card settings-card-stacks" id="markdown-default-view-mode-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_default_view_mode', [], 'Choose whether markdown notes open in preview, edit, live preview, rich text or split mode.'); ?> <?php echo t_h('modals.markdown_default_view_mode.hint', [], 'A note you switch to another mode opens again in the default mode next time.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_default_view_mode', [], 'Choose whether notes open in preview, edit, live preview, rich text or split mode.'); ?> <?php echo t_h('modals.markdown_default_view_mode.hint', [], 'A note you switch to another mode opens again in the default mode next time.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-book-open"></i></div>
                 <div class="home-card-content">
                     <label class="home-card-title" for="markdown-default-view-mode-select"><?php echo t_h('display.cards.markdown_default_view_mode', [], 'Default view mode'); ?></label>
                     <select id="markdown-default-view-mode-select" class="settings-inline-control settings-inline-select" data-icon-select data-control="markdown-default-view-mode-select">
+                        <option value="rich" data-icon="lucide lucide-type"><?php echo t_h('modals.markdown_default_view_mode.options.rich', [], 'Rich text'); ?></option>
                         <option value="split" data-icon="lucide lucide-columns-2"><?php echo t_h('modals.markdown_default_view_mode.options.split_short', [], 'Split'); ?></option>
                         <option value="preview" data-icon="lucide lucide-file-text"><?php echo t_h('modals.markdown_default_view_mode.options.preview', [], 'Preview'); ?></option>
                         <option value="edit" data-icon="lucide lucide-pencil"><?php echo t_h('modals.markdown_default_view_mode.options.edit', [], 'Edit'); ?></option>
                         <option value="live" data-icon="devicon-markdown"><?php echo t_h('modals.markdown_default_view_mode.options.live', [], 'Live preview'); ?></option>
-                        <option value="rich" data-icon="lucide lucide-type"><?php echo t_h('modals.markdown_default_view_mode.options.rich', [], 'Rich text'); ?></option>
                         <option value="last" data-icon="lucide lucide-history"><?php echo t_h('modals.markdown_default_view_mode.options.last', [], 'Last used mode'); ?></option>
                     </select>
                 </div>
@@ -1645,22 +1644,22 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- View mode of a new, empty note (split / edit / live preview / rich text) -->
             <div class="home-card settings-inline-card settings-card-stacks" id="markdown-new-note-view-mode-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_new_note_view_mode', [], 'Choose whether a new markdown note opens in split, edit, live preview or rich text mode. With live preview or rich text, the other notes switch to that view too. On a phone a new note never opens in split mode.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_new_note_view_mode', [], 'Choose whether a new note opens in split, edit, live preview or rich text mode. With live preview or rich text, the other notes switch to that view too. On a phone a new note never opens in split mode.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-file-plus"></i></div>
                 <div class="home-card-content">
                     <label class="home-card-title" for="markdown-new-note-view-mode-select"><?php echo t_h('display.cards.markdown_new_note_view_mode', [], 'New note view mode'); ?></label>
                     <select id="markdown-new-note-view-mode-select" class="settings-inline-control settings-inline-select" data-icon-select data-control="markdown-new-note-view-mode-select">
+                        <option value="rich" data-icon="lucide lucide-type"><?php echo t_h('modals.markdown_default_view_mode.options.rich', [], 'Rich text'); ?></option>
                         <option value="split" data-icon="lucide lucide-columns-2"><?php echo t_h('modals.markdown_default_view_mode.options.split_short', [], 'Split'); ?></option>
                         <option value="edit" data-icon="lucide lucide-pencil"><?php echo t_h('modals.markdown_default_view_mode.options.edit', [], 'Edit'); ?></option>
                         <option value="live" data-icon="devicon-markdown"><?php echo t_h('modals.markdown_default_view_mode.options.live', [], 'Live preview'); ?></option>
-                        <option value="rich" data-icon="lucide lucide-type"><?php echo t_h('modals.markdown_default_view_mode.options.rich', [], 'Rich text'); ?></option>
                     </select>
                 </div>
             </div>
 
             <!-- Views the view menu offers besides the classic one (discussion 1677) -->
             <div class="home-card settings-inline-card settings-card-stacks" id="markdown-view-cycle-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_view_cycle', [], 'Choose the views the view menu of a markdown note offers besides the classic view (preview, with the pencil to edit). The views left out are not listed. With none chosen, the button is hidden. On a phone the menu never offers split mode.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_view_cycle', [], 'Choose the views the view menu of a note offers besides the classic view (preview, with the pencil to edit). The views left out are not listed. With none chosen, the button is hidden. On a phone the menu never offers split mode.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-list"></i></div>
                 <div class="home-card-content">
                     <span class="home-card-title" id="markdown-view-cycle-title"><?php echo t_h('display.cards.markdown_view_cycle', [], 'View menu'); ?></span>
@@ -1674,7 +1673,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- Markdown Editor Font -->
             <div class="home-card settings-inline-card" id="markdown-font-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('modals.markdown_font.description', [], 'Font used while editing a markdown note. The rendered preview keeps the app font. Fonts use those installed on your device.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('modals.markdown_font.description', [], 'Font used while editing a note. The rendered preview keeps the app font. Fonts use those installed on your device.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon">
                     <i class="lucide lucide-file-code"></i>
                 </div>
@@ -1705,7 +1704,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- Markdown Split Card View -->
             <div class="home-card" id="markdown-split-card-view-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_split_card_view', [], 'Display markdown notes in a framed split view with editor and preview.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_split_card_view', [], 'Display notes in a framed split view with editor and preview.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-columns-2"></i></div>
                 <div class="home-card-content">
                     <span class="home-card-title"><?php echo t_h('display.cards.markdown_split_card_view', [], 'Framed markdown'); ?></span>
@@ -1725,7 +1724,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- Line under the H1 and H2 headings (discussion 1589) -->
             <div class="home-card" id="markdown-heading-underline-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_heading_underline', [], 'Draw a line under the level 1 and level 2 headings of markdown notes.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_heading_underline', [], 'Draw a line under the level 1 and level 2 headings of notes.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-underline"></i></div>
                 <div class="home-card-content">
                     <span class="home-card-title"><?php echo t_h('display.cards.markdown_heading_underline', [], 'Heading underline'); ?></span>
@@ -1745,7 +1744,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
             <!-- Colored Markdown -->
             <div class="home-card" id="markdown-colored-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_colored', [], 'Color markdown notes: pick a color for each heading level, inline code, code block background, quotes, table headers and separators.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.markdown_colored', [], 'Color notes: pick a color for each heading level, inline code, code block background, quotes, table headers and separators.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-palette"></i></div>
                 <div class="home-card-content">
                     <span class="home-card-title"><?php echo t_h('display.cards.markdown_colored', [], 'Colored markdown'); ?></span>
@@ -1758,19 +1757,6 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
         <!-- DIARY CATEGORY -->
         <h2 class="settings-category-title" id="diary"><?php echo t_h('settings.categories.diary', [], 'Diary'); ?></h2>
         <div class="home-grid" id="settings-diary-section-grid">
-
-            <!-- Diary Entry Note Type -->
-            <div class="home-card settings-inline-card" id="diary-note-type-card">
-                <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.diary_note_type', [], 'Choose the note format used for new diary entries.'); ?>"><i class="lucide lucide-help-circle"></i></span>
-                <div class="home-card-icon"><i class="lucide lucide-book-open"></i></div>
-                <div class="home-card-content">
-                    <label class="home-card-title" for="diary-note-type-select"><?php echo t_h('display.cards.diary_default_note_type', [], 'Diary entry format'); ?></label>
-                    <select id="diary-note-type-select" class="settings-inline-control settings-inline-select" data-control="diary-note-type-select">
-                        <option value="html"><?php echo t_h('modals.create.note.title', [], 'Note'); ?></option>
-                        <option value="markdown"><?php echo t_h('modals.create.markdown.title', [], 'Markdown Note'); ?></option>
-                    </select>
-                </div>
-            </div>
 
             <!-- Diary Entry Date Format -->
             <div class="home-card" id="diary-date-format-card">

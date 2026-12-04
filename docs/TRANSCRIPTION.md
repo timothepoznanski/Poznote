@@ -90,7 +90,7 @@ Once configured, transcription appears in two places.
 
 ### Dictate
 
-Dictation goes through **Record audio**, under **Insert** and **Media** in the slash menu of every note, rich text and Markdown alike, and on the editing bar above the keyboard on a phone. Typing `/dict`, `/voice` or `/transcribe` finds it directly, since the filter searches submenus.
+Dictation goes through **Record audio**, under **Insert** and **Media** in the slash menu of every note, and on the editing bar above the keyboard on a phone. Typing `/dict`, `/voice` or `/transcribe` finds it directly, since the filter searches submenus.
 
 A dialog opens, and recording starts when you press **Start**, which is also when the browser asks for the microphone the first time. A level bar shows the microphone is actually picking something up, and the timer shows the elapsed time against the maximum length set by the administrator, for example `1:12 / 10:00`.
 

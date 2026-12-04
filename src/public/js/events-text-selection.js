@@ -213,78 +213,6 @@ function initTextSelectionHandlers() {
             || button.classList.contains('btn-list-ol');
     }
 
-    function getElementFromNode(node) {
-        if (!node) return null;
-        return node.nodeType === 3 ? node.parentElement : node;
-    }
-
-    function getHtmlCodeBlockLanguage(pre) {
-        if (!pre) return '';
-
-        var code = pre.querySelector ? pre.querySelector('code') : null;
-        var language = (code && code.getAttribute('data-language')) || pre.getAttribute('data-language') || '';
-
-        if (!language) {
-            var classSource = String((code && code.className) || '') + ' ' + String(pre.className || '');
-            var classLanguageMatch = classSource.match(/(?:^|\s)language-([\w-]+)/);
-            language = classLanguageMatch ? classLanguageMatch[1] : '';
-        }
-
-        return String(language || '').trim();
-    }
-
-    function getHtmlCodeBlockType(pre) {
-        if (!pre) return null;
-
-        var language = getHtmlCodeBlockLanguage(pre);
-        if (!language || isPlainFormattingCodeBlockLanguage(language)) {
-            return 'plain';
-        }
-
-        return 'language';
-    }
-
-    function rangeIntersectsNode(range, node) {
-        if (!range || !node || typeof range.intersectsNode !== 'function') return false;
-
-        try {
-            return range.intersectsNode(node);
-        } catch (e) {
-            return false;
-        }
-    }
-
-    function getSelectionHtmlCodeBlockType(editor, range) {
-        if (!editor || !range) return null;
-
-        var startElement = getElementFromNode(range.startContainer);
-        var endElement = getElementFromNode(range.endContainer);
-        var candidatePres = [];
-        var startPre = startElement && startElement.closest ? startElement.closest('pre') : null;
-        var endPre = endElement && endElement.closest ? endElement.closest('pre') : null;
-
-        if (startPre && editor.contains(startPre)) candidatePres.push(startPre);
-        if (endPre && endPre !== startPre && editor.contains(endPre)) candidatePres.push(endPre);
-
-        if (editor.querySelectorAll) {
-            var allPres = editor.querySelectorAll('pre');
-            for (var i = 0; i < allPres.length; i++) {
-                if (candidatePres.indexOf(allPres[i]) === -1 && rangeIntersectsNode(range, allPres[i])) {
-                    candidatePres.push(allPres[i]);
-                }
-            }
-        }
-
-        var selectionType = null;
-        for (var j = 0; j < candidatePres.length; j++) {
-            var codeBlockType = getHtmlCodeBlockType(candidatePres[j]);
-            if (codeBlockType === 'language') return 'language';
-            if (codeBlockType === 'plain') selectionType = 'plain';
-        }
-
-        return selectionType;
-    }
-
     function isPlainCodeBlockedButton(button) {
         if (!button || !button.classList) return false;
 
@@ -562,15 +490,17 @@ function initTextSelectionHandlers() {
             (editableElement.closest && editableElement.closest('.markdown-editor'))
         );
 
+        // `wrapped`: the contenteditable fallback of a Markdown editor (no
+        // CodeMirror) can still tell these by the markers around the selection
         var formats = [
-            { selector: '.btn-bold',          action: 'exec-bold',          md: ['**', '**'],    rte: 'bold'          },
-            { selector: '.btn-italic',        action: 'exec-italic',        md: ['*',  '*' ],    rte: 'italic'        },
-            { selector: '.btn-underline',     action: 'exec-underline',     md: ['<u>', '</u>'], rte: 'underline'     },
-            { selector: '.btn-strikethrough', action: 'exec-strikethrough', md: ['~~', '~~'],    rte: 'strikeThrough' },
-            // (Markdown only: the editor says whether the caret is in them)
-            { selector: '.btn-inline-code',   action: 'toggle-inline-code',      md: ['`', '`'],   rte: '' },
-            { selector: '.btn-highlight',     action: 'toggle-yellow-highlight', md: ['==', '=='], also: 'background-color', rte: '' },
-            { selector: '.btn-color',         action: 'toggle-red-color',        md: ['color', 'color'], rte: '' },
+            { selector: '.btn-bold',          action: 'exec-bold',          md: ['**', '**'],    wrapped: true },
+            { selector: '.btn-italic',        action: 'exec-italic',        md: ['*',  '*' ],    wrapped: true },
+            { selector: '.btn-underline',     action: 'exec-underline',     md: ['<u>', '</u>'], wrapped: true },
+            { selector: '.btn-strikethrough', action: 'exec-strikethrough', md: ['~~', '~~'],    wrapped: true },
+            // (CodeMirror only: the editor says whether the caret is in them)
+            { selector: '.btn-inline-code',   action: 'toggle-inline-code',      md: ['`', '`'] },
+            { selector: '.btn-highlight',     action: 'toggle-yellow-highlight', md: ['==', '=='], also: 'background-color' },
+            { selector: '.btn-color',         action: 'toggle-red-color',        md: ['color', 'color'] },
         ];
 
         // The CodeMirror editor answers for a Markdown note, for a selection
@@ -591,16 +521,12 @@ function initTextSelectionHandlers() {
             if (markdownHost) {
                 isActive = markdownApi.isFormatActive(markdownHost, fmt.md[0], fmt.md[1])
                     || (!!fmt.also && markdownApi.isFormatActive(markdownHost, fmt.also, fmt.also));
-            } else if (!fmt.rte) {
-                isActive = false;
-            } else if (isMarkdown && typeof window.isMarkdownSelectionWrapped === 'function') {
+            } else if (fmt.wrapped && isMarkdown && typeof window.isMarkdownSelectionWrapped === 'function') {
                 isActive = window.isMarkdownSelectionWrapped(fmt.md[0], fmt.md[1]);
                 // Single * also matches inside **: treat italic as active only when not bold
                 if (fmt.md[0] === '*' && isActive) {
                     isActive = !window.isMarkdownSelectionWrapped('**', '**');
                 }
-            } else {
-                try { isActive = document.queryCommandState(fmt.rte); } catch (e) { /* ignore */ }
             }
 
             if (btn) btn.classList.toggle('is-format-active', isActive);
@@ -608,11 +534,10 @@ function initTextSelectionHandlers() {
         });
 
         // The Title button, lit in a heading like Bold on bold text (issue
-        // #1580), its icon saying which level (H1 to H6). Rich-text notes: a
-        // Markdown heading is a "#" in the source. Markdown: the caret's line
+        // #1580), its icon saying which level (H1 to H6): the caret's line
         // starts with one to six "#" (getSelectionHeadingLevel()).
         var headingLevel = 0;
-        if ((markdownHost || !isMarkdown) && typeof getSelectionHeadingLevel === 'function') {
+        if (markdownHost && typeof getSelectionHeadingLevel === 'function') {
             headingLevel = getSelectionHeadingLevel() || 0;
         }
         var inHeading = headingLevel > 0;
@@ -628,7 +553,7 @@ function initTextSelectionHandlers() {
         // The Quote button, lit in a quote or a callout
         var quoteBtn = document.querySelector('.btn-quote.show-on-selection');
         if (quoteBtn) {
-            var quoteType = typeof window.getSelectionQuoteType === 'function' ? window.getSelectionQuoteType(isMarkdown) : null;
+            var quoteType = typeof window.getSelectionQuoteType === 'function' ? window.getSelectionQuoteType() : null;
             quoteBtn.classList.toggle('is-format-active', !!quoteType && quoteType !== 'normal');
         }
     }
@@ -653,8 +578,7 @@ function initTextSelectionHandlers() {
         var node = selection && selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
         if (node && node.nodeType === 3) node = node.parentElement;
         if (!node || !node.closest) return false;
-        var editable = node.closest('.markdown-editor')
-            || node.closest('.noteentry[contenteditable="true"], .noteentry [contenteditable="true"]');
+        var editable = node.closest('.markdown-editor');
         if (!editable || node.closest('.markdown-preview, .task-list-container')) return false;
         updateFormatActiveStates(editable);
         return true;
@@ -1053,26 +977,20 @@ function initTextSelectionHandlers() {
                         isTitleOrTagField = true;
                         break;
                     }
-                    if (currentElement.classList && currentElement.classList.contains('noteentry')) {
-                        editableElement = currentElement;
-                        var htmlCodeBlockType = getSelectionHtmlCodeBlockType(currentElement, range);
-                        isLanguageCodeSelection = htmlCodeBlockType === 'language';
-                        isPlainCodeSelection = htmlCodeBlockType === 'plain';
-                        break;
-                    }
                     if (currentElement.contentEditable === 'true') {
-                        editableElement = currentElement;
                         // CodeMirror carries contenteditable on .cm-content, inside the
                         // .markdown-editor host, so the walk stops here before reaching the
-                        // markdown branch above. A fence is only visible in the markdown
+                        // markdown branch above. Only a Markdown editor takes formatting:
+                        // any other editable element (a drawing's entry, for one) leaves
+                        // the toolbar down. A fence is only visible in the markdown
                         // source: reading the rendered HTML instead found no code block at
                         // all and left the whole toolbar up inside a fenced block.
                         var markdownHost = currentElement.closest
                             ? currentElement.closest('.markdown-editor')
                             : null;
-                        var editableCodeBlockType = markdownHost
-                            ? getSelectionCodeBlockType(markdownHost, range)
-                            : getSelectionHtmlCodeBlockType(currentElement, range);
+                        if (!markdownHost) break;
+                        editableElement = currentElement;
+                        var editableCodeBlockType = getSelectionCodeBlockType(markdownHost, range);
                         isLanguageCodeSelection = editableCodeBlockType === 'language';
                         isPlainCodeSelection = editableCodeBlockType === 'plain';
                         break;

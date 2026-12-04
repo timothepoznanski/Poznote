@@ -70,24 +70,6 @@ function reinitializeNoteContent(options) {
         window.reinitializeAutoSaveState();
     }
 
-    // Convert base64 images in HTML notes to attachments (migration)
-    try {
-        var noteEntries = document.querySelectorAll('.noteentry[data-note-type="note"], .noteentry:not([data-note-type])');
-        if (!skipStructuralInit) {
-            noteEntries.forEach(function (entry) {
-                if (typeof window.convertBase64ImagesToAttachments === 'function') {
-                    // Small delay to ensure DOM is stable
-                    setTimeout(function () {
-                        window.convertBase64ImagesToAttachments(entry);
-                    }, 100);
-                }
-            });
-        }
-    } catch (e) {
-        // Silently continue if error
-        console.debug('note-content-init: reinitializeNoteContent() failed:', e);
-    }
-
     // Re-initialize search highlighting if in search mode.
     // Prefer the centralized helper which knows about notes/tags/folders.
     if (isSearchMode) {
@@ -181,7 +163,7 @@ function reinitializeNoteContent(options) {
         console.error('Error while initializing tasklist entries after AJAX load:', e);
     }
 
-    // Hydrate embedded task-list widgets in regular HTML notes. Also runs on
+    // Hydrate the task-list widgets embedded in Markdown notes. Also runs on
     // DOM-cache restores (skipStructuralInit): the source list may have
     // changed since the host note's DOM was cached, and re-rendering the
     // widget from the API is idempotent.
@@ -228,7 +210,8 @@ function reinitializeNoteContent(options) {
         window.reinitializeCodeCopyButtons();
     }
 
-    // Convert bare <audio> elements to iframes for contenteditable compatibility
+    // Convert bare <audio> elements inside an editable host to iframes:
+    // Chrome draws no <audio> controls inside contenteditable
     if (typeof window.convertNoteAudioToIframes === 'function') {
         window.convertNoteAudioToIframes();
     }

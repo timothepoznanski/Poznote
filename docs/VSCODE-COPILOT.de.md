@@ -201,8 +201,6 @@ Nach der Konfiguration können Sie direkt aus VS Code heraus in Copilot Chat mit
 
 @poznote Verschiebe Notiz 456 in den Ordner "Projects"
 
-@poznote Konvertiere Notiz 123 in Markdown
-
 @poznote Welche Notizen verlinken auf Notiz 123?
 
 @poznote Aktiviere die öffentliche Freigabe für Notiz 123

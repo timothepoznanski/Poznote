@@ -191,7 +191,7 @@ Gebruikersgebeurtenissen beschrijven de betrokken notitie met een object `note`.
 |---|---|---|
 | `id` | integer | Id van de notitie, bruikbaar met de [REST API](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Titel van de notitie |
-| `type` | string | `note` (HTML) of `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` of `linked` |
 | `workspace` | string | Werkruimte waarin de notitie staat |
 | `folder` | string | Map waarin de notitie staat |
 | `created` | string | Tijdstempel van aanmaak |

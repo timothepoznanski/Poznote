@@ -2,8 +2,7 @@
 
 The risk here is not that a section is missed, it is that the wrong range of
 a long note gets overwritten: a heading inside a code fence, a heading that
-appears twice, a subsection swallowed or cut short, an HTML heading whose
-section has no clean boundary. Each of those has a test.
+appears twice, a subsection swallowed or cut short. Each of those has a test.
 """
 
 import json
@@ -40,7 +39,7 @@ def _by_heading(sections, text):
 # =============================================================================
 
 def test_markdown_headings_are_listed_with_their_levels():
-    sections = note_sections.outline(MD, "markdown")
+    sections = note_sections.outline(MD)
 
     assert [(s["level"], s["heading"]) for s in sections] == [
         (1, "Project"),
@@ -51,7 +50,7 @@ def test_markdown_headings_are_listed_with_their_levels():
 
 
 def test_an_offset_points_at_the_heading_line():
-    sections = note_sections.outline(MD, "markdown")
+    sections = note_sections.outline(MD)
     status = _by_heading(sections, "Status")
 
     assert MD[status["offset"]:].startswith("## Status\n")
@@ -59,7 +58,7 @@ def test_an_offset_points_at_the_heading_line():
 
 
 def test_a_section_stops_at_the_next_heading_of_its_level_or_above():
-    sections = note_sections.outline(MD, "markdown")
+    sections = note_sections.outline(MD)
     status = _by_heading(sections, "Status")
 
     # Its subsection travels with it; the next "##" ends it.
@@ -70,32 +69,32 @@ def test_a_section_stops_at_the_next_heading_of_its_level_or_above():
 
 
 def test_the_last_section_runs_to_the_end_of_the_note():
-    sections = note_sections.outline(MD, "markdown")
+    sections = note_sections.outline(MD)
 
     assert _by_heading(sections, "Notes")["end"] == len(MD)
 
 
 def test_a_heading_inside_a_code_fence_is_not_a_heading():
     content = "# Real\n\n```\n# Not a heading\n```\n\n## Also real\n"
-    sections = note_sections.outline(content, "markdown")
+    sections = note_sections.outline(content)
 
     assert [s["heading"] for s in sections] == ["Real", "Also real"]
 
 
 def test_closing_hashes_are_decoration():
-    sections = note_sections.outline("## Tidy ##\n", "markdown")
+    sections = note_sections.outline("## Tidy ##\n")
 
     assert sections[0]["heading"] == "Tidy"
 
 
 def test_four_spaces_of_indentation_is_code_not_a_heading():
-    sections = note_sections.outline("   ### Three\n    #### Four\n", "markdown")
+    sections = note_sections.outline("   ### Three\n    #### Four\n")
 
     assert [s["heading"] for s in sections] == ["Three"]
 
 
 def test_a_hash_without_a_space_is_not_a_heading():
-    assert note_sections.outline("#NotAHeading\n", "markdown") == []
+    assert note_sections.outline("#NotAHeading\n") == []
 
 
 # =============================================================================
@@ -103,7 +102,7 @@ def test_a_hash_without_a_space_is_not_a_heading():
 # =============================================================================
 
 def test_replacing_a_section_keeps_its_heading_and_its_neighbours():
-    new, failure = note_sections.replace_section(MD, "markdown", "Status", "Stalled.")
+    new, failure = note_sections.replace_section(MD, "Status", "Stalled.")
 
     assert failure is None
     assert "## Status\n\nStalled.\n\n## Notes" in new
@@ -115,7 +114,7 @@ def test_replacing_a_section_keeps_its_heading_and_its_neighbours():
 
 def test_appending_to_a_section_lands_before_the_next_heading():
     new, failure = note_sections.replace_section(
-        MD, "markdown", "Status", "- 12:40 still running", mode="append"
+        MD, "Status", "- 12:40 still running", mode="append"
     )
 
     assert failure is None
@@ -124,19 +123,19 @@ def test_appending_to_a_section_lands_before_the_next_heading():
 
 
 def test_replacing_the_last_section_keeps_the_file_tidy():
-    new, _ = note_sections.replace_section(MD, "markdown", "Notes", "Nothing to add.")
+    new, _ = note_sections.replace_section(MD, "Notes", "Nothing to add.")
 
     assert new.endswith("## Notes\n\nNothing to add.\n")
 
 
 def test_an_empty_body_empties_the_section_without_eating_the_next_heading():
-    new, _ = note_sections.replace_section(MD, "markdown", "Status", "")
+    new, _ = note_sections.replace_section(MD, "Status", "")
 
     assert "## Status\n\n## Notes" in new
 
 
 def test_a_missing_heading_is_refused_and_the_real_ones_are_listed():
-    new, failure = note_sections.replace_section(MD, "markdown", "Budget", "x")
+    new, failure = note_sections.replace_section(MD, "Budget", "x")
 
     assert new is None
     assert failure["error"] == "heading_not_found"
@@ -147,7 +146,7 @@ def test_a_missing_heading_is_refused_and_the_real_ones_are_listed():
 
 def test_create_if_missing_opens_the_section_at_the_end():
     new, failure = note_sections.replace_section(
-        MD, "markdown", "Budget", "Nothing spent.", create_if_missing=True, level=2
+        MD, "Budget", "Nothing spent.", create_if_missing=True, level=2
     )
 
     assert failure is None
@@ -157,7 +156,7 @@ def test_create_if_missing_opens_the_section_at_the_end():
 
 def test_two_headings_with_the_same_text_are_refused_not_guessed():
     content = "## Notes\n\nfirst\n\n# Other\n\n## Notes\n\nsecond\n"
-    new, failure = note_sections.replace_section(content, "markdown", "Notes", "x")
+    new, failure = note_sections.replace_section(content, "Notes", "x")
 
     assert new is None
     assert failure["error"] == "heading_ambiguous"
@@ -167,7 +166,7 @@ def test_two_headings_with_the_same_text_are_refused_not_guessed():
 def test_occurrence_picks_one_of_them():
     content = "## Notes\n\nfirst\n\n# Other\n\n## Notes\n\nsecond\n"
     new, failure = note_sections.replace_section(
-        content, "markdown", "Notes", "replaced", occurrence=2
+        content, "Notes", "replaced", occurrence=2
     )
 
     assert failure is None
@@ -176,117 +175,17 @@ def test_occurrence_picks_one_of_them():
 
 
 def test_matching_ignores_case_and_extra_spaces():
-    new, failure = note_sections.replace_section(MD, "markdown", "  stATUS  ", "Fine.")
+    new, failure = note_sections.replace_section(MD, "  stATUS  ", "Fine.")
 
     assert failure is None
     assert "## Status\n\nFine." in new
 
 
 def test_an_unknown_mode_is_refused():
-    new, failure = note_sections.replace_section(MD, "markdown", "Status", "x", mode="prepend")
+    new, failure = note_sections.replace_section(MD, "Status", "x", mode="prepend")
 
     assert new is None
     assert failure["error"] == "bad_mode"
-
-
-# =============================================================================
-# HTML
-# =============================================================================
-
-HTML = (
-    "<h1>Project</h1><p>Intro.</p>"
-    "<h2>Status</h2><p>Running.</p>"
-    "<h2>Notes</h2><p>Last words.</p>"
-)
-
-
-def test_html_headings_are_listed_and_addressable_at_the_top_level():
-    sections = note_sections.outline(HTML, "note")
-
-    assert [(s["level"], s["heading"], s["addressable"]) for s in sections] == [
-        (1, "Project", True),
-        (2, "Status", True),
-        (2, "Notes", True),
-    ]
-
-
-def test_an_html_section_stops_at_the_next_heading():
-    sections = note_sections.outline(HTML, "note")
-    status = _by_heading(sections, "Status")
-
-    assert HTML[status["body_offset"]:status["end"]] == "<p>Running.</p>"
-
-
-def test_replacing_an_html_section_leaves_its_neighbours_alone():
-    new, failure = note_sections.replace_section(HTML, "note", "Status", "Stalled.")
-
-    assert failure is None
-    assert new == (
-        "<h1>Project</h1><p>Intro.</p>"
-        "<h2>Status</h2><p>Stalled.</p>"
-        "<h2>Notes</h2><p>Last words.</p>"
-    )
-
-
-def test_appending_to_an_html_section_lands_before_the_next_heading():
-    new, _ = note_sections.replace_section(HTML, "note", "Status", "Still up.", mode="append")
-
-    assert "<p>Running.</p><p>Still up.</p><h2>Notes</h2>" in new
-
-
-def test_a_heading_inside_another_element_is_listed_but_refused():
-    content = "<h2>Top</h2><div><h3>Buried</h3><p>text</p></div>"
-    sections = note_sections.outline(content, "note")
-
-    assert [(s["heading"], s["addressable"]) for s in sections] == [
-        ("Top", True),
-        ("Buried", False),
-    ]
-
-    new, failure = note_sections.replace_section(content, "note", "Buried", "x")
-    assert new is None
-    assert failure["error"] == "heading_not_addressable"
-    assert "replace_in_note" in failure["message"]
-
-
-def test_replacing_a_section_takes_the_boxes_sitting_under_it():
-    """As wide as the section, exactly as a Markdown subsection would be."""
-    content = "<h2>Status</h2><p>Running.</p><div><h3>Buried</h3><p>inside</p></div><h2>Notes</h2><p>n</p>"
-    new, _ = note_sections.replace_section(content, "note", "Status", "Stalled.")
-
-    assert new == "<h2>Status</h2><p>Stalled.</p><h2>Notes</h2><p>n</p>"
-
-
-def test_a_buried_heading_does_not_cut_the_section_that_contains_it():
-    content = "<h2>Top</h2><div><h2>Buried</h2></div><p>still Top</p><h2>Next</h2><p>n</p>"
-    sections = note_sections.outline(content, "note")
-    top = _by_heading(sections, "Top")
-
-    assert "still Top" in content[top["body_offset"]:top["end"]]
-    assert content[top["end"]:].startswith("<h2>Next</h2>")
-
-
-def test_an_unclosed_paragraph_does_not_make_later_headings_unreachable():
-    """Pasted HTML often carries them, and depth counting alone would be fooled."""
-    content = "<p>loose<h2>Status</h2><p>Running.</p>"
-    sections = note_sections.outline(content, "note")
-
-    assert [(s["heading"], s["addressable"]) for s in sections] == [("Status", True)]
-
-
-def test_html_heading_text_ignores_inline_markup():
-    sections = note_sections.outline("<h2>Status <em>now</em></h2><p>x</p>", "note")
-
-    assert sections[0]["heading"] == "Status now"
-
-
-def test_create_if_missing_adds_an_html_section_at_the_end():
-    new, failure = note_sections.replace_section(
-        HTML, "note", "Budget & co", "Nothing spent.", create_if_missing=True, level=3
-    )
-
-    assert failure is None
-    assert new.endswith("<h3>Budget &amp; co</h3><p>Nothing spent.</p>")
 
 
 # =============================================================================

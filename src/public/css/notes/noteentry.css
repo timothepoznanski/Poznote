@@ -1,38 +1,17 @@
 /**
  * Notes - Note Entry Content
  *
- * Styles for contentEditable placeholders, note card/innernote layout,
+ * Styles for the placeholder of an empty editable element, note card/innernote layout,
  * textarea, noteentry content area, headings h1-h6, font inheritance
  * in headings, media embeds (img/iframe/video/audio), and Inter font
  * application with monospace exclusion selectors.
  */
 
-/* ContentEditable Placeholder */
+/* Placeholder of an empty editable element (data-ph): the Markdown editor's
+   fallback when CodeMirror does not start, a toggle's title and body */
 div[contentEditable=true]:empty:before {
     content: attr(data-ph);
     color: var(--pz-text-subtle);
-}
-
-/* The empty paragraphs kept above and below an embedded Excalidraw diagram,
-   so the caret can always go there. A plain empty line: the zero-width space
-   gives the paragraph its height, it has no <br> of its own. */
-.excalidraw-placeholder:empty:before {
-    content: "\200B";
-}
-
-/* Exclude code blocks from automatic placeholder */
-.code-block:empty:before,
-.noteentry .code-block:empty:before {
-    content: none !important;
-}
-
-/* Placeholder for code blocks - before and after */
-p.code-block-placeholder-before[data-ph]:empty:before,
-p.code-block-placeholder-after[data-ph]:empty:before {
-    content: attr(data-ph);
-    color: var(--pz-text-subtle);
-    font-style: italic;
-    opacity: 0.6;
 }
 
 /* Note Card & Inner Note */
@@ -335,7 +314,10 @@ textarea:focus {
     cursor: pointer;
 }
 
-/* Heading styles - higher specificity to override font-size */
+/* Heading styles - higher specificity to override font-size. They still
+   reach rendered Markdown: the trash page puts parseMarkdown() output straight
+   into .noteentry, and the !important sizes outrank .markdown-preview's own
+   (css/markdown.css) in a note's preview pane. */
 .noteentry h1 {
     font-size: 2em !important;
     font-weight: var(--pz-weight-bold);
@@ -374,22 +356,6 @@ textarea:focus {
     margin: 2.33em 0;
 }
 
-/* Ensure headings inside <font> tags keep their size */
-.noteentry font h1,
-.noteentry font h2,
-.noteentry font h3,
-.noteentry font h4,
-.noteentry font h5,
-.noteentry font h6,
-.noteentry h1 font,
-.noteentry h2 font,
-.noteentry h3 font,
-.noteentry h4 font,
-.noteentry h5 font,
-.noteentry h6 font {
-    font-size: inherit !important;
-}
-
 /* Heading anchor links (GitHub-style) */
 .noteentry h1,
 .noteentry h2,
@@ -407,17 +373,6 @@ textarea:focus {
     height: auto;
 }
 
-/* A block pasted with a fixed width (OneNote wraps every outline in a
-   <div style="width:15.1in">) is wider than the note, and the max-width above
-   then lets its pictures overflow too, taking their resize handle out of
-   reach (#1514). Notes pasted before the paste cleanup dropped that width
-   still carry it. Not inside CodeMirror: its selection rectangles are divs
-   with an inline width in a 0-wide layer, 100% of it hid the Markdown
-   selection. */
-.noteentry div[style*="width"]:not(.cm-editor *) {
-    max-width: 100%;
-}
-
 .noteentry img {
     content-visibility: auto;
     contain-intrinsic-size: 300px 200px;
@@ -431,29 +386,6 @@ textarea:focus {
 .noteentry .cm-editor img {
     content-visibility: visible;
     contain-intrinsic-size: auto;
-}
-
-/* An image being uploaded into a note (js/attachments.js, js/slash-command.js):
-   a dashed grey plate holding the space until the upload answers, then the
-   class comes off and the picture takes over. This was an inline style with two
-   hex greys, written into the note markup itself: no theme could reach it, it
-   flashed white in dark mode, and a save landing mid-upload kept it in the
-   note. */
-.image-uploading-placeholder {
-    opacity: 0.5;
-    min-width: 100px;
-    min-height: 100px;
-    background: var(--pz-surface);
-    border: 2px dashed var(--pz-border-strong);
-}
-
-/* Once the file itself shows (a blob: preview, same scripts) the plate goes:
-   the picture holds its own space, dimmed until the upload answers. */
-.image-uploading-placeholder[src^="blob:"] {
-    min-width: 0;
-    min-height: 0;
-    background: none;
-    border: 0;
 }
 
 .noteentry iframe {

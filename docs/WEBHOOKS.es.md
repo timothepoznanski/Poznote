@@ -191,7 +191,7 @@ Los eventos de usuario describen la nota afectada con un objeto `note`. Los camp
 |---|---|---|
 | `id` | integer | Identificador de la nota, utilizable con la [API REST](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Título de la nota |
-| `type` | string | `note` (HTML) o `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` o `linked` |
 | `workspace` | string | Espacio de trabajo que contiene la nota |
 | `folder` | string | Carpeta que contiene la nota |
 | `created` | string | Fecha y hora de creación |

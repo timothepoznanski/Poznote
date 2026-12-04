@@ -191,7 +191,7 @@ Os eventos de usuário descrevem a nota em questão com um objeto `note`. Os cam
 |---|---|---|
 | `id` | integer | Id da nota, utilizável com a [API REST](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Título da nota |
-| `type` | string | `note` (HTML) ou `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` ou `linked` |
 | `workspace` | string | Espaço de trabalho que contém a nota |
 | `folder` | string | Pasta que contém a nota |
 | `created` | string | Data e hora de criação |

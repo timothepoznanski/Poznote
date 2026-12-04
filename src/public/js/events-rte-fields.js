@@ -1,5 +1,5 @@
 /**
- * Rich text editing: title, tags, attachments and links.
+ * Note editing: title, tags, attachments and links.
  * 
  * Handlers for the fields around the note body, and for clicks on links inside it
  * (internal note references stay in-app, external ones open in a new tab).
@@ -34,7 +34,8 @@ function handleNoteEditEvent(e) {
         return;
     }
 
-    // Update note ID and mark as modified
+    // An edit typed in an editable note entry itself (the entry of a
+    // drawing): update the note ID and mark the note as modified
     if (target.classList.contains('noteentry')) {
         var noteIdFromEntry = window.extractNoteIdFromEntry
             ? window.extractNoteIdFromEntry(target)
@@ -95,6 +96,7 @@ function handleTagsBlur(e) {
  * Where that is depends on the note: a markdown note writes in the editor
  * inside its .noteentry rather than the element itself, and out of reach while
  * the note shows its preview, and a task list writes in its new-task field.
+ * Any other note (a drawing, a shortcut) takes no caret.
  * @param {HTMLElement} titleInput - The .css-title input of the note
  * @returns {boolean} true when the caret left the title
  */
@@ -131,8 +133,7 @@ function focusNoteBodyFromTitle(titleInput) {
         return true;
     }
 
-    noteEntry.focus();
-    return true;
+    return false;
 }
 
 /**
@@ -176,31 +177,6 @@ function handleTitleKeydown(e) {
         }
         e.target.blur();
     }
-}
-
-// ============================================================================
-// ATTACHMENT HANDLERS
-// ============================================================================
-
-/**
- * Setup attachment file input events
- * Handles file selection and uploads
- */
-function setupAttachmentEvents() {
-    var attachmentInput = document.getElementById('attachment_input');
-    if (!attachmentInput) return;
-
-    attachmentInput.addEventListener('change', function (e) {
-        var files = e.target.files;
-        if (!files || files.length === 0) return;
-
-        if (typeof handleImageFilesAndInsert === 'function') {
-            handleImageFilesAndInsert(files);
-        }
-
-        // Reset input for next upload
-        e.target.value = '';
-    });
 }
 
 // ============================================================================
@@ -320,7 +296,8 @@ function setupLinkClickHandling() {
 
         e.preventDefault();
 
-        // User has selected text - allow editing instead of following link
+        // User has selected text in the link: keep the selection instead of
+        // following the link
         if (hasTextSelection(e.target)) return;
 
         // Try to handle as internal note link
@@ -344,10 +321,10 @@ function setupLinkClickHandling() {
  *
  * A note is editable, and a browser does not follow a link inside an editing
  * host: Chrome did nothing, and on Linux Firefox (and Chrome) pasted the
- * primary selection where the link was, which our own paste handler then
- * inserted into the note. Covers a rich text note, the preview of a Markdown
- * note and its Live preview / Rich text views (a drawn link carries
- * data-live-href there, it is not an <a>), all of which live in .noteentry.
+ * primary selection where the link was. Covers the preview of a Markdown
+ * note, its Live preview / Rich text views (a drawn link carries
+ * data-live-href there, it is not an <a>) and the tasks of a task list, all
+ * of which live in .noteentry.
  */
 function setupLinkMiddleClickHandling() {
     // When the last middle press on a link happened, for the paste guard

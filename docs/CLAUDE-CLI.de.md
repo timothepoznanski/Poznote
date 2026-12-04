@@ -174,9 +174,6 @@ claude "Markiere Notiz 123 in Poznote als Favorit"
 # Notiz in einen Ordner verschieben
 claude "Verschiebe Notiz 456 in Poznote in den Ordner 'Projects'"
 
-# Eine Notiz zwischen HTML und Markdown konvertieren
-claude "Konvertiere Notiz 123 in Poznote in Markdown"
-
 # Die Notizen finden, die auf eine Notiz verlinken
 claude "Welche Notizen verlinken in Poznote auf Notiz 123?"
 

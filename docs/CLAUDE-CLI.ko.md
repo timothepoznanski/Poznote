@@ -174,9 +174,6 @@ claude "Poznote의 123번 노트를 즐겨찾기에 추가해줘"
 # 노트를 폴더로 이동
 claude "Poznote의 456번 노트를 'Projects' 폴더로 옮겨줘"
 
-# HTML과 마크다운 간 노트 변환
-claude "Poznote의 123번 노트를 마크다운으로 변환해줘"
-
 # 해당 노트를 링크하는 노트 찾기
 claude "Poznote의 123번 노트를 링크하는 노트가 뭐야?"
 

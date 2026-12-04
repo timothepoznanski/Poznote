@@ -56,7 +56,7 @@ function poznoteCollectBacklinks(PDO $con, int $noteId, string $workspace, bool 
            FROM entries
           WHERE trash = 0
             AND id != ?
-            AND type IN ('note', 'markdown', 'tasklist')";
+            AND type IN ('markdown', 'tasklist')";
     $candidateParams = [$noteId];
     if ($workspace !== '' && !$allWorkspaces) {
         $candidateSql .= ' AND workspace = ?';

@@ -228,7 +228,7 @@
     "message": "Upload failed"
   },
   "unsupportedNoteType": {
-    "message": "Pages can only be added to HTML or Markdown notes."
+    "message": "Pages can only be added to Markdown notes."
   },
   "noteChanged": {
     "message": "The note changed meanwhile, try again."

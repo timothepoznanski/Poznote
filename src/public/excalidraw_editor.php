@@ -39,9 +39,8 @@ if ($note_id > 0) {
         if ($is_embedded_diagram) {
             // Embedded diagram mode: look for specific diagram data in the note's native file.
             require_once __DIR__ . '/../functions.php';
-            $content_file = getEntryFilename($note_id, $note['type'] ?? 'note');
-            $legacy_html_file = getEntriesPath() . '/' . $note_id . '.html';
-            $read_file = file_exists($content_file) ? $content_file : $legacy_html_file;
+            $content_file = getEntryFilename($note_id, $note['type'] ?? 'markdown');
+            $read_file = $content_file;
             if (file_exists($read_file)) {
                 $html_content = file_get_contents($read_file);
                 // Look for the specific diagram container

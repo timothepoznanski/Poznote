@@ -204,7 +204,6 @@ function unescapeMediaInHtml($content) {
  * that does not start at 1 carries the matching counter-reset in its style
  * (#1534: a OneNote list cut in two by a picture went back to 1 after it).
  * The attribute is what counts: a counter-reset without it is dropped.
- * js/bulletlist.js does the same on paste, for the note on screen.
  *
  * @param string   $style Current style attribute
  * @param int|null $start Start number, null when the list has none
@@ -588,9 +587,11 @@ function sanitizeHtml($html) {
     // Trim whitespace
     $sanitized = trim($sanitized);
     
-    // Clean up any remaining dangerous patterns that might have been encoded
-    $sanitized = str_replace(['&lt;script', '&lt;/script'], '', $sanitized);
-    
+    // ("&lt;script" is not removed here any more: after the DOM pass it can
+    // only be the text of the note, a note about HTML ("<script src=…>"),
+    // and removing it lost those words at the 7.0 conversion of a restored
+    // 6.x backup, from the original kept in pre-7.0-html too)
+
     libxml_clear_errors();
     
     return $sanitized;
@@ -702,6 +703,12 @@ function sanitizeMarkdownContent($markdown) {
     $codeSegments = [];
     $markdown = maskMarkdownCodeSegments($markdown, $codeSegments);
 
+    // A backslash-escaped "<" is text: both Markdown parsers render "\<script>"
+    // as the characters <script>, never as a tag. Without this, a note about
+    // HTML lost the words "\<form> … \</form>" and everything between them
+    // (an odd run of backslashes escapes, an even one is backslashes)
+    $markdown = preg_replace('/(?<!\\\\)((?:\\\\\\\\)*)\\\\</', "\$1\x00MDESCLT\x00", $markdown);
+
     // Tag content, bounded to a single paragraph: newlines are allowed, a
     // blank line is not.
     $content = '(?:[^\n]|\n(?![ \t]*\n))*?';
@@ -727,6 +734,8 @@ function sanitizeMarkdownContent($markdown) {
     // Remove javascript: and vbscript: protocols from href/src attributes
     $markdown = preg_replace('/(href|src)\s*=\s*(["\'])\s*javascript:/i', '$1=$2', $markdown);
     $markdown = preg_replace('/(href|src)\s*=\s*(["\'])\s*vbscript:/i', '$1=$2', $markdown);
+
+    $markdown = str_replace("\x00MDESCLT\x00", '\\<', $markdown);
 
     return restoreMarkdownCodeSegments($markdown, $codeSegments);
 }
@@ -765,7 +774,9 @@ function poznoteContentIsStructuredJson(string $content): bool {
  * to one rule.
  *
  * @param string|null $content   Note body as it came from the archive/remote
- * @param string|null $noteType  'note', 'markdown', 'tasklist' or 'excalidraw';
+ * @param string|null $noteType  'markdown', 'tasklist' or 'excalidraw', or a
+ *                               former rich-text type ('note') for content
+ *                               about to be converted to Markdown;
  *                               null when the caller cannot tell, which is
  *                               treated as HTML (the strict case)
  */

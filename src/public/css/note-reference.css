@@ -254,8 +254,7 @@ a.note-internal-link:hover {
 /* Link to a folder ("Link to folder", js/note-reference.js): the colour of a
    note link, plus a small folder before it so that it reads as a folder.
    Found by its address, index.php?kanban=<id>, so a link typed by hand or
-   written by the API looks the same: rich text note and Markdown preview
-   (the link itself), Live preview and Rich text views of a Markdown note
+   written by the API looks the same: the Markdown preview (the link itself), Live preview and Rich text views of a Markdown note
    (the mark CodeMirror puts on the link's text). Nothing is added to the
    note: the icon is drawn here. */
 a.folder-internal-link,

@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Welcome to Poznote",
-    "content": "<p>Poznote is a note-taking and documentation platform.</p>\n<br>\nDiscover <a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">all the features</a> included in Poznote.\n<br><br>\nClick the <code>+</code> button to create your first note.\n<br><br>\nInside a note, type <code>/</code> or right click to open the commands menu."
+    "content": "Poznote is a note-taking and documentation platform.\n\nDiscover [all the features](https://poznote.com/index.html#features) included in Poznote.\n\nClick the `+` button to create your first note.\n\nInside a note, type `/` or right click to open the commands menu."
   },
   "markdown_syntax": {
     "menu_item": "Markdown syntax",
@@ -65,7 +65,6 @@
     "calendar": "Calendar",
     "confirm_action": "Confirm Action",
     "confirmation": "Confirmation",
-    "convert": "Convert",
     "date": {
       "days_ago": "days ago",
       "today": "Today",
@@ -134,8 +133,8 @@
       "language": "Change the language of the interface.",
       "main_font": "Choose the font used throughout the application.",
       "markdown_font": "Choose the font used in the markdown editor.",
-      "markdown_default_view_mode": "Choose whether markdown notes open in preview, edit, live preview, rich text or split mode.",
-      "markdown_new_note_view_mode": "Choose whether a new markdown note opens in split, edit, live preview or rich text mode. With live preview or rich text, the other notes switch to that view too. On a phone a new note never opens in split mode.",
+      "markdown_default_view_mode": "Choose whether notes open in preview, edit, live preview, rich text or split mode.",
+      "markdown_new_note_view_mode": "Choose whether a new note opens in split, edit, live preview or rich text mode. With live preview or rich text, the other notes switch to that view too. On a phone a new note never opens in split mode.",
       "font_size": "Adjust the font size of notes, sidebar, code blocks, the folder path, tags, attachments and backlinks rows, and the settings page.",
       "index_icon_scale": "Adjust the size of the icons in the note list.",
       "icon_rail_scale": "Adjust the size of the icons in the icon sidebar.",
@@ -143,7 +142,6 @@
       "date_time_format": "Choose how dates and times are displayed.",
       "note_age_filter": "Only show notes updated within the chosen number of days.",
       "tasklist_insert_order": "Choose whether new tasks are added to the top or the bottom of task lists.",
-      "diary_note_type": "Choose the note format used for new diary entries.",
       "diary_date_format": "Choose the date format used to title new diary entries.",
       "show_created": "Show the creation date in the note header.",
       "note_icons": "Show custom icons next to note titles in the list.",
@@ -153,11 +151,11 @@
       "folder_icon_opens_kanban": "A click on a folder icon in the notes list opens the folder's Kanban view instead of the icon picker. The icon can still be changed from the folder menu or from the Kanban view.",
       "folder_count_parentheses": "Show the number of notes of a folder in parentheses, like (12), instead of a small pill.",
       "note_width": "Adjust the maximum width of the note content, as a percentage of the note column.",
-      "markdown_split_card_view": "Display markdown notes in a framed split view with editor and preview.",
+      "markdown_split_card_view": "Display notes in a framed split view with editor and preview.",
       "markdown_split_preview_left": "In split mode, show the preview on the left and the editor on the right.",
-      "markdown_heading_underline": "Draw a line under the level 1 and level 2 headings of markdown notes.",
+      "markdown_heading_underline": "Draw a line under the level 1 and level 2 headings of notes.",
       "markdown_editor_word_wrap": "Wrap long lines in the markdown editor and the live preview instead of scrolling horizontally. The note itself is not changed. Rich text always wraps.",
-      "markdown_colored": "Color markdown notes: pick a color for each heading level, inline code, code block background, quotes, table headers and separators.",
+      "markdown_colored": "Color notes: pick a color for each heading level, inline code, code block background, quotes, table headers and separators.",
       "code_wrap": "Wrap long lines in code blocks instead of scrolling horizontally.",
       "code_line_numbers": "Show line numbers in code blocks in the markdown preview.",
       "code_block_collapsed_lines": "How many lines of a code block stay on screen once it is folded, from 0 to 100. At 0 a folded block shows none of its listing. A block with no more lines than this is not offered the fold chevron, folding it would hide nothing.",
@@ -169,7 +167,7 @@
       "note_link_preview": "Hovering a link to another note shows that note in a small window, read only, without leaving the note you are in. Not on touch screens.",
       "note_virtual_space": "Leave empty room under the last line of a note, so the end of the text can be scrolled up to the middle of the screen instead of staying at the very bottom.",
       "default_image_border": "Display images in notes with a border and no padding by default.",
-      "spellcheck_html_notes": "Enable the browser spell checker in rich text and Markdown notes.",
+      "spellcheck_html_notes": "Enable the browser spell checker in notes.",
       "note_autocapitalize": "On a phone, the keyboard starts each sentence and each new line with a capital letter in notes and tasks. Your keyboard can also turn this off for every app.",
       "slash_menu_trigger": "On a computer, choose whether the command menu opens by typing /, with Alt + /, or not from the keyboard at all. A right-click in a note opens it whatever this is set to.",
       "slash_menu_trigger_mobile": "On mobile, choose whether the command menu opens by typing /, with Alt + / from a hardware keyboard, or not from the keyboard at all.",
@@ -214,7 +212,7 @@
       "login_disabled": "Choose the accounts that open without a password. The login page lists them under the password form, and anyone who reaches this instance can open them. When the only account of the instance is chosen, there is no login page at all. The API keeps asking for credentials.",
       "outbound_hosts": "Non-admin users can only connect webhooks, Git Sync and their own AI, transcription or MCP servers to public internet hosts. List here the local hosts or networks they may use, such as an Ollama or n8n server. Administrators are not limited.",
       "embeds": "Notes can embed content from these sites, such as a YouTube video or a GeoGebra applet. Switch off the ones your instance should never load. No other site can be framed, and no site can be added here.",
-      "markdown_view_cycle": "Choose the views the view menu of a markdown note offers besides the classic view (preview, with the pencil to edit). The views left out are not listed. With none chosen, the button is hidden. On a phone the menu never offers split mode.",
+      "markdown_view_cycle": "Choose the views the view menu of a note offers besides the classic view (preview, with the pencil to edit). The views left out are not listed. With none chosen, the button is hidden. On a phone the menu never offers split mode.",
       "connected_apps": "Connect chat apps such as ChatGPT or Claude to your notes through the MCP server, and disconnect them at any time.",
       "custom_logo": "Replace the Poznote logo with your own, for every user: in the browser tab, on the login page, in the icon rail and as the icon of the installed app.",
       "two_factor_required": "Every account that signs in with a password must use two-factor authentication. An account without it sets it up at its next sign-in, and sessions opened without it end. Its account password stops working through the API: apps use an app password instead. SSO sign-ins are not concerned, the identity provider handles their second factor.",
@@ -566,7 +564,6 @@
       "note_font_size": "Font size",
       "note_age_filter": "Note age filter",
       "tasklist_insert_order": "Task list insert order",
-      "diary_default_note_type": "Diary entry format",
       "diary_date_format": "Diary entry date format",
       "timezone": "Timezone",
       "date_time_format": "Date & time format",
@@ -735,7 +732,6 @@
     }
   },
   "download": "Download",
-  "convert": "Convert",
   "create": "Create",
   "edit": "Edit",
   "delete": "Delete",
@@ -796,8 +792,7 @@
   "attachments": {
     "empty": "No attachments.",
     "upload": {
-      "button_uploading": "Uploading...",
-      "uploading": "Uploading..."
+      "button_uploading": "Uploading..."
     },
     "actions": {
       "view": "View",
@@ -936,12 +931,11 @@
     "insert_markdown": {
       "title": "Insert Markdown",
       "menu_item": "Insert Markdown",
-      "hint": "Paste or type Markdown in the box below. It is converted to rich text that you can preview, then insert into your note.",
+      "hint": "Paste or type Markdown in the box below. Check how it looks in the preview, then insert it into your note.",
       "placeholder": "Paste or type Markdown here",
       "preview_label": "Preview",
       "insert": "Insert",
-      "converting": "Converting...",
-      "error": "Conversion failed. Please try again.",
+      "error": "Insertion failed. Please try again.",
       "no_note": "No note is open."
     },
     "update": {
@@ -1128,7 +1122,7 @@
     },
     "markdown_font": {
       "title": "Markdown editor font",
-      "description": "Font used while editing a markdown note. The rendered preview keeps the app font. Fonts use those installed on your device.",
+      "description": "Font used while editing a note. The rendered preview keeps the app font. Fonts use those installed on your device.",
       "options": {
         "inherit": "App font (default)",
         "monospace": "System monospace"
@@ -1247,11 +1241,8 @@
     "create": {
       "title_in_folder": "Create in {{folder}}",
       "folder_fallback": "folder",
-      "note": {
-        "title": "Rich text note"
-      },
       "markdown": {
-        "title": "Markdown note"
+        "title": "Note"
       },
       "task_list": {
         "title": "Task List"
@@ -1303,20 +1294,6 @@
       "message": "What do you want to move?",
       "move_link_only": "Move this shortcut only",
       "move_target_note": "Move the original note"
-    },
-    "convert": {
-      "title": "Convert Note",
-      "message": "Are you sure you want to convert this note?",
-      "to_html_title": "Convert to rich text",
-      "to_html_message": "This will convert your Markdown note to a rich text note.",
-      "to_html_warning": "Before converting this note, you may want to duplicate it to keep a copy in case the conversion doesn't meet your expectations.",
-      "to_markdown_title": "Convert to Markdown",
-      "to_markdown_message": "This will convert your rich text note to Markdown format. Embedded images will be saved as attachments.",
-      "to_markdown_warning": "Before converting this note, you may want to duplicate it to keep a copy in case the conversion doesn't meet your expectations.",
-      "converting": "Converting note...",
-      "success": "Note converted successfully!",
-      "error": "Error converting note",
-      "duplicate_button": "Duplicate"
     },
     "export": {
       "title": "Export Note",
@@ -1461,7 +1438,7 @@
     },
     "markdown_default_view_mode": {
       "title": "Default view mode",
-      "description": "Choose how markdown notes open:",
+      "description": "Choose how notes open:",
       "options": {
         "preview": "Preview",
         "edit": "Edit",
@@ -1717,7 +1694,6 @@
       "paste_note": "Paste here",
       "enter_note_name": "Please enter a note title",
       "attachments": "Attachments",
-      "convert_note": "Convert note",
       "keep_offline": "Keep offline",
       "stop_offline": "Stop keeping offline",
       "available_offline": "Available offline in this browser",
@@ -1832,8 +1808,7 @@
     "filter_folders": "Filter folders...",
     "filter_placeholder": "Filter notes by title, tags or ID...",
     "filter_type": "Filter by type",
-    "type_html": "Rich text",
-    "type_markdown": "Markdown",
+    "type_markdown": "Note",
     "type_tasklist": "Tasklist",
     "type_excalidraw": "Excalidraw",
     "filter_age": "Filter by age",
@@ -1880,9 +1855,6 @@
     "list": "List",
     "bullet_list": "Bullet list",
     "numbered_list": "Numbered list",
-    "lettered_list": "Lettered list",
-    "roman_list": "Roman numeral list",
-    "dash_list": "Dash list",
     "checklist": "Checklist",
     "done": "Done",
     "image": "Image",
@@ -1993,7 +1965,6 @@
     "copy": "Copy",
     "cut": "Cut",
     "paste": "Paste",
-    "paste_plain": "Paste without formatting",
     "paste_blocked": "The browser does not let Poznote read the clipboard here. Use {{shortcut}} to paste."
   },
   "api": {
@@ -2063,9 +2034,6 @@
       "align_left": "Left",
       "align_center": "Center",
       "align_right": "Right",
-      "reset_column_widths": "Reset column widths",
-      "fit_to_content": "Fit table to content",
-      "full_width": "Full-width table",
       "formulas": "Formulas",
       "formula_column": "Column",
       "formula_row": "Row",
@@ -2105,10 +2073,9 @@
     "errors": {
       "create_task_list": "Error creating task list",
       "create_task_list_prefix": "Error creating task list: ",
-      "create_markdown_note": "Error creating markdown note",
-      "create_markdown_note_prefix": "Error creating markdown note: ",
-      "conversion_failed_prefix": "Conversion error: {{error}}",
-      "network_error_converting": "Network error converting note"
+      "create_markdown_note": "Error creating note",
+      "create_markdown_note_prefix": "Error creating note: ",
+      "conversion_failed_prefix": "Conversion error: {{error}}"
     },
     "toolbar": {
       "favorite_add": "Add to favorites",
@@ -2116,13 +2083,11 @@
       "public_note": "Share note",
       "attachments_with_count": "Attachments ({{count}})",
       "menu_actions": "Menu actions",
-      "convert_to_html": "Convert to rich text",
       "note_width": "Note width",
       "note_width_current": "Note width: {{width}}",
       "note_width_default": "Default ({{width}})",
       "split_width": "Split view width",
       "split_resize": "Drag to resize the panes",
-      "convert_to_markdown": "Convert to Markdown",
       "share_note": "Share",
       "copy_as_markdown": "Copy as Markdown",
       "copied_as_markdown": "Copied as Markdown",
@@ -2204,8 +2169,7 @@
       "value_copied": "{{value}} copied"
     },
     "editor": {
-      "placeholder_desktop": "Enter text, use / or right-click for command menu, paste images or drop an image at cursor.",
-      "placeholder_mobile": "Enter text or paste images here..."
+      "placeholder_desktop": "Enter text, use / or right-click for command menu, paste images or drop an image at cursor."
     }
   },
   "editor": {
@@ -2282,7 +2246,6 @@
       "insert_excalidraw": "Insert Excalidraw diagram",
       "insert_emoji": "Insert emoji",
       "insert_table": "Insert table",
-      "insert_checklist": "Insert checklist",
       "toggle_checklist": "Toggle checklist",
       "remove_checklist": "Remove checkboxes",
       "add_separator": "Add separator",
@@ -2313,10 +2276,6 @@
       "cancel": "Cancel",
       "save": "Save"
     },
-    "paste": {
-      "images_dropped_one": "1 image could not be pasted. Copy it on its own to add it.",
-      "images_dropped_other": "{{count}} images could not be pasted. Copy them one by one to add them."
-    },
     "view_menu": {
       "title": "Change view",
       "classic": "Classic",
@@ -2343,22 +2302,11 @@
     "add_border_no_padding": "Add border without padding",
     "remove_border_no_padding": "Remove border without padding",
     "delete_image": "Delete image",
-    "links": "Links",
-    "open_link": "Open link",
-    "add_link": "Add link",
-    "edit_link": "Edit link",
-    "remove_link": "Remove link",
     "image_copied": "Image copied",
     "copy_failed": "The image could not be copied.",
     "copy_blocked": "The browser only lets Poznote copy images over HTTPS.",
     "link_modal": {
-      "title_add": "Add link to image",
-      "title_edit": "Edit image link",
-      "description": "This link will make the image clickable when the note is shared.",
-      "url_label": "Enter URL:",
-      "url_placeholder": "https://www.example.com",
-      "cancel": "Cancel",
-      "ok": "OK"
+      "url_label": "Enter URL:"
     }
   },
   "backup_export": {
@@ -2717,7 +2665,7 @@
       },
       "import_notes": {
         "title": "Import notes?",
-        "body": "This will import all HTML files from the ZIP. Files will be added to your existing notes collection.",
+        "body": "This will import all the notes from the ZIP (HTML files are converted to Markdown). They are added to your existing notes.",
         "confirm": "Yes, Import notes"
       },
       "import_attachments": {
@@ -2740,7 +2688,7 @@
       "ok": "OK",
       "no_zip_selected_title": "No ZIP file selected",
       "no_zip_selected_restore": "Please select a complete backup ZIP file before proceeding with restore.",
-      "no_zip_selected_notes": "Please select a ZIP file containing HTML notes before proceeding with import.",
+      "no_zip_selected_notes": "Please select a ZIP file containing notes before proceeding with import.",
       "no_zip_selected_attachments": "Please select a ZIP file containing attachments before proceeding with import.",
       "no_sql_selected_title": "No SQL file selected",
       "no_sql_selected_body": "Please select a SQL file before proceeding with database import.",
@@ -3630,17 +3578,6 @@
       "show_all": "Show all",
       "no_changes": "No changes found in debug."
     },
-    "limitations": {
-      "title": "Synchronization Limitations",
-      "element": "Element",
-      "html_notes": "HTML Notes",
-      "markdown_notes": "Markdown Notes",
-      "text_content": "Text content",
-      "attachments": "File attachments",
-      "embedded_images": "Images",
-      "metadata": "Metadata (tags, date, ID)",
-      "embedded_note": "Embedded images are preserved in HTML but not displayed on {{provider}}"
-    },
     "not_configured": {
       "title": "{{provider}} Sync Not Configured",
       "description": "To use {{provider}} synchronization, you need to configure your {{provider}} credentials in the .env file.",
@@ -3666,7 +3603,7 @@
       "name": "Notes by title and folders by name, from A to Z",
       "date_modified": "Most recently modified notes first",
       "date_created": "Most recently created notes and folders first",
-      "type": "Notes grouped by type (note, markdown, task list, drawing, link), then by title",
+      "type": "Notes grouped by type (note, task list, drawing, link), then by title",
       "custom": "The order you set by dragging notes and folders"
     },
     "menu_items": {
@@ -3759,7 +3696,7 @@
       "user_description": "Number of notes and disk space used by your account.",
       "user_s3_notice": "Attachments are stored in S3 storage rather than locally, as configured by the administrator.",
       "db_help": "The database stores your settings and the raw text of your notes, used for fast search.",
-      "files_help": "The files are the contents of your notes, in HTML or Markdown format.",
+      "files_help": "The files are the contents of your notes.",
       "table_id": "ID",
       "table_account": "Account",
       "table_notes": "Notes",
@@ -5639,7 +5576,7 @@
     "tree_delete": "Move the selected notes and folders to the trash",
     "focus_mode": "Turn focus mode on or off",
     "search_notes": "Search the notes",
-    "markdown_view_toggle": "Switch a Markdown note between edit and preview",
+    "markdown_view_toggle": "Switch a note between edit and preview",
     "new_note": "Create a note:"
   },
   "account_note": {
@@ -5724,8 +5661,7 @@
     },
     "new": {
       "button": "New note",
-      "note": "Note",
-      "markdown": "Markdown note",
+      "markdown": "Note",
       "tasklist": "Task list"
     },
     "note": {
@@ -5852,7 +5788,6 @@
     "no_differences": "No differences",
     "no_differences_hint": "Both versions hold the same content, title and tags.",
     "no_previous": "This is the oldest revision: there is nothing before it to compare with.",
-    "text_compare_hint": "Rich-text notes are compared on their text: a change of formatting alone does not show.",
     "markdown_preview": "Preview",
     "markdown_source": "Source",
     "empty_content": "(Empty content)",
@@ -6169,5 +6104,13 @@
       "copy_only": "Only an administrator can move a note to another account: send a copy instead.",
       "no_recipient": "Name the account to send it to."
     }
+  },
+  "conversion_notice": {
+    "title": "Your notes are now Markdown notes",
+    "what": "Poznote 7.0 converted your rich-text notes to Markdown. They keep their text, formatting, images and attachments, and open in the Rich text view, which shows them as before.",
+    "why": "Poznote had two editors for the same notes, so every feature was built and fixed twice. Markdown is a standard plain-text format that AI agents read and write well, and a single editor makes Poznote lighter, faster and more stable.",
+    "backup": "A complete backup of your account, taken just before the conversion, is kept on the server. To go back to version 6, restore it in a Poznote 6 instance.",
+    "download": "Download the backup",
+    "close": "Got it"
   }
 }

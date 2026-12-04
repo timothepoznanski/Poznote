@@ -191,7 +191,7 @@ user 对象永远不包含密码、密码哈希或 OIDC 令牌。
 |---|---|---|
 | `id` | integer | 笔记 id，可用于 [REST API](API-REST.md)（`GET /api/v1/notes/{id}`） |
 | `heading` | string | 笔记标题 |
-| `type` | string | `note`（HTML）或 `markdown` |
+| `type` | string | `markdown`、`tasklist`、`excalidraw` 或 `linked` |
 | `workspace` | string | 笔记所在的工作区 |
 | `folder` | string | 笔记所在的文件夹 |
 | `created` | string | 创建时间戳 |

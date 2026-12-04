@@ -1,6 +1,6 @@
 /**
  * Public Note Editing
- * Lets visitors edit the text of a publicly shared HTML/markdown note when the
+ * Lets visitors edit the source of a publicly shared Markdown note when the
  * share's access mode is 'edit'. Loaded only on editable shares.
  * CSP-compliant external script.
  */
@@ -27,7 +27,6 @@
     const cancelBtn = document.getElementById('publicEditCancel');
     if (!contentDiv || !editBtn || !saveBtn || !cancelBtn) return;
 
-    const isMarkdown = config.noteType === 'markdown';
     // Direct shares authenticate with the note token; notes opened through a
     // shared folder use folder_token + note_id (the server provides the query).
     const apiAuthQuery = config.apiAuthQuery || ('token=' + encodeURIComponent(config.token));
@@ -113,7 +112,7 @@
 
     function getEditorValue() {
         if (!editorEl) return '';
-        return isMarkdown ? editorEl.value : editorEl.innerHTML;
+        return editorEl.value;
     }
 
     function isDirty() {
@@ -123,18 +122,10 @@
     function buildEditor() {
         if (editorEl) return editorEl;
 
-        if (isMarkdown) {
-            editorEl = document.createElement('textarea');
-            editorEl.className = 'public-note-editor public-note-editor-markdown';
-            editorEl.value = config.editableContent;
-            editorEl.setAttribute('spellcheck', 'false');
-        } else {
-            editorEl = document.createElement('div');
-            editorEl.className = 'public-note-editor public-note-editor-html content';
-            // Server-sanitized HTML (sanitizePublicNoteHtml) - safe to inject.
-            editorEl.innerHTML = config.editableContent;
-            editorEl.setAttribute('contenteditable', 'true');
-        }
+        editorEl = document.createElement('textarea');
+        editorEl.className = 'public-note-editor public-note-editor-markdown';
+        editorEl.value = config.editableContent;
+        editorEl.setAttribute('spellcheck', 'false');
 
         contentDiv.parentNode.insertBefore(editorEl, contentDiv.nextSibling);
         return editorEl;
@@ -180,11 +171,7 @@
         if (editorEl) {
             editorEl.hidden = true;
             // Reset discarded changes so re-entering edit mode starts clean.
-            if (isMarkdown) {
-                editorEl.value = config.editableContent;
-            } else {
-                editorEl.innerHTML = config.editableContent;
-            }
+            editorEl.value = config.editableContent;
         }
         contentDiv.hidden = false;
         editBtn.hidden = false;
@@ -219,7 +206,9 @@
         fetch(`${apiBaseUrl}/public/notes/content?${apiAuthQuery}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content: getEditorValue(), editor_session_id: getEditorSessionId() })
+            // content_format: this editor sends the note's Markdown source, never
+            // HTML for the server to convert
+            body: JSON.stringify({ content: getEditorValue(), editor_session_id: getEditorSessionId(), content_format: 'markdown' })
         })
             .then(response => response.json().then(data => ({ status: response.status, data })))
             .then(({ status, data }) => {

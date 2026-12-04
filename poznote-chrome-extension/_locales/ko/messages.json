@@ -228,7 +228,7 @@
     "message": "업로드 실패"
   },
   "unsupportedNoteType": {
-    "message": "페이지는 HTML 또는 Markdown 노트에만 추가할 수 있습니다."
+    "message": "페이지는 Markdown 노트에만 추가할 수 있습니다."
   },
   "noteChanged": {
     "message": "그 사이에 노트가 변경되었습니다. 다시 시도하세요."

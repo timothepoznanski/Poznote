@@ -228,7 +228,7 @@
     "message": "Error al subir"
   },
   "unsupportedNoteType": {
-    "message": "Las páginas solo se pueden añadir a notas HTML o Markdown."
+    "message": "Las páginas solo se pueden añadir a notas Markdown."
   },
   "noteChanged": {
     "message": "La nota ha cambiado mientras tanto, inténtalo de nuevo."

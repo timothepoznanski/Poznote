@@ -47,7 +47,7 @@ function dashboardFolderHasNotes(int $id, array &$folders): bool {
 
 function dashboardBuildNoteData(array $note, string $pageWorkspace): array {
     $noteId  = (int)$note['id'];
-    $preview = dashboardBuildNotePreview($noteId, (string)($note['type'] ?? 'note'));
+    $preview = dashboardBuildNotePreview($noteId, (string)($note['type'] ?? 'markdown'));
     $heading = trim((string)($note['heading'] ?? ''));
     if ($heading === '') $heading = t('common.untitled', [], 'Untitled');
     $tags = array_values(array_filter(array_map('trim', explode(',', (string)($note['tags'] ?? '')))));
@@ -59,7 +59,7 @@ function dashboardBuildNoteData(array $note, string $pageWorkspace): array {
         'id'        => $noteId,
         'heading'   => $heading,
         // A task list opens in the card's modal (js/dashboard-note-modal.js)
-        'type'      => (string)($note['type'] ?? 'note'),
+        'type'      => (string)($note['type'] ?? 'markdown'),
         // newtab=1 tells tabs.js to open the note as a new internal tab
         // instead of replacing the active one (see _init in js/tabs.js).
         'url'       => 'index.php?note=' . $noteId . '&newtab=1' . ($pageWorkspace !== '' ? '&workspace=' . urlencode($pageWorkspace) : ''),

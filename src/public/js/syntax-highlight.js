@@ -233,10 +233,6 @@
             (preElement ? preElement.getAttribute('data-language') : '') || '').trim();
         if (dataLanguage) return false;
 
-        // Toolbar-inserted blocks (js/toolbar-format.js) carry the tag as a class:
-        // the CSS draws a "CODE" badge for pre.code-block:not([data-language]).
-        if (preElement && preElement.classList.contains('code-block')) return false;
-
         if (codeEl.hasAttribute('data-auto-language')) return true;
 
         return !/(?:^|\s)(?:language|lang)-\S+/.test(codeEl.className || '');
@@ -300,116 +296,6 @@
     }
 
     /**
-     * Caret preservation across code block rebuilds: the caret position is
-     * remembered as a plain character offset (BR counts as one newline) and
-     * restored by walking the rebuilt text nodes.
-     */
-    function computeCaretTextOffset(codeEl) {
-        var selection = window.getSelection ? window.getSelection() : null;
-        if (!selection || !selection.rangeCount) return null;
-
-        var range = selection.getRangeAt(0);
-        var container = range.startContainer;
-        var startOffset = range.startOffset;
-        if (!codeEl.contains(container)) return null;
-
-        var count = 0;
-        var found = false;
-
-        function walk(node) {
-            if (found) return;
-
-            if (node.nodeType === Node.TEXT_NODE) {
-                if (node === container) {
-                    count += startOffset;
-                    found = true;
-                } else {
-                    count += (node.nodeValue || '').length;
-                }
-                return;
-            }
-
-            if (node.nodeType !== Node.ELEMENT_NODE) return;
-
-            if (node.tagName === 'BR') {
-                count += 1;
-                if (node === container) found = true;
-                return;
-            }
-
-            var children = node.childNodes;
-            for (var i = 0; i < children.length; i++) {
-                if (node === container && i === startOffset) {
-                    found = true;
-                    return;
-                }
-                walk(children[i]);
-                if (found) return;
-            }
-            if (node === container) found = true;
-        }
-
-        walk(codeEl);
-        if (!found) return null;
-
-        // After insertLineBreak, Chrome anchors the selection at the end of
-        // the text node BEFORE the <br> even though the visible caret sits on
-        // the next line. Count the break so the caret is restored there.
-        // Only right after a break: text typed at the end of a line that
-        // ends in a <br> leaves the same DOM, with the caret on that line.
-        if (lastInputWasLineBreak && container.nodeType === Node.TEXT_NODE &&
-            startOffset === (container.nodeValue || '').length &&
-            container.nextSibling && container.nextSibling.nodeType === 1 &&
-            container.nextSibling.tagName === 'BR') {
-            count += 1;
-        }
-
-        return count;
-    }
-
-    function restoreCaretAtTextOffset(codeEl, offset) {
-        if (offset === null || offset === undefined) return;
-
-        var walker = document.createTreeWalker(codeEl, NodeFilter.SHOW_TEXT, null);
-        var remaining = offset;
-        var node;
-        var target = null;
-        var targetOffset = 0;
-        var lastNode = null;
-
-        // On an exact node boundary, prefer the START of the next node: line
-        // wrappers end with a newline text node, and stopping at its end would
-        // put the caret on the previous line's side of the span boundary.
-        while ((node = walker.nextNode())) {
-            var len = (node.nodeValue || '').length;
-            if (remaining < len) {
-                target = node;
-                targetOffset = remaining;
-                break;
-            }
-            remaining -= len;
-            lastNode = node;
-        }
-        if (!target && lastNode && remaining === 0) {
-            target = lastNode;
-            targetOffset = (lastNode.nodeValue || '').length;
-        }
-
-        var range = document.createRange();
-        if (target) {
-            range.setStart(target, targetOffset);
-        } else {
-            range.selectNodeContents(codeEl);
-            range.collapse(false);
-        }
-        range.collapse(true);
-
-        var selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-    }
-
-    /**
      * Remove .code-line wrappers, keeping the inner markup and the exact
      * visible text (a wrapper without a trailing newline still rendered as a
      * full line, so a real newline is materialized in its place).
@@ -467,8 +353,9 @@
 
     /**
      * True when the .code-line structure no longer matches one logical line
-     * per wrapper (Shift+Enter inserts BRs, paste adds newlines, backspace
-     * merges lines), or when stray nodes ended up outside the wrappers.
+     * per wrapper, or when stray nodes ended up outside the wrappers: a block
+     * highlighted again after it was numbered (applySyntaxHighlighting
+     * rewrites its content) keeps the class but loses the wrappers.
      */
     function isCodeLineStructureDesynced(codeEl) {
         var spans = [];
@@ -500,10 +387,8 @@
 
     /**
      * Wrap each line of a code block in a .code-line span so CSS counters can
-     * draw a line-number gutter (code_block_line_numbers setting). Works on
-     * rendered markdown preview blocks and on editable HTML-note blocks; the
-     * wrappers are stripped from editable blocks before storage by
-     * normalizeCodeBlocksForStorage() in js/notes.js.
+     * draw a line-number gutter (code_block_line_numbers setting), on the
+     * rendered blocks of a Markdown preview.
      */
     function applyCodeLineNumbersToElement(codeEl) {
         if (!isCodeLineNumberCandidate(codeEl)) {
@@ -512,11 +397,7 @@
             // so drop any gutter it still carries.
             if (codeEl && (codeEl.classList.contains('code-line-numbers') ||
                 codeEl.querySelector('.code-line'))) {
-                var strippedCaret = codeEl.isContentEditable ? computeCaretTextOffset(codeEl) : null;
                 unwrapCodeLineNumbers(codeEl);
-                if (strippedCaret !== null) {
-                    restoreCaretAtTextOffset(codeEl, strippedCaret);
-                }
             }
             return;
         }
@@ -524,12 +405,8 @@
         var alreadyNumbered = codeEl.classList.contains('code-line-numbers');
         if (alreadyNumbered && !isCodeLineStructureDesynced(codeEl)) return;
 
-        var caretOffset = codeEl.isContentEditable ? computeCaretTextOffset(codeEl) : null;
-        var rebuilt = false;
-
         if (alreadyNumbered || codeEl.querySelector('.code-line')) {
             unwrapCodeLineNumbers(codeEl);
-            rebuilt = true;
         }
 
         var text = getCodeBlockSourceText(codeEl);
@@ -561,38 +438,11 @@
             codeEl.classList.add('code-line-numbers');
             var digits = Math.max(2, String(lines.length).length);
             codeEl.style.setProperty('--code-line-number-digits', digits + 'ch');
-            rebuilt = true;
         }
-
-        // Only touch the selection when the DOM was actually rebuilt: a
-        // restore always collapses to a caret, which would destroy an
-        // in-progress user selection on untouched blocks.
-        if (rebuilt && caretOffset !== null) {
-            restoreCaretAtTextOffset(codeEl, caretOffset);
-        }
-    }
-
-    /**
-     * Keep the browser spell checker (spellcheck_html_notes setting) off the
-     * code of an HTML note, blocks and inline code: code is not prose, and
-     * every identifier came out underlined. The Markdown editor does the
-     * same for its code (build/markdown-editor/src/main.js). Display only:
-     * normalizeCodeBlocksForStorage() in js/notes.js strips it again.
-     */
-    function disableCodeSpellcheck(root) {
-        var elements = root.querySelectorAll ? Array.from(root.querySelectorAll('.noteentry pre, .noteentry code')) : [];
-        if ((root.tagName === 'PRE' || root.tagName === 'CODE') && root.closest && root.closest('.noteentry')) elements.push(root);
-        elements.forEach(function(element) {
-            if (element.getAttribute('spellcheck') !== 'false') {
-                element.setAttribute('spellcheck', 'false');
-            }
-        });
     }
 
     function applyCodeLineNumbers(container) {
         var root = (container && container.querySelectorAll) ? container : document;
-
-        disableCodeSpellcheck(root);
 
         // (the choices made on the blocks of a Markdown preview, js/copy-code-on-focus.js)
         if (typeof window.restoreMarkdownPreviewLineNumbers === 'function') {
@@ -608,432 +458,10 @@
             } else if (codeEl.classList.contains('code-line-numbers') ||
                 codeEl.querySelector('.code-line')) {
                 // Turned off (globally or per block) while a gutter was drawn
-                var caret = codeEl.isContentEditable ? computeCaretTextOffset(codeEl) : null;
                 unwrapCodeLineNumbers(codeEl);
-                if (caret !== null) restoreCaretAtTextOffset(codeEl, caret);
             }
         });
     }
-
-    /**
-     * Live token colours for the code blocks of a note being edited (issue
-     * #1695). Blocks were only turned into hljs spans on load, paste and
-     * language change, so new code stayed uncoloured until a reload, and text
-     * typed next to a token went into its span and took its colour (a line
-     * opened above a comment came out as a comment). Rebuilding the spans
-     * while typing fixed that but emptied the browser's undo history: Ctrl+Z
-     * then did nothing. So an editable block keeps plain text and its tokens
-     * are painted over it as ranges (CSS Custom Highlight API), which leaves
-     * the DOM the browser edits alone. One highlight per colour group of
-     * css/syntax-highlight.css, painted by its ::highlight(pz-syntax-*) rules.
-     * Browsers without the API keep the spans drawn on load.
-     */
-    var supportsLiveTokens = typeof CSS !== 'undefined' && !!CSS.highlights &&
-        typeof Highlight === 'function' && typeof StaticRange === 'function';
-
-    var LIVE_TOKEN_GROUPS = {
-        'hljs-keyword': 'keyword', 'hljs-literal': 'keyword', 'hljs-doctag': 'keyword',
-        'hljs-template-tag': 'keyword', 'hljs-section': 'keyword',
-        'hljs-title': 'function', 'hljs-built_in': 'function', 'hljs-bullet': 'function',
-        'hljs-type': 'type',
-        'hljs-variable': 'variable', 'hljs-template-variable': 'variable', 'hljs-params': 'variable',
-        'hljs-property': 'variable', 'hljs-attr': 'variable', 'hljs-attribute': 'variable',
-        'hljs-selector-attr': 'variable',
-        'hljs-string': 'string',
-        'hljs-number': 'number',
-        'hljs-regexp': 'regexp', 'hljs-symbol': 'regexp', 'hljs-link': 'regexp',
-        'hljs-meta': 'meta',
-        'hljs-code': 'comment', 'hljs-comment': 'comment', 'hljs-formula': 'comment', 'hljs-quote': 'comment',
-        'hljs-name': 'tag', 'hljs-selector-tag': 'tag', 'hljs-selector-id': 'tag',
-        'hljs-selector-class': 'tag', 'hljs-selector-pseudo': 'tag',
-        'hljs-operator': 'text', 'hljs-punctuation': 'text', 'hljs-subst': 'text',
-        'hljs-emphasis': 'text', 'hljs-strong': 'text',
-        'hljs-addition': 'addition', 'hljs-deletion': 'deletion'
-    };
-
-    // codeEl -> Map(key -> { group, range }) currently painted
-    var liveTokenRanges = new Map();
-    // codeEl -> how long its last paint took, in ms
-    var liveTokenCost = new Map();
-    var liveTokenNodeIds = new WeakMap();
-    var nextLiveTokenNodeId = 1;
-
-    function getLiveTokenGroup(span) {
-        var classes = span.classList;
-        if (classes.contains('hljs-title') && classes.contains('class_')) return 'type';
-        if (classes.contains('hljs-variable') && classes.contains('language_')) return 'keyword';
-        if (classes.contains('hljs-char') && classes.contains('escape_')) return 'string';
-        for (var i = 0; i < classes.length; i++) {
-            if (LIVE_TOKEN_GROUPS[classes[i]]) return LIVE_TOKEN_GROUPS[classes[i]];
-        }
-        return null;
-    }
-
-    function getLiveTokenHighlight(group) {
-        var name = 'pz-syntax-' + group;
-        var highlight = CSS.highlights.get(name);
-        if (!highlight) {
-            highlight = new Highlight();
-            CSS.highlights.set(name, highlight);
-        }
-        return highlight;
-    }
-
-    function getLiveTokenNodeId(node) {
-        var id = liveTokenNodeIds.get(node);
-        if (!id) {
-            id = nextLiveTokenNodeId++;
-            liveTokenNodeIds.set(node, id);
-        }
-        return id;
-    }
-
-    function clearLiveTokens(codeEl) {
-        var painted = liveTokenRanges.get(codeEl);
-        liveTokenCost.delete(codeEl);
-        if (!painted) return;
-        painted.forEach(function(entry) {
-            getLiveTokenHighlight(entry.group).delete(entry.range);
-        });
-        liveTokenRanges.delete(codeEl);
-    }
-
-    /**
-     * The language a block is highlighted in, or null when it is not (no or
-     * unknown language tag, mermaid, plain block).
-     */
-    function getLiveTokenLanguage(codeEl) {
-        if (codeEl.classList.contains('language-mermaid') || isPlainBlockElement(codeEl)) return null;
-        var match = (codeEl.className || '').match(/language-([\w-]+)/);
-        return match && isKnownSyntaxHighlightLanguage(match[1]) ? match[1] : null;
-    }
-
-    function hasLiveTokenLineBreakInside(root) {
-        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-        var node;
-        while ((node = walker.nextNode())) {
-            var breakAt = (node.nodeValue || '').indexOf('\n');
-            if (breakAt !== -1 && breakAt < node.nodeValue.length - 1) return true;
-        }
-        return false;
-    }
-
-    /**
-     * Bring a block to what the live tokens paint over: plain text, one text
-     * node per line. A painted range sits on a node and an offset, so an
-     * edit then only moves the ranges of its own line. Typing keeps it so
-     * (Enter inserts a <br>). What has to be redone is the text set on load
-     * or by a language change (one node), and the spans drawn while the
-     * note was still read-only, as the edit lock keeps it until granted
-     * (js/note-edit-lock.js): text typed at their edge would land in them.
-     * The block is rebuilt off the document and swapped in at once (moving
-     * the nodes one by one cost seconds on a long block), and the caret is
-     * put back at the same place in the text.
-     */
-    function prepareLiveTokenBlock(codeEl) {
-        if (!codeEl.querySelector('span[class*="hljs-"]') && !hasLiveTokenLineBreakInside(codeEl)) return;
-
-        var caret = computeCaretTextOffset(codeEl);
-
-        var fragment = document.createDocumentFragment();
-        (function copy(from, to) {
-            for (var child = from.firstChild; child; child = child.nextSibling) {
-                if (child.nodeType === Node.ELEMENT_NODE && /(?:^|\s)hljs-/.test(child.getAttribute('class') || '')) {
-                    copy(child, to);
-                } else {
-                    var clone = child.cloneNode(false);
-                    to.appendChild(clone);
-                    if (child.nodeType === Node.ELEMENT_NODE) copy(child, clone);
-                }
-            }
-        })(codeEl, fragment);
-        fragment.normalize();
-
-        var walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT, null);
-        var lines = [];
-        var node;
-        while ((node = walker.nextNode())) lines.push(node);
-        lines.forEach(function(textNode) {
-            var breakAt;
-            while ((breakAt = textNode.nodeValue.indexOf('\n')) !== -1 && breakAt < textNode.nodeValue.length - 1) {
-                textNode = textNode.splitText(breakAt + 1);
-            }
-        });
-
-        codeEl.replaceChildren(fragment);
-        if (caret !== null) restoreCaretAtSourceOffset(codeEl, caret);
-    }
-
-    /**
-     * restoreCaretAtTextOffset() for a block that still has its <br>s:
-     * counts them as one character, as computeCaretTextOffset() does.
-     */
-    function restoreCaretAtSourceOffset(codeEl, offset) {
-        var textNodes = [];
-        var text = '';
-        for (var i = 0; i < codeEl.childNodes.length; i++) {
-            text += getTextWithCodeLineBreaks(codeEl.childNodes[i], textNodes, text.length);
-        }
-
-        var range = document.createRange();
-        range.selectNodeContents(codeEl);
-        range.collapse(false);
-        for (var n = 0; n < textNodes.length; n++) {
-            var length = textNodes[n].node.nodeValue.length;
-            // On a boundary, the start of the next node: a line's node ends
-            // with its newline, the caret belongs to the next line then. An
-            // offset on a <br> lands at the start of the node after it.
-            if (offset < textNodes[n].start + length || (n === textNodes.length - 1 && offset <= textNodes[n].start + length)) {
-                range.setStart(textNodes[n].node, Math.max(0, offset - textNodes[n].start));
-                range.collapse(true);
-                break;
-            }
-        }
-
-        var selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-    }
-
-    function paintLiveTokens(codeEl) {
-        // Blocks gone with the note they were in
-        liveTokenRanges.forEach(function(painted, block) {
-            if (!block.isConnected) clearLiveTokens(block);
-        });
-
-        var language = getLiveTokenLanguage(codeEl);
-        if (!language || !codeEl.isConnected || !codeEl.isContentEditable) {
-            clearLiveTokens(codeEl);
-            return;
-        }
-
-        var startedAt = performance.now();
-        prepareLiveTokenBlock(codeEl);
-        codeEl.classList.add('hljs');
-
-        var textNodes = [];
-        var text = '';
-        for (var i = 0; i < codeEl.childNodes.length; i++) {
-            text += getTextWithCodeLineBreaks(codeEl.childNodes[i], textNodes, text.length);
-        }
-
-        var result = null;
-        if (text.trim()) {
-            try {
-                result = hljs.highlight(text.replace(/\u00A0/g, ' '), { language: language, ignoreIllegals: true });
-            } catch (e) {
-                console.warn('Highlight.js error:', e);
-            }
-        }
-
-        // Token segments of the text, each with the colour group of its
-        // innermost coloured span
-        var segments = [];
-        if (result) {
-            var position = 0;
-            var tokens = document.createElement('template');
-            tokens.innerHTML = result.value;
-            (function walk(node, group) {
-                for (var child = node.firstChild; child; child = child.nextSibling) {
-                    if (child.nodeType === Node.TEXT_NODE) {
-                        var length = (child.nodeValue || '').length;
-                        if (group && group !== 'text' && length) {
-                            segments.push({ start: position, end: position + length, group: group });
-                        }
-                        position += length;
-                    } else if (child.nodeType === Node.ELEMENT_NODE) {
-                        walk(child, getLiveTokenGroup(child) || group);
-                    }
-                }
-            })(tokens.content, null);
-        }
-
-        // Only what changed goes in and out of the highlights: replacing
-        // every range on each keystroke had the browser recompute the whole
-        // block, seconds per key in a long one
-        var previous = liveTokenRanges.get(codeEl) || new Map();
-        var painted = new Map();
-        var first = 0;
-        segments.forEach(function(segment) {
-            // Text nodes come in text order, and so do segments
-            while (first < textNodes.length &&
-                textNodes[first].start + textNodes[first].node.nodeValue.length <= segment.start) {
-                first++;
-            }
-            if (first >= textNodes.length) return;
-            var last = first;
-            while (last + 1 < textNodes.length && textNodes[last + 1].start < segment.end) {
-                last++;
-            }
-
-            var startNode = textNodes[first];
-            var endNode = textNodes[last];
-            var startOffset = Math.max(0, segment.start - startNode.start);
-            var endOffset = Math.min(endNode.node.nodeValue.length, segment.end - endNode.start);
-            if (startNode === endNode && startOffset >= endOffset) return;
-
-            var key = segment.group + ':' + getLiveTokenNodeId(startNode.node) + ':' + startOffset +
-                ':' + getLiveTokenNodeId(endNode.node) + ':' + endOffset;
-            var kept = previous.get(key);
-            if (kept) {
-                previous.delete(key);
-                painted.set(key, kept);
-                return;
-            }
-
-            // Static: the browser keeps a live Range up to date on every
-            // change to the document. The block is painted again after an
-            // edit anyway.
-            var range = new StaticRange({
-                startContainer: startNode.node, startOffset: startOffset,
-                endContainer: endNode.node, endOffset: endOffset
-            });
-            getLiveTokenHighlight(segment.group).add(range);
-            painted.set(key, { group: segment.group, range: range });
-        });
-
-        previous.forEach(function(entry) {
-            getLiveTokenHighlight(entry.group).delete(entry.range);
-        });
-        liveTokenRanges.set(codeEl, painted);
-        liveTokenCost.set(codeEl, performance.now() - startedAt);
-    }
-
-    /**
-     * The highlighted code block holding the caret, if any. The input event
-     * of a contenteditable note targets the .noteentry, never the block.
-     */
-    function getEditedCodeBlock(host) {
-        var selection = window.getSelection ? window.getSelection() : null;
-        var node = selection && selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
-        var el = node && node.nodeType !== 1 ? node.parentElement : node;
-        var codeEl = el && el.closest ? el.closest('pre code[class*="language-"]') : null;
-        return codeEl && host.contains(codeEl) ? codeEl : null;
-    }
-
-    var liveTokenTimer = null;
-    var liveTokenPending = new Set();
-
-    function paintPendingLiveTokens() {
-        liveTokenTimer = null;
-        var blocks = Array.from(liveTokenPending);
-        liveTokenPending.clear();
-        blocks.forEach(paintLiveTokens);
-    }
-
-    /**
-     * Paint on the next frame, or once typing slows down when a block takes
-     * long to paint (hundreds of lines), so keys never wait on the colours.
-     */
-    function scheduleLiveTokens(codeEl) {
-        liveTokenPending.add(codeEl);
-        if (liveTokenTimer !== null) return;
-
-        var cost = 0;
-        liveTokenPending.forEach(function(block) {
-            cost = Math.max(cost, liveTokenCost.get(block) || 0);
-        });
-        if (cost < 12) {
-            liveTokenTimer = requestAnimationFrame(paintPendingLiveTokens);
-        } else {
-            liveTokenTimer = setTimeout(paintPendingLiveTokens, Math.min(cost * 4, 600));
-        }
-    }
-
-    // A note opens read-only and turns editable once its edit lock is
-    // granted (js/note-edit-lock.js): its blocks were drawn as spans
-    // meanwhile, so they are painted from then on, before any typing
-    if (supportsLiveTokens && typeof MutationObserver === 'function') {
-        new MutationObserver(function(mutations) {
-            mutations.forEach(function(mutation) {
-                var entry = mutation.target;
-                if (entry.classList && entry.classList.contains('noteentry') && entry.isContentEditable &&
-                    entry.querySelector('pre code[class*="language-"]')) {
-                    applySyntaxHighlighting(entry);
-                }
-            });
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['contenteditable'], subtree: true });
-    }
-
-    // Editable HTML-note blocks drift out of sync while typing (Shift+Enter
-    // inserts a BR inside a .code-line wrapper, paste adds newlines, backspace
-    // merges lines), so re-sync shortly after the last input.
-    var editableRefreshTimer = null;
-    // Read by computeCaretTextOffset()
-    var lastInputWasLineBreak = false;
-    document.addEventListener('input', function(e) {
-        // Blocks with a per-block override need re-syncing even when the
-        // global setting is off, so this is no longer gated on the body class.
-        var host = e.target && e.target.closest ? e.target.closest('.noteentry') : null;
-        if (!host || !host.isContentEditable) return;
-
-        lastInputWasLineBreak = e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph';
-
-        // Code just inserted (slash menu, toolbar, paste) before its words get checked
-        var selection = window.getSelection ? window.getSelection() : null;
-        var editedNode = selection && selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
-        var editedElement = editedNode && editedNode.nodeType !== 1 ? editedNode.parentElement : editedNode;
-        var editedCode = editedElement && editedElement.closest ? editedElement.closest('pre, code') : null;
-        if (editedCode && host.contains(editedCode)) disableCodeSpellcheck(editedCode);
-
-        var editedCodeBlock = supportsLiveTokens ? getEditedCodeBlock(host) : null;
-        if (editedCodeBlock) scheduleLiveTokens(editedCodeBlock);
-
-        clearTimeout(editableRefreshTimer);
-        editableRefreshTimer = setTimeout(function() {
-            applyCodeLineNumbers(host);
-            // A re-sync rebuilds the lines from copies, taking the painted
-            // ranges with the old nodes; a language change ends here too
-            liveTokenRanges.forEach(function(painted, codeEl) {
-                if (host.contains(codeEl)) scheduleLiveTokens(codeEl);
-            });
-        }, 250);
-    });
-
-    // Arrow up in a numbered block: each line is a display:block .code-line,
-    // and Chromium does not stop on one that holds nothing but its newline.
-    // Going up, the caret jumped over every blank line (going down it does
-    // not). When the line above the caret's row is blank, the caret is put on
-    // it here; anything else is left to the browser.
-    function isBlankCodeLine(line) {
-        return !!line && line.classList && line.classList.contains('code-line') &&
-            (line.textContent === '\n' || line.textContent === '');
-    }
-
-    function isOnFirstRowOf(line, node, offset) {
-        // (a blank line has one row, and no rectangle for a caret on it)
-        if (isBlankCodeLine(line)) return true;
-        var caret = document.createRange();
-        caret.setStart(node, offset);
-        caret.collapse(true);
-        var caretRect = caret.getClientRects()[0];
-        var content = document.createRange();
-        content.selectNodeContents(line);
-        var firstRow = content.getClientRects()[0];
-        if (!caretRect || !firstRow) return false;
-        return caretRect.top < firstRow.bottom - 1;
-    }
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key !== 'ArrowUp' || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
-        var selection = window.getSelection ? window.getSelection() : null;
-        if (!selection || !selection.focusNode || (!e.shiftKey && !selection.isCollapsed)) return;
-        var focusNode = selection.focusNode;
-        var focusElement = focusNode.nodeType === 1 ? focusNode : focusNode.parentElement;
-        var line = focusElement && focusElement.closest ? focusElement.closest('code.code-line-numbers > .code-line') : null;
-        var host = line ? line.closest('.noteentry') : null;
-        if (!host || !host.isContentEditable) return;
-        var above = line.previousElementSibling;
-        if (!isBlankCodeLine(above) || !isOnFirstRowOf(line, focusNode, selection.focusOffset)) return;
-
-        var target = above.firstChild && above.firstChild.nodeType === 3 ? above.firstChild : above;
-        e.preventDefault();
-        if (e.shiftKey) {
-            selection.extend(target, 0);
-        } else {
-            selection.collapse(target, 0);
-        }
-    });
 
     /**
      * Apply syntax highlighting to all code blocks in a container
@@ -1050,7 +478,6 @@
         // Find all code blocks with a language class
         var codeBlocks = container.querySelectorAll('pre code[class*="language-"]');
         var highlightedAnyBlock = false;
-        var liveBlocks = [];
 
         codeBlocks.forEach(function(codeBlock) {
             // Skip if it's a mermaid block (handled separately)
@@ -1081,16 +508,6 @@
                               (preElement ? preElement.getAttribute('data-language') : null) || 
                               language;
 
-            // Painted once the line numbers below have settled the nodes
-            if (supportsLiveTokens && codeBlock.isContentEditable) {
-                if (dataLanguage) {
-                    codeBlock.setAttribute('data-language', dataLanguage);
-                    if (preElement) preElement.setAttribute('data-language', dataLanguage);
-                }
-                liveBlocks.push(codeBlock);
-                return;
-            }
-            
             // Remove hljs class to allow re-highlighting
             codeBlock.classList.remove('hljs');
             // Remove highlighted dataset to prevent the warning
@@ -1114,7 +531,6 @@
         });
 
         applyCodeLineNumbers(container);
-        liveBlocks.forEach(paintLiveTokens);
 
         if (highlightedAnyBlock) {
             scheduleSearchHighlightRefresh();

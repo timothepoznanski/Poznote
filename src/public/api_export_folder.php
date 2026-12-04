@@ -68,7 +68,7 @@ $readmeContent .= "This archive contains the folder '" . $folder_name . "' and a
 $readmeContent .= "Export date: " . date('Y-m-d H:i:s') . "\n\n";
 $readmeContent .= "## Structure\n\n";
 $readmeContent .= "- Subfolders are preserved in the archive\n";
-$readmeContent .= "- Notes are saved with their original type (.html or .md)\n";
+$readmeContent .= "- Notes are saved as .md files, task lists and drawings as .html\n";
 $readmeContent .= "- Markdown files include YAML front matter with metadata (title, tags, etc.)\n\n";
 
 $zip->addFromString('README.md', $readmeContent);
@@ -107,7 +107,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $noteId = $row['id'];
     $heading = $row['heading'] ?: 'New note';
     $note_folder_id = $row['folder_id'] ?? null;
-    $noteType = $row['type'] ?? 'note';
+    $noteType = $row['type'] ?? 'markdown';
     
     $fileExtension = ($noteType === 'markdown') ? 'md' : 'html';
     

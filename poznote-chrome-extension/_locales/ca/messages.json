@@ -228,7 +228,7 @@
     "message": "No s'ha pogut pujar"
   },
   "unsupportedNoteType": {
-    "message": "Les pàgines només es poden afegir a notes HTML o Markdown."
+    "message": "Les pàgines només es poden afegir a notes Markdown."
   },
   "noteChanged": {
     "message": "La nota ha canviat mentrestant; torneu-ho a provar."

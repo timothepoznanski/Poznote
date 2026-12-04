@@ -415,7 +415,7 @@ function _mdRenderLinkText(linkText) {
     }
     html += _mdEscapeInlineText(linkText.slice(last));
 
-    html = html.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, function (whole, prefix, url) {
+    html = html.replace(/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/g, function (whole, prefix, url) {
         var parts = _mdSplitAutolinkTrailing(url);
         return parts[0] ? prefix + protect(parts[0]) + parts[1] : whole;
     });
@@ -864,8 +864,9 @@ function _mdOrderedListStart(marker) {
  * Opening tag of an ordered list. The note draws the numbers with the CSS
  * counter "item" (css/checklists.css, css/markdown.css), which cannot read the
  * start attribute, so a list that does not start at 1 also carries the
- * matching counter-reset: the markup rich-text notes store since #1534
- * (poznoteListStartStyle() of lib/html-sanitize.php).
+ * matching counter-reset (#1534, #1831, poznoteListStartStyle() of
+ * lib/html-sanitize.php). Same as markdownOrderedListOpenTag() in
+ * markdown_parser.php.
  */
 function _mdOrderedListOpenTag(start) {
     if (start === null || start === undefined) return '<ol>';
@@ -891,6 +892,7 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
     let baseIndent = null;
     let baseMarkerType = null; // 'bullet' or 'number'
     let startNumber = null;
+    let lastBaseNumber = null; // number of the last top-level item of an ordered list
 
     while (currentIndex < ctx.lines.length) {
         let currentLine = ctx.lines[currentIndex];
@@ -934,6 +936,13 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
                 if (lookMatch && baseIndent !== null && lookMatch[1].length === baseIndent &&
                     (isTaskList || lookMarkerType === baseMarkerType)) {
                     foundContinuation = true;
+                }
+
+                // "1." after a blank line, following an item numbered 2 or more, is
+                // a list that starts again (same rule as markdown_parser.php)
+                if (foundContinuation && !isTaskList && baseMarkerType === 'number' && baseIndent === 0 &&
+                    lookMatch[2] === '1.' && lastBaseNumber !== null && lastBaseNumber >= 2) {
+                    foundContinuation = false;
                 }
 
                 // Stop looking after we find non-blank content
@@ -1006,6 +1015,10 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
             if (!isTaskList && markerType === 'number') {
                 startNumber = _mdOrderedListStart(marker);
             }
+        }
+        if (!isTaskList && markerType === 'number' && indent === baseIndent) {
+            const markerParts = String(marker).replace(/\.$/, '').split('.');
+            lastBaseNumber = parseInt(markerParts[markerParts.length - 1], 10);
         }
 
         // If marker type changed at SAME indentation level at root (indent=0),
@@ -1226,8 +1239,9 @@ function parseMarkdown(text) {
 
     // Only match $ if not preceded by \ or $ (to allow escaping and avoid matching $$)
     // and if not followed by a space (opening) and content doesn't end with a space (closing)
-    // also ensures it's not followed by a digit to avoid matching currency like $10 and $20
-    text = text.replace(/(?<![\\$])\$(?!\$)([^\s$](?:[^\$]*?[^\s$])?)\$(?!\d)/g, function (match, math) {
+    // also ensures it's not followed by a digit to avoid matching currency like $10 and $20.
+    // An escaped \$ never closes a formula (it cannot open one either, see the lookbehind).
+    text = text.replace(/(?<![\\$])\$(?!\$)([^\s$](?:[^\$]*?[^\s$\\])?)\$(?!\d)/g, function (match, math) {
         let placeholder = '\x00MATHINLINE' + mathInlineIndex + '\x00';
         protectedMathInline[mathInlineIndex] = math.trim();
         mathInlineIndex++;
@@ -1614,7 +1628,10 @@ function parseMarkdown(text) {
         // part of it.
         var protectedUrls = [];
         function linkifyPlainUrls(input) {
-            var urlRegex = /(^|[\s(])((?:https?:\/\/)[^\s<]+)/g;
+            // An address stops at a placeholder (\x00…) and at an escaped < or >:
+            // swallowing a protected span put its tag inside href="…", whose
+            // quote then let the span's style write attributes of the link
+            var urlRegex = /(^|[\s(])((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/g;
             return input.replace(urlRegex, function (match, prefix, url) {
                 var parts = _mdSplitAutolinkTrailing(url);
                 url = parts[0];
@@ -1636,7 +1653,7 @@ function parseMarkdown(text) {
         });
 
         // Handle angle bracket URLs <https://example.com>
-        text = text.replace(/&lt;(https?:\/\/[^>]+)&gt;/g, function (match, url) {
+        text = text.replace(/&lt;(https?:\/\/(?:(?!&lt;|&gt;)[^\s\x00])+)&gt;/g, function (match, url) {
             protectedUrls.push('<a href="' + _mdEscapeAttributeQuotes(url) + '" target="_blank" rel="noopener">' + url + '</a>');
             return '\x00URL' + (protectedUrls.length - 1) + '\x00';
         });
@@ -1698,6 +1715,50 @@ function parseMarkdown(text) {
     // else keeps the historical inline-styles-joined-by-<br> behavior. Blank
     // lines adjacent to those blocks are dropped since the block provides its
     // own spacing.
+    // A run of list lines inside a quote or a callout body (same as
+    // $renderQuoteList in markdown_parser.php): nested by indentation, with the
+    // start number of an ordered list and the box of a task. The boxes are
+    // disabled, having no data-line to write back to. Before 7.0 a rich-text
+    // callout could hold a list, and the conversion writes it as "> - item".
+    function renderQuoteList(listLines) {
+        let html = '';
+        const stack = [];
+        for (const line of listLines) {
+            const m = line.match(/^(\s*)([-*+]|(\d{1,9})[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/);
+            if (!m) continue;
+            const indent = m[1].replace(/\t/g, '    ').length;
+            const tag = m[3] !== undefined ? 'ol' : 'ul';
+            const task = m[4] !== undefined;
+            while (stack.length && indent < stack[stack.length - 1].indent) {
+                html += '</li></' + stack.pop().tag + '>';
+            }
+            let top = stack.length ? stack[stack.length - 1] : null;
+            if (top && indent === top.indent && tag !== top.tag) {
+                html += '</li></' + stack.pop().tag + '>';
+                top = stack.length ? stack[stack.length - 1] : null;
+            }
+            if (top && indent === top.indent) {
+                html += '</li>';
+            } else {
+                if (tag === 'ol') {
+                    html += _mdOrderedListOpenTag(_mdOrderedListStart(m[3]));
+                } else {
+                    html += task ? '<ul class="task-list">' : '<ul>';
+                }
+                stack.push({ indent: indent, tag: tag });
+            }
+            if (task) {
+                html += '<li class="task-list-item"><input type="checkbox" class="markdown-task-checkbox" disabled' + (m[4].toLowerCase() === 'x' ? ' checked' : '') + '> <span class="task-text">' + applyInlineStyles(m[5]) + '</span>';
+            } else {
+                html += '<li>' + applyInlineStyles(m[5]);
+            }
+        }
+        while (stack.length) {
+            html += '</li></' + stack.pop().tag + '>';
+        }
+        return html;
+    }
+
     function renderQuoteLines(quoteLines) {
         let htmlParts = [];
         let textRun = [];
@@ -1711,7 +1772,37 @@ function parseMarkdown(text) {
         function trimTrailingBlanks() {
             while (textRun.length && textRun[textRun.length - 1].trim() === '') textRun.pop();
         }
-        for (let ql of quoteLines) {
+        const LIST_LINE = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/;
+        for (let qi = 0; qi < quoteLines.length; qi++) {
+            const ql = quoteLines[qi];
+            if (/^\s*(?:&gt;|>)/.test(ql)) {
+                // A quote inside the quote ("> > text")
+                const nested = [];
+                let nm;
+                while (qi < quoteLines.length && (nm = quoteLines[qi].match(/^\s*(?:&gt;|>)[ \t]?(.*)$/))) {
+                    nested.push(nm[1]);
+                    qi++;
+                }
+                qi--;
+                trimTrailingBlanks();
+                flushRun();
+                htmlParts.push('<blockquote>' + renderQuoteLines(nested) + '</blockquote>');
+                skipBlankAfterBlock = true;
+                continue;
+            }
+            if (LIST_LINE.test(ql)) {
+                const items = [];
+                while (qi < quoteLines.length && LIST_LINE.test(quoteLines[qi])) {
+                    items.push(quoteLines[qi]);
+                    qi++;
+                }
+                qi--;
+                trimTrailingBlanks();
+                flushRun();
+                htmlParts.push(renderQuoteList(items));
+                skipBlankAfterBlock = true;
+                continue;
+            }
             let hm = ql.match(/^(#{1,6})\s+(.+)$/);
             if (hm) {
                 trimTrailingBlanks();
@@ -2047,16 +2138,16 @@ function parseMarkdown(text) {
         }
 
         // Blockquotes - collect multi-line blockquotes
-        if (line.match(/^(&gt;|>)\s*(.*)$/)) {
+        if (line.match(/^(&gt;|>)[ \t]?(.*)$/)) {
             flushParagraph();
             let blockquoteLines = [];
-            let quoteContent = line.replace(/^(&gt;|>)\s*(.*)$/, '$2');
+            let quoteContent = line.replace(/^(&gt;|>)[ \t]?(.*)$/, '$2');
             blockquoteLines.push(quoteContent);
 
             // Continue collecting consecutive blockquote lines
-            while (i + 1 < lines.length && lines[i + 1].match(/^(&gt;|>)\s*(.*)$/)) {
+            while (i + 1 < lines.length && lines[i + 1].match(/^(&gt;|>)[ \t]?(.*)$/)) {
                 i++;
-                let nextContent = lines[i].replace(/^(&gt;|>)\s*(.*)$/, '$2');
+                let nextContent = lines[i].replace(/^(&gt;|>)[ \t]?(.*)$/, '$2');
                 blockquoteLines.push(nextContent);
             }
 

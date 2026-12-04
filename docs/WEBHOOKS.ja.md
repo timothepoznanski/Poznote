@@ -191,7 +191,7 @@ https://poznote.example.com/index.php?note=42&workspace=Poznote
 |---|---|---|
 | `id` | integer | ノートID。[REST API](API-REST.md)（`GET /api/v1/notes/{id}`）で使えます |
 | `heading` | string | ノートのタイトル |
-| `type` | string | `note`（HTML）または`markdown` |
+| `type` | string | `markdown`、`tasklist`、`excalidraw`、`linked`のいずれか |
 | `workspace` | string | ノートがあるワークスペース |
 | `folder` | string | ノートがあるフォルダー |
 | `created` | string | 作成日時 |

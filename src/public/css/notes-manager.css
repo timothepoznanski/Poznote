@@ -392,10 +392,6 @@ html[data-theme='dark'] .nm-folder-option-selected {
     color: var(--muted-color, var(--pz-text-muted));
 }
 
-.nm-note-type-html {
-    color: var(--pz-color-teal);
-}
-
 .nm-note-type-markdown {
     color: var(--pz-accent-text-hover);
 }

@@ -3,9 +3,9 @@
 // Hovering a link to another Poznote note, in a note, opens after a short
 // delay a floating window that shows the linked note, read only, resizable
 // and scrollable: the reader looks at the detail without leaving the note
-// they are in. Covers a rich text note, the preview of a Markdown note and
-// its Live preview / Rich text views (a drawn link carries data-live-href
-// there, it is not an <a>), and the tasks of a task list note.
+// they are in. Covers the preview of a Markdown note and its Live preview /
+// Rich text views (a drawn link carries data-live-href there, it is not an
+// <a>), and the tasks of a task list note.
 //
 // - Desktop only: a pointer that can hover (a touch screen has no hover, a
 //   tap on the link opens the note, as before).
@@ -362,35 +362,6 @@
         return div;
     }
 
-    // The stored HTML of a rich text note, without anything that would run
-    // or edit in this page. The server sanitizes every write already.
-    function cleanHtml(html) {
-        var doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
-        var root = doc.body.firstElementChild || doc.createElement('div');
-        root.querySelectorAll('script, style, link, meta, base, object, embed, form, noscript, template').forEach(function (node) {
-            node.remove();
-        });
-        root.querySelectorAll('*').forEach(function (node) {
-            Array.prototype.slice.call(node.attributes).forEach(function (attribute) {
-                var name = attribute.name.toLowerCase();
-                if (name.indexOf('on') === 0 || name === 'contenteditable' || name === 'id' || name === 'draggable') {
-                    node.removeAttribute(attribute.name);
-                } else if ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action')
-                    && /^\s*(?:javascript|vbscript):/i.test(attribute.value)) {
-                    node.removeAttribute(attribute.name);
-                }
-            });
-        });
-        root.querySelectorAll('input').forEach(function (input) {
-            input.disabled = true;
-        });
-        var fragment = document.createDocumentFragment();
-        // adoptNode moves the node out of the parsed document (importNode
-        // would copy it and leave it there, and this loop would never end)
-        while (root.firstChild) fragment.appendChild(document.adoptNode(root.firstChild));
-        return fragment;
-    }
-
     function renderTaskText(text) {
         var span = document.createElement('span');
         span.className = 'note-link-preview-task-text';
@@ -502,7 +473,7 @@
         }
 
         var note = result.note;
-        var type = note.type || 'note';
+        var type = note.type || 'markdown';
         titleEl.hidden = false;
         titleEl.textContent = note.heading || tr('index.note.new_note', 'New note');
         titleEl.setAttribute('href', href);
@@ -533,17 +504,21 @@
             return done;
         }
 
-        if (type === 'markdown' && typeof window.parseMarkdown === 'function') {
+        if (type !== 'markdown') {
+            bodyEl.appendChild(message(tr('note_link_preview.error', 'The preview could not be loaded'), 'error'));
+            return done;
+        }
+
+        if (typeof window.parseMarkdown === 'function') {
             content.innerHTML = window.parseMarkdown(source);
             bodyEl.appendChild(content);
             done = finishMarkdown(content, note.workspace);
         } else {
-            content.appendChild(cleanHtml(source));
+            // No parser on this page: the source as plain text, never as markup
+            var pre = document.createElement('pre');
+            pre.textContent = source;
+            content.appendChild(pre);
             bodyEl.appendChild(content);
-            if (typeof window.applySyntaxHighlighting === 'function') {
-                try { window.applySyntaxHighlighting(content); } catch (e) { /* plain code */ }
-            }
-            done = resolveReferences(content, note.workspace);
         }
 
         return done;

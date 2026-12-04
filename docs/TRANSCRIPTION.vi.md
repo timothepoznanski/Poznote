@@ -90,7 +90,7 @@ Sau khi cấu hình, tính năng chuyển giọng nói thành văn bản xuất 
 
 ### Đọc chính tả (Dictate)
 
-Tính năng đọc chính tả nằm ở mục **Record audio**, thuộc **Insert** và **Media** trong menu dấu gạch chéo của mọi ghi chú (cả rich text lẫn Markdown), và trên thanh công cụ chỉnh sửa phía trên bàn phím trên điện thoại. Gõ `/dict`, `/voice` hoặc `/transcribe` sẽ tìm thấy ngay mục này vì bộ lọc tìm cả trong các menu con.
+Tính năng đọc chính tả nằm ở mục **Record audio**, thuộc **Insert** và **Media** trong menu dấu gạch chéo của mọi ghi chú, và trên thanh công cụ chỉnh sửa phía trên bàn phím trên điện thoại. Gõ `/dict`, `/voice` hoặc `/transcribe` sẽ tìm thấy ngay mục này vì bộ lọc tìm cả trong các menu con.
 
 Một hộp thoại sẽ mở ra và quá trình ghi âm bắt đầu khi bạn nhấn **Start**, đây cũng là lúc trình duyệt hỏi quyền truy cập micro lần đầu tiên. Thanh mức âm lượng cho thấy micro đang thực sự thu được âm thanh, và đồng hồ đếm hiển thị thời lượng đã ghi so với thời lượng tối đa do quản trị viên đặt, ví dụ `1:12 / 10:00`.
 

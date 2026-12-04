@@ -37,12 +37,6 @@ parameters:
 			path: src/import_helpers.php
 
 		-
-			message: '#^Variable \$updatedContent on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: src/maintenance/convert-base64-images.php
-
-		-
 			message: '#^Variable \$attachment_previews_in_note_setting might not be defined\.$#'
 			identifier: variable.undefined
 			count: 3

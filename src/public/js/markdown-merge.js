@@ -8,8 +8,8 @@
 //
 // Line based, like diff3: a line is the unit of change, and two edits count as
 // overlapping when the unstable regions they produce touch. Markdown only, the
-// caller checks the note type; a rich-text note is one serialized document
-// with no unit worth merging on.
+// caller checks the note type: a task list or a drawing is one serialized
+// document with no unit worth merging on.
 //
 // Pure string work, nothing here touches the DOM or the editor.
 

@@ -39,11 +39,10 @@
     // ---- Folding a code block ------------------------------------------
     //
     // A long listing makes a note long for no reason, so each block can be
-    // folded to its badge. data-collapsed lives on the PRE: in an HTML note
-    // it is part of the stored content, so the block opens folded next time
-    // (lib/html-sanitize.php keeps the attribute); a Markdown note's preview
-    // is redrawn from the source, which has nowhere to carry it, so the
-    // choice goes to the same per-note store as the line numbers below.
+    // folded to its first lines. data-collapsed lives on the PRE of the
+    // preview, which is redrawn from the Markdown source and has nowhere to
+    // carry it, so the choice goes to the same per-note store as the line
+    // numbers below.
     var COLLAPSE_ICON_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 8-8 8 8"/></svg>';
     var COLLAPSE_ICON_CLOSED = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 8 8 8-8"/></svg>';
     var MARKDOWN_COLLAPSED_KEY = 'markdown_code_collapsed';
@@ -81,8 +80,8 @@
     }
 
     // The number of folded lines, shown next to the chevron. Decoration like
-    // the buttons around it: it lives in the action host, which is unwrapped
-    // before the note is stored (stripSearchHighlights in js/notes.js).
+    // the buttons around it: it lives in the action host of the rendered
+    // preview, never in the Markdown source.
     function paintCollapsedSummary(host, block, collapsed) {
         if (!host) return;
         var summary = host.querySelector('.code-block-collapsed-summary');
@@ -177,13 +176,13 @@
     /**
      * Where a block's rank is counted from: the preview of a Markdown note,
      * so that the rank is the one the editor's own views store for the same
-     * block (build/markdown-editor/src/live-preview.js), and the note itself
-     * for an HTML note. A page with no note of ours (a public share) has no
-     * root, so nothing is kept there and a fold lasts the visit.
+     * block (build/markdown-editor/src/live-preview.js). A page with no
+     * note of ours (a public share) has no root, so nothing is kept there and
+     * a fold lasts the visit.
      */
     function codeBlockStoreRoot(pre) {
         if (!pre || !pre.closest) return null;
-        return pre.closest('.markdown-preview') || pre.closest('.noteentry');
+        return pre.closest('.markdown-preview');
     }
 
     function storeMarkdownPreviewLineNumbers(pre, visible) {
@@ -210,10 +209,7 @@
     // numbers right above. Folding is a reading gesture: it must survive a
     // refresh without touching the note, so it changes neither its
     // modification date nor what the next save stores (the same reason the
-    // toggles of a note keep their state here, js/toggle-block.js). It is
-    // kept for every kind of note, not only a Markdown preview: an HTML note
-    // writes data-collapsed in its content too, but only a save sends that to
-    // the server, and nothing is saved for a fold.
+    // toggles of a note keep their state here, js/toggle-block.js).
     function readStoredBlockChoices(key) {
         try {
             var storage = window.__poznoteUserStorage || window.localStorage;
@@ -263,10 +259,8 @@
     }
 
     /**
-     * Put a block back the way this browser last left it. An HTML note whose
-     * stored content already says data-collapsed (the attribute is part of
-     * what the sanitizer keeps, so a note written by the API can ask for a
-     * folded block) opens on it, and what was done here afterwards wins.
+     * Put a block back the way this browser last left it. A block nothing
+     * was ever chosen for keeps what it was rendered with.
      */
     function applyStoredCollapsed(pre) {
         var stored = storedBlockChoice(MARKDOWN_COLLAPSED_KEY, pre);
@@ -281,11 +275,9 @@
     // and the button in a block's corner switches that one block (discussion
     // 1764). Like folding, it is a reading gesture: the choice is kept in
     // this browser, per note and per rank of the block, and never in the
-    // note. That is also why the mark sits on the action host and not on the
-    // PRE: the host is dropped before a note is stored
-    // (stripSearchHighlights in js/notes.js), so nothing of it can ride
-    // along with the next save. Same store as the editor's own views of a
-    // Markdown note (build/markdown-editor/src/live-preview.js).
+    // note. The mark sits on the action host, which belongs to the rendered
+    // preview and never to the Markdown source. Same store as the editor's
+    // own views of a Markdown note (build/markdown-editor/src/live-preview.js).
     var CODE_WRAP_KEY = 'markdown_code_wrap';
 
     function codeWrapHost(block) {
@@ -378,20 +370,13 @@
         pre.setAttribute('data-line-numbers', next ? '1' : '0');
         storeMarkdownPreviewLineNumbers(pre, next);
 
+        // A reading gesture kept in the browser (right above): the note
+        // itself does not change, so nothing is marked modified or saved.
         var noteentry = pre.closest ? pre.closest('.noteentry') : null;
 
         if (typeof window.applyCodeLineNumbers === 'function') {
             window.applyCodeLineNumbers(noteentry || pre.parentElement || pre);
         }
-
-        if (!noteentry) return;
-
-        if (typeof window.markNoteAsModified === 'function') {
-            window.markNoteAsModified();
-        }
-        // Autosave listens for input on the note body; without this the new
-        // attribute stays in the DOM and is never persisted.
-        noteentry.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     // The Markdown editor's live rendering draws the same toggle on its code
@@ -558,7 +543,11 @@
         
         // Replace non-breaking spaces with regular spaces
         text = text.replace(/\u00A0/g, ' ');
-        
+
+        // A line of code starting with ``` carries a zero-width space that
+        // keeps it from closing the block (html_to_markdown.php)
+        text = text.replace(/^(\s*)\u200B(?=```)/gm, '$1');
+
         // Remove trailing whitespace from each line but keep line breaks
         text = text.split('\n').map(function(line) {
             return line.trimEnd();
@@ -589,7 +578,7 @@
         var blocks = [];
         var root = container || document;
 
-        root.querySelectorAll('pre:not(.indented-pre), .code-block').forEach(function(candidate) {
+        root.querySelectorAll('pre:not(.indented-pre)').forEach(function(candidate) {
             var block = getCodeBlockElement(candidate);
             if (block && blocks.indexOf(block) === -1) {
                 blocks.push(block);
@@ -642,16 +631,6 @@
              node.classList.contains('code-block-collapsed-summary')));
     }
 
-    function isDisposableActionHost(host) {
-        if (!host || !host.classList || !host.classList.contains('code-block-actions-host')) {
-            return false;
-        }
-
-        return Array.from(host.childNodes).every(function(node) {
-            return (node.nodeType === 3 && node.textContent.trim() === '') || isActionButtonNode(node);
-        });
-    }
-
     function removeNode(node) {
         if (node && node.parentNode) {
             node.parentNode.removeChild(node);
@@ -666,39 +645,6 @@
                 removeNode(child);
             }
         });
-    }
-
-    // Returns where the block sat ({ block, parent, next }) so the deletion
-    // can be undone, or null when there was nothing to remove.
-    function removeCodeBlockDom(block, copyButton, deleteButton) {
-        var targetBlock = getCodeBlockElement(block);
-        if (!targetBlock) return null;
-
-        var actionHost = targetBlock.parentElement;
-        if (!actionHost || !actionHost.classList || !actionHost.classList.contains('code-block-actions-host')) {
-            actionHost = null;
-        }
-
-        removeNode(copyButton || findActionButton(targetBlock, actionHost, 'code-block-copy-btn'));
-        removeNode(deleteButton || findActionButton(targetBlock, actionHost, 'code-block-delete-btn'));
-        removeNode(findActionButton(targetBlock, actionHost, 'code-block-lang-btn'));
-        removeNode(findActionButton(targetBlock, actionHost, 'code-block-line-numbers-btn'));
-        removeNode(findActionButton(targetBlock, actionHost, 'code-block-wrap-btn'));
-        removeNode(findActionButton(targetBlock, actionHost, 'code-block-collapse-btn'));
-        removeNode(findActionButton(targetBlock, actionHost, 'code-block-collapsed-summary'));
-
-        var position = { block: targetBlock, parent: targetBlock.parentNode, next: targetBlock.nextSibling };
-        removeNode(targetBlock);
-
-        if (isDisposableActionHost(actionHost)) {
-            // The host goes with its block: the block comes back in the host's
-            // place and the observer below wraps it again
-            position.parent = actionHost.parentNode;
-            position.next = actionHost.nextSibling;
-            removeNode(actionHost);
-        }
-
-        return position;
     }
 
     function findMarkdownFenceRange(lines, targetIndex) {
@@ -805,48 +751,13 @@
     // ------------------------------------------------------------------
     // Undo of a deletion (Ctrl+Z)
     // ------------------------------------------------------------------
-    // The delete button takes the block out behind the browser's undo stack
-    // (DOM removal in a rich-text note, source rewrite from the preview in a
-    // Markdown one), and the confirm dialog leaves the focus on <body>, so
-    // there is no editor to take the Ctrl+Z either. The last deletion is
+    // The delete button rewrites the Markdown source from the preview, behind
+    // the browser's undo stack, and the confirm dialog leaves the focus on
+    // <body>, so there is no editor to take the Ctrl+Z either. The last deletion is
     // therefore kept here and put back on Ctrl+Z, as long as the note still
     // reads exactly as the deletion left it: anything typed since has to be
     // undone first, which keeps the steps in order.
     var lastDeletion = null;
-
-    function rememberDomDeletion(noteEntry, position) {
-        if (!noteEntry || !position || !position.parent) {
-            lastDeletion = null;
-            return;
-        }
-
-        // Whitespace is left out: the line-number gutter re-syncs the other
-        // blocks after an input and may turn a <br> into a newline
-        var readText = function() {
-            return noteEntry.textContent.replace(/\s+/g, '');
-        };
-        var textAfter = readText();
-
-        lastDeletion = {
-            noteEntry: noteEntry,
-            isStillCurrent: function() {
-                return position.parent.isConnected && readText() === textAfter;
-            },
-            restore: function() {
-                var next = position.next && position.next.parentNode === position.parent ? position.next : null;
-                position.parent.insertBefore(position.block, next);
-
-                if (typeof window.markNoteAsModified === 'function') {
-                    window.markNoteAsModified();
-                }
-                noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-
-                if (position.block.scrollIntoView) {
-                    position.block.scrollIntoView({ block: 'nearest' });
-                }
-            }
-        };
-    }
 
     function handleUndoShortcut(e) {
         if (!lastDeletion || e.defaultPrevented) return;
@@ -908,8 +819,10 @@
         return host;
     }
 
+    // The block is deleted from the Markdown source, which only the preview
+    // can point into (deleteMarkdownCodeBlock)
     function canDeleteCodeBlock(block) {
-        return !!(block && block.closest('.noteentry'));
+        return !!(block && block.closest('.noteentry') && block.closest('.markdown-preview'));
     }
 
     // The gutter itself is drawn by applyCodeLineNumbers() in
@@ -1031,44 +944,14 @@
         requestAnimationFrame(layoutAllCodeBlockActions);
     });
 
-    var STRAY_CONTROLS_SELECTOR = '.code-block-copy-btn, .code-block-delete-btn, .code-block-lang-btn, ' +
-        '.code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary';
-
-    /**
-     * Controls that were saved into a note. Version 6.146.0 left the fold
-     * chevron and its line count out of the list the editor strips before it
-     * saves (stripSearchHighlights in js/notes.js), so each save of an HTML
-     * note wrote one more of each next to its code blocks. A control belongs
-     * to an action host (or, for the oldest ones, sits inside its block):
-     * anywhere else in a note it is one of those leftovers, and it goes. The
-     * note is not marked as modified for it, its next save stores it clean.
-     */
-    function removeStrayCodeBlockControls(noteentry) {
-        if (!noteentry || !noteentry.querySelectorAll) return;
-        Array.prototype.forEach.call(noteentry.querySelectorAll(STRAY_CONTROLS_SELECTOR), function (control) {
-            var parent = control.parentElement;
-            if (!parent) return;
-            if (parent.classList.contains('code-block-actions-host')) return;
-            if (control.closest('pre, .code-block')) return;
-            control.remove();
-        });
-    }
-
     // Add copy button to code blocks: the given ones, or every block of the page
     function addCopyButtonToCodeBlocks(blocks) {
         var codeBlocks = Array.isArray(blocks) ? blocks : getCodeBlockElements(document);
-        var cleanedNotes = [];
         
         codeBlocks.forEach(function(block) {
             // Skip inline code elements
             if (block.tagName.toLowerCase() === 'code' && block.parentElement.tagName.toLowerCase() !== 'pre') {
                 return;
-            }
-
-            var ownerNote = block.closest ? block.closest('.noteentry') : null;
-            if (ownerNote && cleanedNotes.indexOf(ownerNote) === -1) {
-                cleanedNotes.push(ownerNote);
-                removeStrayCodeBlockControls(ownerNote);
             }
 
             applyStoredCollapsed(block);
@@ -1265,22 +1148,9 @@
                 var confirmTitle = tl('editor.code_block_delete.confirm_title', 'Delete code block');
                 var confirmMsg   = tl('editor.code_block_delete.confirm_message', 'Do you want to delete this code block?');
 
+                // Update the Markdown source and re-render
                 var doDelete = function() {
-                    // --- Markdown mode: update source and re-render ---
-                    var markdownPreview = block.closest('.markdown-preview');
-                    if (markdownPreview && deleteMarkdownCodeBlock(markdownPreview, block)) {
-                        return;
-                    }
-
-                    // --- Rich-text mode: remove the DOM block directly ---
-                    var noteentry = block.closest('.noteentry') || document.querySelector('.noteentry');
-                    rememberDomDeletion(noteentry, removeCodeBlockDom(block, btn, delBtn));
-                    if (typeof window.markNoteAsModified === 'function') {
-                        window.markNoteAsModified();
-                    }
-                    if (noteentry) {
-                        noteentry.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
+                    deleteMarkdownCodeBlock(block.closest('.markdown-preview'), block);
                 };
 
                 if (window.modalAlert && typeof window.modalAlert.confirm === 'function') {
@@ -1373,7 +1243,7 @@
 
                 mutation.addedNodes.forEach(function(node) {
                     if (node.nodeType !== 1) return; // Element nodes only
-                    if (node.matches && node.matches('pre:not(.indented-pre), .code-block')) {
+                    if (node.matches && node.matches('pre:not(.indented-pre)')) {
                         addBlock(node);
                     }
                     if (node.querySelectorAll) {

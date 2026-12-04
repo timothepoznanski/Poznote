@@ -46,7 +46,7 @@ const POZNOTE_BACKLINK_BLOCK_TAGS = [
  * found in one linking note.
  *
  * @param string $content   Stored content of the linking note.
- * @param string $noteType  'note', 'markdown' or 'tasklist'.
+ * @param string $noteType  'markdown' or 'tasklist'.
  * @param int    $targetId  Note the mentions point to.
  * @param string $targetHeading Its title, for the wiki-link form.
  * @param bool   $wikiLinks Whether [[Title]] counts here: it only resolves
@@ -440,11 +440,12 @@ function poznoteBacklinkRenderMarkdownLine(string $line): string
 }
 
 // -----------------------------------------------------------------------------
-// Rich-text notes: a mention is the paragraph, not a line — there are none
+// Markup: a mention is the paragraph, not a line — there are none
 // -----------------------------------------------------------------------------
 
 /**
- * Mentions in an HTML note. A stored note is one blob of markup with no lines
+ * Mentions in a note stored as markup: a task list written before the JSON
+ * format (rich-text notes are Markdown since 7.0). Markup is one blob with no lines
  * to speak of, so the snippet is the text of the nearest block around the
  * link — the paragraph, the list item, the table cell — cut at any <br>
  * inside it, which is the line break the writer actually typed.

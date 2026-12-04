@@ -159,11 +159,6 @@
     margin: 0 0 0.8em;
 }
 
-/* A rich text note gives its paragraphs no margin, blank lines are its own */
-.note-link-preview-content.is-note p {
-    margin: 0;
-}
-
 .note-link-preview-content ul,
 .note-link-preview-content ol {
     margin: 0.5em 0;
@@ -254,13 +249,6 @@
 
 .note-link-preview-content details > summary {
     cursor: pointer;
-}
-
-/* Rich text checklists (ul.checklist): their inline styles stay, the box is
-   disabled by js/note-link-preview.js */
-.note-link-preview-content ul.checklist {
-    padding-left: 0;
-    list-style: none;
 }
 
 /* Task list notes */

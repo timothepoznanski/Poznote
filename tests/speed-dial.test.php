@@ -48,27 +48,12 @@ test('only web links count in a markdown note', function () {
     assertSame([], $rows);
 });
 
-test('a rich text note gives its links, rows split by a rule', function () {
-    $rows = poznoteSpeedDialParseHtml('<p><a href="https://a.example" title="A"><img src="https://x.example/a.png"></a> <a href="https://b.example">B &amp; co</a></p><hr><a href="javascript:alert(1)">x</a><a href="https://c.example">C</a>');
-    assertSame(2, count($rows));
-    assertSame('A', $rows[0][0]['label']);
-    assertSame('https://x.example/a.png', $rows[0][0]['image']);
-    assertSame('B & co', $rows[0][1]['label']);
-    assertSame(1, count($rows[1]));
-    assertSame('https://c.example', $rows[1][0]['url']);
-});
-
 test('every rule of a note counts, even with nothing after it', function () {
     $rows = poznoteSpeedDialParseMarkdown("[A](https://a.example)\n\n[B](https://b.example)\n\n----\n\n[C](https://c.example)\n\n----\n");
     assertSame(3, count($rows));
     assertSame(2, count($rows[0]));
     assertSame(1, count($rows[1]));
     assertSame([], $rows[2]);
-
-    $rows = poznoteSpeedDialParseHtml('<a href="https://a.example">A</a><hr><hr><a href="https://b.example">B</a><hr>');
-    assertSame(4, count($rows));
-    assertSame([], $rows[1]);
-    assertSame([], $rows[3]);
 });
 
 test('a rule right under a line of text is a rule, as in the rendered note', function () {
@@ -80,10 +65,6 @@ test('a heading is no separator and adds nothing, its link stays a link', functi
     $rows = poznoteSpeedDialParseMarkdown("# Test\n\n[A](https://a.example)\n\n## [B](https://b.example)\n\n[C](https://c.example)");
     assertSame(1, count($rows));
     assertSame(['https://a.example', 'https://b.example', 'https://c.example'], array_column($rows[0], 'url'));
-
-    $rows = poznoteSpeedDialParseHtml('<h1>Test</h1><a href="https://a.example">A</a><h2>Other</h2><a href="https://b.example">B</a>');
-    assertSame(1, count($rows));
-    assertSame(2, count($rows[0]));
 });
 
 test('the colours of the labels only keep notes and hex colours', function () {
@@ -104,15 +85,6 @@ test('the size of the tiles is a width the slider offers', function () {
     assertSame(150, poznoteSpeedDialTileSize('147'));
     assertSame(140, poznoteSpeedDialTileSize('large'));
     assertSame(140, poznoteSpeedDialTileSize('1px;}'));
-});
-
-test('a rich text note gives the addresses written as plain text too', function () {
-    $rows = poznoteSpeedDialParseHtml('<p>https://a.example/x?a=1&amp;b=2.</p><p><img src="https://img.example/i.png" data-x="https://attr.example"> https://b.example&nbsp;</p><hr><a href="https://c.example">https://c.example</a><pre>https://code.example</pre><code>https://inline.example</code>');
-    assertSame(2, count($rows));
-    assertSame(['https://a.example/x?a=1&b=2', 'https://b.example'], array_column($rows[0], 'url'));
-    assertSame('', $rows[0][0]['label']);
-    assertSame(['https://c.example'], array_column($rows[1], 'url'));
-    assertSame([], poznoteSpeedDialParseHtml('<p>no address</p><hr><img src="https://img.example/i.png">'));
 });
 
 test('a speed dial is a tag', function () {

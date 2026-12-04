@@ -73,14 +73,14 @@ def test_create_note_from_template_copies_its_content_and_format():
 
 def test_create_note_appends_its_own_content_after_the_template():
     client = MagicMock()
-    client.get_note.return_value = {"id": 7, "heading": "Meeting", "type": "note", "content": "<p>Agenda</p>"}
+    client.get_note.return_value = {"id": 7, "heading": "Meeting", "type": "markdown", "content": "# Agenda\n"}
     client.create_note.return_value = {"id": 42}
 
     with patch.object(server, "_get_client_or_error", return_value=(client, None)):
-        server.create_note(title="Monday", content="<p>Notes</p>", from_template_id=7)
+        server.create_note(title="Monday", content="Notes", from_template_id=7)
 
     _, kwargs = client.create_note.call_args
-    assert kwargs["content"] == "<p>Agenda</p><p>Notes</p>"
+    assert kwargs["content"] == "# Agenda\nNotes"
 
 
 def test_create_note_reports_a_missing_template():
@@ -116,33 +116,20 @@ def test_a_template_cannot_start_a_tasklist():
     client.create_note.assert_not_called()
 
 
-def test_asking_markdown_from_an_html_template_converts_it():
-    client = MagicMock()
-    client.list_workspaces.return_value = [{"name": "Poznote"}]
-    client.get_note.return_value = {"id": 7, "heading": "T", "type": "note", "content": "<h1>Agenda</h1>"}
-    client.convert_content.return_value = "# Agenda\n"
-    client.create_note.return_value = {"id": 42}
-
-    with patch.object(server, "_get_client_or_error", return_value=(client, None)):
-        server.create_note(title="Monday", from_template_id=7, note_type="markdown")
-
-    args, _ = client.convert_content.call_args
-    assert args[1:] == ("note", "markdown")
-    _, kwargs = client.create_note.call_args
-    assert kwargs["content"] == "# Agenda\n"
-    assert kwargs["note_type"] == "markdown"
-
-
-def test_same_format_is_not_converted():
+def test_an_old_note_type_from_a_template_still_gives_a_markdown_note():
+    """The template is Markdown; asked for the old rich-text type, the note
+    must not be created as HTML for the API to convert its Markdown."""
     client = MagicMock()
     client.list_workspaces.return_value = [{"name": "Poznote"}]
     client.get_note.return_value = {"id": 7, "heading": "T", "type": "markdown", "content": "# Agenda\n"}
     client.create_note.return_value = {"id": 42}
 
     with patch.object(server, "_get_client_or_error", return_value=(client, None)):
-        server.create_note(title="Monday", from_template_id=7, note_type="markdown")
+        server.create_note(title="Monday", from_template_id=7, note_type="note")
 
-    client.convert_content.assert_not_called()
+    _, kwargs = client.create_note.call_args
+    assert kwargs["content"] == "# Agenda\n"
+    assert kwargs["note_type"] == "markdown"
 
 
 def test_markdown_added_after_a_template_starts_on_its_own_line():
@@ -158,18 +145,27 @@ def test_markdown_added_after_a_template_starts_on_its_own_line():
     assert kwargs["content"] == "## Notes\n\n- first point"
 
 
-@patch("poznote_mcp.client.httpx.Client")
-def test_client_converts_through_the_note_converters(mock_client_cls):
-    http_client = MagicMock()
-    response = MagicMock()
-    response.raise_for_status.return_value = None
-    response.json.return_value = {"success": True, "markdown": "# Agenda"}
-    http_client.post.return_value = response
-    mock_client_cls.return_value = http_client
+def test_a_new_note_is_markdown_by_default():
+    client = MagicMock()
+    client.list_workspaces.return_value = [{"name": "Poznote"}]
+    client.create_note.return_value = {"id": 42}
 
-    client = PoznoteClient(base_url="http://example.test/api/v1", service_token="secret-token")
-    assert client.convert_content("<h1>Agenda</h1>", "note", "markdown") == "# Agenda"
+    with patch.object(server, "_get_client_or_error", return_value=(client, None)):
+        server.create_note(title="Monday", content="# Agenda")
 
-    args, kwargs = http_client.post.call_args
-    assert args[0] == "/convert-html"
-    assert kwargs["json"] == {"html": "<h1>Agenda</h1>"}
+    _, kwargs = client.create_note.call_args
+    assert kwargs["note_type"] == "markdown"
+
+
+def test_the_old_rich_text_type_is_passed_on_for_the_api_to_convert():
+    """An agent working from an older tool description may still send HTML
+    with note_type="note"; the API turns that HTML into Markdown."""
+    client = MagicMock()
+    client.list_workspaces.return_value = [{"name": "Poznote"}]
+    client.create_note.return_value = {"id": 42}
+
+    with patch.object(server, "_get_client_or_error", return_value=(client, None)):
+        server.create_note(title="Monday", content="<p>Agenda</p>", note_type="html")
+
+    _, kwargs = client.create_note.call_args
+    assert kwargs["note_type"] == "html"

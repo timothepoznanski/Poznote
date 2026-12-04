@@ -737,8 +737,6 @@
                     if (typeof applyMarkdownBold === 'function') {
                         applyMarkdownBold();
                     }
-                } else {
-                    document.execCommand('bold');
                 }
                 break;
             case 'exec-italic':
@@ -746,8 +744,6 @@
                     if (typeof applyMarkdownItalic === 'function') {
                         applyMarkdownItalic();
                     }
-                } else {
-                    document.execCommand('italic');
                 }
                 break;
             case 'exec-underline':
@@ -755,8 +751,6 @@
                     if (typeof applyMarkdownUnderline === 'function') {
                         applyMarkdownUnderline();
                     }
-                } else {
-                    document.execCommand('underline');
                 }
                 break;
             case 'exec-strikethrough':
@@ -764,8 +758,6 @@
                     if (typeof applyMarkdownStrikethrough === 'function') {
                         applyMarkdownStrikethrough();
                     }
-                } else {
-                    document.execCommand('strikeThrough');
                 }
                 break;
             case 'exec-unordered-list':
@@ -773,8 +765,6 @@
                     if (typeof toggleMarkdownList === 'function') {
                         toggleMarkdownList('ul');
                     }
-                } else {
-                    execHtmlListCommand(false);
                 }
                 break;
             case 'exec-ordered-list':
@@ -782,8 +772,6 @@
                     if (typeof toggleMarkdownList === 'function') {
                         toggleMarkdownList('ol');
                     }
-                } else {
-                    execHtmlListCommand(true);
                 }
                 break;
             case 'exec-task-list':
@@ -791,8 +779,6 @@
                     if (typeof toggleMarkdownList === 'function') {
                         toggleMarkdownList('task');
                     }
-                } else if (typeof window.toggleChecklistSelection === 'function') {
-                    window.toggleChecklistSelection();
                 }
                 break;
             case 'exec-task-remove':
@@ -820,9 +806,7 @@
                 // colours, code...), the text and its links stay
                 if (clearHost && clearApi && typeof clearApi.clearSpanFormat === 'function' && clearApi.isCodeMirrorEditor(clearHost)) {
                     clearApi.clearSpanFormat(clearHost, '');
-                    break;
                 }
-                clearHtmlFormatting();
                 break;
             }
 
@@ -880,16 +864,6 @@
             case 'toggle-table-picker':
                 if (typeof toggleTablePicker === 'function') {
                     toggleTablePicker(target);
-                }
-                break;
-            case 'insert-checklist':
-                if (typeof insertChecklist === 'function') {
-                    insertChecklist();
-                }
-                break;
-            case 'insert-separator':
-                if (typeof insertSeparator === 'function') {
-                    insertSeparator();
                 }
                 break;
             case 'open-note-reference-modal':
@@ -1126,12 +1100,6 @@
                     var menuElForCopy = toolbarElForCopy ? toolbarElForCopy.querySelector('.mobile-toolbar-menu') : null;
                     if (menuElForCopy) menuElForCopy.hidden = true;
                     copyNoteAsMarkdown(noteId);
-                }
-                break;
-            case 'show-convert-modal':
-                if (noteId && typeof showConvertNoteModal === 'function') {
-                    const convertTo = target.dataset.convertTo;
-                    showConvertNoteModal(noteId, convertTo);
                 }
                 break;
             case 'rename-note':
@@ -1387,33 +1355,14 @@
     }
 
     /**
-     * The last line of a rich-text note when it is a plain block (paragraph,
-     * div, heading), null otherwise. The caret goes inside it: left on the
-     * note itself, after its last block, Firefox types loose text under that
-     * block (issue #1580).
-     * @param {HTMLElement} el
-     */
-    function getLastTextLine(el) {
-        if (!el.classList.contains('noteentry')) return null;
-        var last = el.lastChild;
-        while (last && last.nodeType === Node.TEXT_NODE && last.textContent.trim() === '') {
-            last = last.previousSibling;
-        }
-        if (!last || last.nodeType !== Node.ELEMENT_NODE || !/^(P|DIV|H[1-6])$/.test(last.tagName)) return null;
-        if (!last.isContentEditable || (last.className && !last.classList.contains('excalidraw-placeholder'))) return null;
-        // A div wrapping a list, a table... is not a line
-        if (last.querySelector('p, div, ul, ol, table, pre, blockquote, details, aside')) return null;
-        return last;
-    }
-
-    /**
-     * Helper to place cursor at the end of contentEditable
+     * Place the caret at the end of a Markdown note's editor
      *
      * The focus must not scroll (issue #1752): the caret lands at the end of
-     * the note, right above the click, but Chromium's own focus() brings the
-     * top of the element into view instead, which threw the reader back to
-     * the first line whenever the room the "Space below the note" setting
-     * leaves under a long note was clicked.
+     * the note, right above the click, without bringing the top of the note
+     * back into view, which threw the reader back to the first line whenever
+     * the room the "Space below the note" setting leaves under a long note
+     * was clicked. Nothing happens in a note that takes no caret: a task
+     * list, a Markdown note showing its preview, a drawing.
      * @param {HTMLElement} el
      */
     function focusAtEnd(el) {
@@ -1422,56 +1371,23 @@
         // A Markdown editor is CodeMirror: it owns its selection, and focusing
         // its host div would place no caret at all (issue #1752)
         var codeMirror = noteCodeMirrorApi(el);
-        if (codeMirror) {
-            var end = typeof codeMirror.getLength === 'function' ? codeMirror.getLength(el) : 0;
-            // Rich text, a note that ends with a table: the end of the note is
-            // inside the drawn table, where no caret can stand, and CodeMirror
-            // put it back above the table. A line is opened after the table,
-            // as Arrow down from its last row does, behind an empty line (glued
-            // to the table, the text would be one more row of it).
-            if (endsWithRichTextTable(el, codeMirror) && typeof codeMirror.replaceRange === 'function') {
-                codeMirror.replaceRange(el, end, end, '\n\n');
-                return;
-            }
-            if (typeof codeMirror.setSelection === 'function') {
-                codeMirror.setSelection(el, end, end);
-            } else if (typeof codeMirror.focus === 'function') {
-                codeMirror.focus(el);
-            }
+        if (!codeMirror) return;
+
+        var end = typeof codeMirror.getLength === 'function' ? codeMirror.getLength(el) : 0;
+        // Rich text, a note that ends with a table: the end of the note is
+        // inside the drawn table, where no caret can stand, and CodeMirror
+        // put it back above the table. A line is opened after the table,
+        // as Arrow down from its last row does, behind an empty line (glued
+        // to the table, the text would be one more row of it).
+        if (endsWithRichTextTable(el, codeMirror) && typeof codeMirror.replaceRange === 'function') {
+            codeMirror.replaceRange(el, end, end, '\n\n');
             return;
         }
-
-        // Nothing to focus in a note that takes no caret: a task list, a
-        // Markdown note showing its preview, a note held read-only
-        if (!el.isContentEditable) return;
-
-        try {
-            el.focus({ preventScroll: true });
-        } catch (e) {
-            el.focus();
+        if (typeof codeMirror.setSelection === 'function') {
+            codeMirror.setSelection(el, end, end);
+        } else if (typeof codeMirror.focus === 'function') {
+            codeMirror.focus(el);
         }
-        if (typeof window.getSelection != "undefined" && typeof document.createRange != "undefined") {
-            var sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(noteEndRange(el));
-        }
-    }
-
-    /**
-     * Collapsed range at the end of a rich-text note: inside its last line
-     * when that line is a plain block, at the end of the note otherwise.
-     * @param {HTMLElement} el
-     */
-    function noteEndRange(el) {
-        var range = document.createRange();
-        var lastLine = getLastTextLine(el);
-        if (lastLine && lastLine.lastChild && lastLine.lastChild.nodeName === 'BR') {
-            range.setStartBefore(lastLine.lastChild);
-        } else {
-            range.selectNodeContents(lastLine || el);
-        }
-        range.collapse(false);
-        return range;
     }
 
     /**
@@ -1525,8 +1441,9 @@
     }
 
     /**
-     * The note on screen and what takes the caret inside it: the entry itself
-     * for a rich-text note, the Markdown editor host for a Markdown one.
+     * The note on screen and what takes the caret inside it: the Markdown
+     * editor host for a Markdown note, the entry itself otherwise (which
+     * takes none).
      */
     function visibleNoteCaretTarget() {
         var noteEntry = document.querySelector('#right_col .noteentry');
@@ -1558,8 +1475,8 @@
        That room is a div of its own next to the editor, not part of it, so the
        browser has no text there to anchor a selection in and a drag starting
        below the note selected nothing at all, while a text editor selects the
-       end of the text. The selection is therefore extended by hand, from the
-       end of the note to the line under the pointer.
+       end of the text. The selection is therefore extended by hand in the
+       Markdown editor, from the end of the note to the line under the pointer.
        Nothing is cancelled on the way: the browser's own drag out of an empty
        div produces no selection to compete with this one (measured), and its
        mousedown still collapses a selection left over from before. */
@@ -1569,30 +1486,6 @@
     var NOTE_SPACE_DRAG_SLOP = 4;
     // Pixels per frame once the pointer is dragged out of the column
     var NOTE_SPACE_DRAG_STEP = 14;
-
-    /**
-     * Collapsed range at viewport coordinates, when it lands inside el.
-     * @param {HTMLElement} el
-     */
-    function caretRangeInside(el, x, y) {
-        var range = null;
-        try {
-            if (document.caretRangeFromPoint) {
-                range = document.caretRangeFromPoint(x, y);
-            } else if (document.caretPositionFromPoint) {
-                var position = document.caretPositionFromPoint(x, y);
-                if (position && position.offsetNode) {
-                    range = document.createRange();
-                    range.setStart(position.offsetNode, position.offset);
-                }
-            }
-        } catch (e) {
-            console.debug('index-events: caretRangeInside() failed:', e);
-            return null;
-        }
-        if (!range || !el.contains(range.startContainer)) return null;
-        return range;
-    }
 
     /**
      * The pointer brought inside the part of the note that is on screen: it
@@ -1617,35 +1510,14 @@
         var point = noteSpacePoint(state.target, x, y);
         if (!point) return;
 
-        if (state.codeMirror) {
-            var position = state.codeMirror.getPosAtCoords(state.target, point.x, point.y);
-            if (typeof position !== 'number') return;
-            state.codeMirror.setSelection(state.target, state.anchorPosition, position);
-            return;
-        }
-
-        var range = caretRangeInside(state.target, point.x, point.y);
-        var selection = window.getSelection();
-        if (!range || !selection || !state.anchorNode) return;
-        selection.setBaseAndExtent(state.anchorNode, state.anchorOffset, range.startContainer, range.startOffset);
+        var position = state.codeMirror.getPosAtCoords(state.target, point.x, point.y);
+        if (typeof position !== 'number') return;
+        state.codeMirror.setSelection(state.target, state.anchorPosition, position);
     }
 
     function beginNoteSpaceSelection(state) {
         state.selecting = true;
-
-        if (state.codeMirror) {
-            state.anchorPosition = state.codeMirror.getLength(state.target);
-            return;
-        }
-
-        var end = noteEndRange(state.target);
-        try {
-            state.target.focus({ preventScroll: true });
-        } catch (e) {
-            state.target.focus();
-        }
-        state.anchorNode = end.startContainer;
-        state.anchorOffset = end.startOffset;
+        state.anchorPosition = state.codeMirror.getLength(state.target);
     }
 
     /* Dragged out of the column, the selection keeps growing the way a native
@@ -1688,7 +1560,7 @@
 
         // A note that takes no caret takes no selection either
         var codeMirror = noteCodeMirrorApi(caret.target);
-        if (!codeMirror && !caret.target.isContentEditable) return;
+        if (!codeMirror) return;
 
         noteSpaceDrag = {
             target: caret.target,
@@ -1994,14 +1866,14 @@
                     if (typeof window.hideNoteCreationLoading === 'function') {
                         window.hideNoteCreationLoading();
                     }
-                    showNotificationPopup(window.apiErrorMessage(data, (window.t ? window.t('index.errors.create_markdown_note', null, 'Error creating markdown note') : 'Error creating markdown note')), 'error');
+                    showNotificationPopup(window.apiErrorMessage(data, (window.t ? window.t('index.errors.create_markdown_note', null, 'Error creating note') : 'Error creating note')), 'error');
                 }
             })
             .catch(function (error) {
                 if (typeof window.hideNoteCreationLoading === 'function') {
                     window.hideNoteCreationLoading();
                 }
-                showNotificationPopup(window.apiErrorMessage(error, (window.t ? window.t('index.errors.create_markdown_note', null, 'Error creating markdown note') : 'Error creating markdown note')), 'error');
+                showNotificationPopup(window.apiErrorMessage(error, (window.t ? window.t('index.errors.create_markdown_note', null, 'Error creating note') : 'Error creating note')), 'error');
             });
     };
 

@@ -456,8 +456,8 @@ function poznoteCssManifest(): array
             '@components',
             'css/fonts.css',
             'css/modal-alerts.css',
-            // A revision shows the way the note does: the editor's content
-            // rules (paragraph spacing, headings, lists, checklists, code)
+            // A revision shows the way the note does: the note's content
+            // rules (paragraph spacing, headings, lists, code)
             'css/notes/noteentry.css',
             'css/checklists.css',
             'css/code-blocks.css',

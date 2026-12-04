@@ -292,7 +292,7 @@ class SnapshotsController {
     }
 
     private function getCurrentNoteContent(array $note): string {
-        $noteType = $note['type'] ?? 'note';
+        $noteType = $note['type'] ?? 'markdown';
         $entriesPath = getEntriesPath();
         $noteExtension = ($noteType === 'markdown') ? '.md' : '.html';
         $noteFile = $entriesPath . '/' . (int) ($note['id'] ?? 0) . $noteExtension;
@@ -342,7 +342,7 @@ class SnapshotsController {
     }
 
     private function shouldSkipAutomaticSnapshotForEmptyNewNote(array $note, string $content): bool {
-        $noteType = $note['type'] ?? 'note';
+        $noteType = $note['type'] ?? 'markdown';
 
         return $this->isCreatedTodayForUser($note['created'] ?? '')
             && $this->isSnapshotContentEmpty($content, $noteType);
@@ -519,7 +519,7 @@ class SnapshotsController {
                 'heading' => $meta['heading'] ?? '',
                 // null: taken before tags were versioned
                 'tags' => array_key_exists('tags', $meta) ? $this->normalizeTags((string) $meta['tags']) : null,
-                'type' => $meta['type'] ?? 'note',
+                'type' => $meta['type'] ?? 'markdown',
                 'manual' => (bool) ($meta['manual'] ?? $parsed['manual']),
                 'origin' => (string) ($meta['origin'] ?? ''),
                 'created_at_raw' => (string) ($meta['created_at'] ?? ''),
@@ -680,7 +680,7 @@ class SnapshotsController {
                 ];
             }
             
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $today = $this->getSnapshotDateForUser();
             $snapshotsDir = $this->getSnapshotsPath();
             $noteSnapshotDir = $snapshotsDir . '/' . $noteId;
@@ -816,7 +816,7 @@ class SnapshotsController {
                 ];
             }
 
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $expectedExtension = ($noteType === 'markdown') ? 'md' : 'html';
             $noteSnapshotDir = $this->getSnapshotsPath() . '/' . $noteId;
             $currentContent = $this->getCurrentNoteContent($note);
@@ -892,7 +892,7 @@ class SnapshotsController {
             return ['success' => true, 'skipped' => true, 'reason' => 'not_found'];
         }
 
-        $noteType = $note['type'] ?? 'note';
+        $noteType = $note['type'] ?? 'markdown';
         $currentContent = $this->getCurrentNoteContent($note);
         if ($this->isSnapshotContentEmpty($currentContent, $noteType)) {
             // Nothing written yet: there is no earlier state to keep
@@ -953,7 +953,7 @@ class SnapshotsController {
                 return;
             }
 
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $expectedExtension = ($noteType === 'markdown') ? 'md' : 'html';
             $snapshotsDir = $this->getSnapshotsPath();
             $noteSnapshotDir = $snapshotsDir . '/' . $noteId;
@@ -1023,7 +1023,7 @@ class SnapshotsController {
                 return;
             }
             
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $snapshotKey = trim((string) ($_GET['snapshot_key'] ?? ''));
             $date = $_GET['date'] ?? $this->getSnapshotDateForUser();
 
@@ -1134,7 +1134,7 @@ class SnapshotsController {
                 return;
             }
 
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $snapshotKey = trim((string) ($_GET['snapshot_key'] ?? ''));
             $date = $_GET['date'] ?? $this->getSnapshotDateForUser();
 
@@ -1239,7 +1239,7 @@ class SnapshotsController {
                 return;
             }
 
-            $noteType = $note['type'] ?? 'note';
+            $noteType = $note['type'] ?? 'markdown';
             $snapshotKey = trim((string) ($_GET['snapshot_key'] ?? ''));
             $date = trim((string) ($_GET['date'] ?? ''));
 

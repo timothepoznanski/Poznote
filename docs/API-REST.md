@@ -260,7 +260,7 @@ curl -u 'username:password' -H "X-User-ID: 1" \
 GET /notes/templates
 ```
 
-List the notes the `/template` slash command can insert. A template is an ordinary HTML or Markdown note kept in a folder named `Templates` (sub-folders included) or in a workspace named `Templates`. The folder or workspace name is matched case-insensitively, in English or in any shipped interface language (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`), singular or plural.
+List the notes the `/template` slash command can insert. A template is an ordinary Markdown note kept in a folder named `Templates` (sub-folders included) or in a workspace named `Templates`. The folder or workspace name is matched case-insensitively, in English or in any shipped interface language (`Modèles`, `Vorlagen`, `Plantillas`, `Modelos`, `Шаблоны`, `模板`, `템플릿`, `テンプレート`, `Plantilles`), singular or plural.
 
 **Query Parameters:**
 - `workspace` (optional): Only look at the `Templates` folders of this workspace. Notes of a `Templates` workspace are always included.
@@ -278,7 +278,7 @@ curl -u 'username:password' -H "X-User-ID: 1" \
     {
       "id": 12,
       "heading": "Meeting notes",
-      "type": "note",
+      "type": "markdown",
       "workspace": "Poznote",
       "folder_id": 3,
       "folder": "Templates",
@@ -405,13 +405,13 @@ Create a new note with title, content, tags, folder and workspace.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `heading` | string | Yes | Note title |
-| `content` | string | No | Note content (HTML or Markdown). Left empty for a note titled with a date inside a diary, it is filled from the diary entry template of the workspace (`diary_templates` setting, a JSON object mapping workspace ids to note ids) when that workspace has one |
+| `content` | string | No | Note content, in Markdown (HTML is converted to Markdown, unless `content_format` is `markdown`). Left empty for a note titled with a date inside a diary, it is filled from the diary entry template of the workspace (`diary_templates` setting, a JSON object mapping workspace ids to note ids) when that workspace has one |
 | `entry` | string | No | Alternative field for content |
 | `tags` | string | No | Comma-separated tags |
 | `folder_id` | integer | No | Target folder ID |
 | `folder` | string | No | Target folder, as a name or a path such as `Projects/2026/Q3`, whose missing levels are created. A bare name matches an existing folder at any depth when only one folder of the workspace carries it; see below when several do. `folder_name` is accepted as an older spelling |
 | `workspace` | string | No | Target workspace |
-| `type` | string | No | Note type: `note` (HTML), `markdown`, `tasklist` |
+| `type` | string | No | Note type: `markdown` (default), `tasklist` or `excalidraw`. `note` and `html`, the rich text type of versions before 7.0, are still accepted: the note is created as Markdown and HTML content is converted |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \
@@ -454,7 +454,8 @@ Update an existing note by ID. Only include fields you want to modify.
 | Field | Type | Description |
 |-------|------|-------------|
 | `heading` | string | Updated title |
-| `content` | string | Updated content |
+| `content` | string | Updated content. HTML sent to a Markdown note is converted to Markdown |
+| `content_format` | string | `markdown`: the content is Markdown and is stored as sent, never looked at as possible HTML. Useful when a note starts with HTML lines of its own |
 | `tags` | string | Updated comma-separated tags |
 | `folder_id` | integer | Move to folder. When the same request changes the workspace, it must be a folder of the destination (`400` otherwise) |
 | `folder` | string | Move to folder by name or path, resolved like on [Create Note](#create-note) (ambiguous names included). An empty string moves the note to the workspace root; `folder_id` wins when both are sent |
@@ -679,27 +680,6 @@ curl -X POST -u 'username:password' -H "X-User-ID: 1" \
 ```
 
 Errors carry a `code`. These depend on the sender alone and are reported to everyone: `invalid_recipient` (400, no recipient, or your own account), `invalid_mode` (400), `shortcut` (400), `not_account_owner`, `shared_workspace` and `move_requires_admin` (403), `not_found` (404), `too_many_notes` (413, more than 2000 notes), `note_locked` (423, a move while someone edits one of the notes). These depend on the recipient and are reported to administrators only: `recipient_not_found` (404), `recipient_quota` (403), `transfer_failed` (500, nothing was changed). `warning` is set when the copy was delivered but the original could not be moved to the trash.
-
-### Convert Note Type
-
-```
-POST /notes/{id}/convert
-```
-
-Convert a note between Markdown and HTML formats.
-
-**Request Body (JSON):**
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `target` | string | Yes | Target format: `html` or `markdown` |
-
-```bash
-curl -X POST -u 'username:password' -H "X-User-ID: 1" \
-  -H "Content-Type: application/json" \
-  -d '{"target": "markdown"}' \
-  http://YOUR_SERVER/api/v1/notes/123/convert
-```
 
 ### Update Tags
 
@@ -1205,7 +1185,7 @@ The web UI keeps the notes modified recently in the browser (IndexedDB) so they 
 GET /offline/manifest
 ```
 
-Returns the notes kept offline, without their content: the ones modified in the last `days` days, the favorites and the notes marked "Keep offline" or sitting in a folder marked so, of type `note`, `markdown` or `tasklist`, within `limits` (`notes` notes and `text_mb` MB of text, the recent ones dropped first; the browser applies the file limits `picture_mb`, `pictures` and `pictures_mb` to the images these notes show and to every attachment of the notes kept whatever their date), with the same `version` token as [Get Note](#get-note), usable as `if_version`. `kept` says why each note is there: `note`, `folder`, `favorite` or `recent`. `kept_folders` lists the ids of the folders kept whole (marked "Keep offline", or under one). `files` changes whenever the note's list of attachments does (the `version` token only follows the date, title and content): a client compares both to know when to download the note again. `folders` holds only the folders of those notes and their parents. The response has an `ETag`: send it back as `If-None-Match` to get `304 Not Modified` while nothing changed.
+Returns the notes kept offline, without their content: the ones modified in the last `days` days, the favorites and the notes marked "Keep offline" or sitting in a folder marked so, of type `markdown` or `tasklist`, within `limits` (`notes` notes and `text_mb` MB of text, the recent ones dropped first; the browser applies the file limits `picture_mb`, `pictures` and `pictures_mb` to the images these notes show and to every attachment of the notes kept whatever their date), with the same `version` token as [Get Note](#get-note), usable as `if_version`. `kept` says why each note is there: `note`, `folder`, `favorite` or `recent`. `kept_folders` lists the ids of the folders kept whole (marked "Keep offline", or under one). `files` changes whenever the note's list of attachments does (the `version` token only follows the date, title and content): a client compares both to know when to download the note again. `folders` holds only the folders of those notes and their parents. The response has an `ETag`: send it back as `If-None-Match` to get `304 Not Modified` while nothing changed.
 
 ```bash
 curl -u 'username:password' -H "X-User-ID: 1" \
@@ -1703,7 +1683,7 @@ curl -X DELETE -u 'username:password' -H "X-User-ID: 1" \
 
 ## Mentions
 
-In a workspace shared with other accounts, `@username` in the text of a note mentions that member: the owner of the workspace or one of the accounts it is shared with. A mention is plain text, in rich text notes, Markdown notes and task lists alike, so a note written through this API mentions someone the same way as one typed in the editor. Nothing has to be declared.
+In a workspace shared with other accounts, `@username` in the text of a note mentions that member: the owner of the workspace or one of the accounts it is shared with. A mention is plain text, in Markdown notes and task lists alike, so a note written through this API mentions someone the same way as one typed in the editor. Nothing has to be declared.
 
 These endpoints answer for the authenticated user (the credentials of the request), not for the account named by `X-User-ID`. They cover every shared workspace the user is a member of, their own and the ones shared with them.
 
@@ -1734,7 +1714,7 @@ GET /mentions
       "workspace": "Team",
       "note_id": 123,
       "title": "Budget review",
-      "type": "note",
+      "type": "markdown",
       "excerpt": "Can @tim check the totals?",
       "count": 1,
       "handled": false,
@@ -1999,7 +1979,7 @@ Create a public share link for a note.
 | `indexable` | boolean | Allow search engine indexing |
 | `password` | string | Optional password protection |
 | `custom_token` | string | Custom URL token (slug) |
-| `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). HTML/markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
+| `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \
@@ -2027,7 +2007,7 @@ Update share settings on an existing share.
 | `indexable` | boolean | Allow indexing |
 | `password` | string | Password protection (empty to remove) |
 | `custom_token` | string | Custom URL token |
-| `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). HTML/markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
+| `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 | `allowed_users` | array | User IDs with access |
 | `disabled` | boolean | Keep the share and its settings but stop the public link from resolving. On a note that has no share of its own and is only reachable through a shared folder, this blocks that one note; the folder share and its other notes are untouched |
 | `password_exempt` | boolean | Open this note without the password of the shared folder it sits in. Only the password is waived: a folder share restricted to specific users still asks the visitor to log in, and the folder's own page keeps asking for the password. The exemption is dropped when the note is moved to another folder |
@@ -2198,7 +2178,7 @@ curl -X DELETE -u 'username:password' -H "X-User-ID: 1" \
 GET /notes/{id}/backlinks
 ```
 
-Get all notes that link to this note. Supports HTML links, URL parameters, and wiki-link syntax `[[Note Title]]`. Each backlink includes its `id`, `heading` and `workspace`. A `[[Note Title]]` only counts from notes of the same workspace, since wiki links resolve within their own workspace.
+Get all notes that link to this note. Supports Markdown and HTML links, URL parameters, and wiki-link syntax `[[Note Title]]`. Each backlink includes its `id`, `heading` and `workspace`. A `[[Note Title]]` only counts from notes of the same workspace, since wiki links resolve within their own workspace.
 
 **Query Parameters:**
 
@@ -2213,7 +2193,7 @@ curl -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/notes/123/backlinks
 ```
 
-With `context=1`, each backlink carries one entry per link written, in the order they appear in the linking note. Each entry holds the text around the link (`text`), a one-line form of it with the link near its start (`preview`, identical to `text` when the passage is already short enough), and the text of the link itself (`label`, empty when the link has none to show). The passage is the source line in a Markdown note, the nearest block in a rich-text note, and the task in a task list; it is plain text, cut at 400 characters for `text` and 160 for `preview`, and at most 10 entries come back per linking note.
+With `context=1`, each backlink carries one entry per link written, in the order they appear in the linking note. Each entry holds the text around the link (`text`), a one-line form of it with the link near its start (`preview`, identical to `text` when the passage is already short enough), and the text of the link itself (`label`, empty when the link has none to show). The passage is the source line in a Markdown note and the task in a task list; it is plain text, cut at 400 characters for `text` and 160 for `preview`, and at most 10 entries come back per linking note.
 
 A link can have nothing quotable around it, either because its block holds no text at all (an image alone in its paragraph) or because that block is only the link itself, as in a page of bare links: quoting it back would just repeat the note's title. Such a link yields no entry, so a backlink that writes only those comes back with an empty `mentions` array, and with `has_mentions` false under `context=check`.
 
@@ -2249,7 +2229,7 @@ curl -u 'username:password' -H "X-User-ID: 1" \
 GET /graph
 ```
 
-Return the note-link graph used by the graph view: one node per non-trashed note (`note`, `markdown` and `tasklist` types), and one edge per link between two notes. `folders` lists the folders that hold at least one of those notes, directly or through a subfolder, so a client can draw each folder as a hub tied to its notes (`folder_id` on a node) and to its parent folder (`parent_id`).
+Return the note-link graph used by the graph view: one node per non-trashed note (`markdown` and `tasklist` types), and one edge per link between two notes. `folders` lists the folders that hold at least one of those notes, directly or through a subfolder, so a client can draw each folder as a hub tied to its notes (`folder_id` on a node) and to its parent folder (`parent_id`).
 
 A node or a folder whose icon was customised carries it: `icon` is the Lucide class shown in the sidebar (the default icon when only the color was changed) and `icon_color` the color picked for it, `null` when none was. Both are `null` when nothing was customised.
 
@@ -2270,7 +2250,7 @@ A node or a folder whose icon was customised carries it: `icon` is the Lucide cl
 {
   "success": true,
   "nodes": [
-    { "id": 123, "title": "Project plan", "folder": "Work", "folder_id": 7, "type": "note", "favorite": false, "tags": ["work", "planning"], "icon": "lucide-rocket", "icon_color": "#2563eb" }
+    { "id": 123, "title": "Project plan", "folder": "Work", "folder_id": 7, "type": "markdown", "favorite": false, "tags": ["work", "planning"], "icon": "lucide-rocket", "icon_color": "#2563eb" }
   ],
   "edges": [
     { "source": 123, "target": 456 }
@@ -4236,7 +4216,7 @@ curl -X DELETE \
 PATCH /public/notes/content
 ```
 
-Replace the text content of a publicly shared HTML or markdown note. Only allowed when the share's `access_mode` is `edit`. The submitted content is sanitized server-side, and the write is subject to the owner's storage quota, the share password (if any) and the share's allowed users restriction (if any).
+Replace the text content of a publicly shared Markdown note. Only allowed when the share's `access_mode` is `edit`. The submitted content is sanitized server-side, and the write is subject to the owner's storage quota, the share password (if any) and the share's allowed users restriction (if any).
 
 **Query Parameters:**
 
@@ -4248,7 +4228,7 @@ Replace the text content of a publicly shared HTML or markdown note. Only allowe
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `content` | string | New note content (HTML for notes, raw source for markdown) |
+| `content` | string | New note content (Markdown source) |
 | `editor_session_id` | string | Optional editor session identifier (see edit locks below) |
 
 ```bash
@@ -4450,7 +4430,6 @@ curl http://YOUR_SERVER/api_health.php
 | `DELETE` | `/notes/{id}` | Delete note |
 | `POST` | `/notes/{id}/restore` | Restore from trash |
 | `POST` | `/notes/{id}/duplicate` | Duplicate note |
-| `POST` | `/notes/{id}/convert` | Convert type |
 | `POST` | `/notes/{id}/beacon` | Emergency save |
 | `PUT` | `/notes/{id}/tags` | Update tags |
 | `PUT` | `/notes/{id}/icon` | Update note icon |

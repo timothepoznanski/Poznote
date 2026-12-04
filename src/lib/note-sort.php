@@ -162,7 +162,7 @@ function poznoteNoteSortHint(string $mode): array
         'heading_asc' => ['sort.hints.name', 'Notes by title and folders by name, from A to Z'],
         'updated_desc' => ['sort.hints.date_modified', 'Most recently modified notes first'],
         'created_desc' => ['sort.hints.date_created', 'Most recently created notes and folders first'],
-        'type_asc' => ['sort.hints.type', 'Notes grouped by type (note, markdown, task list, drawing, link), then by title'],
+        'type_asc' => ['sort.hints.type', 'Notes grouped by type (note, task list, drawing, link), then by title'],
         'manual' => ['sort.hints.custom', 'The order you set by dragging notes and folders'],
     ];
     return $hints[poznoteNormalizeNoteSort($mode)];
@@ -178,8 +178,8 @@ function poznoteNoteSortHint(string $mode): array
  */
 function poznoteNoteTypeRank(?string $type): int
 {
-    $order = ['note' => 0, 'markdown' => 1, 'tasklist' => 2, 'excalidraw' => 3, 'linked' => 4];
-    $type = is_string($type) && $type !== '' ? $type : 'note';
+    $order = ['markdown' => 0, 'tasklist' => 1, 'excalidraw' => 2, 'linked' => 3];
+    $type = is_string($type) && $type !== '' ? $type : 'markdown';
     return $order[$type] ?? count($order);
 }
 

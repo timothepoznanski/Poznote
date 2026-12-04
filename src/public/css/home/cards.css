@@ -143,14 +143,6 @@ html[data-theme='dark'] #support-card .home-card-icon {
     line-clamp: 2;
 }
 
-.home-card-description {
-    font-size: calc(11px * var(--settings-font-scale, 1));
-    color: var(--pz-text-muted);
-    font-weight: var(--pz-weight-medium);
-    margin-top: 2px;
-    display: block;
-}
-
 /* Help icon with hover tooltip on settings cards */
 .setting-help {
     position: absolute;

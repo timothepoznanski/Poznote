@@ -96,7 +96,7 @@
     }
 
     // Ctrl+K inside the note: a selection or a link under the caret is the
-    // link shortcut's (js/events-rte-notes.js and the Markdown editor's keymap)
+    // link shortcut's (the Markdown editor's keymap)
     function isLinkShortcutTarget(target) {
         if (!target || !target.closest) return false;
 
@@ -109,15 +109,7 @@
             return typeof window.findMarkdownLinkAround === 'function' && !!window.findMarkdownLinkAround(markdownEditor);
         }
 
-        var noteEditor = target.closest('.noteentry[contenteditable="true"]');
-        if (!noteEditor) return false;
-        var selection = window.getSelection();
-        if (!selection || !selection.rangeCount) return false;
-        if (!selection.isCollapsed) return true;
-        var node = selection.anchorNode;
-        var element = node && node.nodeType === 3 ? node.parentElement : node;
-        var link = element && element.closest ? element.closest('a[href]') : null;
-        return !!(link && noteEditor.contains(link));
+        return false;
     }
 
     // Ctrl+K: the search box at the top of the notes column, shown first
@@ -176,7 +168,6 @@
     // (#newNoteShortcutType, the account's new_note_shortcut_type setting)
     var NEW_NOTE_CREATORS = {
         markdown: 'createMarkdownNote',
-        note: 'createNewNote',
         tasklist: 'createTaskListNote'
     };
 

@@ -4,7 +4,7 @@
   },
   "welcome_note": {
     "title": "Willkommen bei Poznote",
-    "content": "<p>Poznote ist eine Plattform zum Erstellen von Notizen und Dokumentationen.</p>\n<br>\nEntdecken Sie <a href=\"https://poznote.com/index.html#features\" target=\"_blank\" style=\"text-decoration: none;\">alle Funktionen</a>, die Poznote bietet.\n<br><br>\nKlicken Sie auf die Schaltfläche <code>+</code>, um Ihre erste Notiz zu erstellen.\n<br><br>\nGeben Sie in einer Notiz <code>/</code> ein oder klicken Sie mit der rechten Maustaste, um das Befehlsmenü zu öffnen."
+    "content": "Poznote ist eine Plattform zum Erstellen von Notizen und Dokumentationen.\n\nEntdecken Sie [alle Funktionen](https://poznote.com/index.html#features), die Poznote bietet.\n\nKlicken Sie auf die Schaltfläche `+`, um Ihre erste Notiz zu erstellen.\n\nGeben Sie in einer Notiz `/` ein oder klicken Sie mit der rechten Maustaste, um das Befehlsmenü zu öffnen."
   },
   "markdown_syntax": {
     "menu_item": "Markdown-Syntax",
@@ -89,7 +89,6 @@
     "scroll_right": "Nach rechts scrollen",
     "calendar": "Kalender",
     "confirm_action": "Aktion bestätigen",
-    "convert": "Konvertieren",
     "date": {
       "days_ago": "Tage her",
       "today": "Heute",
@@ -336,8 +335,7 @@
   "attachments": {
     "empty": "Keine Anhänge.",
     "upload": {
-      "button_uploading": "Wird hochgeladen...",
-      "uploading": "Wird hochgeladen..."
+      "button_uploading": "Wird hochgeladen..."
     },
     "actions": {
       "view": "Anzeigen",
@@ -491,8 +489,8 @@
       "language": "Ändern Sie die Sprache der Oberfläche.",
       "main_font": "Wählen Sie die Schriftart für die gesamte Anwendung.",
       "markdown_font": "Wählen Sie die Schriftart für den Markdown-Editor.",
-      "markdown_default_view_mode": "Festlegen, ob Markdown-Notizen in der Vorschau, im Bearbeitungsmodus, in der Live-Vorschau, als Rich Text oder geteilt geöffnet werden.",
-      "markdown_new_note_view_mode": "Festlegen, ob eine neue Markdown-Notiz geteilt, im Bearbeitungsmodus, in der Live-Vorschau oder als Rich Text geöffnet wird. Bei Live-Vorschau oder Rich Text wechseln auch die anderen Notizen in diese Ansicht. Auf dem Smartphone öffnet sich eine neue Notiz nie geteilt.",
+      "markdown_default_view_mode": "Festlegen, ob Notizen in der Vorschau, im Bearbeitungsmodus, in der Live-Vorschau, als Rich Text oder geteilt geöffnet werden.",
+      "markdown_new_note_view_mode": "Festlegen, ob eine neue Notiz geteilt, im Bearbeitungsmodus, in der Live-Vorschau oder als Rich Text geöffnet wird. Bei Live-Vorschau oder Rich Text wechseln auch die anderen Notizen in diese Ansicht. Auf dem Smartphone öffnet sich eine neue Notiz nie geteilt.",
       "font_size": "Passen Sie die Schriftgröße von Notizen, Seitenleiste, Codeblöcken, den Zeilen für Ordnerpfad, Tags, Anhänge und Backlinks sowie der Einstellungsseite an.",
       "index_icon_scale": "Passen Sie die Größe der Symbole in der Notizenliste an.",
       "icon_rail_scale": "Passen Sie die Größe der Symbole in der Icon-Seitenleiste an.",
@@ -500,7 +498,6 @@
       "date_time_format": "Wählen Sie, wie Datum und Uhrzeit angezeigt werden.",
       "note_age_filter": "Nur Notizen anzeigen, die innerhalb der gewählten Anzahl von Tagen geändert wurden.",
       "tasklist_insert_order": "Wählen Sie, ob neue Aufgaben oben oder unten in Aufgabenlisten eingefügt werden.",
-      "diary_note_type": "Wählen Sie das Notizformat für neue Tagebucheinträge.",
       "diary_date_format": "Wählen Sie das Datumsformat für die Titel neuer Tagebucheinträge.",
       "show_created": "Zeigen Sie das Erstellungsdatum im Notizkopf an.",
       "note_icons": "Zeigen Sie eigene Symbole neben den Notiztiteln in der Liste an.",
@@ -510,11 +507,11 @@
       "folder_icon_opens_kanban": "Ein Klick auf ein Ordnersymbol in der Notizliste öffnet die Kanban-Ansicht des Ordners statt der Symbolauswahl. Das Symbol lässt sich weiterhin über das Ordnermenü oder in der Kanban-Ansicht ändern.",
       "folder_count_parentheses": "Die Anzahl der Notizen eines Ordners in Klammern anzeigen, etwa (12), statt in einer kleinen Plakette.",
       "note_width": "Passen Sie die maximale Breite des Notizinhalts an, als Prozentsatz der Notizspalte.",
-      "markdown_split_card_view": "Zeigen Sie Markdown-Notizen in einer gerahmten geteilten Ansicht mit Editor und Vorschau an.",
+      "markdown_split_card_view": "Zeigen Sie Notizen in einer gerahmten geteilten Ansicht mit Editor und Vorschau an.",
       "markdown_split_preview_left": "Zeigt in der geteilten Ansicht die Vorschau links und den Editor rechts an.",
-      "markdown_heading_underline": "Zeichnet eine Linie unter den Überschriften der Ebenen 1 und 2 in Markdown-Notizen.",
+      "markdown_heading_underline": "Zeichnet eine Linie unter den Überschriften der Ebenen 1 und 2 in Notizen.",
       "markdown_editor_word_wrap": "Lange Zeilen im Markdown-Editor und in der Live-Vorschau umbrechen statt horizontal zu scrollen. Die Notiz selbst wird nicht verändert. Rich Text bricht immer um.",
-      "markdown_colored": "Färben Sie Markdown-Notizen: Wählen Sie eine Farbe für jede Überschriftenebene, Inline-Code, Codeblock-Hintergrund, Zitate, Tabellenköpfe und Trennlinien.",
+      "markdown_colored": "Färben Sie Notizen: Wählen Sie eine Farbe für jede Überschriftenebene, Inline-Code, Codeblock-Hintergrund, Zitate, Tabellenköpfe und Trennlinien.",
       "code_wrap": "Lange Zeilen in Codeblöcken umbrechen statt horizontal zu scrollen.",
       "code_line_numbers": "Zeilennummern in Codeblöcken in der Markdown-Vorschau anzeigen.",
       "code_block_collapsed_lines": "Wie viele Zeilen eines Codeblocks sichtbar bleiben, wenn er eingeklappt ist, von 0 bis 100. Bei 0 zeigt ein eingeklappter Block nichts von seinem Code. Ein Block mit nicht mehr Zeilen als dieser Wert erhält keinen Einklapppfeil, das Einklappen würde nichts verbergen.",
@@ -526,7 +523,7 @@
       "note_link_preview": "Beim Überfahren eines Links zu einer anderen Notiz wird diese Notiz in einem kleinen Fenster angezeigt, schreibgeschützt, ohne die aktuelle Notiz zu verlassen. Nicht auf Touchscreens.",
       "note_virtual_space": "Lässt unter der letzten Zeile einer Notiz Platz frei, damit sich das Textende bis zur Bildschirmmitte hochscrollen lässt, statt ganz unten zu bleiben.",
       "default_image_border": "Zeigen Sie Bilder in Notizen standardmäßig mit Rahmen und ohne Innenabstand an.",
-      "spellcheck_html_notes": "Aktivieren Sie die Rechtschreibprüfung des Browsers in Rich-Text- und Markdown-Notizen.",
+      "spellcheck_html_notes": "Aktiviert die Rechtschreibprüfung des Browsers in den Notizen.",
       "note_autocapitalize": "Auf dem Smartphone beginnt die Tastatur in Notizen und Aufgaben jeden Satz und jede neue Zeile mit einem Großbuchstaben. Deine Tastatur kann das auch für alle Apps abschalten.",
       "slash_menu_trigger": "Wählen Sie für den Computer, ob sich das Befehlsmenü mit /, mit Alt + / oder gar nicht über die Tastatur öffnet. Ein Rechtsklick in einer Notiz öffnet es unabhängig von dieser Einstellung.",
       "slash_menu_trigger_mobile": "Wählen Sie für Mobilgeräte, ob sich das Befehlsmenü mit /, mit Alt + / auf einer Hardwaretastatur oder gar nicht über die Tastatur öffnet.",
@@ -571,7 +568,7 @@
       "login_disabled": "Wählen Sie die Konten, die sich ohne Passwort öffnen. Die Anmeldeseite listet sie unter dem Passwortformular auf, und jeder, der diese Instanz erreicht, kann sie öffnen. Ist das einzige Konto der Instanz gewählt, gibt es gar keine Anmeldeseite. Die API verlangt weiterhin Zugangsdaten.",
       "outbound_hosts": "Benutzer ohne Administratorrechte können Webhooks, Git Sync und ihre eigenen KI-, Transkriptions- oder MCP-Server nur mit öffentlichen Internet-Hosts verbinden. Listen Sie hier die lokalen Hosts oder Netzwerke auf, die sie verwenden dürfen, etwa einen Ollama- oder n8n-Server. Administratoren sind nicht eingeschränkt.",
       "embeds": "Notizen können Inhalte dieser Seiten einbetten, etwa ein YouTube-Video oder ein GeoGebra-Applet. Schalten Sie die Seiten ab, die diese Instanz niemals laden soll. Andere Seiten können nicht eingebettet werden, und hier lassen sich keine hinzufügen.",
-      "markdown_view_cycle": "Wählen Sie die Ansichten, die das Ansichtsmenü einer Markdown-Notiz neben der klassischen Ansicht (Vorschau, mit dem Stift zum Bearbeiten) anbietet. Nicht gewählte Ansichten werden nicht aufgeführt. Ist keine gewählt, wird die Schaltfläche ausgeblendet. Auf einem Telefon bietet das Menü nie die geteilte Ansicht an.",
+      "markdown_view_cycle": "Wählen Sie die Ansichten, die das Ansichtsmenü einer Notiz neben der klassischen Ansicht (Vorschau, mit dem Stift zum Bearbeiten) anbietet. Nicht gewählte Ansichten werden nicht aufgeführt. Ist keine gewählt, wird die Schaltfläche ausgeblendet. Auf einem Telefon bietet das Menü nie die geteilte Ansicht an.",
       "connected_apps": "Verbinden Sie Chat-Apps wie ChatGPT oder Claude über den MCP-Server mit Ihren Notizen und trennen Sie sie jederzeit.",
       "custom_logo": "Das Poznote-Logo für alle Benutzer durch ein eigenes ersetzen: im Browser-Tab, auf der Anmeldeseite, in der Symbolleiste und als Symbol der installierten App.",
       "two_factor_required": "Jedes Konto, das sich mit einem Passwort anmeldet, muss die Zwei-Faktor-Authentifizierung nutzen. Ein Konto ohne sie richtet sie bei der nächsten Anmeldung ein, und ohne sie geöffnete Sitzungen werden beendet. Das Kontopasswort funktioniert nicht mehr über die API: Apps verwenden stattdessen ein App-Passwort. SSO-Anmeldungen sind nicht betroffen, der Identitätsanbieter verwaltet ihren zweiten Faktor.",
@@ -958,7 +955,6 @@
       "note_font_size": "Schriftgröße",
       "note_age_filter": "Altersfilter",
       "tasklist_insert_order": "Einfüge-Reihenfolge der Aufgaben",
-      "diary_default_note_type": "Format der Tagebucheinträge",
       "diary_date_format": "Datumsformat der Tagebucheinträge",
       "timezone": "Zeitzone",
       "date_time_format": "Datums- und Uhrzeitformat",
@@ -1223,7 +1219,6 @@
     }
   },
   "download": "Herunterladen",
-  "convert": "Konvertieren",
   "create": "Erstellen",
   "edit": "Bearbeiten",
   "delete": "Löschen",
@@ -1360,7 +1355,6 @@
       "insert_excalidraw": "Excalidraw-Diagramm einfügen",
       "insert_emoji": "Emoji einfügen",
       "insert_table": "Tabelle einfügen",
-      "insert_checklist": "Checkliste einfügen",
       "toggle_checklist": "Checkliste umschalten",
       "remove_checklist": "Kontrollkästchen entfernen",
       "add_separator": "Trennlinie hinzufügen",
@@ -1390,10 +1384,6 @@
       "remove": "Link entfernen",
       "cancel": "Abbrechen",
       "save": "Speichern"
-    },
-    "paste": {
-      "images_dropped_one": "1 Bild konnte nicht eingefügt werden. Kopieren Sie es einzeln, um es hinzuzufügen.",
-      "images_dropped_other": "{{count}} Bilder konnten nicht eingefügt werden. Kopieren Sie sie einzeln, um sie hinzuzufügen."
     },
     "view_menu": {
       "title": "Ansicht wechseln",
@@ -1478,12 +1468,11 @@
     "insert_markdown": {
       "title": "Markdown einfügen",
       "menu_item": "Markdown einfügen",
-      "hint": "Fügen Sie Markdown in das Feld unten ein oder geben Sie es ein. Es wird in Rich Text umgewandelt, den Sie in der Vorschau prüfen und dann in Ihre Notiz einfügen können.",
+      "hint": "Füge Markdown in das Feld unten ein oder tippe es dort ein. Prüfe das Ergebnis in der Vorschau und füge es dann in deine Notiz ein.",
       "placeholder": "Markdown hier einfügen oder eingeben",
       "preview_label": "Vorschau",
       "insert": "Einfügen",
-      "converting": "Wird umgewandelt...",
-      "error": "Die Umwandlung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "error": "Einfügen fehlgeschlagen. Bitte versuche es erneut.",
       "no_note": "Es ist keine Notiz geöffnet."
     },
     "update": {
@@ -1670,7 +1659,7 @@
     },
     "markdown_font": {
       "title": "Markdown-Editor-Schriftart",
-      "description": "Schriftart beim Bearbeiten einer Markdown-Notiz. Die gerenderte Vorschau behält die App-Schriftart. Die Schriftarten verwenden die auf Ihrem Gerät installierten Schriften.",
+      "description": "Schriftart beim Bearbeiten einer Notiz. Die gerenderte Vorschau behält die App-Schriftart. Die Schriftarten verwenden die auf Ihrem Gerät installierten Schriften.",
       "options": {
         "inherit": "App-Schriftart (Standard)",
         "monospace": "System-Monospace"
@@ -1778,11 +1767,8 @@
     "create": {
       "title_in_folder": "Erstellen in {{folder}}",
       "folder_fallback": "Ordner",
-      "note": {
-        "title": "Rich-Text-Notiz"
-      },
       "markdown": {
-        "title": "Markdown-Notiz"
+        "title": "Notiz"
       },
       "task_list": {
         "title": "Aufgabenliste"
@@ -1834,20 +1820,6 @@
       "message": "Was möchten Sie verschieben?",
       "move_link_only": "Nur diese Verknüpfung verschieben",
       "move_target_note": "Die Originalnotiz verschieben"
-    },
-    "convert": {
-      "title": "Notiz konvertieren",
-      "message": "Sind Sie sicher, dass Sie diese Notiz konvertieren möchten?",
-      "to_html_title": "In Rich Text konvertieren",
-      "to_html_message": "Dies wird Ihre Markdown-Notiz in eine Rich-Text-Notiz konvertieren.",
-      "to_html_warning": "Bevor Sie diese Notiz konvertieren, können Sie sie duplizieren, um eine Kopie zu behalten, falls die Konvertierung nicht Ihren Erwartungen entspricht.",
-      "to_markdown_title": "In Markdown konvertieren",
-      "to_markdown_message": "Dies wird Ihre Rich-Text-Notiz in das Markdown-Format konvertieren. Eingebettete Bilder werden als Anhänge gespeichert.",
-      "to_markdown_warning": "Bevor Sie diese Notiz konvertieren, können Sie sie duplizieren, um eine Kopie zu behalten, falls die Konvertierung nicht Ihren Erwartungen entspricht.",
-      "converting": "Notiz wird konvertiert...",
-      "success": "Notiz erfolgreich konvertiert!",
-      "error": "Fehler beim Konvertieren der Notiz",
-      "duplicate_button": "Duplizieren"
     },
     "export": {
       "title": "Notiz exportieren",
@@ -1992,7 +1964,7 @@
     },
     "markdown_default_view_mode": {
       "title": "Standardansicht",
-      "description": "Festlegen, wie Markdown-Notizen geöffnet werden:",
+      "description": "Festlegen, wie Notizen geöffnet werden:",
       "options": {
         "preview": "Vorschau",
         "edit": "Bearbeiten",
@@ -2256,7 +2228,6 @@
       "delete_note": "Notiz löschen",
       "enter_note_name": "Bitte geben Sie einen Notiztitel ein",
       "attachments": "Anhänge",
-      "convert_note": "Notiz konvertieren",
       "copy_note": "Kopieren",
       "cut_note": "Ausschneiden",
       "paste_note": "Hier einfügen",
@@ -2377,8 +2348,7 @@
     "age_recent": "Nur aktuelle",
     "all_types": "Alle Typen",
     "filter_type": "Nach Typ filtern",
-    "type_html": "Rich Text",
-    "type_markdown": "Markdown",
+    "type_markdown": "Notiz",
     "type_tasklist": "Aufgabenliste",
     "type_excalidraw": "Excalidraw",
     "empty": "Keine Notizen gefunden."
@@ -2421,9 +2391,6 @@
     "list": "Liste",
     "bullet_list": "Aufzählung",
     "numbered_list": "Nummerierte Liste",
-    "lettered_list": "Buchstabenliste",
-    "roman_list": "Liste mit römischen Ziffern",
-    "dash_list": "Strichliste",
     "checklist": "Checkliste",
     "done": "Erledigt",
     "image": "Bild",
@@ -2534,7 +2501,6 @@
     "copy": "Kopieren",
     "cut": "Ausschneiden",
     "paste": "Einfügen",
-    "paste_plain": "Ohne Formatierung einfügen",
     "paste_blocked": "Der Browser erlaubt Poznote hier keinen Zugriff auf die Zwischenablage. Mit {{shortcut}} einfügen."
   },
   "api": {
@@ -2604,9 +2570,6 @@
       "align_left": "Links",
       "align_center": "Zentriert",
       "align_right": "Rechts",
-      "reset_column_widths": "Spaltenbreiten zurücksetzen",
-      "fit_to_content": "Tabelle an Inhalt anpassen",
-      "full_width": "Tabelle in voller Breite",
       "formulas": "Formeln",
       "formula_column": "Spalte",
       "formula_row": "Zeile",
@@ -2646,10 +2609,9 @@
     "errors": {
       "create_task_list": "Fehler beim Erstellen der Aufgabenliste",
       "create_task_list_prefix": "Fehler beim Erstellen der Aufgabenliste: ",
-      "create_markdown_note": "Fehler beim Erstellen der Markdown-Notiz",
-      "create_markdown_note_prefix": "Fehler beim Erstellen der Markdown-Notiz: ",
-      "conversion_failed_prefix": "Konvertierung fehlgeschlagen: {{error}}",
-      "network_error_converting": "Netzwerkfehler beim Konvertieren der Notiz"
+      "create_markdown_note": "Fehler beim Erstellen der Notiz",
+      "create_markdown_note_prefix": "Fehler beim Erstellen der Notiz: ",
+      "conversion_failed_prefix": "Konvertierung fehlgeschlagen: {{error}}"
     },
     "toolbar": {
       "favorite_add": "Zu Favoriten hinzufügen",
@@ -2657,13 +2619,11 @@
       "public_note": "Notiz teilen",
       "attachments_with_count": "Anhänge ({{count}})",
       "menu_actions": "Menüaktionen",
-      "convert_to_html": "In Rich Text konvertieren",
       "note_width": "Notizbreite",
       "note_width_current": "Notizbreite: {{width}}",
       "note_width_default": "Standard ({{width}})",
       "split_width": "Breite der geteilten Ansicht",
       "split_resize": "Ziehen, um die Bereiche anzupassen",
-      "convert_to_markdown": "In Markdown konvertieren",
       "share_note": "Teilen",
       "copy_as_markdown": "Als Markdown kopieren",
       "copied_as_markdown": "Als Markdown kopiert",
@@ -2749,8 +2709,7 @@
       "value_copied": "{{value}} kopiert"
     },
     "editor": {
-      "placeholder_desktop": "Text eingeben, / oder Rechtsklick verwenden, um das Befehlsmenü zu öffnen, Bilder einfügen oder ein Bild am Cursor ablegen.",
-      "placeholder_mobile": "Text eingeben oder Bilder einfügen..."
+      "placeholder_desktop": "Text eingeben, / oder Rechtsklick verwenden, um das Befehlsmenü zu öffnen, Bilder einfügen oder ein Bild am Cursor ablegen."
     }
   },
   "image_menu": {
@@ -2764,22 +2723,11 @@
     "add_border_no_padding": "Rand ohne Innenabstand hinzufügen",
     "remove_border_no_padding": "Rand ohne Innenabstand entfernen",
     "delete_image": "Bild löschen",
-    "links": "Links",
-    "open_link": "Link öffnen",
-    "add_link": "Link hinzufügen",
-    "edit_link": "Link bearbeiten",
-    "remove_link": "Link entfernen",
     "image_copied": "Bild kopiert",
     "copy_failed": "Das Bild konnte nicht kopiert werden.",
     "copy_blocked": "Der Browser erlaubt Poznote das Kopieren von Bildern nur über HTTPS.",
     "link_modal": {
-      "title_add": "Link zum Bild hinzufügen",
-      "title_edit": "Bildlink bearbeiten",
-      "description": "Dieser Link macht das Bild anklickbar, wenn die Notiz geteilt wird.",
-      "url_label": "URL eingeben:",
-      "url_placeholder": "https://www.beispiel.de",
-      "cancel": "Abbrechen",
-      "ok": "OK"
+      "url_label": "URL eingeben:"
     }
   },
   "backup_export": {
@@ -3138,7 +3086,7 @@
       },
       "import_notes": {
         "title": "Notizen importieren?",
-        "body": "Dies importiert alle HTML-Dateien aus der ZIP. Dateien werden zu Ihrer bestehenden Notizensammlung hinzugefügt.",
+        "body": "Alle Notizen aus dem ZIP werden importiert (HTML-Dateien werden in Markdown umgewandelt). Sie kommen zu deinen bestehenden Notizen hinzu.",
         "confirm": "Ja, Notizen importieren"
       },
       "import_attachments": {
@@ -3161,7 +3109,7 @@
       "ok": "OK",
       "no_zip_selected_title": "Keine ZIP-Datei ausgewählt",
       "no_zip_selected_restore": "Bitte wählen Sie eine vollständige ZIP-Sicherungsdatei aus, bevor Sie fortfahren.",
-      "no_zip_selected_notes": "Bitte wählen Sie eine ZIP-Datei mit HTML-Notizen aus, bevor Sie mit dem Import fortfahren.",
+      "no_zip_selected_notes": "Bitte wähle vor dem Import eine ZIP-Datei mit Notizen aus.",
       "no_zip_selected_attachments": "Bitte wählen Sie eine ZIP-Datei mit Anhängen aus, bevor Sie mit dem Import fortfahren.",
       "no_sql_selected_title": "Keine SQL-Datei ausgewählt",
       "no_sql_selected_body": "Bitte wählen Sie eine SQL-Datei aus, bevor Sie mit dem Datenbankimport fortfahren.",
@@ -4143,17 +4091,6 @@
       "show_all": "Alle anzeigen",
       "no_changes": "Keine Änderungen im Debug gefunden."
     },
-    "limitations": {
-      "title": "Synchronisierungsbeschränkungen",
-      "element": "Element",
-      "html_notes": "HTML-Notizen",
-      "markdown_notes": "Markdown-Notizen",
-      "text_content": "Textinhalt",
-      "attachments": "Dateianhänge",
-      "embedded_images": "Bilder",
-      "metadata": "Metadaten (Tags, Datum, ID)",
-      "embedded_note": "Eingebettete Bilder werden in HTML beibehalten, aber nicht auf {{provider}} angezeigt"
-    },
     "not_configured": {
       "title": "{{provider}}-Synchronisierung nicht konfiguriert",
       "description": "Um die {{provider}}-Synchronisierung zu verwenden, müssen Sie Ihre {{provider}}-Anmeldedaten in der .env-Datei konfigurieren.",
@@ -4179,7 +4116,7 @@
       "name": "Notizen nach Titel und Ordner nach Name, von A bis Z",
       "date_modified": "Zuletzt geänderte Notizen zuerst",
       "date_created": "Zuletzt erstellte Notizen und Ordner zuerst",
-      "type": "Notizen nach Typ gruppiert (Notiz, Markdown, Aufgabenliste, Zeichnung, Link), dann nach Titel",
+      "type": "Notizen nach Typ gruppiert (Notiz, Aufgabenliste, Zeichnung, Verknüpfung), dann nach Titel",
       "custom": "Die Reihenfolge, die Sie durch Ziehen von Notizen und Ordnern festgelegt haben"
     },
     "menu_items": {
@@ -4272,7 +4209,7 @@
       "user_description": "Anzahl der Notizen und belegter Speicherplatz Ihres Kontos.",
       "user_s3_notice": "Anhänge werden gemäß der Konfiguration des Administrators in einem S3-Speicher statt lokal gespeichert.",
       "db_help": "Die Datenbank enthält Ihre Einstellungen und den Rohtext Ihrer Notizen für die schnelle Suche.",
-      "files_help": "Die Dateien sind die Inhalte Ihrer Notizen im HTML- oder Markdown-Format.",
+      "files_help": "Die Dateien sind die Inhalte deiner Notizen.",
       "table_id": "ID",
       "table_account": "Konto",
       "table_notes": "Notizen",
@@ -5803,7 +5740,7 @@
     "tree_delete": "Ausgewählte Notizen und Ordner in den Papierkorb verschieben",
     "focus_mode": "Fokusmodus ein- oder ausschalten",
     "search_notes": "Notizen durchsuchen",
-    "markdown_view_toggle": "Markdown-Notiz zwischen Bearbeitung und Vorschau umschalten",
+    "markdown_view_toggle": "Notiz zwischen Bearbeitung und Vorschau umschalten",
     "new_note": "Notiz erstellen:"
   },
   "account_note": {
@@ -5888,8 +5825,7 @@
     },
     "new": {
       "button": "Neue Notiz",
-      "note": "Notiz",
-      "markdown": "Markdown-Notiz",
+      "markdown": "Notiz",
       "tasklist": "Aufgabenliste"
     },
     "note": {
@@ -6016,7 +5952,6 @@
     "no_differences": "Keine Unterschiede",
     "no_differences_hint": "Beide Versionen haben denselben Inhalt, denselben Titel und dieselben Tags.",
     "no_previous": "Dies ist die älteste Version: Davor gibt es nichts zum Vergleichen.",
-    "text_compare_hint": "Rich-Text-Notizen werden anhand ihres Textes verglichen: Eine reine Formatierungsänderung ist nicht zu sehen.",
     "markdown_preview": "Vorschau",
     "markdown_source": "Quelltext",
     "empty_content": "(Leerer Inhalt)",
@@ -6324,5 +6259,13 @@
       "copy_only": "Nur ein Administrator kann eine Notiz in ein anderes Konto verschieben: sende stattdessen eine Kopie.",
       "no_recipient": "Gib das Zielkonto an."
     }
+  },
+  "conversion_notice": {
+    "title": "Deine Notizen sind jetzt Markdown-Notizen",
+    "what": "Poznote 7.0 hat deine Rich-Text-Notizen in Markdown umgewandelt. Sie behalten ihren Text, ihre Formatierung, ihre Bilder und Anhänge und öffnen sich in der Ansicht Rich Text, die sie wie bisher anzeigt.",
+    "why": "Poznote hatte zwei Editoren für dieselben Notizen, daher wurde jede Funktion zweimal gebaut und korrigiert. Markdown ist ein Standard-Textformat, das KI-Agenten gut lesen und schreiben, und ein einziger Editor macht Poznote leichter, schneller und stabiler.",
+    "backup": "Eine vollständige Sicherung deines Kontos, kurz vor der Umwandlung erstellt, liegt auf dem Server. Um zu Version 6 zurückzukehren, stelle sie in einer Poznote-6-Instanz wieder her.",
+    "download": "Sicherung herunterladen",
+    "close": "Verstanden"
   }
 }

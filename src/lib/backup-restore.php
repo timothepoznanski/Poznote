@@ -335,7 +335,7 @@ function restoreCompleteBackup($uploadedFile, $isLocalFile = false) {
         $entriesDir = $tempExtractDir . '/entries';
         if (is_dir($entriesDir)) {
             $entriesResult = restoreEntriesFromDir($entriesDir);
-            $results[] = 'Notes: ' . ($entriesResult['success'] ? 'Restored ' . $entriesResult['count'] . ' note files (HTML/Markdown)' : 'Failed - ' . $entriesResult['error']);
+            $results[] = 'Notes: ' . ($entriesResult['success'] ? 'Restored ' . $entriesResult['count'] . ' note files' : 'Failed - ' . $entriesResult['error']);
             if (!$entriesResult['success']) $hasErrors = true;
         } else {
             $results[] = 'Notes: No entries directory found in backup (entries directory cleared)';
@@ -417,6 +417,14 @@ function restoreCompleteBackup($uploadedFile, $isLocalFile = false) {
                 $repairCon = new PDO('sqlite:' . poznoteGetActiveDatabasePath());
                 $repairCon->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                 $repairCon->exec('PRAGMA busy_timeout = 5000');
+                // A backup made before 7.0 brings rich-text notes: they become
+                // Markdown now, the attachments being back for their pictures
+                // (the bootstrap would only do it on the next request)
+                require_once __DIR__ . '/html-note-migration.php';
+                $migrated = poznoteMigrateHtmlNotes($repairCon, dirname(getEntriesPath()));
+                if ($migrated['converted'] > 0) {
+                    $results[] = 'Notes: ' . $migrated['converted'] . ' rich-text note(s) converted to Markdown';
+                }
                 $repairResult = repairDatabaseEntries($repairCon);
                 // Housekeeping the user cannot act on: log it instead of
                 // reporting it as a restore result

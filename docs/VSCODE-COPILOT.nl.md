@@ -201,8 +201,6 @@ Na de configuratie kun je rechtstreeks vanuit VS Code met je Poznote-instantie w
 
 @poznote Verplaats notitie 456 naar de map "Projecten"
 
-@poznote Zet notitie 123 om naar Markdown
-
 @poznote Welke notities linken naar notitie 123?
 
 @poznote Zet openbaar delen aan voor notitie 123

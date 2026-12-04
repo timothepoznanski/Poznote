@@ -174,9 +174,6 @@ claude "Marque a nota 123 como favorita no Poznote"
 # Mover uma nota para uma pasta
 claude "Mova a nota 456 para a pasta 'Projects' no Poznote"
 
-# Converter uma nota entre HTML e Markdown
-claude "Converta a nota 123 do Poznote para Markdown"
-
 # Encontrar as notas que apontam para uma nota
 claude "Quais notas apontam para a nota 123 no Poznote?"
 

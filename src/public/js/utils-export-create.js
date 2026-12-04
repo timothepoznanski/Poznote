@@ -3,7 +3,6 @@
 // Exporting a note (HTML, Markdown, JSON, print) and the "+" menu that creates notes,
 // task lists, diary entries and folders.
 
-// Function to download a note (handles markdown and HTML)
 // Store current export note info
 var currentExportNoteId = null;
 var currentExportNoteType = null;
@@ -40,7 +39,7 @@ function showExportModal(noteId, filename, title, noteType) {
             if (htmlEmbeddedOption) htmlEmbeddedOption.style.display = 'flex';
             if (jsonOption) jsonOption.style.display = 'flex';
         } else {
-            // For other notes: show HTML options, hide MD and JSON options
+            // For an Excalidraw drawing: show HTML options, hide MD and JSON options
             if (markdownOption) markdownOption.style.display = 'none';
             if (htmlOption) htmlOption.style.display = 'flex';
             if (htmlEmbeddedOption) htmlEmbeddedOption.style.display = 'flex';
@@ -337,9 +336,6 @@ function executeCreateAction() {
 
     // Handle different creation types
     switch (selectedCreateType) {
-        case 'html':
-            createHtmlNote();
-            break;
         case 'markdown':
             createMarkdownNoteInUtils();
             break;
@@ -371,7 +367,7 @@ function executeCreateAction() {
 
 /**
  * Unified note creation function.
- * @param {string} noteType - The note type for the API ('note', 'tasklist', 'markdown').
+ * @param {string} noteType - The note type for the API ('tasklist' or 'markdown').
  * @param {string[]} globalFnNames - Ordered list of global function names to try before falling back to the API.
  */
 function createNoteOfType(noteType, globalFnNames) {
@@ -504,9 +500,9 @@ function createDiaryEntryForToday() {
 /**
  * Open the diary entry of a day (YYYY-MM-DD), creating it first when it does
  * not exist yet. api/v1/calendar/diary-entry.php supplies the target folder,
- * workspace, the configured note type (see the diary_default_note_type
- * setting) and the entry title in the configured diary date format
- * (diary_date_format).
+ * workspace and the entry title in the configured diary date format
+ * (diary_date_format); the entry is a note (Markdown), the only text note
+ * type since 7.0.
  *
  * openEntry(noteId, workspace, created) opens the note; by default the page
  * navigates to it. Diary links in notes (the slash menu's "Link to diary
@@ -558,7 +554,7 @@ function openDiaryEntryForDate(date, workspace, openEntry) {
                     heading: diary.title || date,
                     folder_name: diary.folder,
                     workspace: diary.workspace,
-                    type: diary.noteType === 'markdown' ? 'markdown' : 'note',
+                    type: 'markdown',
                     created_date: date
                 })
             })
@@ -575,10 +571,6 @@ function openDiaryEntryForDate(date, workspace, openEntry) {
 }
 
 window.openDiaryEntryForDate = openDiaryEntryForDate;
-
-function createHtmlNote() {
-    createNoteOfType('note', ['newnote', 'createNewNote']);
-}
 
 function createTaskListNoteInUtils() {
     createNoteOfType('tasklist', ['createTaskListNote']);

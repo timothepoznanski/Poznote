@@ -105,7 +105,7 @@ function changeFontSize(triggerButton, options) {
       const style = item.getAttribute('data-style');
 
       // Restore selection on the same editor without changing the current scroll position.
-      const editor = getEditorFromRange(savedRange) || document.querySelector('.noteentry[contenteditable="true"], .markdown-editor, [contenteditable="true"]');
+      const editor = getEditorFromRange(savedRange) || document.querySelector('.markdown-editor, [contenteditable="true"]');
       if (editor && savedRange) {
         const scrollState = captureScrollState(editor);
         focusEditorWithoutScroll(editor, scrollState);
@@ -127,17 +127,6 @@ function changeFontSize(triggerButton, options) {
             setTimeout(() => {
               window.outlinePanel.refresh();
             }, 350);
-          }
-        } else {
-          // Use HTML formatBlock
-          applyHtmlBlockStyle(style);
-          // Force refresh outline panel after DOM change so it reflects the new
-          // heading tag immediately rather than waiting for the debounced
-          // MutationObserver (which can show a stale or duplicate entry).
-          if (window.outlinePanel && window.outlinePanel.refresh) {
-            setTimeout(() => {
-              window.outlinePanel.refresh();
-            }, 50);
           }
         }
 
@@ -161,9 +150,8 @@ function changeFontSize(triggerButton, options) {
 }
 
 // Right-click on a heading of a note: the heading menu above, at the pointer,
-// to change its level or turn it back into normal text. Rich-text notes: an
-// h1-h6 or a sized toggle title. Markdown notes (the three editor views): a
-// "#" line or a sized toggle title. The caret goes to the click unless a
+// to change its level or turn it back into normal text: in the three editor
+// views of a Markdown note, a "#" line or a sized toggle title. The caret goes to the click unless a
 // selection inside the heading is already there; a selection reaching past
 // the heading keeps the selection menu. Returns true when the menu opened.
 function openHeadingMenuFromContextMenu(event) {
@@ -212,52 +200,12 @@ function openHeadingMenuFromContextMenu(event) {
     return true;
   }
 
-  const noteEntry = target.closest('.noteentry');
-  if (!noteEntry || noteEntry.getAttribute('contenteditable') !== 'true') return false;
-  if (noteEntry.getAttribute('data-note-type') === 'tasklist') return false;
-  let heading = target.closest('h1, h2, h3, h4, h5, h6');
-  if (!heading) {
-    const summary = target.closest('summary');
-    if (summary && /\btoggle-h[1-6]\b/.test(summary.className || '')) heading = summary;
-  }
-  if (!heading || !noteEntry.contains(heading) || !heading.isContentEditable) return false;
-
-  const sel = window.getSelection();
-  const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
-  const inside = range && heading.contains(range.startContainer) && heading.contains(range.endContainer);
-  if (range && !range.collapsed && !inside) {
-    // A selection over the heading and more: the selection menu's
-    if (range.intersectsNode(heading)) return false;
-  }
-  if (!inside) {
-    let caret = null;
-    if (document.caretRangeFromPoint) {
-      caret = document.caretRangeFromPoint(point.x, point.y);
-    } else if (document.caretPositionFromPoint) {
-      const position = document.caretPositionFromPoint(point.x, point.y);
-      if (position) {
-        caret = document.createRange();
-        caret.setStart(position.offsetNode, position.offset);
-      }
-    }
-    if (!caret || !heading.contains(caret.startContainer)) {
-      // (the pointer beside the text: the end of the heading)
-      caret = document.createRange();
-      caret.selectNodeContents(heading);
-      caret.collapse(false);
-    }
-    try { noteEntry.focus({ preventScroll: true }); } catch (e) { noteEntry.focus(); }
-    sel.removeAllRanges();
-    sel.addRange(caret);
-  }
-  changeFontSize(null, { anchorPoint: point });
-  return true;
+  return false;
 }
 window.openHeadingMenuFromContextMenu = openHeadingMenuFromContextMenu;
 
 // Paragraph alignment picker, same look as the text style popup above; the
-// pick goes through applyHtmlAlignment(), or applyMarkdownAlignment() in a
-// Markdown note
+// pick goes through applyMarkdownAlignment()
 function changeAlignment(triggerButton) {
   const existingPopup = document.querySelector('.align-popup');
   if (existingPopup) {
@@ -272,7 +220,7 @@ function changeAlignment(triggerButton) {
   const button = (triggerButton && triggerButton.closest ? triggerButton.closest('.btn-align, .mobile-editor-bar-btn') : null)
     || document.querySelector('.btn-align');
   if (!editor || !button) return;
-  const isMarkdown = typeof isInMarkdownEditor === 'function' && isInMarkdownEditor();
+  if (typeof isInMarkdownEditor !== 'function' || !isInMarkdownEditor()) return;
 
   const t = window.t || ((key, params, fallback) => fallback);
   const options = [
@@ -321,11 +269,7 @@ function changeAlignment(triggerButton) {
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(savedRange);
-    if (isMarkdown) {
-      if (typeof applyMarkdownAlignment === 'function') applyMarkdownAlignment(item.dataset.align);
-    } else {
-      applyHtmlAlignment(item.dataset.align);
-    }
+    if (typeof applyMarkdownAlignment === 'function') applyMarkdownAlignment(item.dataset.align);
     requestAnimationFrame(() => restoreScrollState(scrollState));
     close();
   });
@@ -352,13 +296,11 @@ function changeQuote(triggerButton) {
   const button = (triggerButton && triggerButton.closest ? triggerButton.closest('.btn-quote') : null)
     || document.querySelector('.btn-quote');
   if (!editor || !button) return;
-  const isMarkdown = typeof isInMarkdownEditor === 'function' && isInMarkdownEditor();
-  // An HTML note wraps whole blocks around a selection, a bare caret has none
-  if (!isMarkdown && savedRange.collapsed) return;
+  if (typeof isInMarkdownEditor !== 'function' || !isInMarkdownEditor()) return;
 
   const t = window.t || ((key, params, fallback) => fallback);
   // What the selection already is: that choice is marked in the menu
-  const currentType = typeof window.getSelectionQuoteType === 'function' ? window.getSelectionQuoteType(isMarkdown) : null;
+  const currentType = typeof window.getSelectionQuoteType === 'function' ? window.getSelectionQuoteType() : null;
   const popup = document.createElement('div');
   popup.className = 'font-size-popup quote-popup';
   popup.setAttribute('role', 'menu');
@@ -405,215 +347,16 @@ function changeQuote(triggerButton) {
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(savedRange);
-    window.applyQuoteToSelection(item.dataset.quote, isMarkdown);
+    window.applyQuoteToSelection(item.dataset.quote);
     requestAnimationFrame(() => restoreScrollState(scrollState));
     close();
   });
 }
 
 function toggleCodeBlock() {
-  // Check if we're in markdown mode
   if (typeof isInMarkdownEditor === 'function' && isInMarkdownEditor()) {
     if (typeof applyMarkdownCodeBlock === 'function') {
       applyMarkdownCodeBlock();
     }
-    return;
   }
-
-  const sel = window.getSelection();
-  if (!sel.rangeCount) return;
-
-  const range = sel.getRangeAt(0);
-  let container = range.commonAncestorContainer;
-  if (container.nodeType === 3) container = container.parentNode;
-
-  // If already in a code block, unwrap it: keep the code as plain lines and
-  // drop the copy/delete/language buttons that copy-code-on-focus.js added
-  // around the <pre> (the .code-block-actions-host wrapper)
-  const existingPre = container.closest ? container.closest('pre') : null;
-  if (existingPre) {
-    const host = existingPre.parentElement;
-    const isActionButton = node => !!(node && node.nodeType === 1 && node.classList &&
-      (node.classList.contains('code-block-copy-btn') ||
-       node.classList.contains('code-block-delete-btn') ||
-       node.classList.contains('code-block-lang-btn') ||
-       node.classList.contains('code-block-line-numbers-btn') ||
-       node.classList.contains('code-block-wrap-btn') ||
-       node.classList.contains('code-block-collapse-btn') ||
-       node.classList.contains('code-block-collapsed-summary')));
-    const hostIsDedicated = !!(host && host.classList && host.classList.contains('code-block-actions-host') &&
-      Array.from(host.childNodes).every(node =>
-        node === existingPre || isActionButton(node) || (node.nodeType === 3 && !node.textContent.trim())));
-
-    const replaceTarget = hostIsDedicated ? host : existingPre;
-    // innerText keeps the <br> line breaks typed inside the block as newlines
-    const codeText = (typeof existingPre.innerText === 'string' ? existingPre.innerText : existingPre.textContent)
-      .replace(/\u200B/g, '').replace(/\r/g, '').replace(/\n$/, '');
-    // Keep the unwrapped lines as their own block so they do not merge with
-    // the text that precedes the code block (unless the block already sits
-    // alone inside a line container such as a <div> created by Enter)
-    const unwrappedNoteEntry = replaceTarget.closest ? replaceTarget.closest('.noteentry') : null;
-    const lineParent = replaceTarget.parentElement;
-    const alreadyOnOwnLine = !!(lineParent && lineParent !== unwrappedNoteEntry &&
-      /^(DIV|P|LI)$/.test(lineParent.tagName) &&
-      Array.from(lineParent.childNodes).every(node =>
-        node === replaceTarget || (node.nodeType === 1 && node.tagName === 'BR') || (node.nodeType === 3 && !node.textContent.trim())));
-    const fragment = alreadyOnOwnLine ? document.createDocumentFragment() : document.createElement('div');
-    codeText.split('\n').forEach((line, index) => {
-      if (index > 0) fragment.appendChild(document.createElement('br'));
-      fragment.appendChild(document.createTextNode(line));
-    });
-    const lastNode = fragment.lastChild;
-
-    if (!hostIsDedicated && host && host.classList && host.classList.contains('code-block-actions-host')) {
-      Array.from(host.children).forEach(child => { if (isActionButton(child)) child.remove(); });
-    }
-    replaceTarget.parentNode.replaceChild(fragment, replaceTarget);
-
-    if (lastNode) {
-      const caretRange = document.createRange();
-      caretRange.setStart(lastNode, lastNode.nodeType === 3 ? lastNode.length : 0);
-      caretRange.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(caretRange);
-    }
-    if (unwrappedNoteEntry) {
-      unwrappedNoteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    return;
-  }
-
-  // Find the note entry container
-  const noteEntry = container.closest ? container.closest('.noteentry') : null;
-
-  function focusNoteEntry() {
-    if (!noteEntry) return;
-    try {
-      noteEntry.focus({ preventScroll: true });
-    } catch (e) {
-      noteEntry.focus();
-    }
-  }
-
-  function placeCaretInsideCodeBlock(pre, collapseToEnd) {
-    if (!pre) return;
-
-    const selection = window.getSelection();
-    if (!selection) return;
-
-    const editableCode = pre.querySelector('code') || pre;
-    const newRange = document.createRange();
-    const textNode = collapseToEnd ? getLastTextNode(editableCode) : null;
-
-    if (textNode) {
-      newRange.setStart(textNode, textNode.textContent.length);
-    } else {
-      newRange.setStart(editableCode, 0);
-    }
-
-    newRange.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(newRange);
-  }
-
-  function getLastTextNode(root) {
-    if (!root) return null;
-    if (root.nodeType === 3) return root;
-
-    for (let i = root.childNodes.length - 1; i >= 0; i--) {
-      const textNode = getLastTextNode(root.childNodes[i]);
-      if (textNode) return textNode;
-    }
-
-    return null;
-  }
-
-  function insertCodeBlock(textContent) {
-    const fragment = document.createDocumentFragment();
-    const pre = document.createElement('pre');
-    const code = document.createElement('code');
-
-    pre.className = 'code-block';
-    pre.setAttribute('data-language', 'CODE');
-    code.setAttribute('data-language', 'CODE');
-
-    if (textContent) {
-      code.textContent = textContent;
-    } else {
-      code.appendChild(document.createElement('br'));
-    }
-
-    pre.appendChild(code);
-
-    if (atFirstLine) {
-      fragment.appendChild(document.createElement('br'));
-    }
-
-    fragment.appendChild(pre);
-
-    if (atLastLine) {
-      fragment.appendChild(document.createElement('br'));
-    }
-
-    range.deleteContents();
-    range.insertNode(fragment);
-
-    focusNoteEntry();
-    placeCaretInsideCodeBlock(pre, !!textContent);
-
-    setTimeout(function () {
-      focusNoteEntry();
-      placeCaretInsideCodeBlock(pre, !!textContent);
-
-      if (noteEntry) {
-        noteEntry.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }, 50);
-  }
-
-  // Helper function to check if we're at the first line of the note
-  function isAtFirstLine() {
-    if (!noteEntry) return false;
-    try {
-      const rangeToStart = document.createRange();
-      rangeToStart.setStart(noteEntry, 0);
-      rangeToStart.setEnd(range.startContainer, range.startOffset);
-      const textBefore = rangeToStart.toString();
-      // Check if there's no text or only whitespace before the selection
-      return !textBefore.trim();
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Helper function to check if we're at the last line of the note
-  function isAtLastLine() {
-    if (!noteEntry) return false;
-    try {
-      const rangeToEnd = document.createRange();
-      rangeToEnd.setStart(range.endContainer, range.endOffset);
-      rangeToEnd.selectNodeContents(noteEntry);
-      rangeToEnd.setStart(range.endContainer, range.endOffset);
-      const textAfter = rangeToEnd.toString();
-      // Check if there's no text or only whitespace after the selection
-      return !textAfter.trim();
-    } catch (e) {
-      return false;
-    }
-  }
-
-  const atFirstLine = isAtFirstLine();
-  const atLastLine = isAtLastLine();
-
-  // Otherwise, create a code block with the selected text
-  if (sel.isCollapsed) {
-    insertCodeBlock('');
-    return;
-  }
-
-  // Get selected text with normalized line breaks to avoid extra blank lines
-  const selectedText = getNormalizedRangeText(range);
-  if (!selectedText.trim()) return;
-
-  insertCodeBlock(selectedText.replace(/\u200B/g, ''));
 }

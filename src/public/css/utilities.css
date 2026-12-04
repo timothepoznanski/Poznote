@@ -30,8 +30,7 @@
 @media (min-width: 800px) {
 
     .btn-emoji,
-    .btn-table,
-    .btn-checklist {
+    .btn-table {
         display: none !important;
     }
 
@@ -40,7 +39,6 @@
     .note-edit-toolbar .btn-move,
     .note-edit-toolbar .btn-create-linked-note,
     .note-edit-toolbar .btn-download,
-    .note-edit-toolbar .btn-convert,
     .note-edit-toolbar .btn-open-new-tab {
         display: none !important;
     }

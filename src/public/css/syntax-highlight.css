@@ -164,56 +164,9 @@ html[data-theme='dark'] .hljs-deletion {
     background-color: var(--pz-danger-soft);
 }
 
-/* The same colours painted over the code blocks of a note being edited,
-   which keep plain text (live tokens in js/syntax-highlight.js, issue #1695).
-   One highlight per colour group above; a highlight paints no bold or
-   italic. The light diff grounds (#f0fff4, #ffeef0) barely show, so the
-   light diff lines get their colour only. */
-::highlight(pz-syntax-keyword) { color: var(--pz-syntax-keyword); }
-::highlight(pz-syntax-function) { color: var(--pz-syntax-function); }
-::highlight(pz-syntax-type) { color: var(--pz-syntax-type); }
-::highlight(pz-syntax-variable) { color: var(--pz-syntax-variable); }
-::highlight(pz-syntax-string) { color: var(--pz-syntax-string); }
-::highlight(pz-syntax-number) { color: var(--pz-syntax-number); }
-::highlight(pz-syntax-regexp) { color: var(--pz-syntax-regexp); }
-::highlight(pz-syntax-meta) { color: var(--pz-syntax-meta); }
-::highlight(pz-syntax-comment) { color: var(--pz-syntax-comment); }
-::highlight(pz-syntax-tag) { color: var(--pz-syntax-tag); }
-
-/* The diff colours change with the theme through variables set once on the
-   root, never through a themed ::highlight rule: `html[data-theme='dark']
-   ::highlight(...)` matches every element of the page, which then computes
-   highlight styles of its own instead of inheriting them, and that doubled
-   the style cost of every element in all three dark themes (a 2.4 MB note
-   opened in 6 s instead of 3). */
-:root {
-    --pz-syntax-addition-fg: var(--pz-success-hover);
-    --pz-syntax-addition-bg: transparent;
-    --pz-syntax-deletion-fg: var(--pz-danger-hover);
-    --pz-syntax-deletion-bg: transparent;
-}
-
-html[data-theme='dark'] {
-    --pz-syntax-addition-fg: var(--pz-success-text);
-    --pz-syntax-addition-bg: var(--pz-success-soft);
-    --pz-syntax-deletion-fg: var(--pz-text-strong);
-    --pz-syntax-deletion-bg: var(--pz-danger-soft);
-}
-
-::highlight(pz-syntax-addition) {
-    color: var(--pz-syntax-addition-fg);
-    background-color: var(--pz-syntax-addition-bg);
-}
-
-::highlight(pz-syntax-deletion) {
-    color: var(--pz-syntax-deletion-fg);
-    background-color: var(--pz-syntax-deletion-bg);
-}
-
 /* Language badge for code blocks */
 pre[data-language]::before,
-pre:has(code[data-language])::before,
-pre.code-block:not([data-language])::before {
+pre:has(code[data-language])::before {
     content: attr(data-language);
     position: absolute;
     top: 0;
@@ -235,20 +188,14 @@ pre:has(code[data-language="normal"])::before {
     content: "CODE";
 }
 
-pre.code-block:not([data-language])::before {
-    content: "CODE";
-}
-
 pre[data-language],
-pre:has(code[data-language]),
-pre.code-block:not([data-language]) {
+pre:has(code[data-language]) {
     position: relative;
     padding-top: 28px;
 }
 
 :where(html[data-theme='dark']) pre[data-language]::before,
-:where(html[data-theme='dark']) pre:has(code[data-language])::before,
-html[data-theme='dark'] pre.code-block:not([data-language])::before {
+:where(html[data-theme='dark']) pre:has(code[data-language])::before {
     color: var(--pz-text-strong);
     background: rgba(var(--pz-highlight-rgb), 0.12);
 }

@@ -19,60 +19,18 @@ require_once __DIR__ . '/../auth.php';
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../users/db_master.php';
 require_once __DIR__ . '/../markdown_parser.php';
-require_once __DIR__ . '/../html_to_markdown.php';
 require_once __DIR__ . '/ai-note-diagrams.php';
-require_once __DIR__ . '/ai-note-images.php';
 require_once __DIR__ . '/ai-note-edit.php';
 require_once __DIR__ . '/ai-note-vision.php';
+require_once __DIR__ . '/html-note-migration.php';
 
 // Largest part of a note (in bytes of its Markdown view) one get_note hands
 // the model: a longer note takes several calls, see aiNotePage()
 define('AI_NOTE_READ_LIMIT', 16000);
-define('AI_INLINE_IMAGE_PREFIX', '/poznote-inline-image/');
 
 /**
- * Markdown view of a rich-text note for the model, produced by the same
- * converter as the "Convert to Markdown" action so that headings, lists,
- * links, tables and images survive a read-modify-write (the plain text of
- * strip_tags lost them all, and the model then wrote Markdown syntax into
- * the HTML note). Inline base64 images would eat the whole read budget:
- * they are swapped for short placeholders that aiRestoreInlineImages() maps
- * back when the note is written.
- */
-function aiHtmlToMarkdown($html) {
-    $n = 0;
-    $html = preg_replace_callback('/(<img\b[^>]*\bsrc=["\'])data:image\/[^"\']*(["\'])/i', function ($m) use (&$n) {
-        $n++;
-        return $m[1] . AI_INLINE_IMAGE_PREFIX . $n . $m[2];
-    }, $html);
-    return poznoteHtmlToMarkdown($html);
-}
-
-/**
- * Put the inline images of the stored note back where the model kept their
- * placeholders. A placeholder whose image no longer exists is left as is.
- */
-function aiRestoreInlineImages($html, $storedHtml) {
-    preg_match_all('/<img\b[^>]*\bsrc=["\'](data:image\/[^"\']*)["\']/i', $storedHtml, $m);
-    $sources = $m[1];
-    return preg_replace_callback('~' . preg_quote(AI_INLINE_IMAGE_PREFIX, '~') . '(\d+)~', function ($mm) use ($sources) {
-        return $sources[(int)$mm[1] - 1] ?? $mm[0];
-    }, $html);
-}
-
-/**
- * True when the model sent HTML rather than the Markdown it was asked for:
- * parseMarkdown() would escape the tags into visible text.
- */
-function aiLooksLikeHtml($content) {
-    $content = ltrim((string)$content);
-    return $content !== '' && $content[0] === '<'
-        && preg_match('/<\/(p|div|h[1-6]|ul|ol|li|table|blockquote|pre)>/i', $content) === 1;
-}
-
-/**
- * Read a note's content as Markdown (task lists and rich-text HTML notes
- * converted). The result's 'format' says what the note itself is.
+ * Read a note's content as Markdown (task lists converted). The result's
+ * 'format' says what the note itself is.
  * Returns null if the note doesn't exist, is trashed, or (when $workspace is
  * given) belongs to another workspace.
  *
@@ -86,7 +44,7 @@ function aiReadNote($con, $noteId, $maxLen = 24000, $workspace = '', $offset = 0
     $note = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$note) return null;
 
-    $noteType = $note['type'] ?? 'note';
+    $noteType = $note['type'] ?? 'markdown';
     $filename = getEntryFilename($note['id'], $noteType);
     $content = is_readable($filename) ? (string)file_get_contents($filename) : (string)($note['entry'] ?? '');
 
@@ -110,7 +68,7 @@ function aiReadNote($con, $noteId, $maxLen = 24000, $workspace = '', $offset = 0
             }
             $content = implode("\n", $lines);
         }
-    } elseif ($noteType === 'note' || $noteType === 'markdown') {
+    } elseif ($noteType === 'markdown') {
         // Checkboxes the model can flip one by one with set_checklist_item
         // (the index is what that tool takes)
         $items = extractNoteChecklistItems($content, $noteType);
@@ -118,10 +76,7 @@ function aiReadNote($con, $noteId, $maxLen = 24000, $workspace = '', $offset = 0
             $checklist = $items;
         }
     }
-    if ($noteType === 'note' || $noteType === 'html') {
-        $format = 'html';
-        $content = aiHtmlToMarkdown(aiHideEmbeddedDiagrams($content, false));
-    } elseif ($noteType === 'markdown') {
+    if ($noteType === 'markdown') {
         $content = aiHideEmbeddedDiagrams($content, true);
     } else {
         // Other types (drawings, ...): readable plain text
@@ -167,16 +122,6 @@ function aiReadNote($con, $noteId, $maxLen = 24000, $workspace = '', $offset = 0
     if ($checklist !== null) {
         $result['checklist'] = $checklist;
         $result['hint'] = 'The checklist items above can be checked or unchecked one at a time with set_checklist_item (by index or text) without rewriting the note.';
-    }
-    if ($format === 'html') {
-        // Repeated next to the content: models that skim the system prompt
-        // still see it right where they read the note
-        $result['hint'] = 'Rich-text note shown as Markdown. To edit it, send Markdown (never HTML) to update_note_content; it is converted back.';
-    }
-    if ($format === 'html' && strpos($content, '![') !== false) {
-        // Issue #1744: Markdown cannot carry width/height, so the model is
-        // told rather than left to believe it dropped them or can change them
-        $result['images'] = 'The display size the user gave an image is kept when you rewrite the note, although Markdown cannot show it here. Resizing an image is not something you can do.';
     }
     if (strpos($content, AI_DIAGRAM_PREFIX) !== false) {
         $result['diagrams'] = 'Each image whose address starts with ' . AI_DIAGRAM_PREFIX . ' stands for an Excalidraw diagram of the note. Keep that line exactly as it is in update_note_content to keep the diagram; it can be moved, and removing it deletes the diagram.';
@@ -634,46 +579,6 @@ function aiSetMarkdownChecklistLine(string $content, int $index, bool $completed
 }
 
 /**
- * Flip the n-th checklist checkbox of a rich-text note (n = document order
- * of input.checklist-checkbox, as extractHtmlChecklistItems() counts them),
- * writing the same markup js/checklist.js does: checked and data-checked on
- * the box, checklist-item-checked on its item. Null when there is no such
- * checkbox.
- */
-function aiSetHtmlChecklistItem(string $html, int $index, bool $completed): ?string {
-    libxml_use_internal_errors(true);
-    $dom = new DOMDocument();
-    $dom->loadHTML('<?xml encoding="utf-8" ?><div id="ai-checklist-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-    libxml_clear_errors();
-    $xpath = new DOMXPath($dom);
-    $boxes = $xpath->query('//input[contains(concat(" ", normalize-space(@class), " "), " checklist-checkbox ")]');
-    if ($boxes === false || $index < 0 || $index >= $boxes->length) return null;
-    $box = $boxes->item($index);
-    if ($completed) {
-        $box->setAttribute('checked', 'checked');
-        $box->setAttribute('data-checked', '1');
-    } else {
-        $box->removeAttribute('checked');
-        $box->setAttribute('data-checked', '0');
-    }
-    for ($item = $box->parentNode; $item instanceof DOMElement; $item = $item->parentNode) {
-        $classes = preg_split('/\s+/', trim($item->getAttribute('class'))) ?: [];
-        if (!in_array('checklist-item', $classes, true)) continue;
-        $classes = array_values(array_filter($classes, fn($c) => $c !== '' && $c !== 'checklist-item-checked'));
-        if ($completed) $classes[] = 'checklist-item-checked';
-        $item->setAttribute('class', implode(' ', $classes));
-        break;
-    }
-    $root = $dom->getElementById('ai-checklist-root');
-    if (!$root) return null;
-    $out = '';
-    foreach ($root->childNodes as $child) {
-        $out .= $dom->saveHTML($child);
-    }
-    return $out;
-}
-
-/**
  * Every tool of the assistant and the handler behind it. The map is explicit
  * on purpose: the name comes from the model's tool call, so it must never be
  * able to select a function by itself. The settings page lists these names
@@ -843,14 +748,13 @@ function aiToolGetNote($con, array $args, $chatWorkspace, $actorUserId): string
 /**
  * The images of a note that a vision model could be shown: its image
  * attachments, which is what pasting or dropping a picture into a note
- * creates, and the images a rich-text note keeps inside itself as data: URIs
- * (a picture copied from a web page). Each one is described by the address
+ * creates. Each one is described by the address
  * get_note shows for it, so the model can name back what it just read.
  *
  * Excalidraw diagrams are left out: their preview is an SVG, which no
  * provider accepts, and nothing here can rasterise it.
  *
- * @return list<array{ref: string, kind: string, name: string, id?: string, stored?: string, number?: int, mime: string, size: ?int}>
+ * @return list<array{ref: string, kind: string, name: string, id?: string, stored?: string, mime: string, size: ?int}>
  */
 function aiNoteViewableImages(array $note): array
 {
@@ -877,26 +781,6 @@ function aiNoteViewableImages(array $note): array
         ];
     }
 
-    $type = (string)($note['type'] ?? 'note');
-    if ($type === 'note' || $type === 'html') {
-        $filename = getEntryFilename((int)$note['id'], $type);
-        $content = is_readable($filename) ? (string)file_get_contents($filename) : (string)($note['entry'] ?? '');
-        foreach (aiVisionInlineImageUris($content) as $number => $uri) {
-            $mime = aiVisionDataUriMimeType($uri);
-            if ($mime === null) {
-                continue;
-            }
-            $images[] = [
-                'ref' => AI_VISION_INLINE_PREFIX . $number,
-                'kind' => 'inline',
-                'number' => $number,
-                'name' => 'inline image ' . $number,
-                'mime' => $mime,
-                'size' => null,
-                'uri' => $uri,
-            ];
-        }
-    }
     return $images;
 }
 
@@ -972,17 +856,11 @@ function aiToolViewNoteImage($con, array $args, $chatWorkspace, $actorUserId): s
             . ', and that a smaller copy of it in the note would work.']);
     }
 
-    if ($image['kind'] === 'inline') {
-        $read = aiVisionReadDataUri((string)$image['uri']);
-        $bytes = $read === null ? '' : $read['bytes'];
-        $mime = $read === null ? null : $read['mime'];
-    } else {
-        $path = poznoteAttachmentLocalFile($image['stored'] ?? '');
-        // One byte over the ceiling is enough to refuse it: the recorded
-        // size may be stale or missing, and nothing is ever truncated
-        $bytes = $path === null ? '' : (string)file_get_contents($path, false, null, 0, $allowance + 1);
-        $mime = aiVisionSniffMimeType($bytes);
-    }
+    $path = poznoteAttachmentLocalFile($image['stored'] ?? '');
+    // One byte over the ceiling is enough to refuse it: the recorded
+    // size may be stale or missing, and nothing is ever truncated
+    $bytes = $path === null ? '' : (string)file_get_contents($path, false, null, 0, $allowance + 1);
+    $mime = aiVisionSniffMimeType($bytes);
 
     if ($bytes === '') {
         return json_encode(['error' => 'The file behind this image could not be read. It may have'
@@ -1052,7 +930,7 @@ function aiToolListRecentNotes($con, array $args, $chatWorkspace, $actorUserId):
         $results[] = [
             'id' => (int)$row['id'],
             'title' => (string)$row['heading'],
-            'type' => (string)($row['type'] ?? 'note'),
+            'type' => (string)($row['type'] ?? 'markdown'),
             'folder' => $row['folder_id'] !== null ? aiFolderPath($con, (int)$row['folder_id']) : '',
             'tags' => $tags,
             'favorite' => (int)($row['favorite'] ?? 0) === 1,
@@ -1172,46 +1050,33 @@ function aiEditableNote($con, int $noteId, $chatWorkspace, ?string &$error): ?ar
         $error = $lockError;
         return null;
     }
-    $noteType = $note['type'] ?? 'note';
-    if ($noteType !== 'markdown' && $noteType !== 'note') {
-        $error = json_encode(['error' => 'Only markdown and HTML notes can be edited (this note is of type "' . $noteType . '")']);
+    $noteType = $note['type'] ?? '';
+    if ($noteType !== 'markdown') {
+        $error = json_encode(['error' => 'Only text notes can be edited this way (this note is of type "' . $noteType . '")']);
         return null;
     }
     return $note;
 }
 
 /**
- * Save Markdown from the model as the note's new content, in the note's own
- * format, with a revision of the previous one. Returns the tool result, with
- * $extra added to it on success.
+ * Save Markdown from the model as the note's new content, with a revision of
+ * the previous one. Returns the tool result, with $extra added to it on
+ * success.
  */
 function aiWriteNoteFromMarkdown($con, array $note, string $content, $actorUserId, array $extra = []): string
 {
     $noteId = (int)$note['id'];
-    $noteType = $note['type'] ?? 'note';
-    $filename = getEntryFilename($noteId, $noteType);
+    $filename = getEntryFilename($noteId, 'markdown');
     $stored = is_readable($filename) ? (string)file_get_contents($filename) : (string)($note['entry'] ?? '');
-    if ($noteType === 'markdown') {
-        $content = sanitizeMarkdownContent($content);
-    } else {
-        // Rich-text note: the assistant writes Markdown (see the tool
-        // description), converted with the same parser as the "Convert
-        // to HTML" action. A model that sent HTML anyway is taken at its
-        // word, parseMarkdown() would only escape its tags.
-        if (!aiLooksLikeHtml($content)) {
-            $content = parseMarkdownForRichText($content);
-        }
-        $content = sanitizeHtml($content);
-        if (strpos($content, AI_INLINE_IMAGE_PREFIX) !== false) {
-            $content = aiRestoreInlineImages($content, $stored);
-        }
-        // The Markdown view has nowhere to carry the size of a resized image
-        // (issue #1744): it comes back from the stored note, by src
-        $content = aiRestoreImageSizes($content, $stored);
+    // A model that sent HTML anyway is converted rather than taken
+    // literally (the parser would show its tags as text)
+    if (poznoteContentLooksLikeHtml($content)) {
+        $content = poznoteConvertHtmlNoteToMarkdown($content);
     }
-    // After the sanitizers: the diagrams go back as they were stored
+    $content = sanitizeMarkdownContent($content);
+    // After the sanitizer: the diagrams go back as they were stored
     if (strpos($content, AI_DIAGRAM_PREFIX) !== false) {
-        $content = aiRestoreEmbeddedDiagrams($content, $stored, $noteType === 'markdown');
+        $content = aiRestoreEmbeddedDiagrams($content, $stored, true);
     }
     // The previous version stays one click away on the Revisions page
     $snapshotTaken = poznoteCreateSafetySnapshot($con, $noteId, 'ai');
@@ -1265,6 +1130,11 @@ function aiToolCreateNote($con, array $args, $chatWorkspace, $actorUserId): stri
     $check->execute([$title, $workspace]);
     if ($check->fetchColumn() > 0) {
         $title = generateUniqueTitle($title, null, $workspace, $folderId);
+    }
+    // A model that answers in HTML gets a note in Markdown, as when it
+    // rewrites one (aiWriteNoteFromMarkdown()).
+    if (poznoteContentLooksLikeHtml($content)) {
+        $content = poznoteConvertHtmlNoteToMarkdown($content);
     }
     $content = sanitizeMarkdownContent($content);
     $now = gmdate('Y-m-d H:i:s');
@@ -1878,11 +1748,11 @@ function aiToolSetChecklistItem($con, array $args, $chatWorkspace, $actorUserId)
     if (!$note) {
         return json_encode(['error' => 'Note not found in the current workspace']);
     }
-    $noteType = (string)($note['type'] ?? 'note');
+    $noteType = (string)($note['type'] ?? '');
     if ($noteType === 'tasklist') {
         return json_encode(['error' => 'This note is a task list: use update_task instead']);
     }
-    if ($noteType !== 'markdown' && $noteType !== 'note') {
+    if ($noteType !== 'markdown') {
         return json_encode(['error' => 'This note has no checklist (type "' . $noteType . '")']);
     }
     $lockError = aiNoteEditLockError($noteId, $con);
@@ -1920,9 +1790,7 @@ function aiToolSetChecklistItem($con, array $args, $chatWorkspace, $actorUserId)
         return json_encode(['error' => 'No single checklist item matches "' . (string)$ref . '". Read the note with get_note and use the item index or its exact text.', 'items' => $items], JSON_UNESCAPED_UNICODE);
     }
     $completed = filter_var($args['completed'], FILTER_VALIDATE_BOOLEAN);
-    $newContent = $noteType === 'markdown'
-        ? aiSetMarkdownChecklistLine($content, (int)$found['index'], $completed)
-        : aiSetHtmlChecklistItem($content, (int)$found['index'], $completed);
+    $newContent = aiSetMarkdownChecklistLine($content, (int)$found['index'], $completed);
     if ($newContent === null) {
         return json_encode(['error' => 'Could not locate the checkbox in the note']);
     }

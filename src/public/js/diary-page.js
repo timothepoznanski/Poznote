@@ -245,8 +245,8 @@
             '</header>' +
             // Always there, empty without tags (hidden then): the tag editor fills it
             '<div class="board-card-footer diary-journal-tags">' + buildJournalTags(note, false) + '</div>' +
-            // Markdown paragraphs carry their own gap, rich-text ones are flush
-            // as in the editor (same split as public_note.css).
+            // Markdown paragraphs carry their own gap (same split as
+            // public_note.css).
             '<div class="diary-journal-body' + (note.type === 'markdown' ? ' diary-journal-markdown' : '') + ' is-loading">' +
                 buildJournalExcerpt(note) +
             '</div>' +
@@ -402,9 +402,8 @@
     // --- Journal inline editing ---
     //
     // An entry is edited where it is read: its pencil, or a click in its
-    // body, swaps the rendered body for an editor on the note's source (a
-    // textarea for markdown, a rich-text area for HTML notes), and the note
-    // is saved through PATCH api/v1/notes/{id} as the writer types. The
+    // body, swaps the rendered body for a textarea on the note's Markdown
+    // source, and the note is saved through PATCH api/v1/notes/{id} as the writer types. The
     // journal takes no edit lock, like the other one-shot writers (issue
     // 1366): every save carries if_version, so a note changed elsewhere in
     // the meantime is never overwritten. Leaving the editor (Done, Escape, a
@@ -416,7 +415,7 @@
     var journalBodyGen = {};  // note id -> bumped when a cached body is retired
 
     function journalNoteIsEditable(note) {
-        return !!note && (note.type === 'note' || note.type === 'markdown');
+        return !!note && note.type === 'markdown';
     }
 
     function findJournalNote(noteId) {
@@ -472,16 +471,9 @@
 
     // The filter and the board's cards read the excerpt: keep them current
     // without waiting for a page reload.
-    function updateJournalNoteExcerpt(note, content, type) {
-        var text;
-        if (type === 'markdown') {
-            // "\-" shows "-", as on the server (lib/checklists.php)
-            text = String(content || '').replace(/\\([!-\/:-@\[-`{-~])/g, '$1');
-        } else {
-            var holder = document.createElement('div');
-            holder.innerHTML = String(content || '');
-            text = holder.textContent || '';
-        }
+    function updateJournalNoteExcerpt(note, content) {
+        // "\-" shows "-", as on the server (lib/checklists.php)
+        var text = String(content || '').replace(/\\([!-\/:-@\[-`{-~])/g, '$1');
         text = text.replace(/\s+/g, ' ').trim();
         note.text = text.length > 300 ? text.slice(0, 300) : text;
         // One line from here on: the levels of the old excerpt no longer apply
@@ -490,11 +482,10 @@
     }
 
     function journalEditorContent(state) {
-        return state.type === 'markdown' ? state.editor.value : state.editor.innerHTML;
+        return state.editor.value;
     }
 
     function autosizeJournalEditor(editor) {
-        if (editor.tagName !== 'TEXTAREA') return;
         editor.style.height = 'auto';
         editor.style.height = (editor.scrollHeight + 2) + 'px';
     }
@@ -509,18 +500,8 @@
         } catch (e) {
             editor.focus();
         }
-        if (state.type === 'markdown') {
-            var pos = atEnd ? editor.value.length : 0;
-            editor.setSelectionRange(pos, pos);
-            return;
-        }
-        var selection = window.getSelection ? window.getSelection() : null;
-        if (!selection) return;
-        var range = document.createRange();
-        range.selectNodeContents(editor);
-        range.collapse(!atEnd);
-        selection.removeAllRanges();
-        selection.addRange(range);
+        var pos = atEnd ? editor.value.length : 0;
+        editor.setSelectionRange(pos, pos);
     }
 
     function scheduleJournalSave(state) {
@@ -568,7 +549,7 @@
                         throw new Error(result.error || result.message || ('HTTP ' + response.status));
                     }
                     if (result.note.version) state.version = result.note.version;
-                    updateJournalNoteExcerpt(state.note, content, state.type);
+                    updateJournalNoteExcerpt(state.note, content);
                     setJournalSaveStatus(state.entry, 'saved', txt.journalSaved || 'Saved');
                     return true;
                 });
@@ -597,28 +578,16 @@
     function openJournalEditor(entry, note, fresh) {
         var body = entry.querySelector('.diary-journal-body');
         if (!body) return;
-        var type = fresh.type === 'markdown' ? 'markdown' : 'note';
-        var placeholder = txt.journalEditPlaceholder || 'Write here...';
-        var editor;
-        if (type === 'markdown') {
-            editor = document.createElement('textarea');
-            editor.className = 'diary-journal-editor diary-journal-editor-markdown';
-            editor.value = String(fresh.content || '');
-            editor.placeholder = placeholder;
-        } else {
-            editor = document.createElement('div');
-            editor.className = 'diary-journal-editor diary-journal-editor-richtext';
-            editor.contentEditable = 'true';
-            editor.innerHTML = String(fresh.content || '');
-            editor.setAttribute('data-placeholder', placeholder);
-        }
+        var editor = document.createElement('textarea');
+        editor.className = 'diary-journal-editor diary-journal-editor-markdown';
+        editor.value = String(fresh.content || '');
+        editor.placeholder = txt.journalEditPlaceholder || 'Write here...';
 
         var state = {
             noteId: note.id,
             note: note,
             entry: entry,
             editor: editor,
-            type: type,
             version: fresh.version || '',
             dirty: false,
             saving: null,
@@ -654,7 +623,7 @@
                 return;
             }
             // Two spaces indent a markdown list item; the focus stays put
-            if (e.key === 'Tab' && !e.shiftKey && type === 'markdown') {
+            if (e.key === 'Tab' && !e.shiftKey) {
                 e.preventDefault();
                 var start = editor.selectionStart;
                 var end = editor.selectionEnd;
@@ -1818,7 +1787,7 @@
             headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(Object.assign({
                 workspace: data.workspace,
-                type: data.noteType === 'markdown' ? 'markdown' : 'note'
+                type: 'markdown'
             }, fields))
         })
             .then(window.readApiJson)

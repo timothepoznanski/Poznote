@@ -2,12 +2,13 @@
 /**
  * API Endpoint: Download Note File
  * 
- * Downloads a specific note file (HTML or Markdown) with proper styling
+ * Downloads a specific note file: a note as its Markdown source, a task list
+ * as a styled HTML page, a drawing as its file
  * 
  * Method: GET
  * Parameters: 
  *   - id: Note ID (required)
- *   - type: Note type - 'note', 'markdown', 'tasklist', 'excalidraw' (optional, auto-detected from DB)
+ *   - type: Note type - 'markdown', 'tasklist', 'excalidraw' (optional, auto-detected from DB)
  * 
  * Response:
  * - Success: File download with appropriate content type
@@ -76,12 +77,12 @@ try {
     }
     
     // Use type from database, fallback to GET parameter or default
-    $noteType = !empty($row['type']) ? $row['type'] : ($_GET['type'] ?? 'note');
+    $noteType = !empty($row['type']) ? $row['type'] : ($_GET['type'] ?? 'markdown');
     
     // Validate note type (security measure)
-    $validTypes = ['note', 'markdown', 'tasklist', 'excalidraw'];
+    $validTypes = ['markdown', 'tasklist', 'excalidraw'];
     if (!in_array($noteType, $validTypes)) {
-        $noteType = 'note';
+        $noteType = 'markdown';
     }
     
 } catch (Exception $e) {
@@ -439,7 +440,7 @@ function cleanHtmlContent($content) {
 /**
  * Generate complete styled HTML document for export
  * 
- * @param string $content The note content (HTML)
+ * @param string $content The content to wrap (HTML)
  * @param string $title The note title
  * @param string $tags Comma-separated tag list
  * @return string Complete HTML document with styling
@@ -531,11 +532,8 @@ switch ($noteType) {
         // No processing needed for excalidraw JSON format
         break;
         
-    case 'note':
     case 'markdown':
-    default:
-        // Regular HTML or Markdown notes - wrap with styled HTML
-        $content = generateDownloadStyledHtml($content, $title, $tags);
+        // A note downloads as its Markdown source, as the .md name says
         break;
 }
 

@@ -121,7 +121,7 @@ function poznoteBuildAccountTree(array $workspaces, array $folders, array $notes
         $note = [
             'id' => $id,
             'title' => (string)($row['heading'] ?? ''),
-            'type' => (string)($row['type'] ?? 'note'),
+            'type' => (string)($row['type'] ?? 'markdown'),
             // Sort keys, dropped before the tree leaves this function.
             'heading' => (string)($row['heading'] ?? ''),
             'created' => (string)($row['created'] ?? ''),

@@ -321,12 +321,9 @@ function _mdGetConfiguredViewMode() {
     } catch (e) {
         setting = '';
     }
-    // Never chosen in Settings (index.php leaves the attribute empty): the
-    // split view, unless the account's notes are in one of the live views,
-    // which they keep (the split view's editor shows the Markdown source)
-    if (setting === '') {
-        return _mdIsLiveEditing() ? 'edit' : 'split';
-    }
+    // Never chosen in Settings: the Rich text view (index.php already sends
+    // 'rich', this covers a page without the attribute)
+    if (setting === '') return 'rich';
     if (setting === 'last') {
         var last = null;
         try {
@@ -334,7 +331,7 @@ function _mdGetConfiguredViewMode() {
         } catch (e) {
             console.warn('Could not read view mode from localStorage:', e);
         }
-        return _MD_VIEW_MODES.indexOf(last) !== -1 ? last : 'split';
+        return _MD_VIEW_MODES.indexOf(last) !== -1 ? last : 'rich';
     }
     // 'live' and 'rich' are the two live views: the note opens in the editor
     // with live rendering, which initializeMarkdownNote() turns on
@@ -503,14 +500,9 @@ function initializeMarkdownNote(noteId) {
     } else if (isEmpty && !isMobileViewportCheck) {
         // New notes on desktop: split mode, or the editor alone
         var newNoteMode = (document.body && document.body.getAttribute('data-markdown-new-note-mode')) || '';
-        // No choice made in Settings: the split view, unless the account's
-        // notes are in a live view (live preview or rich text). The new note
-        // then opens in that same view: in the split view its editor shows
-        // the Markdown source, stars and all, which is not what someone who
-        // works in rich text expects of a note just created.
-        if (!newNoteMode) {
-            newNoteMode = (document.body && document.body.getAttribute('data-markdown-live-editing') === '1') ? 'edit' : 'split';
-        }
+        // No choice made in Settings: the Rich text view (index.php already
+        // sends 'rich', this covers a page without the attribute)
+        if (!newNoteMode) newNoteMode = 'rich';
         if (newNoteMode === 'live' || newNoteMode === 'rich') {
             _mdSetLiveSyntax(newNoteMode === 'live');
             _mdSetLiveEditing(true);
@@ -519,7 +511,7 @@ function initializeMarkdownNote(noteId) {
         startInEditMode = newNoteMode !== 'split';
     } else if (isEmpty) {
         // New notes on mobile: start in edit mode
-        var mobileNewNoteMode = document.body ? document.body.getAttribute('data-markdown-new-note-mode') : '';
+        var mobileNewNoteMode = (document.body && document.body.getAttribute('data-markdown-new-note-mode')) || 'rich';
         if (mobileNewNoteMode === 'live' || mobileNewNoteMode === 'rich') {
             _mdSetLiveSyntax(mobileNewNoteMode === 'live');
             _mdSetLiveEditing(true);

@@ -3,16 +3,14 @@
 // always reads the whole line it sits on, so inserting or deleting rows and
 // columns needs no bookkeeping.
 //
-// HTML notes carry the formula as <td data-formula="sum-col"> and keep the
-// computed value as the cell's text, so everything that knows nothing about
-// formulas (export, search, API, public page) shows the last total.
-// Markdown notes write it in the source cell as =SUM(col), =MAX(row)... and
+// A Markdown note writes it in the source cell as =SUM(col), =MAX(row)... and
 // both renderers compute it (resolveMarkdownRows here, and
 // resolveMarkdownTableFormulas() in markdown_parser.php: keep them in step).
 (function () {
     'use strict';
 
-    // data-formula is "<kind>-<axis>": sum-col, avg-row...
+    // A formula is named "<kind>-<axis>" (sum-col, avg-row...), the value of
+    // the data-formula attribute of a computed cell in the preview
     var KINDS = ['sum', 'avg', 'min', 'max', 'count', 'prod'];
     var MARKDOWN_NAMES = { sum: 'SUM', avg: 'AVG', min: 'MIN', max: 'MAX', count: 'COUNT', prod: 'PRODUCT' };
     var FORMULAS = [];
@@ -279,113 +277,6 @@
         });
     }
 
-    // ─── HTML notes ──────────────────────────────────────────────────────────
-
-    function readFormula(cell) {
-        if (!cell || cell.tagName !== 'TD') return null;
-        var name = cell.getAttribute('data-formula');
-        return isFormula(name) ? name : null;
-    }
-
-    /**
-     * Writes the value in place of the cell's text, keeping the formatting
-     * (a bold total stays bold) when the cell holds a single run of text
-     */
-    function writeCellText(cell, value) {
-        var walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-        var textNodes = [];
-        while (walker.nextNode()) {
-            if (walker.currentNode.nodeValue.trim() !== '') textNodes.push(walker.currentNode);
-        }
-        if (textNodes.length === 1) {
-            textNodes[0].nodeValue = value;
-        } else {
-            cell.textContent = value;
-        }
-    }
-
-    /**
-     * Brings the formula cells of an HTML table up to date. Only touches the
-     * cells whose value changed, and returns whether any did.
-     */
-    function recomputeTable(table) {
-        if (!table || !table.querySelector('td[data-formula]')) return false;
-
-        var shown = [];
-        var grid = Array.prototype.map.call(table.rows, function (row) {
-            return Array.prototype.map.call(row.cells, function (cell) {
-                var entry = {
-                    el: cell,
-                    text: cell.textContent.trim(),
-                    formula: readFormula(cell),
-                    header: cell.tagName === 'TH'
-                };
-                if (entry.formula) shown.push({ entry: entry, text: entry.text });
-                return entry;
-            });
-        });
-
-        resolveGrid(grid);
-        var changed = false;
-        shown.forEach(function (item) {
-            if (item.entry.text === item.text) return;
-            writeCellText(item.entry.el, item.entry.text);
-            changed = true;
-        });
-        return changed;
-    }
-
-    function recomputeNote(noteentry) {
-        if (!noteentry || !noteentry.querySelector('td[data-formula]')) return;
-        Array.prototype.forEach.call(noteentry.querySelectorAll('table'), recomputeTable);
-    }
-
-    /**
-     * Turns a cell into a formula cell, or back into a plain cell that keeps
-     * the last value (formula = null)
-     */
-    function setFormula(table, cell, formula) {
-        if (!table || !cell || cell.tagName !== 'TD') return false;
-        if (formula) {
-            if (!isFormula(formula)) return false;
-            cell.setAttribute('data-formula', formula);
-        } else {
-            cell.removeAttribute('data-formula');
-        }
-        recomputeTable(table);
-        return true;
-    }
-
-    function formulaCellOf(node) {
-        var el = node && node.nodeType === 1 ? node : (node ? node.parentElement : null);
-        var cell = el ? el.closest('td[data-formula]') : null;
-        return cell && cell.closest('.noteentry[contenteditable="true"]') ? cell : null;
-    }
-
-    // Totals follow every edit of the note, table menu actions included
-    document.addEventListener('input', function (e) {
-        var noteentry = e.target && e.target.closest ? e.target.closest('.noteentry') : null;
-        recomputeNote(noteentry);
-    });
-
-    // A note changed elsewhere (API, another device) shows fresh totals as
-    // soon as it is entered
-    document.addEventListener('focusin', function (e) {
-        var noteentry = e.target && e.target.closest ? e.target.closest('.noteentry[contenteditable="true"]') : null;
-        recomputeNote(noteentry);
-    });
-
-    // The value of a formula cell is computed: typing in it would be
-    // overwritten by the next edit, so it is refused
-    document.addEventListener('beforeinput', function (e) {
-        var sel = window.getSelection();
-        if (!sel || !sel.rangeCount) return;
-        var cell = formulaCellOf(sel.anchorNode);
-        if (cell && cell === formulaCellOf(sel.focusNode)) {
-            e.preventDefault();
-        }
-    });
-
     window.pzTableFormulas = {
         FORMULAS: FORMULAS,
         KINDS: KINDS,
@@ -394,9 +285,6 @@
         resolveGrid: resolveGrid,
         markdownToken: markdownToken,
         parseMarkdownToken: parseMarkdownToken,
-        resolveMarkdownRows: resolveMarkdownRows,
-        readFormula: readFormula,
-        recomputeTable: recomputeTable,
-        setFormula: setFormula
+        resolveMarkdownRows: resolveMarkdownRows
     };
 })();

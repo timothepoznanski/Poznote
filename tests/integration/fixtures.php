@@ -85,7 +85,7 @@ final class Fixtures
 
         $note = $this->expect($api->post('/notes', ['json' => [
             'heading' => 'note-' . $marker,
-            'content' => "<p>secret body $marker</p>",
+            'content' => "secret body $marker",
             'tags' => 'tag' . strtolower($marker),
             'workspace' => $workspace,
             'folder_id' => (int)$folderId,

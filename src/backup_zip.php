@@ -224,16 +224,17 @@ function buildUserBackupZip($userId, $skipS3Attachments = false) {
         return $fail('User database not found');
     }
 
-    // Add all note entries (HTML and Markdown) from user's data
+    // Add all note files (Markdown, and the .html files of task lists and
+    // drawings) from user's data
     $entriesPath = $userDataManager->getUserEntriesPath();
     if ($entriesPath && is_dir($entriesPath)) {
         // Include trashed notes: their files are exported too, and a trashed
-        // tasklist mistaken for an HTML note would get its JSON mangled below
+        // tasklist mistaken for a drawing would get its JSON mangled below
         $noteTypeMap = [];
         $typesResult = $tempCon->query("SELECT id, type FROM entries");
         if ($typesResult) {
             while ($typeRow = $typesResult->fetch(PDO::FETCH_ASSOC)) {
-                $noteTypeMap[(int)$typeRow['id']] = $typeRow['type'] ?? 'note';
+                $noteTypeMap[(int)$typeRow['id']] = $typeRow['type'] ?? 'markdown';
             }
         }
 
@@ -278,7 +279,7 @@ function buildUserBackupZip($userId, $skipS3Attachments = false) {
                     if ($original !== false) {
                         // Get note ID from filename (e.g., "123.html" -> "123")
                         $noteId = (int) pathinfo($relativePath, PATHINFO_FILENAME);
-                        $noteType = $noteTypeMap[$noteId] ?? 'note';
+                        $noteType = $noteTypeMap[$noteId] ?? 'markdown';
                         $content = $original;
 
                         if ($extension === 'html' && $noteType !== 'tasklist') {
@@ -393,7 +394,7 @@ function buildUserBackupZip($userId, $skipS3Attachments = false) {
             $parts = [];
 
             // Determine the correct file extension based on note type
-            $noteType = $row['type'] ?? 'note';
+            $noteType = $row['type'] ?? 'markdown';
             $fileExtension = ($noteType === 'markdown') ? 'md' : 'html';
 
             $parts[] = "<a href='entries/{$row['id']}.{$fileExtension}'>{$heading}</a>";

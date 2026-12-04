@@ -695,7 +695,7 @@
         item.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            insertFolderReference(folder.id, name, path);
+            insertFolderReference(folder.id, name);
         });
 
         return item;
@@ -747,7 +747,7 @@
      * folder's own workspace). No workspace in the address, like a note link:
      * a folder moved to another workspace keeps its links.
      */
-    function insertFolderReference(folderId, name, path) {
+    function insertFolderReference(folderId, name) {
         closeNoteReferenceModal();
         restoreSelection();
 
@@ -756,34 +756,9 @@
         if (isTextField(savedEditableElement)) return;
 
         const href = `index.php?kanban=${encodeURIComponent(folderId)}`;
-        const noteEntry = document.querySelector('.noteentry');
-        const isMarkdown = noteEntry && noteEntry.closest('.innernote[data-markdown-note="true"]');
-
-        if (isMarkdown) {
-            // Brackets in the name would close the link text early
-            const label = String(name).replace(/([[\]\\])/g, '\\$1');
-            insertMarkdownText(`[${label}](${href})`);
-            return;
-        }
-
-        const link = document.createElement('a');
-        link.href = href;
-        link.className = 'folder-internal-link';
-        link.textContent = name;
-        link.title = path || name;
-
-        const selection = window.getSelection();
-        if (selection.rangeCount > 0) {
-            const range = selection.getRangeAt(0);
-            range.deleteContents();
-            range.insertNode(link);
-            range.setStartAfter(link);
-            range.setEndAfter(link);
-            selection.removeAllRanges();
-            selection.addRange(range);
-            // A space after the link, for easier continued typing
-            document.execCommand('insertText', false, ' ');
-        }
+        // Brackets in the name would close the link text early
+        const label = String(name).replace(/([[\]\\])/g, '\\$1');
+        insertMarkdownText(`[${label}](${href})`);
     }
 
     // Whether the open note's changes are written before leaving it for a
@@ -927,47 +902,6 @@
     }
 
     /**
-     * Insert a note reference in HTML format
-     */
-    function insertHtmlReference(heading, noteId, sectionHash, tooltip) {
-        const link = document.createElement('a');
-        link.href = `index.php?note=${noteId}${sectionHash || ''}`;
-        link.className = 'note-internal-link';
-        link.setAttribute('data-note-id', noteId);
-        link.setAttribute('data-note-reference', 'true');
-        link.textContent = heading;
-        link.title = `Go to: ${tooltip || heading}`;
-        
-        // Prevent default navigation, handle via JavaScript
-        link.onclick = function(e) {
-            e.preventDefault();
-            // This handler runs before the editor's own, which is the one
-            // that reads the section out of the address.
-            if (sectionHash && typeof window.poznoteRequestNoteSection === 'function') {
-                window.poznoteRequestNoteSection(noteId, sectionHash);
-            }
-            navigateToNote(noteId);
-            return false;
-        };
-        
-        const selection = window.getSelection();
-        if (selection.rangeCount > 0) {
-            const range = selection.getRangeAt(0);
-            range.deleteContents();
-            range.insertNode(link);
-            
-            // Move cursor after the link
-            range.setStartAfter(link);
-            range.setEndAfter(link);
-            selection.removeAllRanges();
-            selection.addRange(range);
-            
-            // Insert a space after the link for easier continued typing
-            document.execCommand('insertText', false, ' ');
-        }
-    }
-
-    /**
      * Insert a note reference at the cursor position
      */
     function insertNoteReference(noteId, heading, section) {
@@ -975,9 +909,6 @@
         
         // Restore selection first
         restoreSelection();
-        
-        // Determine note type and insert appropriate reference
-        const noteEntry = document.querySelector('.noteentry');
 
         // Handle input fields (task lists, titles)
         if (isTextField(savedEditableElement)) {
@@ -985,21 +916,14 @@
             return;
         }
 
-        // A link to one section carries the heading's name as its text, the
-        // note's own title being in the tooltip: the reader picked a section,
-        // and that is what the sentence around the link is about.
+        // A link to one section carries the heading's name as its text: the
+        // reader picked a section, and that is what the sentence around the
+        // link is about.
         const prefix = window.poznoteSectionHashPrefix || 'section-';
         const sectionHash = section && section.slug ? '#' + prefix + section.slug : '';
         const label = section && section.text ? section.text : heading;
-        const tooltip = section && section.text ? `${heading} › ${section.text}` : heading;
 
-        const isMarkdown = noteEntry && noteEntry.closest('.innernote[data-markdown-note="true"]');
-        
-        if (isMarkdown) {
-            insertMarkdownReference(label, noteId, sectionHash);
-        } else {
-            insertHtmlReference(label, noteId, sectionHash, tooltip);
-        }
+        insertMarkdownReference(label, noteId, sectionHash);
     }
 
     /**
@@ -1055,7 +979,7 @@
 
         if (btn) btn.disabled = true;
         try {
-            // Same folder as the source note; markdown source creates a markdown note
+            // Same folder as the source note, as a Markdown note
             const source = await getSourceNoteInfo(workspace, sourceEntry);
             const response = await fetch('/api/v1/notes', {
                 method: 'POST',
@@ -1064,7 +988,7 @@
                     heading: title,
                     workspace: workspace,
                     folder_id: source.folder_id,
-                    type: source.type === 'markdown' ? 'markdown' : 'note'
+                    type: 'markdown'
                 })
             });
             const data = await window.readApiJson(response);
@@ -1395,7 +1319,7 @@
     /**
      * Mark id-based internal links whose target note no longer exists as broken.
      * Covers links inserted via the reference modal ([title](index.php?note=ID)
-     * in markdown, <a href="index.php?note=ID"> in HTML notes).
+     * in the Markdown source, rendered as <a href="index.php?note=ID">).
      */
     async function markDeadInternalLinks(container) {
         const byId = new Map();
@@ -1471,13 +1395,10 @@
         // patching a detached element would be silently lost. Use the live one.
         const liveEntry = document.getElementById('entry' + sourceId);
         if (liveEntry) noteEntry = liveEntry;
-        const noteType = noteEntry.getAttribute('data-note-type');
-
-        if (noteType === 'markdown') {
+        // Only a Markdown note keeps its links in a source that can be
+        // patched: the links of a task list live in its JSON.
+        if (noteEntry.getAttribute('data-note-type') === 'markdown') {
             if (!repointMarkdownSource(noteEntry, deadId, newId)) return;
-            triggerAutoSaveForNote(sourceId);
-        } else if (noteType === 'note' || !noteType) {
-            // HTML note: the repointed DOM is the content itself
             triggerAutoSaveForNote(sourceId);
         }
     }
@@ -1532,31 +1453,31 @@
     }
 
     /**
-     * Get folder_id and type of the currently opened note (the link's source)
+     * Get the folder_id of the currently opened note (the link's source)
      */
     async function getSourceNoteInfo(workspace, noteEntry) {
         noteEntry = noteEntry || document.querySelector('.noteentry[data-note-id]');
         const sourceId = noteEntry ? noteEntry.getAttribute('data-note-id') : null;
-        if (!sourceId) return { folder_id: null, type: 'note' };
+        if (!sourceId) return { folder_id: null };
 
         try {
             const response = await fetch(`/api/v1/notes/${encodeURIComponent(sourceId)}?workspace=${encodeURIComponent(workspace)}`);
             const data = await response.json();
             if (data.success && data.note) {
-                return { folder_id: data.note.folder_id || null, type: data.note.type || 'note' };
+                return { folder_id: data.note.folder_id || null };
             }
         } catch (e) {
             console.error('Error fetching source note info:', e);
         }
-        return { folder_id: null, type: 'note' };
+        return { folder_id: null };
     }
 
     /**
      * Create the missing note, activate its links and open it
      */
     async function createNoteFromBrokenLink(title, workspace, deadId, sourceEntry) {
-        // New note goes in the same folder as the source note; markdown sources
-        // create markdown notes, everything else creates a standard note.
+        // New note goes in the same folder as the source note, as a Markdown
+        // note (the only text note type).
         const source = await getSourceNoteInfo(workspace, sourceEntry);
 
         try {
@@ -1567,7 +1488,7 @@
                     heading: title,
                     workspace: workspace,
                     folder_id: source.folder_id,
-                    type: source.type === 'markdown' ? 'markdown' : 'note'
+                    type: 'markdown'
                 })
             });
             const data = await window.readApiJson(response);

@@ -228,7 +228,7 @@
     "message": "Hochladen fehlgeschlagen"
   },
   "unsupportedNoteType": {
-    "message": "Seiten können nur zu HTML- oder Markdown-Notizen hinzugefügt werden."
+    "message": "Seiten können nur zu Markdown-Notizen hinzugefügt werden."
   },
   "noteChanged": {
     "message": "Die Notiz wurde inzwischen geändert, bitte erneut versuchen."

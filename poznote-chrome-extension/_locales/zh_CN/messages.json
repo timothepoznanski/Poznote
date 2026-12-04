@@ -228,7 +228,7 @@
     "message": "上传失败"
   },
   "unsupportedNoteType": {
-    "message": "页面只能添加到 HTML 或 Markdown 笔记中。"
+    "message": "页面只能添加到 Markdown 笔记中。"
   },
   "noteChanged": {
     "message": "笔记在此期间已更改，请重试。"

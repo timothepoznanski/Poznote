@@ -174,9 +174,6 @@ claude "Poznoteのノート123をお気に入りに追加して"
 # ノートをフォルダーに移動
 claude "Poznoteのノート456をフォルダー「プロジェクト」に移動して"
 
-# ノートをHTMLとMarkdownのあいだで変換
-claude "Poznoteのノート123をMarkdownに変換して"
-
 # あるノートにリンクしているノートを探す
 claude "Poznoteでノート123にリンクしているノートはどれ？"
 

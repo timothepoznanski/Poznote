@@ -1101,7 +1101,7 @@ class AttachmentsController {
         $content = (string)($row['entry'] ?? '');
 
         if (function_exists('getEntryFilename')) {
-            $file = getEntryFilename($noteId, $row['type'] ?? 'note');
+            $file = getEntryFilename($noteId, $row['type'] ?? 'markdown');
             if ($file && is_readable($file)) {
                 $fileContent = @file_get_contents($file);
                 if (is_string($fileContent) && $fileContent !== '') {
@@ -1193,7 +1193,7 @@ class AttachmentsController {
                             
                             // Also update the physical file if it exists, since index.php prioritizes it
                             if (function_exists('getEntryFilename')) {
-                                $noteType = $result['type'] ?? 'note';
+                                $noteType = $result['type'] ?? 'markdown';
                                 $filename = getEntryFilename($noteId, $noteType);
                                 if ($filename && file_exists($filename)) {
                                     file_put_contents($filename, $entry);

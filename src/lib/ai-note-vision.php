@@ -62,14 +62,6 @@ const AI_VISION_MAX_IMAGES = 4;
 const AI_VISION_MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 
 /**
- * The address get_note shows for an image kept inside a rich-text note.
- * Written out rather than taken from AI_INLINE_IMAGE_PREFIX so that this
- * module loads without ai-tools.php, which loads it; a test asserts the two
- * have not drifted apart.
- */
-const AI_VISION_INLINE_PREFIX = '/poznote-inline-image/';
-
-/**
  * The image formats every vision model takes. SVG is deliberately absent:
  * no provider accepts it, and rasterising it is out of reach here.
  */
@@ -153,65 +145,6 @@ function aiVisionSniffMimeType(string $bytes): ?string
 }
 
 /**
- * The type a data: URI announces, mapped through the accepted formats, null
- * when it announces none of them. Reads the header alone, so a note's
- * images can be listed without decoding megabytes of base64.
- */
-function aiVisionDataUriMimeType(string $uri): ?string
-{
-    if (preg_match('~^data:([a-z0-9.+/-]+);base64,~i', trim($uri), $m) !== 1) {
-        return null;
-    }
-    return aiVisionMimeType($m[1]);
-}
-
-/**
- * The bytes of a data: URI, as ['mime' => string, 'bytes' => string], null
- * when it is not readable or not one of the four formats. The type comes
- * from the bytes, not from the header the note carries. Only the base64
- * form is read: that is what a browser writes into a note.
- */
-function aiVisionReadDataUri(string $uri): ?array
-{
-    if (preg_match('~^data:([a-z0-9.+/-]+);base64,~i', trim($uri), $m) !== 1) {
-        return null;
-    }
-    $bytes = base64_decode((string)substr(trim($uri), strlen($m[0])), true);
-    if ($bytes === false || $bytes === '') {
-        return null;
-    }
-    $sniffed = aiVisionSniffMimeType($bytes);
-    if ($sniffed === null) {
-        return null;
-    }
-    return ['mime' => $sniffed, 'bytes' => $bytes];
-}
-
-/**
- * The data: URIs of the images a rich-text note keeps inside itself, keyed
- * by the number their placeholder carries (/poznote-inline-image/1 is key 1).
- *
- * The numbering is aiHtmlToMarkdown()'s, which is what the model reads, so
- * the diagrams are hidden first exactly as aiReadNote() hides them: their
- * preview is an inline image too, and counting it would shift every number
- * after it. Nothing is decoded here, only located.
- *
- * @return array<int, string>
- */
-function aiVisionInlineImageUris(string $html): array
-{
-    $html = aiHideEmbeddedDiagrams($html, false);
-    if (!preg_match_all('/<img\b[^>]*\bsrc=["\'](data:image\/[^"\']*)["\']/i', $html, $m)) {
-        return [];
-    }
-    $uris = [];
-    foreach ($m[1] as $index => $uri) {
-        $uris[$index + 1] = html_entity_decode($uri, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    }
-    return $uris;
-}
-
-/**
  * The attachment id in an image address, null when the reference is not one.
  *
  * What the model reads in a note is the address Poznote serves the image at,
@@ -224,19 +157,6 @@ function aiVisionAttachmentIdFromReference(string $reference): ?string
 {
     if (preg_match('~/attachments/([A-Za-z0-9_.-]+)~', trim($reference), $m) === 1) {
         return $m[1];
-    }
-    return null;
-}
-
-/**
- * The number in an inline image reference ("/poznote-inline-image/2" → 2),
- * null when it is not one.
- */
-function aiVisionInlineNumberFromReference(string $reference): ?int
-{
-    $prefix = preg_quote(AI_VISION_INLINE_PREFIX, '~');
-    if (preg_match('~' . $prefix . '(\d{1,4})~', trim($reference), $m) === 1) {
-        return (int)$m[1];
     }
     return null;
 }
@@ -264,7 +184,7 @@ function aiVisionUnwrapMarkdownTarget(string $reference): string
  * of a note that holds one, which is the common case of "read the photo in
  * this note".
  *
- * @param list<array{ref: string, id?: string, number?: int, name: string, stored?: string}> $candidates
+ * @param list<array{ref: string, id?: string, name: string, stored?: string}> $candidates
  * @return array{image: ?array, error: ?string}
  */
 function aiVisionPickImage(array $candidates, string $reference): array
@@ -282,16 +202,6 @@ function aiVisionPickImage(array $candidates, string $reference): array
     $compare = static function (string $value): string {
         return strtolower(trim($value));
     };
-
-    $number = aiVisionInlineNumberFromReference($reference);
-    if ($number !== null) {
-        foreach ($candidates as $candidate) {
-            if (($candidate['number'] ?? null) === $number) {
-                return ['image' => $candidate, 'error' => null];
-            }
-        }
-        return ['image' => null, 'error' => 'This note has no inline image number ' . $number . '.'];
-    }
 
     $wantedId = aiVisionAttachmentIdFromReference($reference);
     foreach ($candidates as $candidate) {

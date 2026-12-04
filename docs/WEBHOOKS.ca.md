@@ -191,7 +191,7 @@ Els esdeveniments d'usuari descriuen la nota afectada amb un objecte `note`. Els
 |---|---|---|
 | `id` | integer | Identificador de la nota, utilitzable amb l'[API REST](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Títol de la nota |
-| `type` | string | `note` (HTML) o `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` o `linked` |
 | `workspace` | string | Espai de treball que conté la nota |
 | `folder` | string | Carpeta que conté la nota |
 | `created` | string | Data i hora de creació |

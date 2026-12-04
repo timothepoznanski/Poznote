@@ -90,7 +90,7 @@ Eenmaal geconfigureerd verschijnt transcriptie op twee plekken.
 
 ### Dicteren
 
-Dicteren gaat via **Audio opnemen**, onder **Invoegen** en **Media** in het slash-menu van elke notitie, zowel rich text als Markdown, en in de bewerkingsbalk boven het toetsenbord op een telefoon. Typ `/dict`, `/voice` of `/transcribe` en je vindt het meteen, want het filter doorzoekt ook submenu's.
+Dicteren gaat via **Audio opnemen**, onder **Invoegen** en **Media** in het slash-menu van elke notitie, en in de bewerkingsbalk boven het toetsenbord op een telefoon. Typ `/dict`, `/voice` of `/transcribe` en je vindt het meteen, want het filter doorzoekt ook submenu's.
 
 Er opent een venster, en de opname begint als je op **Starten** drukt. Dat is ook het moment waarop de browser de eerste keer om de microfoon vraagt. Een niveaubalk laat zien dat de microfoon echt iets oppikt, en de timer toont de verstreken tijd ten opzichte van de maximale duur die de beheerder heeft ingesteld, bijvoorbeeld `1:12 / 10:00`.
 

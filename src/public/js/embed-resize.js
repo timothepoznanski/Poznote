@@ -9,13 +9,15 @@
  * actually reach it, and the drag runs behind an overlay, without which the
  * frame would swallow every pointermove as soon as the pointer crossed it.
  *
- * The size is written as an inline style, which outranks the stylesheet rule
- * that gives an applet the width of the note: a frame nobody resized follows
- * the page, a frame someone resized keeps what they gave it. Both sanitisers
- * keep style on an iframe, so it survives saving, reloading and a public share.
+ * The size is written as a style on the tag in the note's Markdown source
+ * (writeMarkdownSize), which outranks the stylesheet rule that gives an
+ * applet the width of the note: a frame nobody resized follows the page, a
+ * frame someone resized keeps what they gave it, through saving, reloading
+ * and a public share.
  *
- * The grip itself is never part of the note: stripSearchHighlights()
- * (js/notes.js) drops it from the copy that is saved, compared and drafted.
+ * The grip itself is never part of the note: it lives in the rendered preview
+ * or in an editor widget, both drawn from the Markdown source, which only
+ * ever receives the size.
  */
 
 (function () {
@@ -25,17 +27,15 @@
     var GRIP_ATTRIBUTE = 'data-embed-resize-grip';
 
     /**
-     * Embeds a reader may resize: the ones this editor owns. The audio player
-     * has its own size, a blocked embed has no frame to speak of, and the
-     * Markdown views draw their frames from the source text, where a size
-     * dragged here would have nowhere to be written.
+     * Embeds a reader may resize. The audio player has its own size, and a
+     * blocked embed has no frame to speak of.
      *
      * Whether the note takes an edit is left to the stylesheet, which hides
      * the grip while the note is not editable: the editable flag is set after
      * the note is in the page, so asking for it here would be asking too early.
      *
-     * A Markdown note is included: its frames are drawn from the source, so
-     * the size is written back into the tag there (writeMarkdownSize).
+     * The frames are drawn from the Markdown source, so the size is written
+     * back into the tag there (writeMarkdownSize).
      * @param {Document|HTMLElement} root
      * @returns {HTMLIFrameElement[]}
      */
@@ -148,16 +148,10 @@
             frame.style.width = '';
             frame.style.height = '';
             syncGripWidth(frame, grip);
-            if (writeMarkdownSize(frame, null, null)) return;
-            noteChanged(frame);
+            writeMarkdownSize(frame, null, null);
         });
     }
 
-    /**
-     * The same two steps an image resize takes (js/note-image-actions.js):
-     * the note is marked edited, then written. triggerNoteSave() is not a
-     * window function, which is why this went through unsaved at first.
-     */
     /**
      * The CodeMirror editor of a Markdown note, and the API that writes to it.
      * @param {HTMLIFrameElement} frame
@@ -279,26 +273,6 @@
         return true;
     }
 
-    function noteChanged(frame) {
-        // window.noteid is "the note being edited" and stays -1 until the note
-        // is focused, so a drag right after a page load saved nothing at all.
-        // js/attachments.js names the note the same way before writing.
-        var note = noteOf(frame);
-        var id = note && note.id ? parseInt(note.id.replace('entry', ''), 10) : NaN;
-        if (!isNaN(id) && id > 0) {
-            window.noteid = id;
-        }
-
-        if (typeof window.markNoteAsModified === 'function') {
-            window.markNoteAsModified();
-        }
-        if (typeof window.saveNoteImmediately === 'function') {
-            window.saveNoteImmediately();
-        } else if (typeof window.saveNoteToServer === 'function') {
-            window.saveNoteToServer();
-        }
-    }
-
     /**
      * Drag behind an overlay: a pointer over an iframe reports to the document
      * inside it, so without one the drag would stop at the frame's edge.
@@ -310,11 +284,11 @@
         if (event.button !== undefined && event.button !== 0) return;
 
         // A note held read only (the lock, a read-only share) keeps its size.
-        // A Markdown note is never editable itself, its editor is CodeMirror.
+        // Only a Markdown note has a source to write the size into.
         var note = noteOf(frame);
         if (!note) return;
         if (note.closest('.notecard[data-note-locked="1"]')) return;
-        if (!note.isContentEditable && note.getAttribute('data-note-type') !== 'markdown') return;
+        if (note.getAttribute('data-note-type') !== 'markdown') return;
 
         // No preventDefault here: it would suppress the click and the double
         // click the browser builds from this press, and the double click is
@@ -367,11 +341,8 @@
             // instance, is not a resize and must not write the note.
             if (!moved) return;
 
-            if (writeMarkdownSize(frame, frame.offsetWidth, frame.offsetHeight)) {
-                // The source is the note: the editor's own writing marks it.
-                return;
-            }
-            noteChanged(frame);
+            // The source is the note: the editor's own writing marks it.
+            writeMarkdownSize(frame, frame.offsetWidth, frame.offsetHeight);
         }
 
         // On the document, not on the overlay: the overlay is there to keep the

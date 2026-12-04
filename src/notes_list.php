@@ -436,7 +436,7 @@ function renderNoteListItem($row1, $noteClass, $isSelected, $link, $folderId, $f
     $noteTitle = $row1["heading"] ?: t('index.note.new_note', [], 'New note');
     $noteTitle = translateDefaultNoteTitle($noteTitle);
 
-    $noteType = $row1['type'] ?? 'note';
+    $noteType = $row1['type'] ?? 'markdown';
 
     $noteIcon = '';
     if (!empty($show_note_icons_setting)) {

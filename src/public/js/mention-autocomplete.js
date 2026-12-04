@@ -24,7 +24,7 @@
     var matches = [];
     var selectedIndex = 0;
     var suppressInput = false;
-    // { type:'dom', root, node, start, end } or { type:'cm', editor, start, end }
+    // { type:'cm', editor, start, end }: the Markdown editor the query was typed in
     var ctx = null;
 
     function getMembers() {
@@ -56,52 +56,14 @@
 
     // --- Insertion ---
 
-    function replaceInTextNode(root, node, start, end, replacement) {
-        var text = node.textContent;
-        if (start < 0 || end > text.length) return;
-
-        suppressInput = true;
-        var inserted = false;
-        try {
-            var sel = window.getSelection();
-            var range = document.createRange();
-            range.setStart(node, start);
-            range.setEnd(node, end);
-            sel.removeAllRanges();
-            sel.addRange(range);
-            // execCommand keeps the browser undo stack and fires the native
-            // input event the autosave listens for
-            inserted = document.execCommand('insertText', false, replacement);
-        } catch (err) {
-            inserted = false;
-        }
-        if (!inserted) {
-            node.textContent = text.slice(0, start) + replacement + text.slice(end);
-            try {
-                var caretRange = document.createRange();
-                caretRange.setStart(node, start + replacement.length);
-                caretRange.collapse(true);
-                var sel2 = window.getSelection();
-                sel2.removeAllRanges();
-                sel2.addRange(caretRange);
-            } catch (err2) { /* caret stays where the browser put it */ }
-            root.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        suppressInput = false;
-    }
-
     function insertSelected(index) {
         if (!ctx || !matches.length) return;
         var mention = '@' + matches[Math.max(0, Math.min(index, matches.length - 1))].name + ' ';
-        if (ctx.type === 'cm') {
-            var api = getCmApi();
-            if (api && typeof api.replaceRange === 'function') {
-                suppressInput = true;
-                api.replaceRange(ctx.editor, ctx.start, ctx.end, mention);
-                suppressInput = false;
-            }
-        } else {
-            replaceInTextNode(ctx.root, ctx.node, ctx.start, ctx.end, mention);
+        var api = getCmApi();
+        if (api && typeof api.replaceRange === 'function') {
+            suppressInput = true;
+            api.replaceRange(ctx.editor, ctx.start, ctx.end, mention);
+            suppressInput = false;
         }
         hideMenu();
     }
@@ -166,36 +128,7 @@
         menuEl.style.top = top + 'px';
     }
 
-    function getDomCaretRect(range, fallbackEl) {
-        var rects = range.getClientRects();
-        if (rects && rects.length) return rects[0];
-        var rect = range.getBoundingClientRect();
-        if (rect && (rect.top || rect.left || rect.height)) return rect;
-        return fallbackEl.getBoundingClientRect();
-    }
-
     // --- Trigger detection ---
-
-    function handleEditableInput(noteEntry) {
-        var sel = window.getSelection();
-        if (!sel || !sel.rangeCount) { hideMenu(); return; }
-        var range = sel.getRangeAt(0);
-        if (!range.collapsed) { hideMenu(); return; }
-        var node = range.startContainer;
-        if (node.nodeType !== 3) { hideMenu(); return; }
-        var parentEl = node.parentElement;
-        if (!parentEl || !parentEl.isContentEditable || parentEl.closest('pre, code')) { hideMenu(); return; }
-
-        var offset = range.startOffset;
-        var m = node.textContent.substring(0, offset).match(QUERY_RE);
-        if (!m) { hideMenu(); return; }
-        matches = findMatches(m[2]);
-        if (!matches.length) { hideMenu(); return; }
-
-        selectedIndex = 0;
-        ctx = { type: 'dom', root: noteEntry, node: node, start: offset - m[2].length - 1, end: offset };
-        showMenu(getDomCaretRect(range, noteEntry));
-    }
 
     function handleCodeMirrorInput(editor) {
         var api = getCmApi();
@@ -228,12 +161,7 @@
             return;
         }
 
-        var noteEntry = target.closest('.noteentry');
-        if (!noteEntry) {
-            if (menuEl) hideMenu();
-            return;
-        }
-        handleEditableInput(noteEntry);
+        if (menuEl) hideMenu();
     }
 
     function handleKeydown(e) {

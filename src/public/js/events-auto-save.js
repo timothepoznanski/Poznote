@@ -369,9 +369,6 @@ function saveToLocalStorage() {
             const tagsElem = document.getElementById("tags" + noteid);
 
             if (entryElem) {
-                // Serialize checklist data before saving
-                serializeChecklists(entryElem);
-
                 const content = (typeof window.getComparableNoteContent === 'function')
                     ? window.getComparableNoteContent(entryElem, noteid)
                     : entryElem.innerHTML;
@@ -563,9 +560,6 @@ function emergencySave(noteId) {
         return;
     }
 
-    // Serialize checklist data before saving
-    serializeChecklists(entryElem);
-
     let headi = titleInput.value || '';
 
     // If title is empty, use placeholder if it matches a default note title.
@@ -574,7 +568,7 @@ function emergencySave(noteId) {
     }
 
     // Get note type to determine how to extract content
-    const noteType = entryElem.getAttribute('data-note-type') || 'note';
+    const noteType = entryElem.getAttribute('data-note-type') || '';
     let ent = "";
 
     if (noteType === 'tasklist') {
@@ -601,15 +595,15 @@ function emergencySave(noteId) {
             ent = entryElem.innerHTML;
         }
     } else {
-        // Regular HTML note
+        // An Excalidraw note is still saved as the HTML of its entry: it
+        // holds the preview image and the hidden drawing data
         if (typeof cleanSearchHighlightsFromElement === 'function') {
             ent = cleanSearchHighlightsFromElement(entryElem);
         } else {
             ent = entryElem.innerHTML;
         }
-        // Strip non-breaking spaces before <br>: blank lines render fine as
-        // <div><br></div>, and injected &nbsp; used to accumulate across
-        // save/reload cycles (also cleans up notes polluted by older versions)
+        // Strip non-breaking spaces before <br>: injected &nbsp; used to
+        // accumulate across save/reload cycles
         ent = ent.replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, "<br>");
         // Until 6.81.4 the outline flashed the heading a link scrolled to by
         // writing a background on the heading itself, and never removed the
@@ -649,7 +643,8 @@ function emergencySave(noteId) {
         // out, typically right after a workspace switch has already changed
         // selectedWorkspace, and a workspace in a PATCH moves the note.
         state_hash: stateHash,
-        editor_session_id: (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : ''
+        editor_session_id: (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : '',
+        content_format: 'markdown' // as in saveNoteToServer()
     };
 
     // Never overwrite an edit made elsewhere on the way out either (409 is
@@ -684,6 +679,7 @@ function emergencySave(noteId) {
         formData.append('content', ent);
         formData.append('workspace', window.selectedWorkspace || getSelectedWorkspace());
         formData.append('editor_session_id', (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : '');
+        formData.append('content_format', 'markdown');
 
         if (navigator.sendBeacon('/api/v1/notes/' + noteId + '/beacon', formData)) {
             return; // Successfully queued
@@ -700,6 +696,7 @@ function emergencySave(noteId) {
         formData.append('content', ent);
         formData.append('workspace', window.selectedWorkspace || getSelectedWorkspace());
         formData.append('editor_session_id', (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : '');
+        formData.append('content_format', 'markdown');
 
         xhr.open('POST', '/api/v1/notes/' + noteId + '/beacon', false);
         xhr.send(formData);
@@ -943,6 +940,10 @@ function writeNoteDraft(noteId, content, title, tags) {
         }
         meta.session = (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : '';
         meta.ts = Date.now();
+        // A draft left by a version before 7.0 has no format and may hold
+        // the HTML of a rich text note: pushDraftToServer() says "markdown"
+        // only for a draft written here, and the server converts the others
+        meta.format = 'markdown';
         localStorage.setItem(DRAFT_META_PREFIX + noteStorageId(noteId), JSON.stringify(meta));
     } catch (err) {
         // localStorage quota exceeded or other error
@@ -1174,6 +1175,9 @@ function pushDraftToServer(noteId, draft, ifVersion, retriedLock) {
     }
     if (ifVersion) {
         updates.if_version = ifVersion;
+    }
+    if (draft.meta && draft.meta.format === 'markdown') {
+        updates.content_format = 'markdown';
     }
     return fetch('/api/v1/notes/' + encodeURIComponent(noteId), {
         method: 'PATCH',

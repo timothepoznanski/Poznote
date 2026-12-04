@@ -174,9 +174,6 @@ claude "Đánh dấu ghi chú 123 là mục yêu thích trong Poznote"
 # Di chuyển ghi chú vào thư mục
 claude "Di chuyển ghi chú 456 vào thư mục 'Projects' trong Poznote"
 
-# Chuyển đổi ghi chú giữa HTML và Markdown
-claude "Chuyển đổi ghi chú 123 trong Poznote sang Markdown"
-
 # Tìm các ghi chú liên kết tới một ghi chú
 claude "Những ghi chú nào liên kết tới ghi chú 123 trong Poznote?"
 

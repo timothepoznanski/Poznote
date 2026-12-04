@@ -458,7 +458,7 @@ class SettingsController {
         // shortcuts window (ui_customization_panel.php)
         if ($key === 'new_note_shortcut_type') {
             $normalized = trim((string) $value);
-            if (!in_array($normalized, ['markdown', 'note', 'tasklist'], true)) {
+            if (!in_array($normalized, ['markdown', 'tasklist'], true)) {
                 throw new InvalidArgumentException('invalid new note shortcut type', 400);
             }
             return $normalized;

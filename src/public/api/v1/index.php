@@ -537,19 +537,9 @@ $router->post('/notes/{id}/transfer', function($params) use ($transferController
     $transferController->transfer('note', $params['id']);
 });
 
-// Convert note type (markdown <-> html)
-$router->post('/notes/{id}/convert', function($params) use ($notesController) {
-    $notesController->convert($params['id']);
-});
-
 // Convert an HTML fragment to Markdown (used by the "Paste as Markdown" modal)
 $router->post('/convert-html', function($params) use ($notesController) {
     $notesController->convertHtml();
-});
-
-// Convert a Markdown fragment to HTML (used by the "Insert Markdown" modal of HTML notes)
-$router->post('/convert-markdown', function($params) use ($notesController) {
-    $notesController->convertMarkdown();
 });
 
 // ======================
@@ -985,6 +975,15 @@ $router->get('/system/whats-new', function($params) use ($systemController) {
 
 $router->post('/system/whats-new/seen', function($params) use ($systemController) {
     echo json_encode($systemController->whatsNewSeen());
+});
+
+// The 7.0 notice was closed, and the backup it offers
+$router->post('/system/conversion-notice/seen', function($params) use ($systemController) {
+    echo json_encode($systemController->conversionNoticeSeen());
+});
+
+$router->get('/system/pre-7-backup', function($params) use ($systemController) {
+    echo json_encode($systemController->pre7Backup());
 });
 
 // Get translations

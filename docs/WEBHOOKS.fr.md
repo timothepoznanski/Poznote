@@ -191,7 +191,7 @@ Les événements utilisateur décrivent la note concernée par un objet `note`. 
 |---|---|---|
 | `id` | integer | Identifiant de la note, utilisable avec l'[API REST](API-REST.md) (`GET /api/v1/notes/{id}`) |
 | `heading` | string | Titre de la note |
-| `type` | string | `note` (HTML) ou `markdown` |
+| `type` | string | `markdown`, `tasklist`, `excalidraw` ou `linked` |
 | `workspace` | string | Espace de travail contenant la note |
 | `folder` | string | Dossier contenant la note |
 | `created` | string | Horodatage de création |

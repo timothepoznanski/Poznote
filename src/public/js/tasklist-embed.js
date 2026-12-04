@@ -1,12 +1,14 @@
-// Embedded task lists inside regular HTML notes.
+// Embedded task lists inside Markdown notes.
 //
-// A note persists only a small marker:
+// The note's source holds only a small marker line:
 //   <div class="tasklist-embed" data-task-embed="123" contenteditable="false">
 //     <a class="tasklist-embed-link" href="index.php?note=123">Heading</a>
 //   </div>
-// The interactive widget rendered inside (.tasklist-embed-widget) is runtime
-// UI: the server strips it on save (sanitizeHtml) and this file rebuilds it
-// on load. The fallback link keeps public and exported notes usable.
+// The Markdown parsers rebuild that marker from its note id alone
+// (js/markdown-parser.js, markdown_parser.php). The interactive widget
+// rendered inside (.tasklist-embed-widget) is runtime UI that this file
+// builds on load, never part of the source. The fallback link keeps public
+// and exported notes usable.
 //
 // The widget is a live editor of the source tasklist note: tasks can be
 // added, renamed (shared "Edit task" modal), completed, prioritized, dated and

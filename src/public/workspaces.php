@@ -119,7 +119,7 @@ if ($_POST) {
 
                 // Delete entry files if present (entries can be .html or .md based on type)
             if (!empty($entry['id'])) {
-                    $entryType = $entry['type'] ?? 'note';
+                    $entryType = $entry['type'] ?? 'markdown';
                     $fileExtension = ($entryType === 'markdown') ? '.md' : '.html';
                     $entryFile = rtrim($entriesPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $entry['id'] . $fileExtension;
                     if (file_exists($entryFile)) {
@@ -347,7 +347,7 @@ if ($_POST) {
             $noteId = (int)$rawNoteId;
             if ($noteId > 0) {
                 // A template never crosses workspaces (getDiaryTemplateContent())
-                $noteStmt = $con->prepare("SELECT COUNT(*) FROM entries WHERE id = ? AND workspace = ? AND trash = 0 AND COALESCE(NULLIF(type, ''), 'note') IN ('note', 'markdown')");
+                $noteStmt = $con->prepare("SELECT COUNT(*) FROM entries WHERE id = ? AND workspace = ? AND trash = 0 AND type = 'markdown'");
                 $noteStmt->execute([$noteId, $name]);
                 if ((int)$noteStmt->fetchColumn() === 0) {
                     throw new Exception(t('workspaces.diary_template.invalid', [], 'This note cannot be used as a diary template', $currentLang));

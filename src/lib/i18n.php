@@ -313,16 +313,16 @@ function t_h($key, $vars = [], $default = null, $lang = null) {
 /**
  * Localized content of the generated welcome note, with the same fallback
  * chain as the first-run creation in db_connect.php: dictionary entry first,
- * then the static welcome_note.html template (incomplete/custom dictionary),
+ * then the static welcome_note.md template (incomplete/custom dictionary),
  * then a minimal hardcoded paragraph (template missing too).
  */
 function poznoteWelcomeNoteContent(string $lang): string {
     $content = t('welcome_note.content', [], '', $lang);
     if (trim($content) === '') {
-        $content = (string)@file_get_contents(__DIR__ . '/../welcome_note.html');
+        $content = (string)@file_get_contents(__DIR__ . '/../welcome_note.md');
     }
     if (trim($content) === '') {
-        $content = '<p>Welcome to Poznote.</p>';
+        $content = 'Welcome to Poznote.';
     }
     return $content;
 }
@@ -352,17 +352,17 @@ function poznoteRelocalizeWelcomeNote(PDO $con, string $newLang): void {
         }
 
         $placeholders = implode(',', array_fill(0, count($titles), '?'));
-        $stmt = $con->prepare("SELECT id, heading FROM entries WHERE trash = 0 AND type = 'note' AND heading IN ($placeholders)");
+        $stmt = $con->prepare("SELECT id, heading FROM entries WHERE trash = 0 AND type = 'markdown' AND heading IN ($placeholders)");
         $stmt->execute(array_values($titles));
         $candidates = $stmt->fetchAll(PDO::FETCH_ASSOC);
         if (!$candidates) {
             return;
         }
 
-        $template = trim((string)@file_get_contents(__DIR__ . '/../welcome_note.html'));
+        $template = trim((string)@file_get_contents(__DIR__ . '/../welcome_note.md'));
 
         foreach ($candidates as $row) {
-            $file = getEntryFilename($row['id'], 'note');
+            $file = getEntryFilename($row['id'], 'markdown');
             $current = @file_get_contents($file);
             if ($current === false) {
                 continue;
@@ -375,7 +375,7 @@ function poznoteRelocalizeWelcomeNote(PDO $con, string $newLang): void {
                 }
 
                 // Everything the bootstrap could have written for $lang.
-                $pristine = [trim(poznoteWelcomeNoteContent($lang)), '<p>Welcome to Poznote.</p>'];
+                $pristine = [trim(poznoteWelcomeNoteContent($lang)), 'Welcome to Poznote.'];
                 if ($template !== '') {
                     $pristine[] = $template;
                 }
@@ -393,12 +393,10 @@ function poznoteRelocalizeWelcomeNote(PDO $con, string $newLang): void {
                 }
                 setFilePermissions($file, 0644);
 
-                // Same search snippet shape as repairDatabaseEntries().
-                $snippet = mb_substr(strip_tags(cleanContentForSearch($content)), 0, 500);
                 $update = $con->prepare('UPDATE entries SET heading = ?, entry = ?, updated = ? WHERE id = ?');
                 $update->execute([
                     t('welcome_note.title', [], 'Welcome to Poznote', $newLang),
-                    $snippet,
+                    $content,
                     gmdate('Y-m-d H:i:s'),
                     $row['id'],
                 ]);

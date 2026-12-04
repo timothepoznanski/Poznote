@@ -1,8 +1,9 @@
 /**
  * Outline Panel
  *
- * Extracts headings from HTML/Markdown notes and displays them
- * in a navigable table of contents sidebar on the right.
+ * Extracts headings from Markdown notes (their source, or the rendered
+ * headings of a page that only shows a note, such as a public share) and
+ * displays them in a navigable table of contents sidebar on the right.
  */
 
 let isResizingOutline = false;
@@ -572,9 +573,9 @@ function slugifyHeadingText(text) {
 
 // Section links (discussion 1758): what goes in the hash of a link to one
 // section of a note. A heading is addressed by its text, never by the id its
-// element happens to carry: an HTML note's ids hold the heading's position in
-// the note (heading-3-setup), so inserting a heading above renames the ones
-// below it, and a Markdown note has no ids at all, its source being text.
+// element happens to carry: a rendered heading's id holds its position in the
+// note (heading-3-setup), so inserting a heading above renames the ones below
+// it, and the Markdown source has no ids at all, being text.
 // Accents are folded, so the hash reads as the heading does. The prefix the
 // hash carries belongs to js/note-section-link.js, which builds the address.
 const SECTION_SLUG_MAX_LENGTH = 80;
@@ -750,7 +751,8 @@ function extractHeadings(noteElement) {
         }
     }
 
-    // Default: extract from HTML headings (regular HTML notes)
+    // Default: extract from the rendered heading elements (a page that only
+    // shows a note, such as a public share, has no Markdown source to read)
     const headingElements = noteElement.querySelectorAll(HEADING_SELECTOR);
     headingElements.forEach((heading, index) => {
         const level = outlineHeadingLevel(heading);
@@ -1001,7 +1003,7 @@ function scrollToHeading(heading) {
         }
     }
 
-    // Handle preview mode or HTML notes (scroll to element)
+    // Rendered headings only (scroll to element)
     const headingElement = heading.element || document.getElementById(heading.id);
     if (headingElement) {
         scrollToElement(headingElement);
@@ -1128,8 +1130,9 @@ function highlightOutlineTarget(element) {
     if (!element || typeof element.getBoundingClientRect !== 'function') return;
 
     // An overlay above the page, never a background written on the heading:
-    // in a rich-text note the heading is part of the editable content the
-    // autosave serialises, and a flash set on it was saved with the note.
+    // a heading of the preview or a line of the editor is redrawn from the
+    // source at any time and would drop it, and the overlay works the same
+    // over both.
     const flash = document.createElement('div');
     flash.className = 'outline-target-flash';
     flash.setAttribute('aria-hidden', 'true');

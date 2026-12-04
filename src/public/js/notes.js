@@ -63,7 +63,7 @@ function getNoteElements(noteId) {
 
 /**
  * Generic function to create a new note of any type
- * @param {string} noteType - Type of note: 'note', 'tasklist', or 'markdown'
+ * @param {string} noteType - Type of note: 'tasklist' or 'markdown'
  * @private
  */
 function _createNoteOfType(noteType) {
@@ -111,13 +111,6 @@ function _createNoteOfType(noteType) {
             }
             showNotificationPopup(window.apiErrorMessage(error, 'Error creating ' + noteType), 'error');
         });
-}
-
-/**
- * Create a new standard HTML note
- */
-function createNewNote() {
-    _createNoteOfType('note');
 }
 
 /**
@@ -265,16 +258,14 @@ function saveNoteToServer(options) {
         saveTimeout = null;
     }
 
-    // Serialize checklist data before saving
-    serializeChecklists(entryElem);
-
-    // The note's HTML is only serialized when it is what gets saved: on a
-    // markdown note it meant cloning the whole rendered preview just to throw
-    // the result away, hundreds of ms on every save of a long note
+    // The entry's HTML is only serialized when it is what gets saved (an
+    // Excalidraw note): on a markdown note it meant cloning the whole rendered
+    // preview just to throw the result away, hundreds of ms on every save of
+    // a long note
     var ent = null;
 
     // Check if this is a task list note or markdown note
-    var noteType = entryElem.getAttribute('data-note-type') || 'note';
+    var noteType = entryElem.getAttribute('data-note-type') || '';
     if (noteType === 'tasklist') {
         // For task list notes, save the JSON data instead of HTML
         ent = getTaskListData(noteid) || '';
@@ -288,14 +279,13 @@ function saveNoteToServer(options) {
             ent = getMarkdownContentForNote(noteid);
         }
     }
-    // Excalidraw notes in the unified system are saved as regular HTML: it
-    // already contains the image and hidden data, and text can sit around it
+    // An Excalidraw note is still saved as the HTML of its entry: it holds
+    // the preview image and the hidden drawing data
 
     if (ent === null) {
         ent = cleanSearchHighlightsFromElement(entryElem);
-        // Strip non-breaking spaces before <br>: blank lines render fine as
-        // <div><br></div>, and injected &nbsp; used to accumulate across
-        // save/reload cycles (also cleans up notes polluted by older versions)
+        // Strip non-breaking spaces before <br>: injected &nbsp; used to
+        // accumulate across save/reload cycles
         ent = ent.replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, "<br>");
     }
 
@@ -327,7 +317,11 @@ function saveNoteToServer(options) {
         // selected workspace can already be another one while this note is
         // still on screen (workspace switch, browser back). A save must never
         // move a note; the API keeps the note's own workspace when it is absent.
-        editor_session_id: editorSessionId
+        editor_session_id: editorSessionId,
+        // What this editor sends for a note is its Markdown source: said
+        // here so the server never takes it for the HTML of an older client
+        // (a note may start with an HTML line of its own, an aligned line)
+        content_format: 'markdown'
     };
 
     // Optimistic concurrency: send the server version this tab is in sync
@@ -1012,7 +1006,9 @@ function archiveErrorMessage(status, data) {
 // ============================================================
 
 /**
- * Clone an element with search highlights stripped out
+ * Clone an element with search highlights stripped out, and every control the
+ * page draws in a note: the copy of an Excalidraw note's entry that is saved
+ * and compared, its HTML being what the note holds
  * @param {HTMLElement} element - The element to clean
  * @returns {HTMLElement|null} Cleaned clone
  */
@@ -1025,7 +1021,7 @@ function stripSearchHighlights(element) {
 
     // Every control drawn around a code block (js/copy-code-on-focus.js). The
     // fold chevron and its line count were missing from this list, so each
-    // save of an HTML note wrote one more of them into its content: they are
+    // save of a note's HTML wrote one more of them into its content: they are
     // taken out wherever they sit, which also cleans the notes that carry
     // some already.
     var codeBlockButtons = clonedElement.querySelectorAll('.code-block-copy-btn, .code-block-delete-btn, .code-block-lang-btn, .code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary');
@@ -1073,50 +1069,10 @@ function stripSearchHighlights(element) {
         resizeGrips[g].remove();
     }
 
-    // The preview shown in place of an attachment card ("Attachment
-    // previews", js/attachments.js): the card is what the note holds
-    var cardPreviews = clonedElement.querySelectorAll('.attachment-card-preview');
-    for (var cp = 0; cp < cardPreviews.length; cp++) {
-        cardPreviews[cp].remove();
-    }
-
-    // A plain attachment link drawn as a card ("Attachment links as cards",
-    // js/attachments.js): the note holds the plain link
-    var autoCards = clonedElement.querySelectorAll('a.attachment-card-auto');
-    for (var ac = 0; ac < autoCards.length; ac++) {
-        var autoCard = autoCards[ac];
-        Array.prototype.slice.call(autoCard.classList).forEach(function (name) {
-            if (name === 'attachment-card' || name.indexOf('attachment-card-') === 0) autoCard.classList.remove(name);
-        });
-        if (!autoCard.classList.length) autoCard.removeAttribute('class');
-        autoCard.removeAttribute('contenteditable');
-    }
-
-    // A card drawn as a plain link, the setting off (js/attachments.js): the
-    // note holds the card
-    var offCards = clonedElement.querySelectorAll('a.attachment-card-off');
-    for (var oc = 0; oc < offCards.length; oc++) {
-        var offCard = offCards[oc];
-        var offKind = 'file';
-        Array.prototype.slice.call(offCard.classList).forEach(function (name) {
-            if (name.indexOf('attachment-card-off') !== 0) return;
-            if (name.indexOf('attachment-card-off-') === 0) offKind = name.slice('attachment-card-off-'.length);
-            offCard.classList.remove(name);
-        });
-        offCard.classList.add('attachment-card', 'attachment-card-' + offKind);
-        offCard.setAttribute('contenteditable', 'false');
-    }
-
     var blockedFrames = clonedElement.querySelectorAll('iframe[data-embed-blocked], iframe[data-embed-settled]');
     for (var f = 0; f < blockedFrames.length; f++) {
         blockedFrames[f].removeAttribute('data-embed-blocked');
         blockedFrames[f].removeAttribute('data-embed-settled');
-    }
-
-    // A table too wide for the note scrolls in its own box (js/note-table-scroll.js)
-    var scrollTables = clonedElement.querySelectorAll('table[data-pz-table-scroll]');
-    for (var st = 0; st < scrollTables.length; st++) {
-        scrollTables[st].removeAttribute('data-pz-table-scroll');
     }
 
     var codeBlockHosts = clonedElement.querySelectorAll('.code-block-actions-host');
@@ -1131,14 +1087,6 @@ function stripSearchHighlights(element) {
         var parent = highlight.parentNode;
         parent.replaceChild(document.createTextNode(highlight.textContent), highlight);
         parent.normalize();
-    }
-
-    // An image still uploading shows its file through a blob: URL that only
-    // this page can read (js/attachments.js): stored as is, it would be a
-    // broken picture on the next load
-    var uploadPreviews = clonedElement.querySelectorAll('img.image-uploading-placeholder[src^="blob:"]');
-    for (var u = 0; u < uploadPreviews.length; u++) {
-        uploadPreviews[u].setAttribute('src', '');
     }
 
     return clonedElement;
@@ -1271,7 +1219,7 @@ function cleanSearchHighlightsFromElement(element) {
 function getComparableNoteContent(entryElem, noteId) {
     if (!entryElem) return '';
 
-    var noteType = entryElem.getAttribute('data-note-type') || 'note';
+    var noteType = entryElem.getAttribute('data-note-type') || '';
 
     if (noteType === 'tasklist') {
         if (typeof getTaskListData === 'function') {
@@ -1290,6 +1238,7 @@ function getComparableNoteContent(entryElem, noteId) {
         return entryElem.innerHTML || '';
     }
 
+    // An Excalidraw note: the HTML of its entry is what gets saved
     return cleanSearchHighlightsFromElement(entryElem).replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, '<br>');
 }
 

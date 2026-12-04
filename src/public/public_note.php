@@ -242,7 +242,7 @@ try {
                     // to every note it contains (same modes a single-note edit
                     // share would use); any other folder mode stays read-only.
                     $folderAccessMode = ($sharedFolder['access_mode'] ?? 'read_only') === 'edit' ? 'edit' : 'read_only';
-                    $folderNoteType = $noteEntry['type'] ?? 'note';
+                    $folderNoteType = $noteEntry['type'] ?? 'markdown';
                     // A shortcut renders (and the public API edits) the
                     // original note's content, so the access mode must be
                     // derived from the original note's type.
@@ -251,13 +251,13 @@ try {
                         $stmtLinkedType->execute([(int)$noteEntry['linked_note_id']]);
                         $linkedType = $stmtLinkedType->fetchColumn();
                         if ($linkedType !== false) {
-                            $folderNoteType = $linkedType ?: 'note';
+                            $folderNoteType = $linkedType ?: 'markdown';
                         }
                     }
                     if ($folderAccessMode === 'edit') {
                         if ($folderNoteType === 'tasklist') {
                             $inheritedAccessMode = 'full';
-                        } elseif (in_array($folderNoteType, ['note', 'markdown'], true)) {
+                        } elseif ($folderNoteType === 'markdown') {
                             $inheritedAccessMode = 'edit';
                         } else {
                             $inheritedAccessMode = 'read_only';
@@ -580,7 +580,7 @@ if (!empty($note['linked_note_id'])) {
     }
 }
 
-$htmlFile = getEntryFilename($contentSourceId, $note['type'] ?? 'note');
+$htmlFile = getEntryFilename($contentSourceId, $note['type'] ?? 'markdown');
 $content = '';
 
 if (is_readable($htmlFile)) {
@@ -589,7 +589,7 @@ if (is_readable($htmlFile)) {
     $content = $note['entry'] ?? '';
 }
 
-if (($note['type'] ?? 'note') === 'tasklist') {
+if (($note['type'] ?? 'markdown') === 'tasklist') {
     $content = resolveTasklistStoredContent($content, $note['entry'] ?? '');
 }
 
@@ -621,14 +621,13 @@ $contentForAttachmentDetection = $content;
 // CONTENT RENDERING BY TYPE
 // ============================================================================
 
-$noteType = $note['type'] ?? 'note';
+$noteType = $note['type'] ?? 'markdown';
 
-// Public text editing is only offered on HTML/markdown notes whose share
+// Public text editing is only offered on Markdown notes whose share
 // allows it: either a direct share with access_mode 'edit', or a note reached
 // through a shared folder whose own access_mode is 'edit' (the folder mode is
 // mapped to the per-note synthesized access_mode above).
-$noteBodyEditable = $taskAccessMode === 'edit'
-    && in_array($noteType, ['note', 'markdown'], true);
+$noteBodyEditable = $taskAccessMode === 'edit' && $noteType === 'markdown';
 
 // Tasklist: parse JSON and render tasks
 if ($noteType === 'tasklist') {
@@ -778,7 +777,7 @@ if (is_array($attachmentsData)) {
 // srcdoc), and clean media tags before the content is echoed. Centralized in
 // public_helpers.php so it can be unit tested.
 
-$content = sanitizePublicNoteHtml($content, $currentLang, $noteType === 'note' ? $publicAttachmentCards : null);
+$content = sanitizePublicNoteHtml($content, $currentLang);
 
 // The sanitizer drops <form>/<input> together with their content, so the
 // public add-task UI cannot be part of the note body it processes. Inject it
@@ -1000,7 +999,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
                       $pnIconStyle = '';
                       $pnIconColorAttr = '';
                       if ($pnShowIcons && !$pnIsEmoji) {
-                          $pnDefaultIcon = defaultNoteIconForType($note['type'] ?? 'note');
+                          $pnDefaultIcon = defaultNoteIconForType($note['type'] ?? 'markdown');
                           $pnIconClasses = buildNoteIconClass($pnIconRaw ?: $pnDefaultIcon, $pnDefaultIcon) . ' public-note-title-lucide';
                           $pnIconColorCss = poznoteIconColorCss($pnIconColor);
                           $pnIconStyle = $pnIconColorCss !== '' ? ' style="color: ' . htmlspecialchars($pnIconColorCss, ENT_QUOTES) . ' !important;"' : '';
@@ -1043,7 +1042,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
                       </button>
                   </div>
                 </div>
-                <div class="content<?php echo $noteType === 'markdown' ? ' public-note-markdown markdown-preview' : ($noteType === 'note' ? ' public-note-html' : ''); ?>"><?php echo $content; ?></div>
+                <div class="content<?php echo $noteType === 'markdown' ? ' public-note-markdown markdown-preview' : ''; ?>"><?php echo $content; ?></div>
             </div>
         </div>
 

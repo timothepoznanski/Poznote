@@ -201,8 +201,6 @@ Depois de configurado, você pode interagir com a sua instância do Poznote dire
 
 @poznote Mova a nota 456 para a pasta "Projects"
 
-@poznote Converta a nota 123 para Markdown
-
 @poznote Quais notas apontam para a nota 123?
 
 @poznote Ative o compartilhamento público da nota 123

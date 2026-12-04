@@ -2,7 +2,7 @@
  * Table Picker Styles
  * 
  * Table picker popup (size grid, live size label, number fields), table context
- * menu, column resize and cell selection.
+ * menu, formula cells and cell selection.
  */
 
 /* Table picker styles */
@@ -150,7 +150,7 @@
     transform: scale(0.98);
 }
 
-/* ── Table context menu (HTML notes + Markdown preview) ─────────────────── */
+/* ── Table context menu (Markdown notes) ─────────────────────────────────── */
 
 .table-context-menu {
     position: fixed;
@@ -285,7 +285,7 @@
     color: var(--pz-accent);
 }
 
-/* ── Table bar and "+" buttons, Markdown and HTML notes (js/table-toolbar.js) */
+/* ── Table bar and "+" buttons, Markdown notes (js/table-toolbar.js) ─────── */
 
 /* Above the table in use: rows, columns, column alignment, delete, more */
 .md-table-bar {
@@ -413,8 +413,8 @@
 
 /* A small mark in the corner names the formula: what it computes (Σ sum,
    x̄ average, min, max, # count, × product) and over what (↕ the column,
-   ↔ the row). data-formula is an HTML note's cell, data-md-formula a
-   Markdown preview's. */
+   ↔ the row). data-formula is the cell markdown_parser.php renders (the trash
+   page), data-md-formula the one of js/markdown-parser.js. */
 .noteentry td[data-formula],
 .noteentry td[data-md-formula] {
     position: relative;
@@ -475,35 +475,8 @@
     --pz-formula-axis: '↔';
 }
 
-/* ── Column resize (HTML notes) ─────────────────────────────────────────── */
-
-.noteentry table.pz-col-resize-hover,
-.noteentry table.pz-col-resize-hover td,
-.noteentry table.pz-col-resize-hover th,
-html.pz-col-resizing,
-html.pz-col-resizing * {
-    cursor: col-resize !important;
-}
-
-html.pz-col-resizing .noteentry {
-    user-select: none;
-}
-
-.pz-col-resize-guide {
-    position: fixed;
-    display: none;
-    width: 2px;
-    background: var(--pz-accent);
-    pointer-events: none;
-    z-index: 900;
-}
-
-/* ── Table cell selection (copy/paste of cell ranges) ───────────────────── */
-
-.noteentry table.pz-cell-selecting {
-    user-select: none;
-    caret-color: transparent;
-}
+/* ── Table cell selection (the Rich text view of a Markdown note, ─────────
+   build/markdown-editor/src/live-preview.js) ─────────────────────────────── */
 
 /* box-shadow inset paints above any inline cell background */
 .noteentry table td.pz-cell-selected,

@@ -1,138 +1,14 @@
 /**
- * Checklist Styles
- * 
- * Complete checklist functionality including checkbox styles, text editing,
- * checked states, nested lists, and hierarchical numbered lists.
+ * Note list styles
+ *
+ * Nested list spacing and hierarchical numbered lists of rendered Markdown
+ * shown inside a .noteentry: the preview pane of a note (whose own rules in
+ * css/markdown.css these outrank) and the trash page, which puts
+ * parseMarkdown() output straight into .noteentry.
  */
 
-/* ===== CHECKLIST STYLES ===== */
-.checklist {
-    list-style: none;
-    padding-left: 0;
-    /* margin: 8px 0; */
-}
-
-.checklist-item {
-    display: flex;
-    align-items: flex-start;
-    /* gap: 8px; */
-    /* margin-left: 8px; */
-    line-height: 1.6;
-}
-
-.checklist-checkbox {
-    cursor: pointer;
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    margin-top: 3px;
-    /* Prevent checkbox from being editable */
-    pointer-events: auto;
-}
-
-.checklist-text {
-    cursor: text;
-    flex: 1;
-    outline: none;
-    border: none;
-    box-shadow: none;
-    background-color: transparent;
-    padding: 0;
-    margin-left: 8px;
-    font-size: var(--note-font-size, 15px);
-    min-height: 1.6em;
-    word-wrap: break-word;
-    white-space: pre-wrap;
-}
-
-.checklist-text:focus {
-    outline: none;
-    border: none;
-    box-shadow: none;
-    background-color: transparent;
-}
-
-.checklist-text:empty:before {
-    content: attr(data-placeholder);
-    color: var(--pz-text-subtle);
-    pointer-events: none;
-}
-
-/* Legacy support for old input-based checklists */
-.checklist-input {
-    outline: none;
-    border: none;
-    box-shadow: none;
-    background-color: transparent;
-    padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    flex: 1;
-    min-width: 0;
-}
-
-.checklist-input:focus {
-    outline: none;
-    border: none;
-    box-shadow: none;
-    background-color: transparent;
-}
-
-/* Remove focus styles from all checklist-related elements */
-.checklist * {
-    outline: none;
-    box-shadow: none;
-    -webkit-box-shadow: none !important;
-    -moz-box-shadow: none !important;
-}
-
-.checklist *:focus {
-    outline: none;
-    box-shadow: none;
-    -webkit-box-shadow: none !important;
-    -moz-box-shadow: none !important;
-}
-
-/* Checked state styles (direct child only: a nested unchecked item
-   must not inherit the strikethrough of its checked parent) */
-.checklist-item-checked > .checklist-text,
-.checklist-checkbox:checked+.checklist-text {
-    text-decoration: line-through;
-    opacity: 0.6;
-    color: var(--pz-text-subtle);
-}
-
-/* Legacy support */
-.checklist-checkbox:checked+.checklist-input {
-    text-decoration: line-through;
-    opacity: 0.6;
-    color: var(--pz-text-subtle);
-}
-
-/* Nested checklist indentation */
-.checklist-item .checklist {
-    margin-top: 4px;
-    margin-bottom: 4px;
-    padding-left: 24px !important;
-}
-
-/* Support multiple levels of nesting */
-.checklist-item .checklist .checklist-item .checklist {
-    padding-left: 24px !important;
-}
-
-/* Ensure checklist-item can contain nested lists properly */
-.checklist-item {
-    flex-wrap: wrap;
-}
-
-.checklist-item>.checklist {
-    flex-basis: 100%;
-    margin-left: 0;
-}
-
 /* ===== NESTED BULLET/NUMBERED LIST STYLES ===== */
-/* Ensure proper indentation for nested lists created via Tab key */
+/* Indentation of nested lists */
 .noteentry ul ul,
 .noteentry ul ol,
 .noteentry ol ul,
@@ -152,8 +28,8 @@
 /* ===== HIERARCHICAL NUMBERED LISTS (1.1, 1.2, 2.1, etc.) ===== */
 /* Reset default list styling for ordered lists in notes. A counter cannot
    read the start attribute: <ol start="3"> carries its own
-   "counter-reset: item 2" in its style, written on paste (js/bulletlist.js)
-   and on save (lib/html-sanitize.php), #1534. */
+   "counter-reset: item 2" in its style, written by the Markdown parsers
+   (js/markdown-parser.js, markdown_parser.php), #1534 and #1831. */
 .noteentry ol {
     counter-reset: item;
     list-style-type: none;
@@ -179,50 +55,8 @@
     padding-left: 24px;
 }
 
-/* ===== LETTERED AND ROMAN LISTS (#1429) ===== */
-/* <ol type="a"> reads a), b), c) and <ol type="i"> reads i., ii., iii., on
-   the counter above but one level only, indented like a bullet list. The
-   marker sits in a left-aligned column hanging in the padding: a native
-   marker is right-aligned, so i. / ii. / iii. started at three different
-   places. 1.75em holds "viii.", a wider marker pushes its first line instead
-   of overlapping it (the padding keeps the gap, a trailing space would
-   collapse in an inline-block). The attribute match is case-insensitive in
-   HTML, so type="A" / "I" land here too. Same layout on the public page
-   (public_note.css) and in the journal (diary.css). */
-.noteentry ol:is([type="a"], [type="i"]) {
-    padding-left: 40px;
-}
-
-.noteentry li>ol:is([type="a"], [type="i"]) {
-    padding-left: 1.75em;
-}
-
-.noteentry ol:is([type="a"], [type="i"])>li::before {
-    display: inline-block;
-    box-sizing: border-box;
-    min-width: 1.75em;
-    margin-left: -1.75em;
-    margin-right: 0;
-    padding-right: 0.3em;
-}
-
-.noteentry ol[type="a"]>li::before {
-    content: counter(item, lower-alpha) ")";
-}
-
-.noteentry ol[type="i"]>li::before {
-    content: counter(item, lower-roman) ".";
-}
-
-/* ===== DASH LISTS (#1606) ===== */
-/* A bullet list whose marker is a dash: same indentation, wrapped lines stay
-   aligned under the text. Same marker on the public page (public_note.css),
-   in the journal (diary.css) and in the exports. */
-.noteentry ul.dash-list {
-    list-style-type: "-\00a0\00a0";
-}
-
-/* Add spacing to bullet list items as well (exclude checklists) */
+/* Add spacing to bullet list items as well (not task list items). The
+   :not() chain also sets the weight this rule competes with. */
 .noteentry ul:not(.checklist):not(.task-list)>li:not(.checklist-item):not(.task-list-item) {
     margin-top: 4px;
     margin-bottom: 4px;

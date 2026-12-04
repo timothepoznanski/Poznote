@@ -511,7 +511,7 @@ function poznoteOfflineFolderStates(PDO $con, ?array $copiedNoteIds = null): arr
     require_once __DIR__ . '/lib/offline.php';
     $folders = $con->query('SELECT id, parent_id, offline FROM folders')->fetchAll(PDO::FETCH_ASSOC);
     $typeList = implode(',', array_fill(0, count(POZNOTE_OFFLINE_NOTE_TYPES), '?'));
-    $stmt = $con->prepare("SELECT id, folder_id, offline FROM entries WHERE trash = 0 AND folder_id IS NOT NULL AND COALESCE(type, 'note') IN ($typeList)");
+    $stmt = $con->prepare("SELECT id, folder_id, offline FROM entries WHERE trash = 0 AND folder_id IS NOT NULL AND COALESCE(type, 'markdown') IN ($typeList)");
     $stmt->execute(POZNOTE_OFFLINE_NOTE_TYPES);
     $notes = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if ($copiedNoteIds !== null) {
@@ -554,7 +554,7 @@ function deleteNoteFilesForGood($noteId, $attachments) {
 
 /**
  * Get the appropriate file extension based on note type
- * @param string $type The note type (note, markdown, tasklist)
+ * @param string $type The note type (markdown, tasklist, excalidraw)
  * @return string The file extension (.md or .html)
  */
 function getFileExtensionForType($type) {
@@ -794,25 +794,33 @@ function repairDatabaseEntries($con) {
             $fixedFolders++;
         }
 
-        // --- PART 2: EMPTY ENTRY SNIPPETS (FOR SEARCH) ---
+        // --- PART 2: EMPTY ENTRY COLUMNS ---
+        // The entry column is a full copy of the note: search reads it, and
+        // the API falls back to it when the file is missing (an attachment
+        // deletion even rewrites the file from it), so it gets the whole
+        // file, never a shortened snippet. A rich-text note of an older
+        // backup is left to the 7.0 migration, which reads its .html file.
         $stmt = $con->query("SELECT id, type FROM entries WHERE (entry IS NULL OR entry = '') AND trash = 0");
         $emptyNotes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         foreach ($emptyNotes as $note) {
             $noteId = $note['id'];
-            $type = $note['type'] ?: 'note';
+            $type = (string)($note['type'] ?? '');
+            if (!in_array($type, ['markdown', 'tasklist', 'excalidraw'], true)) {
+                continue;
+            }
             $filePath = getEntryFilename($noteId, $type);
             
             if (file_exists($filePath)) {
                 $content = file_get_contents($filePath);
-                if ($content !== false) {
-                    // Extract a clean snippet for search
-                    $snippet = cleanContentForSearch($content);
-                    $snippet = strip_tags($snippet);
-                    $snippet = mb_substr($snippet, 0, 500); // Limit to 500 chars for DB performance
-                    
+                if ($content !== false && $content !== '') {
+                    // A drawing's file holds its preview inline: the column
+                    // keeps what search needs of it
+                    if ($type === 'excalidraw') {
+                        $content = cleanContentForSearch($content);
+                    }
                     $updateStmt = $con->prepare("UPDATE entries SET entry = ? WHERE id = ?");
-                    $updateStmt->execute([$snippet, $noteId]);
+                    $updateStmt->execute([$content, $noteId]);
                     $fixedEntries++;
                 }
             }

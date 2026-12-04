@@ -26,7 +26,7 @@ foreach (poznoteAllowedIframeDomains() as $domain) {
 
 // Set security headers to mitigate XSS attacks
 // Content-Security-Policy: Restrict where scripts can be loaded from
-// Note: 'unsafe-inline' is needed for the rich text editor, but we sanitize all user input
+// Note: 'unsafe-inline' is still needed by inline scripts and styles of the page, but we sanitize all user input
 // to prevent XSS. In the future, consider using nonces for inline scripts.
 // img-src blob: shows a pasted image from the file while it uploads
 // (js/attachments.js); only this page's own scripts can mint a blob: URL.
@@ -328,7 +328,9 @@ $settings = [
     'markdown_split_preview_left' => '0',
     'markdown_heading_underline' => '1',
     'markdown_editor_word_wrap' => '1',
-    'markdown_live_editing' => '0',
+    // Rich text (live rendering, syntax hidden) is where a Markdown note
+    // opens when nothing was chosen, since 7.0 made every text note Markdown
+    'markdown_live_editing' => '1',
     'markdown_colored' => '0',
     'markdown_colored_custom' => '',
     'attachment_previews_in_note' => '0',
@@ -344,9 +346,9 @@ $settings = [
     'note_autocapitalize' => '1',
     'highlight_current_folder_tree' => '0',
     'folder_tree_dim_level' => '',
-    'markdown_default_view_mode' => 'split',
-    'markdown_new_note_view_mode' => 'split',
-    'markdown_live_show_syntax' => '1',
+    'markdown_default_view_mode' => 'rich',
+    'markdown_new_note_view_mode' => 'rich',
+    'markdown_live_show_syntax' => '0',
     'markdown_view_cycle' => 'live,rich,split',
     'sidebar_offline_marks' => '1',
     'favorites_sort' => POZNOTE_FAVORITES_SORT_DEFAULT,
@@ -358,12 +360,6 @@ try {
     $stmt = $con->query("SELECT key, value FROM settings WHERE key IN ('note_font_size', 'sidebar_font_size', 'sidebar_tree_indent', 'attachment_preview_size', 'center_note_content', 'show_note_created', 'show_note_icons', 'hide_folder_actions', 'note_list_sort', 'notes_without_folders_after_folders', 'folder_icon_opens_kanban', 'folder_count_parentheses', 'code_block_word_wrap', 'code_block_line_numbers', 'code_block_collapsed_lines', 'markdown_split_card_view', 'markdown_split_preview_left', 'markdown_heading_underline', 'markdown_editor_word_wrap', 'markdown_live_editing', 'markdown_colored', 'markdown_colored_custom', 'attachment_previews_in_note', 'attachments_show_inserted_images', 'attachments_at_bottom', 'attachments_single_line', 'attachment_links_as_cards', 'backlinks_at_bottom', 'note_virtual_space', 'note_link_preview', 'default_image_border_no_padding', 'spellcheck_html_notes', 'note_autocapitalize', 'highlight_current_folder_tree', 'folder_tree_dim_level', 'markdown_default_view_mode', 'markdown_new_note_view_mode', 'markdown_live_show_syntax', 'markdown_view_cycle', 'sidebar_offline_marks', 'favorites_sort', 'favorites_icon_color', 'tab_follows_note')");
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $settings[$row['key']] = $row['value'];
-        if ($row['key'] === 'markdown_new_note_view_mode') {
-            $markdown_new_note_view_mode_chosen = true;
-        }
-        if ($row['key'] === 'markdown_default_view_mode') {
-            $markdown_default_view_mode_chosen = true;
-        }
     }
 } catch (Exception $e) {
     // Use defaults if error
@@ -671,47 +667,34 @@ if (poznoteSettingEnabled($settings['note_virtual_space'], true)) {
 // it from <body data-markdown-default-mode>). 'last' follows the mode last
 // used on any note, which is how every note opened before this setting.
 $markdown_default_view_mode = trim((string)$settings['markdown_default_view_mode']);
+// Never chosen in Settings: the Rich text view (7.0).
 if (!in_array($markdown_default_view_mode, ['preview', 'edit', 'live', 'rich', 'split', 'last'], true)) {
-    $markdown_default_view_mode = 'split';
-}
-// Never chosen in Settings: the attribute is left empty and the notes open in
-// the split view, unless the account's notes are in one of the live views,
-// which they then open in (js/markdown-view-modes.js), as for a new note
-if (empty($markdown_default_view_mode_chosen)) {
-    $markdown_default_view_mode = '';
+    $markdown_default_view_mode = 'rich';
 }
 // Mode a new, empty markdown note opens in: split view, the editor, or one
 // of the two live views, which is then turned on (a phone has no split view
 // and gets the editor instead): <body data-markdown-new-note-mode>
 $markdown_new_note_view_mode = trim((string)$settings['markdown_new_note_view_mode']);
+// Never chosen in Settings: the Rich text view (7.0).
 if (!in_array($markdown_new_note_view_mode, ['split', 'edit', 'live', 'rich'], true)) {
-    $markdown_new_note_view_mode = 'split';
-}
-// Never chosen in Settings: the attribute is left empty, and an account whose
-// notes are in one of the live views gets its new notes in that view rather
-// than in the split view, whose editor shows the Markdown source
-// (js/markdown-view-modes.js)
-if (empty($markdown_new_note_view_mode_chosen)) {
-    $markdown_new_note_view_mode = '';
+    $markdown_new_note_view_mode = 'rich';
 }
 // Live rendering in the Markdown editor (discussion 1582): read from <body
 // data-markdown-live-editing> by js/markdown-editor.js
-$markdown_live_editing = poznoteSettingEnabled($settings['markdown_live_editing'], false);
-// Browser spell checker in the notes: the HTML notes get it from
-// note_display.php, the Markdown editor reads <body data-spellcheck>
-// (js/markdown-editor.js)
+$markdown_live_editing = poznoteSettingEnabled($settings['markdown_live_editing'], true);
+// Browser spell checker in the notes: the Markdown editor reads <body
+// data-spellcheck> (js/markdown-editor.js)
 $spellcheck_notes = poznoteSettingEnabled($settings['spellcheck_html_notes'], false);
 // Auto-capitalisation (discussion 1793): asks a phone keyboard for a capital
 // after ". " and at a new line, in the note body and the task fields. On by
-// default, only a stored "0" turns it off. The HTML notes get it from
-// note_display.php, the Markdown editor and the task fields read
-// <body data-autocapitalize>
+// default, only a stored "0" turns it off. The Markdown editor and the task
+// fields read <body data-autocapitalize>
 $note_autocapitalize = poznoteSettingEnabled($settings['note_autocapitalize'], true);
 // Which of the two live views the account is in: "Live preview" (the syntax
 // comes back under the caret) or "Rich text" (it never does, and typed text
 // is never read as Markdown). Chosen from the note's view button, kept here:
 // <body data-markdown-live-syntax>, read by the editor bundle
-$markdown_live_show_syntax = poznoteSettingEnabled($settings['markdown_live_show_syntax'], true);
+$markdown_live_show_syntax = poznoteSettingEnabled($settings['markdown_live_show_syntax'], false);
 // Views the view button of a Markdown note goes through after the classic
 // one (discussion 1677), "live,rich,split" or a part of it, "none" for none:
 // <body data-markdown-view-cycle>, read by js/markdown-view-modes.js
@@ -904,6 +887,8 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     <?php
     if (!$isRightColFragment) {
         include __DIR__ . '/../modals.php';
+        // 7.0: once, after the update converted this account's notes
+        include __DIR__ . '/../modals/conversion_notice_modal.php';
     }
     ?>
 

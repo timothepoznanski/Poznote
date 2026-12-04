@@ -165,50 +165,6 @@ function poznoteSpeedDialParseMarkdown(string $raw): array {
 }
 
 /**
- * The same for a rich text note: its <a href> elements and the addresses written
- * as plain text, rows split by <hr>. Tags are matched whole, so that no address
- * is read from an attribute, and code is left out.
- *
- * @return array<int, array<int, array{url: string, label: string, image: ?string}>>
- */
-function poznoteSpeedDialParseHtml(string $raw): array {
-    $pattern = '/<a\b([^>]*)>(.*?)<\/a>'
-        . '|<(?:pre|code|script|style)\b.*?<\/(?:pre|code|script|style)>'
-        . '|<[^>]+>'
-        . '|https?:\/\/[^\s<>"\']+/is';
-    if (!preg_match_all($pattern, $raw, $matches, PREG_SET_ORDER)) return [];
-
-    $attribute = static function (string $attributes, string $name): string {
-        return preg_match('/\b' . $name . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attributes, $m)
-            ? html_entity_decode($m[1] !== '' ? $m[1] : ($m[2] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')
-            : '';
-    };
-
-    $rows = [[]];
-    foreach ($matches as $m) {
-        if (!isset($m[2])) {
-            if (stripos($m[0], 'http') === 0) {
-                // A no-break space ends the address too, it is one character once decoded
-                $url = preg_split('/[\s\x{00A0}]/u', html_entity_decode($m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8'))[0];
-                $rows[count($rows) - 1][] = poznoteSpeedDialLink(rtrim($url, '.,;:!?)…'), '');
-            } elseif (preg_match('/^<hr\b/i', $m[0])) {
-                $rows[] = [];
-            }
-            continue;
-        }
-        $url = $attribute($m[1], 'href');
-        if (!poznoteSpeedDialIsWebUrl($url)) continue;
-        $image = preg_match('/<img\b([^>]*)>/i', $m[2], $im) ? $attribute($im[1], 'src') : '';
-        $label = $attribute($m[1], 'title');
-        if ($label === '') {
-            $label = html_entity_decode(strip_tags($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        }
-        $rows[count($rows) - 1][] = poznoteSpeedDialLink($url, $label, $image !== '' ? $image : null);
-    }
-    return array_filter($rows) ? $rows : [];
-}
-
-/**
  * The colours given to the labels of the groups, setting speed_dial_label_colors:
  * note id => #rrggbb. Anything else is dropped.
  *

@@ -228,7 +228,7 @@
     "message": "Uploaden mislukt"
   },
   "unsupportedNoteType": {
-    "message": "Pagina's kunnen alleen aan HTML- of Markdown-notities worden toegevoegd."
+    "message": "Pagina's kunnen alleen aan Markdown-notities worden toegevoegd."
   },
   "noteChanged": {
     "message": "De notitie is intussen gewijzigd, probeer het opnieuw."

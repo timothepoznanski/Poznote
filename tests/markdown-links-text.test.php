@@ -59,3 +59,24 @@ test('a very long text with an open bracket does not lose the note', function ()
     assertContains('word word', (string)parseMarkdown('[' . $long));
     assertContains('[word word', (string)parseMarkdown('![' . $long));
 });
+
+// Found converting a real 6.x account (2026-12-04): js/markdown-parser.js
+// gives the same output for each case below
+
+test('a bare address with & is escaped once', function () {
+    assertContains('<a href="https://x.fr/i.php?a=P&amp;b=D" target="_blank" rel="noopener">https://x.fr/i.php?a=P&amp;b=D</a>', parseMarkdown('Voir https://x.fr/i.php?a=P&b=D'));
+});
+
+test('a coloured span in a link label is drawn', function () {
+    assertContains('<a href="https://a.b/c" target="_blank" rel="noopener"><span style="color: red;">lab</span></a>', parseMarkdown('[<span style="color: red;">lab</span>](https://a.b/c)'));
+    assertContains('x<br>y <u>u</u>&lt;/span&gt;</a>', parseMarkdown('[<span style="color: red;">*l*</span> x<br>y <u>u</u></span>](https://a.b/c)'));
+});
+
+test('a bare address stops at a tag', function () {
+    // It swallowed the span, whose tag then sat in href="…": its quote ended
+    // the attribute and its style wrote attributes of the link
+    $html = parseMarkdown('http://a.b/<span style="x onmouseover=alert(1) y">z</span>');
+    assertContains('<a href="http://a.b/" target="_blank" rel="noopener">http://a.b/</a><span style="x onmouseover=alert(1) y">z</span>', $html);
+    assertContains('<a href="http://x.y/z" target="_blank" rel="noopener">http://x.y/z</a>&lt;b&gt;', parseMarkdown('see http://x.y/z<b> end'));
+    assertContains('<a href="http://a.b/" target="_blank" rel="noopener">http://a.b/</a><code>code</code>', parseMarkdown('http://a.b/`code`'));
+});

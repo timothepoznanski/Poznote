@@ -7,8 +7,8 @@
  * Typing a full ":name:" that matches a known shortcode replaces it
  * immediately without opening the menu.
  *
- * Works in HTML note editors (contenteditable .noteentry) and in the
- * markdown CodeMirror editor (via window.PoznoteMarkdownCodeMirror).
+ * Works in the Markdown CodeMirror editor (via
+ * window.PoznoteMarkdownCodeMirror).
  * Inserted emojis are plain Unicode, so they survive sanitizing, exports
  * and public pages with no CSS/font dependency.
  */
@@ -206,8 +206,8 @@
     var selectedIndex = 0;
     var suppressInput = false;
     // Insertion context of the currently displayed menu:
-    // { type:'dom', root, node, colonStart, caretOffset } or
-    // { type:'cm', editor, colonStart, caretOffset }
+    // { type:'cm', editor, colonStart, caretOffset }: the Markdown editor the
+    // shortcode was typed in
     var ctx = null;
 
     function getCmApi() {
@@ -244,52 +244,14 @@
 
     // --- Insertion ---
 
-    function replaceInTextNode(root, node, start, end, replacement) {
-        var text = node.textContent;
-        if (start < 0 || end > text.length) return;
-
-        suppressInput = true;
-        var inserted = false;
-        try {
-            var sel = window.getSelection();
-            var range = document.createRange();
-            range.setStart(node, start);
-            range.setEnd(node, end);
-            sel.removeAllRanges();
-            sel.addRange(range);
-            // execCommand keeps the browser undo stack and fires a native
-            // input event (which the autosave listens for)
-            inserted = document.execCommand('insertText', false, replacement);
-        } catch (err) {
-            inserted = false;
-        }
-        if (!inserted) {
-            node.textContent = text.slice(0, start) + replacement + text.slice(end);
-            try {
-                var caretRange = document.createRange();
-                caretRange.setStart(node, start + replacement.length);
-                caretRange.collapse(true);
-                var sel2 = window.getSelection();
-                sel2.removeAllRanges();
-                sel2.addRange(caretRange);
-            } catch (err2) { /* caret stays where the browser put it */ }
-            root.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        suppressInput = false;
-    }
-
     function insertSelected(index) {
         if (!ctx || !matches.length) return;
         var emoji = matches[Math.max(0, Math.min(index, matches.length - 1))].e;
-        if (ctx.type === 'cm') {
-            var api = getCmApi();
-            if (api && typeof api.replaceRange === 'function') {
-                suppressInput = true;
-                api.replaceRange(ctx.editor, ctx.colonStart, ctx.caretOffset, emoji);
-                suppressInput = false;
-            }
-        } else {
-            replaceInTextNode(ctx.root, ctx.node, ctx.colonStart, ctx.caretOffset, emoji);
+        var api = getCmApi();
+        if (api && typeof api.replaceRange === 'function') {
+            suppressInput = true;
+            api.replaceRange(ctx.editor, ctx.colonStart, ctx.caretOffset, emoji);
+            suppressInput = false;
         }
         hideMenu();
     }
@@ -354,54 +316,7 @@
         menuEl.style.top = top + 'px';
     }
 
-    function getDomCaretRect(range, fallbackEl) {
-        var rects = range.getClientRects();
-        if (rects && rects.length) return rects[0];
-        var rect = range.getBoundingClientRect();
-        if (rect && (rect.top || rect.left || rect.height)) return rect;
-        return fallbackEl.getBoundingClientRect();
-    }
-
     // --- Trigger detection ---
-
-    function handleEditableInput(noteEntry) {
-        var sel = window.getSelection();
-        if (!sel || !sel.rangeCount) { hideMenu(); return; }
-        var range = sel.getRangeAt(0);
-        if (!range.collapsed) { hideMenu(); return; }
-        var node = range.startContainer;
-        if (node.nodeType !== 3) { hideMenu(); return; }
-        var parentEl = node.parentElement;
-        if (!parentEl || !parentEl.isContentEditable || parentEl.closest('pre, code')) { hideMenu(); return; }
-
-        var offset = range.startOffset;
-        var textBefore = node.textContent.substring(0, offset);
-
-        var done = textBefore.match(COMPLETE_RE);
-        if (done) {
-            var exact = findExact(done[2]);
-            if (exact) {
-                replaceInTextNode(noteEntry, node, offset - done[2].length - 2, offset, exact);
-                hideMenu();
-                return;
-            }
-        }
-
-        var m = textBefore.match(QUERY_RE);
-        if (!m) { hideMenu(); return; }
-        matches = findMatches(m[2]);
-        if (!matches.length) { hideMenu(); return; }
-
-        selectedIndex = 0;
-        ctx = {
-            type: 'dom',
-            root: noteEntry,
-            node: node,
-            colonStart: offset - m[2].length - 1,
-            caretOffset: offset
-        };
-        showMenu(getDomCaretRect(range, noteEntry));
-    }
 
     function handleCodeMirrorInput(editor) {
         var api = getCmApi();
@@ -455,12 +370,7 @@
             return;
         }
 
-        var noteEntry = target.closest('.noteentry');
-        if (!noteEntry) {
-            if (menuEl) hideMenu();
-            return;
-        }
-        handleEditableInput(noteEntry);
+        if (menuEl) hideMenu();
     }
 
     function handleKeydown(e) {
@@ -503,8 +413,7 @@
     function init() {
         document.addEventListener('input', handleInput, true);
         // window capture runs before the document-capture keydown handlers of
-        // checklist/bulletlist/slash-command, so Enter can't leak to them
-        // while the menu is open
+        // slash-command, so Enter can't leak to them while the menu is open
         window.addEventListener('keydown', handleKeydown, true);
         document.addEventListener('mousedown', function (e) {
             if (menuEl && !menuEl.contains(e.target)) hideMenu();

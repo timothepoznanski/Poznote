@@ -4,7 +4,7 @@
  * the keyboard shortcuts
  */
 
-// The stored connection, t(), escapeHtml(), readPageText()... shared with the popup
+// The stored connection, t(), readPageText()... shared with the popup
 importScripts('common.js');
 
 /**
@@ -158,7 +158,7 @@ async function loadFolders(config) {
 /**
  * Create a new note in Poznote
  * @param {Object} config - Configuration object
- * @param {Object} noteData - heading, entry (see buildHtmlEntry), tags, workspace and folder_id
+ * @param {Object} noteData - heading, entry (see appendToNote), tags, workspace and folder_id
  * @returns {Promise<Object>} Created note object
  */
 async function createNote(config, noteData) {
@@ -169,13 +169,13 @@ async function createNote(config, noteData) {
       ...getHeaders(config),
       'Content-Type': 'application/json'
     },
-    // The text of a page is saved as Markdown, what discussion #1760 asked for;
-    // a link or a screenshot stays an HTML note, as before
+    // Every text note is Markdown. A picture saved as a data: URL has no
+    // place in it until it is an attachment, which takes the note's id, so
+    // the note starts with the link and the picture is added below
     body: JSON.stringify({
       heading: noteData.heading,
-      ...(noteData.entry.clip
-        ? { type: 'markdown', content: buildMarkdownEntry(noteData.entry, '') }
-        : { content: buildHtmlEntry(noteData.entry) }),
+      type: 'markdown',
+      content: buildMarkdownEntry(noteData.entry, linkedPictureSrc(noteData.entry)),
       tags: noteData.tags || '',
       workspace: noteData.workspace,
       ...(noteData.folder_id ? { folder_id: Number(noteData.folder_id) } : {})
@@ -188,13 +188,22 @@ async function createNote(config, noteData) {
 
   const created = await response.json();
   const note = created.note || created;
+  const picture = entryPicture(noteData.entry);
+  if (picture && picture.src.startsWith('data:') && note.id) {
+    const src = await uploadImageAttachment(config, note.id, picture.src, picture.fileName);
+    const linkOnly = buildMarkdownEntry(noteData.entry, '');
+    const withPicture = buildMarkdownEntry(noteData.entry, src);
+    await rewriteNoteContent(config, note.id, content => (content.includes(linkOnly)
+      ? content.replace(linkOnly, () => withPicture)
+      : content.replace(/\s+$/, '') + withPicture.slice(linkOnly.length) + '\n'));
+  }
   if (noteData.entry.clip && note.id) {
     // The note exists with the images' own addresses; each one stored is
     // pointed at its attachment afterwards. A failure there leaves the links.
     try {
       const stored = await storeClipImages(config, note.id, noteData.entry);
       if (stored.map.size) {
-        await rewriteNoteContent(config, note.id, content => replaceImageUrls(content, stored.map, 'markdown'));
+        await rewriteNoteContent(config, note.id, content => replaceImageUrls(content, stored.map));
       }
       created.imagesNeedPermission = stored.needPermission;
     } catch (error) {
@@ -247,7 +256,7 @@ async function apiError(response) {
 }
 
 /**
- * Notes a page can be appended to: HTML and Markdown notes, most recently
+ * Notes a page can be appended to: Markdown notes, most recently
  * modified first. An empty query lists the latest ones.
  * @param {Object} config - Configuration object
  * @param {string} query - Words to find in the title or content
@@ -273,7 +282,7 @@ async function searchNotes(config, query, workspace) {
   const data = await response.json();
   const notes = Array.isArray(data.notes) ? data.notes : [];
   return notes
-    .filter(note => note.type === 'note' || note.type === 'markdown')
+    .filter(note => note.type === 'markdown')
     .slice(0, 20)
     .map(note => ({
       id: note.id,
@@ -290,7 +299,7 @@ async function searchNotes(config, query, workspace) {
  * @param {number} noteId - Note receiving the attachment
  * @param {string|Blob} dataUrl - The image as a data: URL, or its bytes
  * @param {string} fileName - Name given to the attachment
- * @returns {Promise<string>} Address of the attachment, as Markdown notes reference it
+ * @returns {Promise<string>} Address of the attachment, as notes reference it
  */
 async function uploadImageAttachment(config, noteId, dataUrl, fileName) {
   const blob = dataUrl instanceof Blob ? dataUrl : await (await fetch(dataUrl)).blob();
@@ -315,13 +324,12 @@ async function uploadImageAttachment(config, noteId, dataUrl, fileName) {
 
 /**
  * Add a saved page at the end of an existing note.
- * The note is read, the entry is written in its format (HTML or Markdown) and
- * the new content is sent with if_version, so an edit made in the meantime is
+ * The note is read, the entry is written in Markdown and the new content is sent with if_version, so an edit made in the meantime is
  * never overwritten: on a 409 the entry is added to the content the server
  * returned and the write is tried again.
  * @param {Object} config - Configuration object
  * @param {number} noteId - Target note
- * @param {Object} entry - { url, screenshot: dataUrl|null, clip: {markdown, html}|null, savedAt }
+ * @param {Object} entry - { url, screenshot: dataUrl|null, clip: {markdown, images}|null, savedAt }
  * @returns {Promise<Object>} The note's id and heading
  */
 async function appendToNote(config, noteId, entry) {
@@ -334,7 +342,7 @@ async function appendToNote(config, noteId, entry) {
   }
 
   const { note } = await response.json();
-  if (note.type !== 'note' && note.type !== 'markdown') {
+  if (note.type !== 'markdown') {
     throw new Error(t('unsupportedNoteType'));
   }
 
@@ -348,8 +356,7 @@ async function appendToNote(config, noteId, entry) {
           ...entry,
           clip: {
             ...entry.clip,
-            markdown: replaceImageUrls(entry.clip.markdown, stored.map, 'markdown'),
-            html: replaceImageUrls(entry.clip.html, stored.map, 'html')
+            markdown: replaceImageUrls(entry.clip.markdown, stored.map)
           }
         };
       }
@@ -358,29 +365,21 @@ async function appendToNote(config, noteId, entry) {
     }
   }
 
-  let block;
-  if (note.type === 'markdown') {
-    // Markdown has no room for a data: image, so a screenshot or a saved
-    // image becomes an attachment first; an image left on its site keeps its address
-    const picture = entryPicture(entry);
-    let pictureSrc = '';
-    if (picture) {
-      pictureSrc = picture.src.startsWith('data:')
-        ? await uploadImageAttachment(config, noteId, picture.src, picture.fileName)
-        : picture.src;
-    }
-    block = buildMarkdownEntry(entry, pictureSrc);
-  } else {
-    // The server turns data: images of an HTML note into attachments by itself
-    block = buildHtmlEntry(entry);
+  // Markdown has no room for a data: image, so a screenshot or a saved
+  // image becomes an attachment first; an image left on its site keeps its address
+  const picture = entryPicture(entry);
+  let pictureSrc = '';
+  if (picture) {
+    pictureSrc = picture.src.startsWith('data:')
+      ? await uploadImageAttachment(config, noteId, picture.src, picture.fileName)
+      : picture.src;
   }
+  const block = buildMarkdownEntry(entry, pictureSrc);
 
   let content = note.content || '';
   let version = note.version;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const merged = note.type === 'markdown'
-      ? (content.replace(/\s+$/, '') ? content.replace(/\s+$/, '') + '\n\n' : '') + block + '\n'
-      : content + block;
+    const merged = (content.replace(/\s+$/, '') ? content.replace(/\s+$/, '') + '\n\n' : '') + block + '\n';
 
     const patch = await apiFetch(`${config.appUrl}/api/v1/notes/${noteId}`, {
       method: 'PATCH',
@@ -413,26 +412,6 @@ async function appendToNote(config, noteId, entry) {
 }
 
 /**
- * One saved page in an HTML note: its address as a link and, for a
- * screenshot, an empty line then the picture. For the text of the page, the
- * address carries the date it was saved, then an empty line and the text.
- */
-function buildHtmlEntry(entry) {
-  const url = escapeHtml(entry.url);
-  if (entry.clip) {
-    const when = entry.savedAt ? ` · ${escapeHtml(entry.savedAt)}` : '';
-    // The server sanitizes the page's markup like any other HTML it receives
-    return `<p><a href="${url}" target="_blank">${url}</a>${when}</p><p><br></p>${entry.clip.html}`;
-  }
-  let html = `<p><a href="${url}" target="_blank">${url}</a></p>`;
-  const picture = entryPicture(entry);
-  if (picture) {
-    html += `<p><br></p><p><img src="${escapeHtml(picture.src)}" alt="${escapeHtml(picture.alt)}" style="max-width: 100%; height: auto;" /></p>`;
-  }
-  return html;
-}
-
-/**
  * The picture an entry carries: a screenshot of the page, an image saved from
  * the right-click menu (a data: URL), or, when its bytes could not be read,
  * the image's own address. null for a plain link or a text clip.
@@ -461,7 +440,19 @@ function markdownTarget(url) {
 }
 
 /**
- * The same entry in Markdown
+ * The address of an entry's picture that can go in a note as it is: an image
+ * left on its site. A data: picture is empty here, it has to become an
+ * attachment first.
+ */
+function linkedPictureSrc(entry) {
+  const picture = entryPicture(entry);
+  return picture && !picture.src.startsWith('data:') ? picture.src : '';
+}
+
+/**
+ * One saved page in a note: its address as a link and, for a screenshot or
+ * an image, an empty line then the picture. For the text of the page, the
+ * address carries the date it was saved, then an empty line and the text.
  */
 function buildMarkdownEntry(entry, pictureSrc) {
   const label = entry.url.replace(/([\\[\]])/g, '\\$1');
@@ -681,20 +672,14 @@ async function storeClipImages(config, noteId, entry) {
 }
 
 /**
- * Point the images of a text at their attachments.
- * In Markdown the address is what Turndown wrote between the parentheses of
- * the image; in HTML it is the src attribute as innerHTML serializes it.
+ * Point the images of a text at their attachments: the address is what
+ * Turndown wrote between the parentheses of the image.
  */
-function replaceImageUrls(text, map, format) {
+function replaceImageUrls(text, map) {
   let result = String(text || '');
   map.forEach((path, url) => {
-    if (format === 'html') {
-      const serialized = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-      result = result.split(`src="${serialized}"`).join(`src="${path}"`);
-    } else {
-      result = result.split(`](${url})`).join(`](${path})`)
-        .split(`](${url} "`).join(`](${path} "`);
-    }
+    result = result.split(`](${url})`).join(`](${path})`)
+      .split(`](${url} "`).join(`](${path} "`);
   });
   return result;
 }

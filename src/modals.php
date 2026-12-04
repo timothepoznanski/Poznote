@@ -828,23 +828,10 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
 <div id="create-menu" class="create-menu" role="menu">
     <!-- Notes: the only group offered when creating inside a folder -->
     <div class="create-section" id="notesSection">
-        <div class="create-menu-item create-note-option" data-type="html" data-action="select-create-type" role="menuitem">
+        <div class="create-menu-item create-note-option" data-type="markdown" data-action="select-create-type" role="menuitem">
             <i class="lucide lucide-file-text"></i>
             <span><?php
-                $title = t_h('modals.create.note.title', [], 'Note');
-                $parenPos = strpos($title, ' (');
-                if ($parenPos !== false) {
-                    echo substr($title, 0, $parenPos);
-                    echo '<span class="create-note-subtitle">' . substr($title, $parenPos) . '</span>';
-                } else {
-                    echo $title;
-                }
-            ?></span>
-        </div>
-        <div class="create-menu-item create-note-option" data-type="markdown" data-action="select-create-type" role="menuitem">
-            <i class="lucide lucide-file-code"></i>
-            <span><?php
-                $title = t_h('modals.create.markdown.title', [], 'Markdown Note');
+                $title = t_h('modals.create.markdown.title', [], 'Note');
                 $parenPos = strpos($title, ' (');
                 if ($parenPos !== false) {
                     echo substr($title, 0, $parenPos);
@@ -945,22 +932,6 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
     </div>
 </div>
 
-<!-- Convert Note Modal -->
-<div id="convertNoteModal" class="modal">
-    <div class="modal-content">
-        <h3 id="convertNoteTitle"><?php echo t_h('modals.convert.title', [], 'Convert Note'); ?></h3>
-        <div class="modal-body">
-            <p id="convertNoteMessage"><?php echo t_h('modals.convert.message', [], 'Are you sure you want to convert this note?'); ?></p>
-            <p id="convertNoteWarning" class="convert-warning"></p>
-        </div>
-        <div class="modal-buttons">
-            <button type="button" class="btn-cancel" data-action="close-modal" data-modal="convertNoteModal"><?php echo t_h('common.cancel'); ?></button>
-            <button type="button" class="btn-success" id="duplicateBeforeConvertBtn"><?php echo t_h('modals.convert.duplicate_button', [], 'Duplicate'); ?></button>
-            <button type="button" class="btn-primary" id="confirmConvertBtn"><?php echo t_h('common.convert', [], 'Convert'); ?></button>
-        </div>
-    </div>
-</div>
-
 <!-- Note information: what the old info.php page showed, opened from the
      "..." menu at the bottom-right (js/note-info-modal.js). The values are
      filled from api_note_info.php, which formats them in the user's language,
@@ -1036,12 +1007,12 @@ $pzNoteInfoRows = [
     </div>
 </div>
 
-<!-- Insert Markdown Modal (HTML notes): the mirror of the modal above -->
+<!-- Insert Markdown Modal (Rich text view of a Markdown note) -->
 <div id="insertMarkdownModal" class="modal">
     <div class="modal-content paste-markdown-modal-content">
         <h3><?php echo t_h('modals.insert_markdown.title', [], 'Insert Markdown'); ?></h3>
         <div class="modal-body">
-            <p class="paste-markdown-hint"><?php echo t_h('modals.insert_markdown.hint', [], 'Paste or type Markdown in the box below. It is converted to rich text that you can preview, then insert into your note.'); ?></p>
+            <p class="paste-markdown-hint"><?php echo t_h('modals.insert_markdown.hint', [], 'Paste or type Markdown in the box below. Check how it looks in the preview, then insert it into your note.'); ?></p>
             <!-- Markdown is plain text, so a textarea is enough to capture it. -->
             <textarea id="insertMarkdownSource" class="paste-markdown-preview" spellcheck="false" aria-label="<?php echo t_h('modals.insert_markdown.title', [], 'Insert Markdown'); ?>" placeholder="<?php echo t_h('modals.insert_markdown.placeholder', [], 'Paste or type Markdown here'); ?>"></textarea>
             <div id="insertMarkdownPreviewWrapper" class="paste-markdown-preview-wrapper is-hidden">

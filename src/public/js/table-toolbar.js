@@ -1,10 +1,9 @@
 // Tables of the notes: a bar above the table being worked on, and "+"
-// buttons along a table under the mouse (discussion #1673). Markdown notes
-// and HTML (rich text) notes alike.
+// buttons along a table under the mouse (discussion #1673), in Markdown notes.
 //
 // The bar shows while a cell is in use: a cell typed in (rich text), the caret
 // in the source of a table (live preview, the editor of the classic and split
-// views), a cell clicked in the preview, the caret in a cell of an HTML note.
+// views), a cell clicked in the preview.
 // It inserts rows and columns, aligns
 // the column, deletes, and its Σ sets a formula in the cell (the right click
 // still opens the whole table menu). It steps aside while text is selected
@@ -12,10 +11,9 @@
 // The "+" buttons below and to the right of a drawn table add a row or a
 // column at the end, mouse only (touch screens have the bar).
 //
-// Everything goes through the table menus (js/table-context-menu.js). For
-// Markdown (window.pzMdTable) a target names the table and the cell, the
-// change is made in the note's source by line; an HTML note's table is
-// changed in place (window.pzHtmlTable).
+// Everything goes through the Markdown table menus (js/table-context-menu.js,
+// window.pzMdTable): a target names the table and the cell, the change is
+// made in the note's source by line.
 (function () {
     'use strict';
 
@@ -25,10 +23,8 @@
 
     // The table in use:
     //   kind       'drawn' (the editor's drawn table: rich text, live preview),
-    //              'source' (the editor shows its source), 'preview',
-    //              'html' (a table of an HTML note)
+    //              'source' (the editor shows its source), 'preview'
     //   noteEntry, editor (the CodeMirror host, editor kinds)
-    //   table      the table element (html)
     //   startLine  the table's first line (editor kinds)
     //   tableIndex the table's place among the preview's tables (preview)
     //   rowIndex, cellIndex  the cell, as drawn (row 0: the header)
@@ -53,17 +49,8 @@
         return window.pzMdTable || null;
     }
 
-    function getHtmlTable() {
-        return window.pzHtmlTable || null;
-    }
-
-    function isHtml() {
-        return !!active && active.kind === 'html';
-    }
-
-    // The menu of the kind in use (Markdown or HTML)
     function isAnyMenuOpen() {
-        return !!((getMdTable() && getMdTable().isMenuOpen()) || (getHtmlTable() && getHtmlTable().isMenuOpen()));
+        return !!(getMdTable() && getMdTable().isMenuOpen());
     }
 
     function icon(name) {
@@ -94,7 +81,6 @@
     // The drawn table in use, null when the editor shows it as source
     function getActiveTableElement() {
         if (!active) return null;
-        if (active.kind === 'html') return active.table.isConnected ? active.table : null;
         if (active.kind === 'preview') {
             const table = getPreviewTables(active.noteEntry)[active.tableIndex];
             return table && table.offsetParent !== null ? table : null;
@@ -109,32 +95,8 @@
         return row ? row.children[Math.max(0, Math.min(cellIndex, row.children.length - 1))] || null : null;
     }
 
-    // An HTML note's table: what the bar needs to know of the cell
-    function getHtmlTarget(table, cell) {
-        const htmlTable = getHtmlTable();
-        if (!htmlTable || !cell) return null;
-        const rows = htmlTable.getRows(table);
-        const row = cell.parentElement;
-        return {
-            html: true,
-            table: table,
-            cell: cell,
-            rowIndex: rows.indexOf(row),
-            cellIndex: Array.from(row.children).indexOf(cell),
-            rowCount: rows.length,
-            columnCount: rows[0] ? rows[0].children.length : 0,
-            align: window.pzTableColumns ? window.pzTableColumns.readLineAlignment(table, cell, 'column') : null
-        };
-    }
-
     // A target for js/table-context-menu.js, as the table is now
     function getActiveTarget() {
-        if (isHtml()) {
-            const table = getActiveTableElement();
-            const rows = table && getHtmlTable() ? getHtmlTable().getRows(table) : [];
-            const row = rows[Math.min(active.rowIndex, rows.length - 1)];
-            return row ? getHtmlTarget(table, row.children[Math.min(active.cellIndex, row.children.length - 1)]) : null;
-        }
         const mdTable = getMdTable();
         if (!active || !mdTable) return null;
         if (active.kind === 'source') {
@@ -147,7 +109,7 @@
     }
 
     function activate(state) {
-        const changed = !active || active.kind !== state.kind || active.editor !== state.editor || active.table !== state.table ||
+        const changed = !active || active.kind !== state.kind || active.editor !== state.editor ||
             active.noteEntry !== state.noteEntry || active.startLine !== state.startLine || active.tableIndex !== state.tableIndex;
         active = state;
         if (changed) closeDeleteMenu();
@@ -249,9 +211,6 @@
         }
         const sel = window.getSelection();
         const table = getActiveTableElement();
-        // (an HTML table's range of cells, highlighted by a drag, too)
-        const cells = window.pzTableCellSelection;
-        if (isHtml() && cells && cells.isActive() && cells.getTable() === table) return true;
         return !!(sel && !sel.isCollapsed && sel.rangeCount && table && sel.getRangeAt(0).intersectsNode(table));
     }
 
@@ -264,12 +223,11 @@
             return;
         }
         createBar();
-        // (an HTML table has no header row of its own: rows go anywhere)
-        const isHeader = !target.html && target.rowIndex === 0;
+        const isHeader = target.rowIndex === 0;
         bar.querySelector('[data-action="insertRowAbove"]').disabled = isHeader;
         // Formulas: body cells, whose shown value is known (not the source)
         bar.querySelector('[data-action="formulas"]').disabled = !window.pzTableFormulas ||
-            (target.html ? target.cell.tagName !== 'TD' : (isHeader || target.cellText === undefined));
+            isHeader || target.cellText === undefined;
         bar.querySelectorAll('[data-action="align"]').forEach(button => {
             button.classList.toggle('active', button.dataset.align === target.align);
         });
@@ -355,7 +313,6 @@
         if (refreshFrame) return;
         refreshFrame = requestAnimationFrame(() => {
             refreshFrame = 0;
-            followHtmlCaret();
             refreshBar();
         });
     }
@@ -374,22 +331,8 @@
     function runAction(action, value) {
         const target = getActiveTarget();
         if (!target) return;
-        if (target.html) {
-            runOnHtmlTable(target, action, value);
-            return;
-        }
         if (!getMdTable()) return;
         runOnTarget(target, action, value, getActiveTableElement());
-    }
-
-    // The table changes in place and the caret goes to the cell the action
-    // leaves the user in, which the bar follows (selectionchange)
-    function runOnHtmlTable(target, action, value) {
-        const htmlTable = getHtmlTable();
-        if (!htmlTable) return;
-        if (action === 'align') value = { scope: 'column', align: value };
-        htmlTable.run(target.table, target.cell, action, value);
-        scheduleRefresh();
     }
 
     // table: the drawn table of the target (preview: the bar goes back to it)
@@ -432,19 +375,6 @@
     }
 
     function openFormulaMenu(button) {
-        const htmlTable = getHtmlTable();
-        if (isHtml() && htmlTable) {
-            if (htmlTable.isMenuOpen()) {
-                htmlTable.hideMenu();
-                return;
-            }
-            closeDeleteMenu();
-            const target = getActiveTarget();
-            if (!target) return;
-            const rect = button.getBoundingClientRect();
-            htmlTable.showFormulaMenu(rect.left, rect.bottom + 4, target.table, target.cell);
-            return;
-        }
         const mdTable = getMdTable();
         if (!mdTable) return;
         if (mdTable.isMenuOpen()) {
@@ -516,9 +446,9 @@
             });
             document.body.appendChild(deleteMenu);
         }
-        // A table keeps one row and one column, a Markdown table its header too
+        // A table keeps one row and one column, and its header
         deleteMenu.querySelector('[data-action="deleteRow"]').classList.toggle('disabled',
-            target.html ? target.rowCount <= 1 : (target.rowIndex === 0 || target.rowCount <= 2));
+            target.rowIndex === 0 || target.rowCount <= 2);
         deleteMenu.querySelector('[data-action="deleteCol"]').classList.toggle('disabled', target.columnCount <= 1);
         deleteMenu.style.display = 'block';
         placeMenuUnder(deleteMenu, button);
@@ -529,19 +459,10 @@
 
     const canHover = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
 
-    // A table of an HTML note being edited, or null
-    function getHtmlNoteTable(element) {
-        const table = element && element.closest ? element.closest('table') : null;
-        const noteEntry = table ? table.closest('.noteentry[contenteditable="true"]') : null;
-        if (!noteEntry || noteEntry.getAttribute('data-note-type') === 'markdown') return null;
-        return table.closest('.markdown-preview, .markdown-editor') ? null : table;
-    }
-
-    // A drawn table of a note that can be edited (Markdown or HTML), or null
+    // A drawn table of a note that can be edited, or null
     function getEditableTable(element) {
         const table = element && element.closest ? element.closest('table') : null;
         if (!table) return null;
-        if (getHtmlNoteTable(table)) return table;
         const noteEntry = table.closest('.noteentry');
         if (!noteEntry || (typeof isMarkdownEntryReadOnly === 'function' && isMarkdownEntryReadOnly(noteEntry))) return null;
         if (table.matches('.markdown-preview table[data-start-line]')) return table;
@@ -581,8 +502,7 @@
         const table = hoverTable;
         hideHandles();
         if (!table || !table.isConnected) return;
-        const html = !!getHtmlNoteTable(table);
-        const rows = html && getHtmlTable() ? getHtmlTable().getRows(table) : Array.from(table.querySelectorAll('tr'));
+        const rows = Array.from(table.querySelectorAll('tr'));
         if (!rows.length) return;
         const cell = what === 'row'
             ? rows[rows.length - 1].children[0]
@@ -591,11 +511,6 @@
         // the buttons come back if the mouse is still on one of them, or on
         // the table, without waiting for the mouse to move
         revealAfterRedraw();
-        if (html) {
-            const target = getHtmlTarget(table, cell);
-            if (target) runOnHtmlTable(target, what === 'row' ? 'insertRowBelow' : 'insertColRight');
-            return;
-        }
         if (!mdTable) return;
         const target = cell ? mdTable.getTarget(cell) : null;
         if (!target) return;
@@ -639,12 +554,9 @@
         const clip = getClipRect(box || table);
         const size = 16;
         // The buttons sit in the space the table leaves around it, without
-        // running into what follows: under an HTML table, the room its bottom
-        // margin keeps for the row button (css/markdown.css), beside a wide
-        // table's box, the room up to the edge of what shows it (the padding
-        // of a split view pane), where the column button may have to be
-        // thinner. The resize grip of a column only takes inner borders,
-        // never the table's edges.
+        // running into what follows: beside a wide table's box, the room up
+        // to the edge of what shows it (the padding of a split view pane),
+        // where the column button may have to be thinner.
         const gap = 3;
         const margin = 2;
         const rowGap = gap;
@@ -833,29 +745,6 @@
         }
     }
 
-    // The caret in a cell of an HTML note's table brings the bar there
-    function followHtmlCaret() {
-        const sel = window.getSelection();
-        let node = sel && sel.rangeCount ? sel.anchorNode : null;
-        if (node && node.nodeType === 3) node = node.parentElement;
-        const cell = node && node.closest ? node.closest('td, th') : null;
-        const table = cell ? getHtmlNoteTable(cell) : null;
-        const target = table && table === cell.closest('table') ? getHtmlTarget(table, cell) : null;
-        if (target) {
-            if (!isHtml() || active.table !== table || active.rowIndex !== target.rowIndex || active.cellIndex !== target.cellIndex) {
-                activate({
-                    kind: 'html',
-                    noteEntry: table.closest('.noteentry'),
-                    table: table,
-                    rowIndex: target.rowIndex,
-                    cellIndex: target.cellIndex
-                });
-            }
-        } else if (isHtml()) {
-            deactivate();
-        }
-    }
-
     function onPreviewClick(e) {
         const cell = e.target.closest ? e.target.closest('td, th') : null;
         const table = cell ? getEditableTable(cell) : null;
@@ -886,8 +775,6 @@
         const table = getActiveTableElement();
         if (table && table.contains(e.target)) return;
         if (active.kind === 'source' && active.editor.contains(e.target)) return;
-        // (HTML: the caret says, once the click has moved it)
-        if (isHtml() && active.noteEntry.contains(e.target)) return;
         deactivate();
     }
 

@@ -63,7 +63,6 @@ function routeTable(): array
         'DELETE /notes/{id}' => [OWNED],
         'POST /notes/{id}/restore' => [OWNED, 'target' => ['id' => 'trashed_note']],
         'POST /notes/{id}/duplicate' => [OWNED],
-        'POST /notes/{id}/convert' => [OWNED, 'body' => ['target' => 'markdown']],
         // sendBeacon posts a form, not JSON, and the controller reads $_POST.
         'POST /notes/{id}/beacon' => [OWNED, 'form' => ['content' => '<p>beacon</p>',
             'editor_session_id' => 'stranger-session']],
@@ -98,7 +97,6 @@ function routeTable(): array
         'GET /offline/list' => [SCOPED],
         'GET /graph' => [SCOPED],
         'POST /convert-html' => [SCOPED, 'body' => ['content' => '# heading']],
-        'POST /convert-markdown' => [SCOPED, 'body' => ['content' => '<p>text</p>']],
 
         // --- Mentions ----------------------------------------------------
         'GET /mentions' => [SCOPED],
