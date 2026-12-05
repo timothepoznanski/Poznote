@@ -21,6 +21,7 @@ body:
 
   - type: textarea
     id: request
+    label: The issue
     attributes:
       description: Describe your bug.
       placeholder: "Hello! I would like to report an issue with..."
