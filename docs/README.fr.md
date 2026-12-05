@@ -59,6 +59,7 @@ Un hébergeur peut faire tourner Poznote pour vous.<br>
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 ### Ils parlent de Poznote
@@ -263,6 +264,7 @@ Vous ne voulez pas gérer de serveur ? Un hébergeur peut faire tourner Poznote 
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 </details>

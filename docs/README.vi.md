@@ -59,6 +59,7 @@ Một nhà cung cấp hosting có thể vận hành sẵn Poznote cho bạn.<br>
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Chạy trên PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Chạy trên Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Triển khai trên Werkstatt" height="44"></a>
 </p>
 
 ### Báo chí nói về Poznote
@@ -263,6 +264,7 @@ Không muốn tự quản trị server? Một nhà cung cấp hosting có thể 
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Chạy trên PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Chạy trên Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Triển khai trên Werkstatt" height="44"></a>
 </p>
 
 </details>

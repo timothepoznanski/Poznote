@@ -59,6 +59,7 @@ Un proveïdor d'allotjament pot executar el Poznote per vosaltres.<br>
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Executa a PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Executa a Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Desplega a Werkstatt" height="44"></a>
 </p>
 
 ### Parlen del Poznote
@@ -263,6 +264,7 @@ No voleu gestionar un servidor? Una proveïdor d'allotjament pot executar el Poz
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Executa a PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Executa a Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Desplega a Werkstatt" height="44"></a>
 </p>
 
 </details>
