@@ -58,6 +58,26 @@
     justify-content: flex-start;
 }
 
+/* Above 800px the three buttons sit on one line: the window takes the width
+   of its row (fit-content) instead of a fixed width, up to 920px, the Dutch
+   row (853px of buttons) plus the 28px padding on each side. A narrower
+   window lets the row wrap; below 800px the buttons are stacked anyway
+   (modals/responsive.css). */
+#deleteLinkedNoteModal {
+    --modal-max-width: 920px;
+}
+
+@media (min-width: 801px) {
+    #deleteLinkedNoteModal .modal-content {
+        width: fit-content;
+        min-width: min(420px, 95%);
+    }
+
+    #deleteLinkedNoteModal .modal-buttons button {
+        white-space: nowrap;
+    }
+}
+
 /* ============================================
    Font Size Modal (#fontSizeModal)
    ============================================ */

@@ -655,6 +655,19 @@ function deleteNote(noteId, options) {
         }
     }
 
+    // The row being deleted is a shortcut, selected or not (right-click on a
+    // shortcut that is not the open note, or once Ctrl+Z has redrawn the
+    // tree): only its own id counts, a target id means the target is deleted
+    if (!isLinkedNote && noteId !== undefined && noteId !== null && noteId !== '') {
+        const idSelector = (window.CSS && CSS.escape) ? CSS.escape(String(noteId)) : String(noteId);
+        const shortcutRow = document.querySelector('.links_arbo_left[data-note-type="linked"][data-note-db-id="' + idSelector + '"]');
+        if (shortcutRow) {
+            isLinkedNote = true;
+            linkedNoteDbId = shortcutRow.getAttribute('data-note-db-id');
+            linkedNoteTargetId = shortcutRow.getAttribute('data-linked-note-id');
+        }
+    }
+
     // If we clicked on a linked note, show the special modal
     if (isLinkedNote && linkedNoteDbId) {
         showDeleteLinkedNoteModal(linkedNoteDbId, linkedNoteTargetId);

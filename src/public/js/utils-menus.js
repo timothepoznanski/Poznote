@@ -765,6 +765,11 @@ function populateNoteActionsMenu(menu, toggle) {
     menu.querySelectorAll('.note-real-only').forEach(function (item) {
         item.style.display = isLinkedNote ? 'none' : '';
     });
+    menu.querySelectorAll('[data-action="delete-note"]').forEach(function (item) {
+        var label = item.querySelector('.note-delete-label');
+        var text = item.getAttribute(isLinkedNote ? 'data-label-shortcut' : 'data-label-note');
+        if (label && text) label.textContent = text;
+    });
 
     // Shortcut item: "Create shortcut" for a note without one, "Delete
     // shortcut" for a note the tree already holds a shortcut to (the whole

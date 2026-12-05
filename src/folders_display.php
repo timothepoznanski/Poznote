@@ -837,9 +837,13 @@ function renderNoteActionsMenu($currentWorkspace = '') {
     }
 
     // Delete note (moves to trash, like the toolbar's delete button)
-    $menu .= "<div class='note-actions-menu-item danger' data-action='delete-note'>";
+    // On a shortcut row the label says what goes to the trash: the shortcut,
+    // never the note it points to (populateNoteActionsMenu() swaps it)
+    $menu .= "<div class='note-actions-menu-item danger' data-action='delete-note'"
+        . " data-label-note='" . t_h('notes_list.note_actions.delete_note', [], 'Delete note') . "'"
+        . " data-label-shortcut='" . t_h('notes_list.note_actions.delete_shortcut', [], 'Delete shortcut') . "'>";
     $menu .= "<i class='lucide lucide-trash-2'></i>";
-    $menu .= "<span>" . t_h('notes_list.note_actions.delete_note', [], 'Delete note') . "</span>";
+    $menu .= "<span class='note-delete-label'>" . t_h('notes_list.note_actions.delete_note', [], 'Delete note') . "</span>";
     $menu .= "</div>";
 
     $menu .= "</div>"; // Close dropdown menu
