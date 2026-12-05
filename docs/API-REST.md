@@ -4129,6 +4129,30 @@ curl -u 'username:password' \
 }
 ```
 
+### 7.0 Conversion Backups
+
+```
+GET /admin/pre7-conversion
+DELETE /admin/pre7-conversion[?user_id=N]
+```
+
+List, per account, what the 7.0 conversion of rich-text notes left in `data/users/{id}/pre-7.0-html/`: the number of notes converted, the original HTML files kept, the complete backup taken before the conversion (`poznote_backup_before_7.0.zip`) and the size of the folder. `DELETE` removes that folder, for the account named by `user_id` or for every account; it is not available with an app password, and an account being converted at that moment is skipped (`error: "conversion_in_progress"`).
+
+```bash
+curl -u 'username:password' \
+  http://YOUR_SERVER/api/v1/admin/pre7-conversion
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "users": [
+    {"user_id": 1, "username": "admin", "deleted": false, "error": null, "converted_notes": 12, "originals": 12, "backup_exists": true, "backup_size": 2483011, "backup_date": "2026-12-04T09:25:17+00:00", "folder_exists": true, "folder_size": 2551340}
+  ]
+}
+```
+
 ---
 
 ## Public / Shared Tasks
@@ -4664,6 +4688,8 @@ curl http://YOUR_SERVER/api_health.php
 | `POST` | `/admin/repair` | Repair database |
 | `GET` | `/admin/orphan-attachments` | List orphan attachment files |
 | `DELETE` | `/admin/orphan-attachments` | Delete orphan attachment files |
+| `GET` | `/admin/pre7-conversion` | List what the 7.0 conversion left per account |
+| `DELETE` | `/admin/pre7-conversion` | Delete the 7.0 conversion backup folder of one or every account |
 
 ### Public Shares
 | Method | Endpoint | Description |

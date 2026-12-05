@@ -582,7 +582,8 @@
       "remember_me_days": "在登录页面勾选“保持登录”后，登录状态保持多久。仅适用于密码登录。通过 SSO 登录的会话时长以“设置 > 关于”中“会话有效期”卡片显示的为准，该值在 .env 文件中设置。无论此处设置的时长为何，更改密码或在“已连接的设备”中退出某台设备，都会让该设备立即退出登录。",
       "display_profiles": "将此浏览器的字体大小、图标大小和字体以名称保存:每个屏幕一个配置(笔记本、大屏幕),或用于演示。在任意页面用图标栏的显示器按钮一键切换。",
       "idle_signout": "在未使用 Poznote 达到此分钟数后自动退出此账户，最多 1440；0 表示关闭。先保存打开的笔记。笔记的离线副本会保留在浏览器中，没有您的密码无法打开，除非您通过下方的设置选择删除它们。仅在 Poznote 在线时生效：离线版本会一直保持打开，直到您自己退出登录。",
-      "idle_signout_erase_offline": "自动退出登录时，也从浏览器中删除笔记的离线副本，就像“退出登录”按钮始终会做的那样。关闭时会保留它们，但没有您的密码任何人都无法打开：离线版本会要求输入密码，通过 SSO 登录的账户在重新在线登录之前没有离线访问权限。"
+      "idle_signout_erase_offline": "自动退出登录时，也从浏览器中删除笔记的离线副本，就像“退出登录”按钮始终会做的那样。关闭时会保留它们，但没有您的密码任何人都无法打开：离线版本会要求输入密码，通过 SSO 登录的账户在重新在线登录之前没有离线访问权限。",
+      "pre7_conversion": "查看每个账户在升级到 7.0 时有多少富文本笔记被转换为 Markdown，并删除转换前保留的备份。"
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "在移动设备上，键盘上方的工具栏有一个 + 按钮，无论此设置为何，它都会打开同一个菜单。"
@@ -719,7 +720,8 @@
       "session_lifetime": "会话有效期",
       "remember_me_days": "保持登录时长",
       "idle_signout": "自动退出登录",
-      "idle_signout_erase_offline": "自动退出登录时删除离线笔记"
+      "idle_signout_erase_offline": "自动退出登录时删除离线笔记",
+      "pre7_conversion": "转换到 7.0"
     },
     "default_credentials": {
       "both": "此账户仍在使用默认的用户名和密码。任何能访问此实例的人都可以登录。",
@@ -4361,6 +4363,29 @@
       "quota_unlimited": "无限制",
       "quota_percent_used": "已使用 {{percent}}%",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "转换到 7.0",
+      "description": "Poznote 7.0 已将富文本笔记转换为 Markdown，并保留了每个账户转换前的副本。确认结果后，可以将其删除以释放磁盘空间。",
+      "where_folder": "文件夹",
+      "where_folder_hint": "位于安装目录的 data 文件夹中",
+      "where_backup": "备份",
+      "where_zip": "转换前的整个账户，可在 Poznote 6 中恢复",
+      "where_originals": "原始笔记",
+      "where_html": "每篇已转换笔记的 HTML",
+      "where_report": "报告",
+      "where_report_text": "Markdown 无法保留的内容，按笔记列出",
+      "table_converted": "已转换的笔记",
+      "table_backup": "7.0 之前的备份",
+      "table_folder": "文件夹",
+      "delete_all": "删除所有备份",
+      "no_backup": "无",
+      "deleted": "已删除",
+      "in_progress": "正在转换，请稍后再试",
+      "delete_failed": "无法删除文件夹",
+      "delete_confirm_user": "删除 {{user}} 的 7.0 转换备份？备份和其笔记的原始 HTML 将永久丢失。",
+      "delete_confirm_all": "删除所有账户的 7.0 转换备份？备份和已转换笔记的原始 HTML 将永久丢失。",
+      "nothing_left": "没有账户拥有 7.0 转换备份。"
     }
   },
   "activity_log": {

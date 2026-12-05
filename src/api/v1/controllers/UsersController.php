@@ -1229,6 +1229,39 @@ class UsersController {
     }
 
     /**
+     * GET /api/v1/admin/pre7-conversion - per account, the notes 7.0 converted
+     * and the backup folder it left (pre-7.0-html)
+     * DELETE /api/v1/admin/pre7-conversion[?user_id=N] - removes that folder,
+     * for one account or for all of them
+     */
+    public function pre7Conversion(bool $delete = false, $userId = null) {
+        if ($err = $this->requireAdmin()) return $err;
+        if ($err = $this->requireActiveAccountOwner()) return $err;
+        if ($delete && ($err = $this->requireFullCredentials())) return $err;
+
+        $targets = null;
+        if ($delete) {
+            if ($userId !== null && $userId !== '') {
+                if (!ctype_digit((string)$userId) || (int)$userId <= 0) {
+                    http_response_code(400);
+                    return ['success' => false, 'error' => 'Invalid user_id'];
+                }
+                $targets = [(int)$userId];
+            } else {
+                $targets = [];
+            }
+        }
+
+        require_once dirname(__DIR__, 3) . '/users/pre7_conversion_backups.php';
+        try {
+            return ['success' => true, 'users' => poznoteScanPre7Conversion($targets)];
+        } catch (Throwable $e) {
+            http_response_code(500);
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
      * POST /api/v1/admin/repair - Repair master database (Scan & Rebuild)
      */
     public function repair() {

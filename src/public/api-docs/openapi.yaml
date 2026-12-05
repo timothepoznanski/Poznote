@@ -6469,6 +6469,42 @@ paths:
         '403':
           description: Admin access required, or app password used
 
+  /admin/pre7-conversion:
+    get:
+      tags: [Users]
+      summary: List what the 7.0 conversion left per account (admin only)
+      description: |
+        For every account folder: the number of rich-text notes 7.0 converted,
+        the original HTML files kept, the complete backup taken before the
+        conversion and the size of the pre-7.0-html folder. Requires admin
+        privileges. Does NOT require X-User-ID header.
+      responses:
+        '200':
+          description: One row per account folder
+        '403':
+          description: Admin access required
+    delete:
+      tags: [Users]
+      summary: Delete the 7.0 conversion backup folder (admin only)
+      description: |
+        Removes data/users/{id}/pre-7.0-html (backup, originals, report) for the
+        account named by user_id, or for every account without it. An account
+        being converted at that moment is skipped. Not available with an app
+        password.
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: One row per account folder, deleted set where the folder was removed
+        '400':
+          description: Invalid user_id
+        '403':
+          description: Admin access required, or app password used
+
   /public/statistics:
     get:
       tags: [Statistics]

@@ -2997,12 +2997,218 @@
             });
         }
 
+        initPre7ConversionModal();
+
         // The former pages admin/disaster-recovery.php and
         // admin/orphan-scanner.php now land here: ?open= opens their dialog.
         var open = new URLSearchParams(window.location.search || '').get('open');
         if (open === 'disaster-recovery' || open === 'orphan-scanner') {
             if (open === 'disaster-recovery') openRepair();
             else openOrphans();
+            if (window.history && typeof window.history.replaceState === 'function') {
+                var cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('open');
+                window.history.replaceState(window.history.state, '', cleanUrl.toString());
+            }
+        }
+    }
+
+    // ========== Admin Tools: what the 7.0 conversion left ==========
+
+    // Per account: the rich-text notes 7.0 converted to Markdown, and the
+    // pre-7.0-html folder (backup taken before the conversion, original HTML
+    // of each note), which can be deleted one account at a time or all at once.
+    function formatPre7Size(bytes) {
+        var units = [
+            tr('attachments.size.units.bytes', {}, 'B'),
+            tr('attachments.size.units.kb', {}, 'KB'),
+            tr('attachments.size.units.mb', {}, 'MB'),
+            tr('attachments.size.units.gb', {}, 'GB')
+        ];
+        bytes = Number(bytes) || 0;
+        if (bytes <= 0) return '0 ' + units[0];
+        var i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + ' ' + units[i];
+    }
+
+    function formatPre7Date(iso) {
+        var date = iso ? new Date(iso) : null;
+        if (!date || isNaN(date.getTime())) return '';
+        return date.toLocaleString(document.documentElement.lang || undefined, {
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    function pre7ConversionRequest(method, userId) {
+        var url = '/api/v1/admin/pre7-conversion';
+        if (userId) url += '?user_id=' + encodeURIComponent(userId);
+        return fetch(url, {
+            method: method,
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        }).then(function (r) {
+            return r.json().catch(function () {
+                throw new Error('HTTP ' + r.status);
+            });
+        });
+    }
+
+    function confirmPre7Delete(message, label) {
+        return window.modalAlert && typeof window.modalAlert.confirm === 'function'
+            ? window.modalAlert.confirm(message, label, {
+                alertType: 'warning',
+                confirmText: label,
+                confirmButtonClass: 'danger'
+            })
+            : Promise.resolve(window.confirm(message));
+    }
+
+    function initPre7ConversionModal() {
+        var card = document.getElementById('pre7-conversion-card');
+        var modal = document.getElementById('pre7ConversionModal');
+        var results = document.getElementById('pre7ConversionResults');
+        var tbody = results ? results.querySelector('tbody') : null;
+        var status = document.getElementById('pre7ConversionStatus');
+        var deleteAllButton = document.getElementById('pre7ConversionDeleteAllBtn');
+        if (!card || !modal || !tbody) return;
+
+        var userLabel = function (row) {
+            return row.username ? row.username : '#' + row.user_id;
+        };
+
+        var errorText = function (row) {
+            if (row.error === 'conversion_in_progress') {
+                return tr('admin_tools.pre7_conversion.in_progress', {}, 'Conversion in progress, try again later');
+            }
+            return tr('admin_tools.pre7_conversion.delete_failed', {}, 'Could not delete the folder');
+        };
+
+        var render = function (users) {
+            tbody.replaceChildren();
+            users.forEach(function (row) {
+                var line = document.createElement('tr');
+
+                var userCell = document.createElement('td');
+                userCell.textContent = userLabel(row);
+                line.appendChild(userCell);
+
+                var convertedCell = document.createElement('td');
+                var count = document.createElement('span');
+                count.className = 'orphan-count' + ((row.converted_notes || 0) > 0 ? ' has-orphans' : '');
+                count.textContent = String(row.converted_notes || 0);
+                convertedCell.appendChild(count);
+                line.appendChild(convertedCell);
+
+                var backupCell = document.createElement('td');
+                if (row.backup_exists) {
+                    var date = formatPre7Date(row.backup_date);
+                    backupCell.textContent = formatPre7Size(row.backup_size) + (date ? ' · ' + date : '');
+                    if (row.path) backupCell.title = row.path + 'poznote_backup_before_7.0.zip';
+                } else {
+                    backupCell.className = 'pre7-conversion-none';
+                    backupCell.textContent = tr('admin_tools.pre7_conversion.no_backup', {}, 'None');
+                }
+                line.appendChild(backupCell);
+
+                var folderCell = document.createElement('td');
+                if (row.folder_exists) {
+                    folderCell.textContent = formatPre7Size(row.folder_size);
+                    if (row.path) {
+                        var path = document.createElement('code');
+                        path.className = 'pre7-conversion-path';
+                        // Line breaks after a slash only, never inside a name
+                        row.path.split('/').forEach(function (part, index, parts) {
+                            var segment = document.createElement('span');
+                            segment.textContent = part + (index < parts.length - 1 ? '/' : '');
+                            path.appendChild(segment);
+                            if (index < parts.length - 1) path.appendChild(document.createElement('wbr'));
+                        });
+                        folderCell.appendChild(path);
+                    }
+                } else {
+                    folderCell.className = 'pre7-conversion-none';
+                    folderCell.textContent = '-';
+                }
+                line.appendChild(folderCell);
+
+                var actionCell = document.createElement('td');
+                actionCell.className = 'pre7-conversion-action';
+                if (row.error) {
+                    actionCell.classList.add('orphan-error');
+                    actionCell.textContent = errorText(row);
+                } else if (row.deleted) {
+                    actionCell.textContent = tr('admin_tools.pre7_conversion.deleted', {}, 'Deleted');
+                } else if (row.folder_exists) {
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'pre7-conversion-delete';
+                    button.textContent = tr('common.delete', {}, 'Delete');
+                    button.addEventListener('click', function () {
+                        var message = tr('admin_tools.pre7_conversion.delete_confirm_user', { user: userLabel(row) }, 'Delete the 7.0 conversion backup of ' + userLabel(row) + '? The backup and the original HTML of its notes will be lost for good.');
+                        confirmPre7Delete(message, button.textContent).then(function (ok) {
+                            if (ok) run('DELETE', button, row.user_id);
+                        });
+                    });
+                    actionCell.appendChild(button);
+                }
+                line.appendChild(actionCell);
+                tbody.appendChild(line);
+            });
+        };
+
+        var show = function (users) {
+            users = Array.isArray(users) ? users : [];
+            render(users);
+            results.hidden = users.length === 0;
+            var anyFolder = users.some(function (row) { return row.folder_exists; });
+            if (deleteAllButton) deleteAllButton.hidden = !anyFolder;
+            if (users.length === 0) {
+                showMaintenanceResult(status, tr('public.no_filter_results', {}, 'No results found.'), false);
+            } else if (!anyFolder && !users.some(function (row) { return row.deleted; })) {
+                showMaintenanceResult(status, tr('admin_tools.pre7_conversion.nothing_left', {}, 'No account has a 7.0 conversion backup.'), false);
+            } else {
+                showMaintenanceResult(status, '', false);
+            }
+        };
+
+        var run = function (method, button, userId) {
+            setMaintenanceBusy(button, true);
+            return pre7ConversionRequest(method, userId)
+                .then(function (result) {
+                    if (!result || !result.success) {
+                        showMaintenanceResult(status, (result && result.error) || tr('common.error', {}, 'Error'), true);
+                        return;
+                    }
+                    show(result.users);
+                })
+                .catch(function (e) {
+                    showMaintenanceResult(status, tr('multiuser.admin.network_error', {}, 'Network error: ') + e.message, true);
+                })
+                .then(function () {
+                    if (button && button.isConnected) setMaintenanceBusy(button, false);
+                });
+        };
+
+        var open = function () {
+            results.hidden = true;
+            if (deleteAllButton) deleteAllButton.hidden = true;
+            showMaintenanceResult(status, tr('common.loading', {}, 'Loading...'), false);
+            modal.style.display = 'flex';
+            run('GET', null, null);
+        };
+        card.addEventListener('click', open);
+
+        if (deleteAllButton) {
+            deleteAllButton.addEventListener('click', function () {
+                var message = tr('admin_tools.pre7_conversion.delete_confirm_all', {}, 'Delete the 7.0 conversion backup of every account? The backups and the original HTML of the converted notes will be lost for good.');
+                confirmPre7Delete(message, deleteAllButton.textContent).then(function (ok) {
+                    if (ok) run('DELETE', deleteAllButton, null);
+                });
+            });
+        }
+
+        if (new URLSearchParams(window.location.search || '').get('open') === 'pre7-conversion') {
+            open();
             if (window.history && typeof window.history.replaceState === 'function') {
                 var cleanUrl = new URL(window.location.href);
                 cleanUrl.searchParams.delete('open');

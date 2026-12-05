@@ -583,7 +583,8 @@
       "remember_me_days": "Wie lange das Ankreuzen von „Angemeldet bleiben“ auf der Anmeldeseite jemanden angemeldet lässt. Gilt nur für Anmeldungen mit Passwort. Eine SSO-Anmeldung dauert so lange, wie die Karte Sitzungsdauer unter Einstellungen > Über anzeigt; dieser Wert wird in der .env-Datei festgelegt. Ein geändertes Passwort oder das Abmelden eines Geräts unter Verbundene Geräte meldet es sofort ab, unabhängig von der hier eingestellten Dauer.",
       "display_profiles": "Speichern Sie die Schriftgrößen, Symbolgrößen und Schriftarten dieses Browsers unter einem Namen: ein Profil pro Bildschirm (Laptop, großer Bildschirm) oder für eine Präsentation. Wechseln Sie mit einem Klick über die Bildschirm-Schaltfläche der Symbolleiste, auf jeder Seite.",
       "idle_signout": "Dieses Konto nach so vielen Minuten ohne Nutzung von Poznote automatisch abmelden, bis zu 1440; 0 schaltet es aus. Die geöffnete Notiz wird zuerst gespeichert. Die Offline-Kopien Ihrer Notizen bleiben im Browser und können nicht ohne Ihr Passwort geöffnet werden, es sei denn, Sie lassen sie mit der Einstellung darunter löschen. Nur solange Poznote online ist: Die Offline-Version bleibt geöffnet, bis Sie sich selbst abmelden.",
-      "idle_signout_erase_offline": "Bei einer automatischen Abmeldung auch die Offline-Kopien Ihrer Notizen aus dem Browser entfernen, wie es die Schaltfläche Abmelden immer tut. Ausgeschaltet bleiben sie erhalten, aber niemand kann sie ohne Ihr Passwort öffnen: Die Offline-Version fragt danach, und ein Konto, das sich per SSO anmeldet, hat keinen Offline-Zugriff, bis es sich wieder online anmeldet."
+      "idle_signout_erase_offline": "Bei einer automatischen Abmeldung auch die Offline-Kopien Ihrer Notizen aus dem Browser entfernen, wie es die Schaltfläche Abmelden immer tut. Ausgeschaltet bleiben sie erhalten, aber niemand kann sie ohne Ihr Passwort öffnen: Die Offline-Version fragt danach, und ein Konto, das sich per SSO anmeldet, hat keinen Offline-Zugriff, bis es sich wieder online anmeldet.",
+      "pre7_conversion": "Für jedes Konto anzeigen, wie viele Rich-Text-Notizen das Update auf 7.0 in Markdown umgewandelt hat, und die vor der Umwandlung angelegte Sicherung löschen."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Auf Mobilgeräten hat die Leiste über der Tastatur eine +-Schaltfläche, die unabhängig von dieser Einstellung dasselbe Menü öffnet."
@@ -720,7 +721,8 @@
       "session_lifetime": "Sitzungsdauer",
       "remember_me_days": "Dauer von „Angemeldet bleiben“",
       "idle_signout": "Automatische Abmeldung",
-      "idle_signout_erase_offline": "Offline-Notizen bei automatischer Abmeldung löschen"
+      "idle_signout_erase_offline": "Offline-Notizen bei automatischer Abmeldung löschen",
+      "pre7_conversion": "Umstellung auf 7.0"
     },
     "default_credentials": {
       "both": "Dieses Konto verwendet noch den mitgelieferten Benutzernamen und das mitgelieferte Passwort. Jeder, der diese Instanz erreichen kann, kann sich anmelden.",
@@ -4264,6 +4266,29 @@
       "quota_unlimited": "Unbegrenzt",
       "quota_percent_used": "{{percent}} % belegt",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Umstellung auf 7.0",
+      "description": "Poznote 7.0 hat Rich-Text-Notizen in Markdown umgewandelt und von jedem Konto eine Kopie aus der Zeit davor aufbewahrt. Wenn du das Ergebnis geprüft hast, kannst du sie löschen, um Speicherplatz freizugeben.",
+      "where_folder": "Ordner",
+      "where_folder_hint": "im Datenordner der Installation",
+      "where_backup": "Sicherung",
+      "where_zip": "das ganze Konto vor der Umwandlung, in Poznote 6 wiederherstellbar",
+      "where_originals": "Ursprüngliche Notizen",
+      "where_html": "das HTML jeder umgewandelten Notiz",
+      "where_report": "Bericht",
+      "where_report_text": "was Markdown nicht übernehmen konnte, Notiz für Notiz",
+      "table_converted": "Umgewandelte Notizen",
+      "table_backup": "Sicherung vor 7.0",
+      "table_folder": "Ordner",
+      "delete_all": "Alle Sicherungen löschen",
+      "no_backup": "Keine",
+      "deleted": "Gelöscht",
+      "in_progress": "Umwandlung läuft, versuche es später erneut",
+      "delete_failed": "Der Ordner konnte nicht gelöscht werden",
+      "delete_confirm_user": "Die 7.0-Umstellungssicherung von {{user}} löschen? Die Sicherung und das ursprüngliche HTML der Notizen gehen endgültig verloren.",
+      "delete_confirm_all": "Die 7.0-Umstellungssicherung aller Konten löschen? Die Sicherungen und das ursprüngliche HTML der umgewandelten Notizen gehen endgültig verloren.",
+      "nothing_left": "Kein Konto hat eine 7.0-Umstellungssicherung."
     }
   },
   "activity_log": {

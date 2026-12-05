@@ -583,7 +583,8 @@
       "remember_me_days": "Por quanto tempo marcar \"Lembrar-me\" na página de login mantém alguém conectado. Vale apenas para os logins com senha. Um login SSO dura o tempo indicado pelo cartão Duração das sessões, em Configurações > Sobre, que é definido no arquivo .env. Mudar uma senha, ou desconectar um dispositivo em Dispositivos conectados, o desconecta na hora, seja qual for a duração definida aqui.",
       "display_profiles": "Guarde os tamanhos de letra, os tamanhos dos ícones e os tipos de letra deste navegador com um nome: um perfil por ecrã (portátil, ecrã grande) ou para uma apresentação. Mude entre eles com um clique no botão de ecrã da barra de ícones, em qualquer página.",
       "idle_signout": "Encerrar a sessão desta conta automaticamente após este número de minutos sem usar o Poznote, até 1440; 0 desativa. A nota aberta é salva primeiro. As cópias offline das suas notas ficam no navegador e não podem ser abertas sem a sua senha, a não ser que você escolha apagá-las com a opção abaixo. Só enquanto o Poznote está online: a versão offline continua aberta até você mesmo sair.",
-      "idle_signout_erase_offline": "Remover também do navegador as cópias offline das suas notas quando a sessão é encerrada automaticamente, como o botão Sair sempre faz. Desativado, elas são mantidas, mas ninguém pode abri-las sem a sua senha: a versão offline pede a senha, e uma conta que entra por SSO não tem acesso offline até entrar online de novo."
+      "idle_signout_erase_offline": "Remover também do navegador as cópias offline das suas notas quando a sessão é encerrada automaticamente, como o botão Sair sempre faz. Desativado, elas são mantidas, mas ninguém pode abri-las sem a sua senha: a versão offline pede a senha, e uma conta que entra por SSO não tem acesso offline até entrar online de novo.",
+      "pre7_conversion": "Ver, para cada conta, quantas notas de texto formatado a atualização para a 7.0 converteu em Markdown, e eliminar a cópia de segurança guardada de antes da conversão."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "No telemóvel, a barra de ferramentas acima do teclado tem um botão + que abre o mesmo menu, seja qual for esta definição."
@@ -720,7 +721,8 @@
       "session_lifetime": "Duração das sessões",
       "remember_me_days": "Duração do \"Lembrar-me\"",
       "idle_signout": "Saída automática",
-      "idle_signout_erase_offline": "Apagar as notas offline na saída automática"
+      "idle_signout_erase_offline": "Apagar as notas offline na saída automática",
+      "pre7_conversion": "Conversão para a 7.0"
     },
     "default_credentials": {
       "both": "Esta conta ainda usa o nome de usuário e a palavra-passe de origem. Qualquer pessoa que consiga aceder a esta instância pode entrar.",
@@ -4265,6 +4267,29 @@
       "quota_unlimited": "Ilimitado",
       "quota_percent_used": "{{percent}}% utilizado",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversão para a 7.0",
+      "description": "O Poznote 7.0 converteu as notas de texto formatado em Markdown e guardou uma cópia de cada conta de antes da conversão. Depois de verificar o resultado, pode eliminá-la para libertar espaço em disco.",
+      "where_folder": "Pasta",
+      "where_folder_hint": "na pasta data da instalação",
+      "where_backup": "Cópia de segurança",
+      "where_zip": "toda a conta antes da conversão, restaurável no Poznote 6",
+      "where_originals": "Notas originais",
+      "where_html": "o HTML de cada nota convertida",
+      "where_report": "Relatório",
+      "where_report_text": "o que o Markdown não conseguiu manter, nota a nota",
+      "table_converted": "Notas convertidas",
+      "table_backup": "Cópia antes da 7.0",
+      "table_folder": "Pasta",
+      "delete_all": "Eliminar todas as cópias",
+      "no_backup": "Nenhuma",
+      "deleted": "Eliminada",
+      "in_progress": "Conversão em curso, tente mais tarde",
+      "delete_failed": "Não foi possível eliminar a pasta",
+      "delete_confirm_user": "Eliminar a cópia de conversão 7.0 de {{user}}? A cópia e o HTML original das suas notas serão perdidos definitivamente.",
+      "delete_confirm_all": "Eliminar a cópia de conversão 7.0 de todas as contas? As cópias e o HTML original das notas convertidas serão perdidos definitivamente.",
+      "nothing_left": "Nenhuma conta tem cópia de conversão 7.0."
     }
   },
   "activity_log": {

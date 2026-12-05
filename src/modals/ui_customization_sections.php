@@ -169,6 +169,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:theme-list-card" checked><span><?php echo t_h('settings.cards.theme_list', [], 'Theme list'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:disaster-recovery-card" checked><span><?php echo t_h('multiuser.admin.maintenance.title', [], 'Disaster Recovery'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:orphan-scanner-card" checked><span><?php echo t_h('settings.cards.orphan_scanner', [], 'Orphan attachments scanner'); ?></span></label>
+        <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:pre7-conversion-card" checked><span><?php echo t_h('settings.cards.pre7_conversion', [], 'Conversion to 7.0'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:activity-log-card" checked><span><?php echo t_h('settings.cards.activity_log', [], 'Activity log'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:check-updates-card" checked><span><?php echo t_h('settings.cards.version', [], 'Version'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:update-badge-level-card" checked><span><?php echo t_h('display.cards.update_badge_level', [], 'Update dot'); ?></span></label>

@@ -227,7 +227,8 @@
       "remember_me_days": "Quant de temps manté la sessió iniciada marcar «Recorda'm» a la pàgina d'inici de sessió. Només val per als inicis de sessió amb contrasenya. Un inici de sessió SSO dura el que indica la targeta Durada de les sessions, a Configuració > Quant a, que es configura al fitxer .env. Canviar una contrasenya, o tancar la sessió d'un dispositiu des de Dispositius connectats, la tanca de seguida, sigui quina sigui la durada configurada aquí.",
       "display_profiles": "Deseu les mides de lletra, les mides de les icones i les tipografies d'aquest navegador amb un nom: un perfil per pantalla (portàtil, pantalla gran) o per a una presentació. Canvieu-hi amb un clic amb el botó de pantalla de la barra d'icones, a qualsevol pàgina.",
       "idle_signout": "Tanca la sessió d'aquest compte automàticament després d'aquest nombre de minuts sense fer servir Poznote, fins a 1440; 0 ho desactiva. Primer es desa la nota oberta. Les còpies fora de línia de les vostres notes es queden al navegador i no es poden obrir sense la vostra contrasenya, tret que trieu esborrar-les amb el paràmetre de sota. Només mentre Poznote està en línia: la versió fora de línia continua oberta fins que tanqueu la sessió vosaltres mateixos.",
-      "idle_signout_erase_offline": "Elimina també del navegador les còpies fora de línia de les vostres notes quan la sessió es tanca automàticament, com fa sempre el botó Tanca la sessió. Desactivat, es conserven, però ningú no les pot obrir sense la vostra contrasenya: la versió fora de línia la demana, i un compte que inicia la sessió per SSO no té accés fora de línia fins que torna a iniciar la sessió en línia."
+      "idle_signout_erase_offline": "Elimina també del navegador les còpies fora de línia de les vostres notes quan la sessió es tanca automàticament, com fa sempre el botó Tanca la sessió. Desactivat, es conserven, però ningú no les pot obrir sense la vostra contrasenya: la versió fora de línia la demana, i un compte que inicia la sessió per SSO no té accés fora de línia fins que torna a iniciar la sessió en línia.",
+      "pre7_conversion": "Vegeu, per a cada compte, quantes notes de text enriquit ha convertit a Markdown l’actualització a la 7.0, i suprimiu la còpia de seguretat desada d’abans de la conversió."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "En un mòbil, la barra d'eines de damunt del teclat té un botó + que obre el mateix menú, independentment d'aquest paràmetre."
@@ -340,7 +341,8 @@
       "session_lifetime": "Durada de les sessions",
       "remember_me_days": "Durada de «Recorda'm»",
       "idle_signout": "Tancament de sessió automàtic",
-      "idle_signout_erase_offline": "Esborra les notes fora de línia en tancar la sessió automàticament"
+      "idle_signout_erase_offline": "Esborra les notes fora de línia en tancar la sessió automàticament",
+      "pre7_conversion": "Conversió a la 7.0"
     },
     "default_credentials": {
       "both": "Aquest compte encara fa servir el nom d'usuari i la contrasenya per defecte. Qualsevol persona que pugui accedir a aquesta instància hi pot iniciar la sessió.",
@@ -3751,6 +3753,29 @@
       "quota_unlimited": "Il·limitat",
       "quota_percent_used": "{{percent}}% ocupat",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversió a la 7.0",
+      "description": "Poznote 7.0 ha convertit les notes de text enriquit a Markdown i ha conservat una còpia de cada compte d’abans de la conversió. Quan hàgiu comprovat el resultat, la podeu suprimir per alliberar espai al disc.",
+      "where_folder": "Carpeta",
+      "where_folder_hint": "a la carpeta data de la instal·lació",
+      "where_backup": "Còpia de seguretat",
+      "where_zip": "tot el compte abans de la conversió, es pot restaurar a Poznote 6",
+      "where_originals": "Notes originals",
+      "where_html": "l’HTML de cada nota convertida",
+      "where_report": "Informe",
+      "where_report_text": "el que Markdown no ha pogut conservar, nota per nota",
+      "table_converted": "Notes convertides",
+      "table_backup": "Còpia abans de la 7.0",
+      "table_folder": "Carpeta",
+      "delete_all": "Suprimeix totes les còpies",
+      "no_backup": "Cap",
+      "deleted": "Suprimit",
+      "in_progress": "Conversió en curs, torneu-ho a provar més tard",
+      "delete_failed": "No s’ha pogut suprimir la carpeta",
+      "delete_confirm_user": "Voleu suprimir la còpia de conversió 7.0 de {{user}}? La còpia i l’HTML original de les seves notes es perdran definitivament.",
+      "delete_confirm_all": "Voleu suprimir la còpia de conversió 7.0 de tots els comptes? Les còpies i l’HTML original de les notes convertides es perdran definitivament.",
+      "nothing_left": "Cap compte té còpia de conversió 7.0."
     }
   },
   "activity_log": {

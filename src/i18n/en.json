@@ -227,7 +227,8 @@
       "remember_me_days": "How long ticking \"Remember me\" on the login page keeps someone signed in. It only applies to password sign-ins. An SSO sign-in lasts as long as the Session lifetime shown in Settings > About, which is set in the .env file. Changing a password, or signing a device out from Connected devices, signs it out right away, whatever the duration set here.",
       "display_profiles": "Save the font sizes, icon sizes and fonts of this browser under a name: one profile per screen (laptop, large screen) or for a presentation. Switch between them in one click with the monitor button of the icon sidebar, on any page.",
       "idle_signout": "Sign out of this account automatically after this many minutes without using Poznote, up to 1440; 0 turns it off. The open note is saved first. The offline copies of your notes stay in the browser and cannot be opened without your password, unless you choose to erase them with the setting below. Only while Poznote is online: the offline version stays open until you sign out yourself.",
-      "idle_signout_erase_offline": "Also remove the offline copies of your notes from the browser when you are signed out automatically, as the Logout button always does. Off, they are kept, but nobody can open them without your password: the offline version asks for it, and an account that signs in through SSO gets no offline access until it signs in online again."
+      "idle_signout_erase_offline": "Also remove the offline copies of your notes from the browser when you are signed out automatically, as the Logout button always does. Off, they are kept, but nobody can open them without your password: the offline version asks for it, and an account that signs in through SSO gets no offline access until it signs in online again.",
+      "pre7_conversion": "See, for each account, how many rich-text notes the update to 7.0 converted to Markdown, and delete the backup kept from before the conversion."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "On mobile, the toolbar above the keyboard has a + button that opens the same menu, whatever this is set to."
@@ -340,7 +341,8 @@
       "session_lifetime": "Session lifetime",
       "remember_me_days": "Remember me duration",
       "idle_signout": "Automatic sign-out",
-      "idle_signout_erase_offline": "Erase offline notes on automatic sign-out"
+      "idle_signout_erase_offline": "Erase offline notes on automatic sign-out",
+      "pre7_conversion": "Conversion to 7.0"
     },
     "default_credentials": {
       "both": "This account still uses the username and the password it shipped with. Anyone who can reach this instance can sign in to it.",
@@ -3751,6 +3753,29 @@
       "quota_unlimited": "Unlimited",
       "quota_percent_used": "{{percent}}% used",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversion to 7.0",
+      "description": "Poznote 7.0 converted rich-text notes to Markdown and kept a copy of each account from before. Once you have checked the result, you can delete it to free disk space.",
+      "where_folder": "Folder",
+      "where_folder_hint": "in the data folder of the installation",
+      "where_backup": "Backup",
+      "where_zip": "the whole account before the conversion, can be restored into Poznote 6",
+      "where_originals": "Original notes",
+      "where_html": "the HTML of each converted note",
+      "where_report": "Report",
+      "where_report_text": "what Markdown could not keep, note by note",
+      "table_converted": "Converted notes",
+      "table_backup": "Backup before 7.0",
+      "table_folder": "Folder",
+      "delete_all": "Delete all backups",
+      "no_backup": "None",
+      "deleted": "Deleted",
+      "in_progress": "Conversion in progress, try again later",
+      "delete_failed": "Could not delete the folder",
+      "delete_confirm_user": "Delete the 7.0 conversion backup of {{user}}? The backup and the original HTML of its notes will be lost for good.",
+      "delete_confirm_all": "Delete the 7.0 conversion backup of every account? The backups and the original HTML of the converted notes will be lost for good.",
+      "nothing_left": "No account has a 7.0 conversion backup."
     }
   },
   "activity_log": {

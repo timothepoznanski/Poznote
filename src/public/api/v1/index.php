@@ -1261,6 +1261,15 @@ $router->delete('/admin/orphan-attachments', function($params) use ($usersContro
     echo json_encode($usersController->orphanAttachments(true));
 });
 
+// Admin: what the 7.0 conversion left per account (scan, then delete its backup folder)
+$router->get('/admin/pre7-conversion', function($params) use ($usersController) {
+    echo json_encode($usersController->pre7Conversion(false));
+});
+
+$router->delete('/admin/pre7-conversion', function($params) use ($usersController) {
+    echo json_encode($usersController->pre7Conversion(true, $_GET['user_id'] ?? null));
+});
+
 // Admin: Delete a user profile
 $router->delete('/admin/users/{id}', function($params) use ($usersController) {
     echo json_encode($usersController->delete($params['id'], $_GET));

@@ -583,7 +583,8 @@
       "remember_me_days": "Cuánto tiempo mantiene la sesión abierta marcar «Recordarme» en la página de inicio de sesión. Solo vale para los inicios de sesión con contraseña. Un inicio de sesión SSO dura lo que indica la tarjeta Duración de las sesiones, en Ajustes > Acerca de, que se configura en el archivo .env. Cambiar una contraseña, o cerrar la sesión de un dispositivo desde Dispositivos conectados, la cierra de inmediato, sea cual sea la duración configurada aquí.",
       "display_profiles": "Guarde los tamaños de fuente, los tamaños de iconos y las fuentes de este navegador con un nombre: un perfil por pantalla (portátil, pantalla grande) o para una presentación. Cambie entre ellos con un clic con el botón de pantalla de la barra de iconos, en cualquier página.",
       "idle_signout": "Cerrar la sesión de esta cuenta automáticamente tras este número de minutos sin usar Poznote, hasta 1440; 0 lo desactiva. Primero se guarda la nota abierta. Las copias sin conexión de tus notas se quedan en el navegador y no se pueden abrir sin tu contraseña, salvo que elijas borrarlas con el ajuste de abajo. Solo mientras Poznote está en línea: la versión sin conexión sigue abierta hasta que cierres la sesión tú mismo.",
-      "idle_signout_erase_offline": "Eliminar también del navegador las copias sin conexión de tus notas cuando se cierra la sesión automáticamente, como hace siempre el botón Cerrar sesión. Desactivado, se conservan, pero nadie puede abrirlas sin tu contraseña: la versión sin conexión la pide, y una cuenta que inicia sesión por SSO no tiene acceso sin conexión hasta que vuelve a iniciar sesión en línea."
+      "idle_signout_erase_offline": "Eliminar también del navegador las copias sin conexión de tus notas cuando se cierra la sesión automáticamente, como hace siempre el botón Cerrar sesión. Desactivado, se conservan, pero nadie puede abrirlas sin tu contraseña: la versión sin conexión la pide, y una cuenta que inicia sesión por SSO no tiene acceso sin conexión hasta que vuelve a iniciar sesión en línea.",
+      "pre7_conversion": "Ver, para cada cuenta, cuántas notas de texto enriquecido convirtió a Markdown la actualización a la 7.0, y eliminar la copia de seguridad guardada de antes de la conversión."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "En el móvil, la barra de herramientas sobre el teclado tiene un botón + que abre el mismo menú, sea cual sea este ajuste."
@@ -720,7 +721,8 @@
       "session_lifetime": "Duración de las sesiones",
       "remember_me_days": "Duración de «Recordarme»",
       "idle_signout": "Cierre de sesión automático",
-      "idle_signout_erase_offline": "Borrar las notas sin conexión al cerrar la sesión automáticamente"
+      "idle_signout_erase_offline": "Borrar las notas sin conexión al cerrar la sesión automáticamente",
+      "pre7_conversion": "Conversión a la 7.0"
     },
     "default_credentials": {
       "both": "Esta cuenta sigue usando el nombre de usuario y la contraseña predeterminados. Cualquiera que pueda acceder a esta instancia puede iniciar sesión.",
@@ -4265,6 +4267,29 @@
       "quota_unlimited": "Ilimitado",
       "quota_percent_used": "{{percent}} % usado",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversión a la 7.0",
+      "description": "Poznote 7.0 convirtió las notas de texto enriquecido a Markdown y guardó una copia de cada cuenta de antes de la conversión. Cuando haya comprobado el resultado, puede eliminarla para liberar espacio en disco.",
+      "where_folder": "Carpeta",
+      "where_folder_hint": "en la carpeta data de la instalación",
+      "where_backup": "Copia de seguridad",
+      "where_zip": "toda la cuenta antes de la conversión, restaurable en Poznote 6",
+      "where_originals": "Notas originales",
+      "where_html": "el HTML de cada nota convertida",
+      "where_report": "Informe",
+      "where_report_text": "lo que Markdown no pudo conservar, nota por nota",
+      "table_converted": "Notas convertidas",
+      "table_backup": "Copia antes de la 7.0",
+      "table_folder": "Carpeta",
+      "delete_all": "Eliminar todas las copias",
+      "no_backup": "Ninguna",
+      "deleted": "Eliminada",
+      "in_progress": "Conversión en curso, inténtelo más tarde",
+      "delete_failed": "No se pudo eliminar la carpeta",
+      "delete_confirm_user": "¿Eliminar la copia de conversión 7.0 de {{user}}? La copia y el HTML original de sus notas se perderán definitivamente.",
+      "delete_confirm_all": "¿Eliminar la copia de conversión 7.0 de todas las cuentas? Las copias y el HTML original de las notas convertidas se perderán definitivamente.",
+      "nothing_left": "Ninguna cuenta tiene copia de conversión 7.0."
     }
   },
   "activity_log": {

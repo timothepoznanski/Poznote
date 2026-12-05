@@ -227,7 +227,8 @@
       "remember_me_days": "Hoe lang iemand ingelogd blijft als \"Ingelogd blijven\" op de inlogpagina is aangevinkt. Dit geldt alleen voor inloggen met een wachtwoord. Een aanmelding via SSO duurt zo lang als de sessieduur die in Instellingen > Over wordt getoond en in het .env-bestand is ingesteld. Een wachtwoord wijzigen, of een apparaat uitloggen via Verbonden apparaten, logt het direct uit, ongeacht de hier ingestelde duur.",
       "display_profiles": "Sla de lettergroottes, pictogramgroottes en lettertypen van deze browser op onder een naam: een profiel per scherm (laptop, groot scherm) of voor een presentatie. Wissel er met één klik tussen via de schermknop van de pictogrambalk, op elke pagina.",
       "idle_signout": "Automatisch uitloggen bij dit account na dit aantal minuten zonder Poznote te gebruiken, tot 1440; 0 zet het uit. De geopende notitie wordt eerst opgeslagen. De offline kopieën van je notities blijven in de browser en kunnen niet zonder je wachtwoord worden geopend, tenzij je ervoor kiest ze te wissen met de instelling hieronder. Alleen zolang Poznote online is: de offline versie blijft open tot je zelf uitlogt.",
-      "idle_signout_erase_offline": "Ook de offline kopieën van je notities uit de browser verwijderen als je automatisch wordt uitgelogd, zoals de knop Uitloggen altijd doet. Uitgeschakeld blijven ze bewaard, maar niemand kan ze openen zonder je wachtwoord: de offline versie vraagt erom, en een account dat via SSO inlogt krijgt geen offline toegang tot het weer online inlogt."
+      "idle_signout_erase_offline": "Ook de offline kopieën van je notities uit de browser verwijderen als je automatisch wordt uitgelogd, zoals de knop Uitloggen altijd doet. Uitgeschakeld blijven ze bewaard, maar niemand kan ze openen zonder je wachtwoord: de offline versie vraagt erom, en een account dat via SSO inlogt krijgt geen offline toegang tot het weer online inlogt.",
+      "pre7_conversion": "Bekijk per account hoeveel opgemaakte notities de update naar 7.0 naar Markdown heeft omgezet, en verwijder de back-up van vóór de conversie."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Op mobiel heeft de werkbalk boven het toetsenbord een knop + die hetzelfde menu opent, ongeacht deze instelling."
@@ -340,7 +341,8 @@
       "session_lifetime": "Sessieduur",
       "remember_me_days": "Duur van ingelogd blijven",
       "idle_signout": "Automatisch uitloggen",
-      "idle_signout_erase_offline": "Offline notities wissen bij automatisch uitloggen"
+      "idle_signout_erase_offline": "Offline notities wissen bij automatisch uitloggen",
+      "pre7_conversion": "Conversie naar 7.0"
     },
     "default_credentials": {
       "both": "Dit account gebruikt nog de gebruikersnaam en het wachtwoord waarmee het is geleverd. Iedereen die deze instantie kan bereiken, kan erop inloggen.",
@@ -3751,6 +3753,29 @@
       "quota_unlimited": "Onbeperkt",
       "quota_percent_used": "{{percent}}% gebruikt",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversie naar 7.0",
+      "description": "Poznote 7.0 heeft opgemaakte notities naar Markdown omgezet en van elk account een kopie van vóór de conversie bewaard. Heb je het resultaat gecontroleerd, dan kun je die verwijderen om schijfruimte vrij te maken.",
+      "where_folder": "Map",
+      "where_folder_hint": "in de datamap van de installatie",
+      "where_backup": "Back-up",
+      "where_zip": "het hele account vóór de conversie, terug te zetten in Poznote 6",
+      "where_originals": "Oorspronkelijke notities",
+      "where_html": "de HTML van elke omgezette notitie",
+      "where_report": "Rapport",
+      "where_report_text": "wat Markdown niet kon behouden, per notitie",
+      "table_converted": "Omgezette notities",
+      "table_backup": "Back-up vóór 7.0",
+      "table_folder": "Map",
+      "delete_all": "Alle back-ups verwijderen",
+      "no_backup": "Geen",
+      "deleted": "Verwijderd",
+      "in_progress": "Conversie bezig, probeer het later opnieuw",
+      "delete_failed": "De map kon niet worden verwijderd",
+      "delete_confirm_user": "De 7.0-conversieback-up van {{user}} verwijderen? De back-up en de oorspronkelijke HTML van de notities gaan definitief verloren.",
+      "delete_confirm_all": "De 7.0-conversieback-up van alle accounts verwijderen? De back-ups en de oorspronkelijke HTML van de omgezette notities gaan definitief verloren.",
+      "nothing_left": "Geen enkel account heeft een 7.0-conversieback-up."
     }
   },
   "activity_log": {

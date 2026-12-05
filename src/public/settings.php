@@ -2229,6 +2229,18 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                     </div>
                 </div>
 
+                <!-- 7.0 conversion: per account, the notes converted and the
+                     backup folder it left, to delete (#pre7ConversionModal) -->
+                <div class="home-card" id="pre7-conversion-card">
+                    <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.pre7_conversion', [], 'See, for each account, how many rich-text notes the update to 7.0 converted to Markdown, and delete the backup kept from before the conversion.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                    <div class="home-card-icon">
+                        <i class="lucide lucide-archive"></i>
+                    </div>
+                    <div class="home-card-content">
+                        <span class="home-card-title"><?php echo t_h('settings.cards.pre7_conversion', [], 'Conversion to 7.0'); ?></span>
+                    </div>
+                </div>
+
                 <!-- Activity Log -->
                 <div class="home-card settings-card-clickable" id="activity-log-card" data-href="admin/activity-log.php">
                     <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.activity_log', [], 'Review sensitive operations: account deletions, backups, restores, trash emptying and workspace deletions.'); ?>"><i class="lucide lucide-help-circle"></i></span>
@@ -2551,6 +2563,46 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                 <button type="button" class="btn-cancel" data-action="close-modal" data-modal="orphanScannerModal"><?php echo t_h('common.close', [], 'Close'); ?></button>
                 <button type="button" class="btn-danger" id="orphanScannerDeleteBtn" hidden><?php echo t_h('admin_tools.orphan_scanner.delete_button', [], 'Delete orphans'); ?></button>
                 <button type="button" class="btn-primary" id="orphanScannerScanBtn"><?php echo t_h('admin_tools.orphan_scanner.scan_button', [], 'Scan for orphans'); ?></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversion to 7.0: per account, the notes converted and the
+         pre-7.0-html folder (backup before the conversion, original HTML of
+         each note). Scanned on opening; GET / DELETE
+         /api/v1/admin/pre7-conversion. -->
+    <div id="pre7ConversionModal" class="modal">
+        <div class="modal-content">
+            <h3><?php echo t_h('admin_tools.pre7_conversion.title', [], 'Conversion to 7.0'); ?></h3>
+            <p><?php echo t_h('admin_tools.pre7_conversion.description', [], 'Poznote 7.0 converted rich-text notes to Markdown and kept a copy of each account from before. Once you have checked the result, you can delete it to free disk space.'); ?></p>
+            <dl class="pre7-conversion-where">
+                <dt><?php echo t_h('admin_tools.pre7_conversion.where_folder', [], 'Folder'); ?></dt>
+                <dd><code>data/users/&lt;id&gt;/pre-7.0-html/</code> <span><?php echo t_h('admin_tools.pre7_conversion.where_folder_hint', [], 'in the data folder of the installation'); ?></span></dd>
+                <dt><?php echo t_h('admin_tools.pre7_conversion.where_backup', [], 'Backup'); ?></dt>
+                <dd><code>poznote_backup_before_7.0.zip</code> <span><?php echo t_h('admin_tools.pre7_conversion.where_zip', [], 'the whole account before the conversion, can be restored into Poznote 6'); ?></span></dd>
+                <dt><?php echo t_h('admin_tools.pre7_conversion.where_originals', [], 'Original notes'); ?></dt>
+                <dd><code>&lt;id&gt;.html</code> <span><?php echo t_h('admin_tools.pre7_conversion.where_html', [], 'the HTML of each converted note'); ?></span></dd>
+                <dt><?php echo t_h('admin_tools.pre7_conversion.where_report', [], 'Report'); ?></dt>
+                <dd><code>report.json</code> <span><?php echo t_h('admin_tools.pre7_conversion.where_report_text', [], 'what Markdown could not keep, note by note'); ?></span></dd>
+            </dl>
+            <div id="pre7ConversionResults" class="orphan-scanner-results" hidden>
+                <table class="orphan-scanner-table pre7-conversion-table">
+                    <thead>
+                        <tr>
+                            <th><?php echo t_h('admin_tools.orphan_scanner.table_user_id_short', [], 'User'); ?></th>
+                            <th><?php echo t_h('admin_tools.pre7_conversion.table_converted', [], 'Converted notes'); ?></th>
+                            <th><?php echo t_h('admin_tools.pre7_conversion.table_backup', [], 'Backup before 7.0'); ?></th>
+                            <th><?php echo t_h('admin_tools.pre7_conversion.table_folder', [], 'Folder'); ?></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <p id="pre7ConversionStatus" class="maintenance-result" hidden></p>
+            <div class="modal-buttons">
+                <button type="button" class="btn-cancel" data-action="close-modal" data-modal="pre7ConversionModal"><?php echo t_h('common.close', [], 'Close'); ?></button>
+                <button type="button" class="btn-danger" id="pre7ConversionDeleteAllBtn" hidden><?php echo t_h('admin_tools.pre7_conversion.delete_all', [], 'Delete all backups'); ?></button>
             </div>
         </div>
     </div>

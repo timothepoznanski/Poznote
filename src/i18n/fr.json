@@ -582,7 +582,8 @@
       "remember_me_days": "Combien de temps cocher « Se souvenir de moi » sur la page de connexion garde quelqu'un connecté. Ne vaut que pour les connexions par mot de passe. Une connexion SSO dure le temps indiqué par la carte Durée des sessions, dans Paramètres > À propos, qui se règle dans le fichier .env. Changer un mot de passe, ou déconnecter un appareil depuis Appareils connectés, le déconnecte tout de suite, quelle que soit la durée réglée ici.",
       "display_profiles": "Enregistrez les tailles de police, les tailles d'icônes et les polices de ce navigateur sous un nom : un profil par écran (portable, grand écran) ou pour une présentation. Passez de l'un à l'autre en un clic avec le bouton écran de la barre d'icônes, sur n'importe quelle page.",
       "idle_signout": "Déconnecter automatiquement ce compte après ce nombre de minutes sans utiliser Poznote, jusqu’à 1440 ; 0 désactive. La note ouverte est d’abord enregistrée. Les copies hors ligne de vos notes restent dans le navigateur et ne peuvent pas être ouvertes sans votre mot de passe, sauf si vous choisissez de les effacer avec le réglage ci-dessous. Seulement quand Poznote est en ligne : la version hors ligne reste ouverte jusqu’à ce que vous vous déconnectiez vous-même.",
-      "idle_signout_erase_offline": "Supprimer aussi du navigateur les copies hors ligne de vos notes lors d’une déconnexion automatique, comme le fait toujours le bouton Déconnexion. Désactivé, elles sont gardées, mais personne ne peut les ouvrir sans votre mot de passe : la version hors ligne le demande, et un compte qui se connecte par SSO n’a plus d’accès hors ligne avant de s’être reconnecté en ligne."
+      "idle_signout_erase_offline": "Supprimer aussi du navigateur les copies hors ligne de vos notes lors d’une déconnexion automatique, comme le fait toujours le bouton Déconnexion. Désactivé, elles sont gardées, mais personne ne peut les ouvrir sans votre mot de passe : la version hors ligne le demande, et un compte qui se connecte par SSO n’a plus d’accès hors ligne avant de s’être reconnecté en ligne.",
+      "pre7_conversion": "Voir, pour chaque compte, combien de notes en texte enrichi la mise à jour vers la 7.0 a converties en Markdown, et supprimer la sauvegarde gardée d’avant la conversion."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Sur mobile, la barre d'outils au-dessus du clavier a un bouton + qui ouvre le même menu, quel que soit ce réglage."
@@ -719,7 +720,8 @@
       "session_lifetime": "Durée des sessions",
       "remember_me_days": "Durée du « Se souvenir de moi »",
       "idle_signout": "Déconnexion automatique",
-      "idle_signout_erase_offline": "Effacer les notes hors ligne à la déconnexion automatique"
+      "idle_signout_erase_offline": "Effacer les notes hors ligne à la déconnexion automatique",
+      "pre7_conversion": "Conversion vers la 7.0"
     },
     "default_credentials": {
       "both": "Ce compte utilise encore le login et le mot de passe livrés par défaut. N'importe qui pouvant joindre cette instance peut s'y connecter.",
@@ -4369,6 +4371,29 @@
       "quota_unlimited": "Illimité",
       "quota_percent_used": "{{percent}} % utilisé",
       "quota_unit_mb": "Mo"
+    },
+    "pre7_conversion": {
+      "title": "Conversion vers la 7.0",
+      "description": "Poznote 7.0 a converti les notes en texte enrichi en Markdown et a gardé une copie de chaque compte d’avant la conversion. Une fois le résultat vérifié, vous pouvez la supprimer pour libérer de l’espace disque.",
+      "where_folder": "Dossier",
+      "where_folder_hint": "dans le dossier data de l’installation",
+      "where_backup": "Sauvegarde",
+      "where_zip": "tout le compte avant la conversion, restaurable dans Poznote 6",
+      "where_originals": "Notes d’origine",
+      "where_html": "le HTML de chaque note convertie",
+      "where_report": "Rapport",
+      "where_report_text": "ce que le Markdown n’a pas pu garder, note par note",
+      "table_converted": "Notes converties",
+      "table_backup": "Sauvegarde avant la 7.0",
+      "table_folder": "Dossier",
+      "delete_all": "Supprimer toutes les sauvegardes",
+      "no_backup": "Aucune",
+      "deleted": "Supprimé",
+      "in_progress": "Conversion en cours, réessayez plus tard",
+      "delete_failed": "Impossible de supprimer le dossier",
+      "delete_confirm_user": "Supprimer la sauvegarde de conversion 7.0 de {{user}} ? La sauvegarde et le HTML d’origine de ses notes seront perdus définitivement.",
+      "delete_confirm_all": "Supprimer la sauvegarde de conversion 7.0 de tous les comptes ? Les sauvegardes et le HTML d’origine des notes converties seront perdus définitivement.",
+      "nothing_left": "Aucun compte n’a de sauvegarde de conversion 7.0."
     }
   },
   "activity_log": {
