@@ -1463,7 +1463,8 @@
       "converting": "Wird umgewandelt...",
       "error": "Die Umwandlung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "no_note": "Es ist keine Notiz geöffnet.",
-      "empty": "Die Zwischenablage ist leer."
+      "empty": "Die Zwischenablage ist leer.",
+      "nothing": "Der eingefügte Inhalt enthält keinen Text zum Einfügen."
     },
     "insert_markdown": {
       "title": "Markdown einfügen",
@@ -2399,6 +2400,8 @@
     "list": "Liste",
     "bullet_list": "Aufzählung",
     "numbered_list": "Nummerierte Liste",
+    "lettered_list": "Buchstabenliste",
+    "roman_list": "Liste mit römischen Ziffern",
     "checklist": "Checkliste",
     "done": "Erledigt",
     "image": "Bild",

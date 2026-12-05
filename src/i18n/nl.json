@@ -926,7 +926,8 @@
       "converting": "Omzetten...",
       "error": "Omzetten mislukt. Probeer het opnieuw.",
       "no_note": "Er is geen notitie geopend.",
-      "empty": "Het klembord is leeg."
+      "empty": "Het klembord is leeg.",
+      "nothing": "De geplakte inhoud bevat geen tekst om in te voegen."
     },
     "insert_markdown": {
       "title": "Markdown invoegen",
@@ -1863,6 +1864,8 @@
     "list": "Lijst",
     "bullet_list": "Lijst met opsommingstekens",
     "numbered_list": "Genummerde lijst",
+    "lettered_list": "Lijst met letters",
+    "roman_list": "Lijst met Romeinse cijfers",
     "checklist": "Checklist",
     "done": "Klaar",
     "image": "Afbeelding",

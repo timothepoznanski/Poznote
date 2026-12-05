@@ -1463,7 +1463,8 @@
       "converting": "Conversion en cours...",
       "error": "La conversion a échoué. Veuillez réessayer.",
       "no_note": "Aucune note ouverte.",
-      "empty": "Le presse-papiers est vide."
+      "empty": "Le presse-papiers est vide.",
+      "nothing": "Le contenu collé n’a aucun texte à insérer."
     },
     "insert_markdown": {
       "title": "Insérer du Markdown",
@@ -2405,6 +2406,8 @@
     "list": "Liste",
     "bullet_list": "Liste à puces",
     "numbered_list": "Liste numérotée",
+    "lettered_list": "Liste alphabétique",
+    "roman_list": "Liste en chiffres romains",
     "checklist": "Cases à cocher",
     "done": "Fait",
     "image": "Image",

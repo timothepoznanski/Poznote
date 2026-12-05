@@ -151,6 +151,15 @@ body.public-note-page {
     content: counters(item, ".") ". ";
 }
 
+/* css/markdown.css (md-ol): lists numbered with letters or roman numerals */
+.public-note .content.public-note-markdown ol.md-ol > li::marker {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.public-note .content.public-note-markdown ol.md-ol ol:not(.md-ol) > li::marker {
+    content: counter(item) ". ";
+}
+
 /* css/code-blocks.css: inline code and code blocks */
 .public-note .content.public-note-markdown code {
     font-family: "Segoe UI Mono", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace !important;

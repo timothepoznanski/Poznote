@@ -15,6 +15,7 @@
 // (renderedBlocksField below), nothing of js/markdown-parser.js is redone here.
 import { redo, undo } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
+import { LETTERED_MARKER_SOURCE, listItemOfLine } from './lettered-list.js'
 import { EditorSelection, EditorState, Prec, countColumn, findClusterBreak, findColumn, RangeSet, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { BlockType, BlockWrapper, Decoration, EditorView, ViewPlugin, WidgetType, keymap } from '@codemirror/view'
 
@@ -624,6 +625,7 @@ const SPACING_NODE_KINDS = {
   Blockquote: 'quote',
   BulletList: 'list',
   OrderedList: 'list',
+  LetteredList: 'list',
   FencedCode: 'code',
   CodeBlock: 'code',
   HorizontalRule: 'hr',
@@ -1852,14 +1854,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
             if (list) {
               let depth = 0
               for (let parent = list.parent; parent; parent = parent.parent) {
-                if (parent.name === 'BulletList' || parent.name === 'OrderedList') depth++
+                if (parent.name === 'BulletList' || parent.name === 'OrderedList' || parent.name === 'LetteredList') depth++
               }
               const lineFrom = doc.lineAt(node.from).from
               if (!indentedListLines.has(lineFrom)) {
                 indentedListLines.add(lineFrom)
                 // (the base depends on how wide the marker itself is; items
                 // are spaced as the <li> of the preview are)
-                const base = list.name === 'OrderedList' ? 13 : (item.getChild('Task') ? 22 : 19)
+                const base = list.name === 'OrderedList' || list.name === 'LetteredList' ? 13 : (item.getChild('Task') ? 22 : 19)
                 const indent = base + depth * 16
                 // Inside a toggle the margin belongs to its guide line, so
                 // the list's own offset becomes padding behind it
@@ -1871,7 +1873,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
                   attributes: { style: offset }
                 }).range(lineFrom))
               }
-              if (list.name === 'OrderedList') decorations.push(listNumberDecoration.range(node.from, node.to))
+              if (list.name === 'OrderedList' || list.name === 'LetteredList') decorations.push(listNumberDecoration.range(node.from, node.to))
             }
             if (!list || list.name !== 'BulletList') return
             const isTask = !!item.getChild('Task')
@@ -3761,7 +3763,7 @@ function isRawTypingContext(state, pos) {
   return false
 }
 
-const LINE_PREFIX_REGEX = /^\s*(?:(?:[-*+]|\d+[.)])\s+|>\s?)*\s*$/
+const LINE_PREFIX_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d+[.)]|' + LETTERED_MARKER_SOURCE + ')\\s+|>\\s?)*\\s*$')
 
 // `before` is the text of the line up to the character being typed
 function needsEscape(character, before) {
@@ -4312,7 +4314,17 @@ function joinAlignedLineOnDelete(view) {
   return true
 }
 
-const LIST_ITEM_PREFIX_REGEX = /^(\s*)(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/
+// A list item line: a bullet or a number, or a letter or a roman numeral the
+// syntax tree reads as a list marker ("M. Dupont" is a paragraph)
+function opensListItem(state, line) {
+  const prefix = LIST_ITEM_PREFIX_REGEX.exec(line.text)
+  if (!prefix) return false
+  if (/^\s*(?:[-*+]|\d)/.test(line.text)) return true
+  return syntaxTree(state).resolveInner(line.from + prefix[1].length, 1).name === 'ListMark'
+}
+
+const EMPTY_ITEM_LINE_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')(?:[ \\t]+\\[[ xX]\\])?|>)[ \\t]*$')
+const LIST_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+(?:\\[[ xX]\\][ \\t]+)?')
 
 // Enter on a list item, or a quote line, with nothing on it leaves the list
 // (the quote): the marker goes and the line is an ordinary empty one. The
@@ -4324,7 +4336,7 @@ function leaveEmptyItemOnEnter(view) {
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
-  if (!line.text || !/^\s*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?|>)[ \t]*$/.test(line.text)) return false
+  if (!line.text || !EMPTY_ITEM_LINE_REGEX.test(line.text)) return false
   const name = syntaxTree(state).resolveInner(line.from + /^\s*/.exec(line.text)[0].length, 1).name
   if (name !== 'ListMark' && name !== 'QuoteMark') return false
   // Out of a quote, an empty line stays between it and what is typed next:
@@ -4555,6 +4567,9 @@ function safeDeletionRanges(state, from, to, dropEmptied) {
 // stretch of the two. Returns the changes and the stretches that were
 // formatted, or null when there is nothing to format.
 const LINE_BLOCK_PREFIX_REGEX = /^\s*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+|(?:>[ \t]?)+(?:\[![^\]\n]*\][ \t]*)?)?/
+// With the markers of lettered and roman lists (lettered-list.js): only where
+// the syntax tree confirms the line opens a list, "M. Dupont" being text
+const LINE_BLOCK_PREFIX_WITH_LETTERS_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+(?:\\[[ xX]\\][ \\t]+)?|#{1,6}[ \\t]+|(?:>[ \\t]?)+(?:\\[![^\\]\\n]*\\][ \\t]*)?)?')
 const UNWRAPPABLE_LINE_REGEX = /^\s*(?:\||<\/?(?:details|summary|iframe|audio|video|div)\b|(?:\*{3,}|-{3,}|_{3,})\s*$|\$\$)/
 
 // Italic asked for in the middle of a bold word (or bold in an italic one),
@@ -4767,6 +4782,8 @@ function wrapSelectionLines(state, from, to, prefix, suffix, onOnly) {
     let segments = cells
     if (!segments) {
       let contentFrom = line.from + LINE_BLOCK_PREFIX_REGEX.exec(line.text)[0].length
+      const lettered = listItemOfLine(state, line)
+      if (lettered && /alpha|roman/.test(lettered.type)) contentFrom = lettered.textFrom
       let contentTo = line.to
       const aligned = ALIGNED_LINE_REGEX.exec(line.text)
       if (aligned) {
@@ -5350,7 +5367,7 @@ function joinNextLineOnDelete(view) {
   if (main.head !== line.to || line.number === state.doc.lines || !line.text.trim()) return false
   if (isRawTypingContext(state, main.head)) return false
   const next = state.doc.line(line.number + 1)
-  const prefix = LINE_BLOCK_PREFIX_REGEX.exec(next.text)[0]
+  const prefix = LINE_BLOCK_PREFIX_WITH_LETTERS_REGEX.exec(next.text)[0]
   if (!prefix.trim()) return false
   const name = syntaxTree(state).resolveInner(next.from + /^\s*/.exec(next.text)[0].length, 1).name
   if (name !== 'ListMark' && name !== 'HeaderMark' && name !== 'QuoteMark') return false
@@ -5683,7 +5700,7 @@ export function insertTabSpacesInText(view) {
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
-  if (LIST_ITEM_PREFIX_REGEX.test(line.text) || /^\s*\|/.test(line.text)) return false
+  if (opensListItem(state, line) || /^\s*\|/.test(line.text)) return false
   if (isRawTypingContext(state, main.head)) return false
   const insert = '\u00a0 \u00a0 '
   view.dispatch({ changes: { from: main.head, insert }, selection: { anchor: main.head + insert.length }, userEvent: 'input.type', scrollIntoView: true })
@@ -5693,7 +5710,7 @@ export function insertTabSpacesInText(view) {
 export function swallowShiftTabInText(view) {
   if (isSyntaxRevealed() || view.state.readOnly || !view.plugin(livePreviewPlugin)) return false
   const line = view.state.doc.lineAt(view.state.selection.main.head)
-  if (LIST_ITEM_PREFIX_REGEX.test(line.text) || /^\s*\|/.test(line.text) || isRawTypingContext(view.state, view.state.selection.main.head)) return false
+  if (opensListItem(view.state, line) || /^\s*\|/.test(line.text) || isRawTypingContext(view.state, view.state.selection.main.head)) return false
   return true
 }
 

@@ -1468,6 +1468,44 @@ html[data-theme='dark'] :is(.markdown-preview, .note-embed-body) pre.indented-pr
     content: none;
 }
 
+/* Lists numbered with letters or roman numerals ("a." "i." "A)" in the
+   source, md-ol classes written by the Markdown parsers): the letter or the
+   numeral of the item alone, not the hierarchical "2.1.", and a numbered
+   list inside one counts from 1 on its own. Also read by css/checklists.css
+   and css/public_note.css. */
+.md-ol {
+    --pz-ol-style: decimal;
+    --pz-ol-delim: ". ";
+}
+
+.md-ol.md-ol-paren {
+    --pz-ol-delim: ") ";
+}
+
+.md-ol-lower-alpha {
+    --pz-ol-style: lower-alpha;
+}
+
+.md-ol-upper-alpha {
+    --pz-ol-style: upper-alpha;
+}
+
+.md-ol-lower-roman {
+    --pz-ol-style: lower-roman;
+}
+
+.md-ol-upper-roman {
+    --pz-ol-style: upper-roman;
+}
+
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol>li::marker {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol ol:not(.md-ol)>li::marker {
+    content: counter(item) ". ";
+}
+
 :is(.markdown-preview, .note-embed-body) a {
     color: var(--pz-accent-text);
     text-decoration: none;

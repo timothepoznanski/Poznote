@@ -926,7 +926,8 @@
       "converting": "S'està convertint...",
       "error": "No s'ha pogut fer la conversió. Torneu-ho a provar.",
       "no_note": "No hi ha cap nota oberta.",
-      "empty": "El porta-retalls és buit."
+      "empty": "El porta-retalls és buit.",
+      "nothing": "El contingut enganxat no té cap text per inserir."
     },
     "insert_markdown": {
       "title": "Insereix Markdown",
@@ -1863,6 +1864,8 @@
     "list": "Llista",
     "bullet_list": "Llista de pics",
     "numbered_list": "Llista numerada",
+    "lettered_list": "Llista amb lletres",
+    "roman_list": "Llista amb xifres romanes",
     "checklist": "Llista de comprovació",
     "done": "Fet",
     "image": "Imatge",

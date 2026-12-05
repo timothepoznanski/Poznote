@@ -926,7 +926,8 @@
       "converting": "변환 중...",
       "error": "변환에 실패했습니다. 다시 시도해 주세요.",
       "no_note": "노트가 열려 있지 않습니다.",
-      "empty": "클립보드가 비어 있습니다."
+      "empty": "클립보드가 비어 있습니다.",
+      "nothing": "붙여넣은 내용에 삽입할 텍스트가 없습니다."
     },
     "insert_markdown": {
       "title": "마크다운 삽입",
@@ -1863,6 +1864,8 @@
     "list": "목록",
     "bullet_list": "글머리 기호 목록",
     "numbered_list": "번호가 매겨진 목록",
+    "lettered_list": "문자 목록",
+    "roman_list": "로마 숫자 목록",
     "checklist": "체크리스트",
     "done": "완료",
     "image": "이미지",

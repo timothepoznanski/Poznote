@@ -926,7 +926,8 @@
       "converting": "変換中...",
       "error": "変換できませんでした。もう一度お試しください。",
       "no_note": "ノートが開かれていません。",
-      "empty": "クリップボードが空です。"
+      "empty": "クリップボードが空です。",
+      "nothing": "貼り付けた内容に挿入できるテキストがありません。"
     },
     "insert_markdown": {
       "title": "Markdownを挿入",
@@ -1863,6 +1864,8 @@
     "list": "リスト",
     "bullet_list": "箇条書き",
     "numbered_list": "番号付きリスト",
+    "lettered_list": "アルファベット付きリスト",
+    "roman_list": "ローマ数字付きリスト",
     "checklist": "チェックリスト",
     "done": "完了",
     "image": "画像",

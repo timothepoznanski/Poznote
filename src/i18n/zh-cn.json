@@ -1461,7 +1461,8 @@
       "converting": "正在转换...",
       "error": "转换失败，请重试。",
       "no_note": "没有打开的笔记。",
-      "empty": "剪贴板为空。"
+      "empty": "剪贴板为空。",
+      "nothing": "粘贴的内容中没有可插入的文本。"
     },
     "insert_markdown": {
       "title": "插入 Markdown",
@@ -2396,6 +2397,8 @@
     "list": "列表",
     "bullet_list": "无序列表",
     "numbered_list": "有序列表",
+    "lettered_list": "字母列表",
+    "roman_list": "罗马数字列表",
     "checklist": "清单",
     "done": "已完成",
     "image": "图片",

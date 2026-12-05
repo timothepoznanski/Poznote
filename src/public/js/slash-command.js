@@ -907,7 +907,7 @@
         const indent = /^[ \t]*/.exec(line)[0];
         const rest = line.slice(indent.length);
         const isHeading = /^#{1,6} $/.test(prefix);
-        const isList = /^(?:[-*+]|\d+[.)]) /.test(prefix);
+        const isList = /^(?:[-*+]|\d+[.)]|[aAiI][.)]) /.test(prefix);
         let oldPrefixLength;
         let newPrefix;
         if (isHeading || isList) {
@@ -915,7 +915,13 @@
             // its dash, "- [ ] ## Title" its hashes): one takes the place of
             // the other. A quote is a frame around either, and stays.
             const quote = /^(?:>[ \t]?)*/.exec(rest)[0];
-            const block = /^(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?(?:#{1,6}[ \t]+)?/.exec(rest.slice(quote.length))[0];
+            let block = /^(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?(?:#{1,6}[ \t]+)?/.exec(rest.slice(quote.length))[0];
+            // A lettered or roman marker ("b." "iv)") is one only where the
+            // editor's grammar reads a list: "M. Dupont" keeps its "M."
+            if (!block && !quote && typeof api.getListItemAt === 'function') {
+                const item = api.getListItemAt(editor, lineStart);
+                if (item && /alpha|roman/.test(item.type)) block = line.slice(indent.length, item.prefixLength);
+            }
             oldPrefixLength = indent.length + quote.length + block.length;
             newPrefix = (isHeading && !quote ? '' : indent) + (quote && !/[ \t]$/.test(quote) ? quote + ' ' : quote) + prefix;
         } else {
@@ -2164,6 +2170,9 @@
                 submenu: [
                     { id: 'bullets', icon: 'lucide-list-ul', label: t('slash_menu.bullet_list', null, 'Bullet list'), action: () => insertMarkdownPrefixAtLineStart('- ') },
                     { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => insertMarkdownPrefixAtLineStart('1. ') },
+                    // "a." and "i." lists (markdown-parser.js, lettered-list.js of the editor)
+                    { id: 'lettered-list', icon: 'lucide-list-lettered', label: t('slash_menu.lettered_list', null, 'Lettered list'), action: () => insertMarkdownPrefixAtLineStart('a. ') },
+                    { id: 'roman-list', icon: 'lucide-list-roman', label: t('slash_menu.roman_list', null, 'Roman numeral list'), action: () => insertMarkdownPrefixAtLineStart('i. ') },
                     { id: 'checklist', icon: 'lucide-list-check', label: t('slash_menu.checklist', null, 'Checklist'), action: () => insertMarkdownPrefixAtLineStart('- [ ] ') },
                     { id: 'done', icon: 'lucide-check-square', label: t('slash_menu.done', null, 'Done'), action: () => insertMarkdownPrefixAtLineStart('- [x] ') },
                     {

@@ -49,6 +49,15 @@
     margin-right: 4px;
 }
 
+/* Lettered and roman lists of a Markdown note (md-ol, css/markdown.css) */
+.noteentry ol.md-ol>li::before {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.noteentry ol.md-ol ol:not(.md-ol)>li::before {
+    content: counter(item) ". ";
+}
+
 /* Ensure nested ol also uses hierarchical numbering */
 .noteentry ol ol {
     counter-reset: item;

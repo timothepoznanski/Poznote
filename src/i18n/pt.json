@@ -1463,7 +1463,8 @@
       "converting": "A converter...",
       "error": "A conversão falhou. Tente novamente.",
       "no_note": "Nenhuma nota aberta.",
-      "empty": "A área de transferência está vazia."
+      "empty": "A área de transferência está vazia.",
+      "nothing": "O conteúdo colado não tem texto para inserir."
     },
     "insert_markdown": {
       "title": "Inserir Markdown",
@@ -2398,6 +2399,8 @@
     "list": "Lista",
     "bullet_list": "Lista com marcadores",
     "numbered_list": "Lista numerada",
+    "lettered_list": "Lista com letras",
+    "roman_list": "Lista com números romanos",
     "checklist": "Lista de verificação",
     "done": "Feito",
     "image": "Imagem",

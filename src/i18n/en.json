@@ -926,7 +926,8 @@
       "converting": "Converting...",
       "error": "Conversion failed. Please try again.",
       "no_note": "No note is open.",
-      "empty": "The clipboard is empty."
+      "empty": "The clipboard is empty.",
+      "nothing": "The pasted content has no text to insert."
     },
     "insert_markdown": {
       "title": "Insert Markdown",
@@ -1863,6 +1864,8 @@
     "list": "List",
     "bullet_list": "Bullet list",
     "numbered_list": "Numbered list",
+    "lettered_list": "Lettered list",
+    "roman_list": "Roman numeral list",
     "checklist": "Checklist",
     "done": "Done",
     "image": "Image",
