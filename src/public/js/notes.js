@@ -258,10 +258,10 @@ function saveNoteToServer(options) {
         saveTimeout = null;
     }
 
-    // The entry's HTML is only serialized when it is what gets saved (an
-    // Excalidraw note): on a markdown note it meant cloning the whole rendered
-    // preview just to throw the result away, hundreds of ms on every save of
-    // a long note
+    // A drawing note (type excalidraw) never sends its content: the
+    // Excalidraw editor saves it (api_save_excalidraw.php) and nothing else
+    // on this page edits it, so a save here only carries its title and tags,
+    // and an open tab cannot overwrite a drawing changed in the editor since
     var ent = null;
 
     // Check if this is a task list note or markdown note
@@ -278,15 +278,6 @@ function saveNoteToServer(options) {
         if (typeof getMarkdownContentForNote === 'function') {
             ent = getMarkdownContentForNote(noteid);
         }
-    }
-    // An Excalidraw note is still saved as the HTML of its entry: it holds
-    // the preview image and the hidden drawing data
-
-    if (ent === null) {
-        ent = cleanSearchHighlightsFromElement(entryElem);
-        // Strip non-breaking spaces before <br>: injected &nbsp; used to
-        // accumulate across save/reload cycles
-        ent = ent.replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, "<br>");
     }
 
     var tags = tagsElem ? tagsElem.value : '';
@@ -323,6 +314,10 @@ function saveNoteToServer(options) {
         // (a note may start with an HTML line of its own, an aligned line)
         content_format: 'markdown'
     };
+    if (ent === null) {
+        delete updates.content;
+        delete updates.content_format;
+    }
 
     // Optimistic concurrency: send the server version this tab is in sync
     // with (tracked by js/live-refresh.js). The API refuses the save with a
@@ -652,6 +647,19 @@ function deleteNote(noteId, options) {
             linkedNoteDbId = link.getAttribute('data-note-db-id');
             linkedNoteTargetId = link.getAttribute('data-linked-note-id');
             break;
+        }
+    }
+
+    // The row being deleted is a shortcut, selected or not (right-click on a
+    // shortcut that is not the open note, or once Ctrl+Z has redrawn the
+    // tree): only its own id counts, a target id means the target is deleted
+    if (!isLinkedNote && noteId !== undefined && noteId !== null && noteId !== '') {
+        const idSelector = (window.CSS && CSS.escape) ? CSS.escape(String(noteId)) : String(noteId);
+        const shortcutRow = document.querySelector('.links_arbo_left[data-note-type="linked"][data-note-db-id="' + idSelector + '"]');
+        if (shortcutRow) {
+            isLinkedNote = true;
+            linkedNoteDbId = shortcutRow.getAttribute('data-note-db-id');
+            linkedNoteTargetId = shortcutRow.getAttribute('data-linked-note-id');
         }
     }
 
@@ -1005,93 +1013,6 @@ function archiveErrorMessage(status, data) {
 // CONTENT UTILITIES
 // ============================================================
 
-/**
- * Clone an element with search highlights stripped out, and every control the
- * page draws in a note: the copy of an Excalidraw note's entry that is saved
- * and compared, its HTML being what the note holds
- * @param {HTMLElement} element - The element to clean
- * @returns {HTMLElement|null} Cleaned clone
- */
-function stripSearchHighlights(element) {
-    if (!element) return null;
-
-    var clonedElement = element.cloneNode(true);
-
-    normalizeCodeBlocksForStorage(clonedElement);
-
-    // Every control drawn around a code block (js/copy-code-on-focus.js). The
-    // fold chevron and its line count were missing from this list, so each
-    // save of a note's HTML wrote one more of them into its content: they are
-    // taken out wherever they sit, which also cleans the notes that carry
-    // some already.
-    var codeBlockButtons = clonedElement.querySelectorAll('.code-block-copy-btn, .code-block-delete-btn, .code-block-lang-btn, .code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary');
-    for (var b = 0; b < codeBlockButtons.length; b++) {
-        codeBlockButtons[b].remove();
-    }
-
-    // An embed this instance refuses is hidden and explained by a notice
-    // (js/embeds.js). Both are what the reader sees, never what the note
-    // holds: the frame goes back to the shape it had on disk.
-    var blockedNotices = clonedElement.querySelectorAll('[data-embed-blocked-notice]');
-    for (var n = 0; n < blockedNotices.length; n++) {
-        blockedNotices[n].remove();
-    }
-
-    // Every image of an editable note wears a resize handle, inside a wrapper
-    // that only exists to position it (js/note-image-actions.js).
-    var imageHandles = clonedElement.querySelectorAll('.image-resize-handle, .image-resize-grip');
-    for (var h = 0; h < imageHandles.length; h++) {
-        imageHandles[h].remove();
-    }
-
-    var imageWrappers = clonedElement.querySelectorAll('.image-resize-wrapper');
-    for (var w = 0; w < imageWrappers.length; w++) {
-        var wrapper = imageWrappers[w];
-        var holder = wrapper.parentNode;
-        if (!holder) continue;
-        while (wrapper.firstChild) {
-            holder.insertBefore(wrapper.firstChild, wrapper);
-        }
-        holder.removeChild(wrapper);
-    }
-
-    // A link's title parked while the pointer is on it, so that the
-    // browser's tooltip does not show beside the note preview
-    // (js/note-link-preview.js)
-    var parkedTitles = clonedElement.querySelectorAll('[data-pz-preview-title]');
-    for (var pt = 0; pt < parkedTitles.length; pt++) {
-        parkedTitles[pt].setAttribute('title', parkedTitles[pt].getAttribute('data-pz-preview-title'));
-        parkedTitles[pt].removeAttribute('data-pz-preview-title');
-    }
-
-    var resizeGrips = clonedElement.querySelectorAll('[data-embed-resize-grip]');
-    for (var g = 0; g < resizeGrips.length; g++) {
-        resizeGrips[g].remove();
-    }
-
-    var blockedFrames = clonedElement.querySelectorAll('iframe[data-embed-blocked], iframe[data-embed-settled]');
-    for (var f = 0; f < blockedFrames.length; f++) {
-        blockedFrames[f].removeAttribute('data-embed-blocked');
-        blockedFrames[f].removeAttribute('data-embed-settled');
-    }
-
-    var codeBlockHosts = clonedElement.querySelectorAll('.code-block-actions-host');
-    for (var c = 0; c < codeBlockHosts.length; c++) {
-        unwrapCodeBlockActionHost(codeBlockHosts[c]);
-    }
-
-    var highlights = clonedElement.querySelectorAll('.search-highlight');
-
-    for (var i = 0; i < highlights.length; i++) {
-        var highlight = highlights[i];
-        var parent = highlight.parentNode;
-        parent.replaceChild(document.createTextNode(highlight.textContent), highlight);
-        parent.normalize();
-    }
-
-    return clonedElement;
-}
-
 function isCodeLineBlockElement(node) {
     if (!node || node.nodeType !== 1) return false;
 
@@ -1159,63 +1080,6 @@ function getCodeBlockSourceText(codeElement) {
 
 window.getCodeBlockSourceText = window.getCodeBlockSourceText || getCodeBlockSourceText;
 
-function normalizeCodeBlocksForStorage(root) {
-    if (!root || !root.querySelectorAll) return;
-
-    // Line-number wrappers (code_block_line_numbers setting) are a display
-    // decoration; strip them so stored note HTML stays clean.
-    if (typeof window.unwrapCodeLineNumbers === 'function') {
-        var numberedBlocks = root.querySelectorAll('pre code.code-line-numbers');
-        for (var n = 0; n < numberedBlocks.length; n++) {
-            window.unwrapCodeLineNumbers(numberedBlocks[n]);
-        }
-    }
-
-    // Set on all code while it is displayed (js/syntax-highlight.js)
-    var spellcheckBlocks = root.querySelectorAll('pre[spellcheck], code[spellcheck]');
-    for (var s = 0; s < spellcheckBlocks.length; s++) {
-        spellcheckBlocks[s].removeAttribute('spellcheck');
-    }
-
-    var codeBlocks = root.querySelectorAll('pre code');
-    for (var i = 0; i < codeBlocks.length; i++) {
-        var codeBlock = codeBlocks[i];
-        var languageMatch = codeBlock.className && codeBlock.className.match(/(?:^|\s)language-([a-zA-Z0-9_+-]+)/);
-        if (!languageMatch) {
-            continue;
-        }
-
-        var sourceText = getCodeBlockSourceText(codeBlock);
-        var languageClass = languageMatch ? 'language-' + languageMatch[1] : '';
-
-        codeBlock.textContent = sourceText;
-        codeBlock.removeAttribute('data-highlighted');
-        codeBlock.className = languageClass;
-    }
-}
-
-function unwrapCodeBlockActionHost(host) {
-    if (!host || !host.parentNode || !host.classList || !host.classList.contains('code-block-actions-host')) {
-        return;
-    }
-
-    var parent = host.parentNode;
-    while (host.firstChild) {
-        parent.insertBefore(host.firstChild, host);
-    }
-    parent.removeChild(host);
-}
-
-/**
- * Remove search highlights from an element and return clean HTML
- * @param {HTMLElement} element - The element to clean
- * @returns {string} Clean HTML without search highlights
- */
-function cleanSearchHighlightsFromElement(element) {
-    var cleaned = stripSearchHighlights(element);
-    return cleaned ? cleaned.innerHTML : "";
-}
-
 function getComparableNoteContent(entryElem, noteId) {
     if (!entryElem) return '';
 
@@ -1238,8 +1102,9 @@ function getComparableNoteContent(entryElem, noteId) {
         return entryElem.innerHTML || '';
     }
 
-    // An Excalidraw note: the HTML of its entry is what gets saved
-    return cleanSearchHighlightsFromElement(entryElem).replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, '<br>');
+    // A drawing note: its content is never saved from this page (see
+    // saveNoteToServer), so nothing on screen counts as a change to it
+    return '';
 }
 
 window.getComparableNoteContent = getComparableNoteContent;

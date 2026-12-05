@@ -396,4 +396,61 @@ class GitSyncController {
             'config' => $sync->getConfigStatus()
         ]);
     }
+
+    /**
+     * POST /api/v1/git-sync/file
+     * Body: { "url": "https://github.com/owner/repo/blob/main/path#L10-L40" }
+     *
+     * The text of one file of a repository, for the "File from a Git
+     * repository" block (discussion #1852, lib/git-file.php). Open to any
+     * account, Git Sync or not: a public repository needs no token. The
+     * account's Git Sync token is sent only to its Git Sync host, and only
+     * when the request comes from the account's owner, so a guest of a shared
+     * workspace cannot read the owner's private repositories with it.
+     */
+    public function fetchFile() {
+        require_once dirname(__DIR__, 3) . '/lib/git-file.php';
+
+        $input = json_decode((string)file_get_contents('php://input'), true);
+        $url = is_array($input) && is_string($input['url'] ?? null) ? $input['url'] : '';
+        $file = poznoteGitFileParseUrl($url);
+        if ($file === null) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'unsupported_url']);
+            return;
+        }
+
+        $credentials = null;
+        $ownsAccount = !function_exists('isActiveAccountOwnedForApiRequest') || isActiveAccountOwnedForApiRequest();
+        if ($ownsAccount) {
+            require_once dirname(__DIR__, 3) . '/GitSync.php';
+            $sync = new GitSync($this->con, $_SESSION['user_id'] ?? null);
+            $own = $sync->getFileReadCredentials();
+            if ($own !== null && $own['provider'] === $file['provider']) {
+                $ownHost = strtolower((string)parse_url($own['api_base'], PHP_URL_HOST))
+                    . (parse_url($own['api_base'], PHP_URL_PORT) ? ':' . (int)parse_url($own['api_base'], PHP_URL_PORT) : '');
+                if ($ownHost !== '' && $ownHost === $file['host']) {
+                    $credentials = ['api_base' => $own['api_base'], 'token' => $own['token']];
+                }
+            }
+        }
+        $restricted = !function_exists('isRequestActorAdmin') || !isRequestActorAdmin();
+
+        // The provider may take seconds: other requests of this browser
+        // should not queue behind the session lock meanwhile
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        $result = poznoteGitFileFetch($file, $credentials, $restricted);
+        if (!$result['success']) {
+            $statuses = [
+                'not_found' => 404, 'no_access' => 403, 'too_large' => 413, 'not_text' => 422,
+                'lines_out_of_range' => 422, 'blocked' => 403, 'unreachable' => 502, 'upstream' => 502,
+            ];
+            http_response_code($statuses[$result['error']] ?? 502);
+            $result['used_token'] = $credentials !== null;
+        }
+        echo json_encode($result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
 }

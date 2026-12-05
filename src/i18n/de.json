@@ -583,7 +583,8 @@
       "remember_me_days": "Wie lange das Ankreuzen von „Angemeldet bleiben“ auf der Anmeldeseite jemanden angemeldet lässt. Gilt nur für Anmeldungen mit Passwort. Eine SSO-Anmeldung dauert so lange, wie die Karte Sitzungsdauer unter Einstellungen > Über anzeigt; dieser Wert wird in der .env-Datei festgelegt. Ein geändertes Passwort oder das Abmelden eines Geräts unter Verbundene Geräte meldet es sofort ab, unabhängig von der hier eingestellten Dauer.",
       "display_profiles": "Speichern Sie die Schriftgrößen, Symbolgrößen und Schriftarten dieses Browsers unter einem Namen: ein Profil pro Bildschirm (Laptop, großer Bildschirm) oder für eine Präsentation. Wechseln Sie mit einem Klick über die Bildschirm-Schaltfläche der Symbolleiste, auf jeder Seite.",
       "idle_signout": "Dieses Konto nach so vielen Minuten ohne Nutzung von Poznote automatisch abmelden, bis zu 1440; 0 schaltet es aus. Die geöffnete Notiz wird zuerst gespeichert. Die Offline-Kopien Ihrer Notizen bleiben im Browser und können nicht ohne Ihr Passwort geöffnet werden, es sei denn, Sie lassen sie mit der Einstellung darunter löschen. Nur solange Poznote online ist: Die Offline-Version bleibt geöffnet, bis Sie sich selbst abmelden.",
-      "idle_signout_erase_offline": "Bei einer automatischen Abmeldung auch die Offline-Kopien Ihrer Notizen aus dem Browser entfernen, wie es die Schaltfläche Abmelden immer tut. Ausgeschaltet bleiben sie erhalten, aber niemand kann sie ohne Ihr Passwort öffnen: Die Offline-Version fragt danach, und ein Konto, das sich per SSO anmeldet, hat keinen Offline-Zugriff, bis es sich wieder online anmeldet."
+      "idle_signout_erase_offline": "Bei einer automatischen Abmeldung auch die Offline-Kopien Ihrer Notizen aus dem Browser entfernen, wie es die Schaltfläche Abmelden immer tut. Ausgeschaltet bleiben sie erhalten, aber niemand kann sie ohne Ihr Passwort öffnen: Die Offline-Version fragt danach, und ein Konto, das sich per SSO anmeldet, hat keinen Offline-Zugriff, bis es sich wieder online anmeldet.",
+      "pre7_conversion": "Für jedes Konto anzeigen, wie viele Rich-Text-Notizen das Update auf 7.0 in Markdown umgewandelt hat, und die vor der Umwandlung angelegte Sicherung löschen."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Auf Mobilgeräten hat die Leiste über der Tastatur eine +-Schaltfläche, die unabhängig von dieser Einstellung dasselbe Menü öffnet."
@@ -720,7 +721,8 @@
       "session_lifetime": "Sitzungsdauer",
       "remember_me_days": "Dauer von „Angemeldet bleiben“",
       "idle_signout": "Automatische Abmeldung",
-      "idle_signout_erase_offline": "Offline-Notizen bei automatischer Abmeldung löschen"
+      "idle_signout_erase_offline": "Offline-Notizen bei automatischer Abmeldung löschen",
+      "pre7_conversion": "Umstellung auf 7.0"
     },
     "default_credentials": {
       "both": "Dieses Konto verwendet noch den mitgelieferten Benutzernamen und das mitgelieferte Passwort. Jeder, der diese Instanz erreichen kann, kann sich anmelden.",
@@ -743,6 +745,7 @@
     "value_help": {
       "font_size_notes": "Notizinhalt",
       "font_size_sidebar": "Seitenleiste",
+      "font_size_menus": "Menüs",
       "font_size_code_blocks": "Codeblöcke",
       "font_size_folder_path": "Ordnerpfad",
       "font_size_tags": "Tags",
@@ -1018,6 +1021,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1463,7 +1467,8 @@
       "converting": "Wird umgewandelt...",
       "error": "Die Umwandlung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "no_note": "Es ist keine Notiz geöffnet.",
-      "empty": "Die Zwischenablage ist leer."
+      "empty": "Die Zwischenablage ist leer.",
+      "nothing": "Der eingefügte Inhalt enthält keinen Text zum Einfügen."
     },
     "insert_markdown": {
       "title": "Markdown einfügen",
@@ -1584,7 +1589,8 @@
         "sidebar": "Seitenleiste",
         "task_lists": "Aufgabenlisten",
         "code_blocks": "Codeblöcke",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Eingebettete Notizen"
       },
       "check_all": "Alle auswählen",
       "uncheck_all": "Alle abwählen",
@@ -1631,7 +1637,14 @@
       "tasklist_menu": "Menü der Aufgabenoptionen (Mobil)",
       "tasklist_frame_color": "Prioritätsfarbe des Aufgabenrahmens",
       "note_id": "Notiz-ID anzeigen",
-      "backlinks_mentions": "Text um jeden Backlink"
+      "backlinks_mentions": "Text um jeden Backlink",
+      "note_embed_border": "Rahmen",
+      "note_embed_header": "Hintergrund der Kopfleiste",
+      "note_embed_icon": "Notizsymbol",
+      "note_embed_title": "Notiztitel",
+      "note_embed_delete": "Schaltfläche Entfernen",
+      "note_embed_visibility": "Schaltfläche Sichtbarkeit der Elemente",
+      "note_embed_open": "Schaltfläche Notiz öffnen"
     },
     "icon_sidebar_order": {
       "title": "Layout der Icon-Seitenleiste",
@@ -1669,6 +1682,7 @@
       "title": "Schriftgröße",
       "note_label": "Notizinhalt (px):",
       "sidebar_label": "Seitenleiste (px):",
+      "menus_label": "Menüs (px):",
       "default_value": "{{size}} px ist der Standardwert",
       "preview": "Vorschau",
       "code_block_label": "Codeblöcke (px):",
@@ -1681,6 +1695,7 @@
       "help": {
         "note": "Der Text der Notizen, im Editor und in der Vorschau.",
         "sidebar": "Die Namen der Notizen und Ordner im Baum links.",
+        "menus": "Die Menüs der Baumansicht: das Erstellen-Menü (+) und die Aktionsmenüs (⋮) von Notizen und Ordnern.",
         "code_block": "Code in den Notizen: Codeblöcke und Inline-Code.",
         "folder_path": "Das Ordner-Badge über dem Notiztitel, das zeigt, wo die Notiz liegt.",
         "tags": "Die Tags über dem Notiztitel und das Feld zum Hinzufügen.",
@@ -1723,9 +1738,10 @@
     },
     "move_note_folder": {
       "title": "Notiz verschieben",
-      "workspace_destination": "Arbeitsbereich-Ziel auswählen:",
-      "target_folder": "Zielordner auswählen:",
+      "workspace_label": "Arbeitsbereich",
+      "folder_label": "Ordner",
       "recent_folders": "Zuletzt verwendete Ordner",
+      "all_folders": "Alle Ordner",
       "filter_placeholder": "Ordner filtern oder neuen Namen eingeben",
       "clear_filter": "Filter löschen",
       "no_match": "Kein passender Ordner.",
@@ -1736,7 +1752,9 @@
       "new_workspace": "Neuer Arbeitsbereich",
       "workspace_name_placeholder": "Name des Arbeitsbereichs",
       "enter_workspace_name": "Bitte geben Sie einen Namen für den Arbeitsbereich ein",
-      "enter_folder_name": "Bitte geben Sie einen Ordnernamen ein"
+      "enter_folder_name": "Bitte geben Sie einen Ordnernamen ein",
+      "destination": "Ziel",
+      "root_short": "Oberste Ebene"
     },
     "move_folder_files": {
       "title": "Alle Dateien verschieben",
@@ -1836,7 +1854,7 @@
         "description": "Als einzelne HTML-Datei mit eingebetteten Bildern (Base64) herunterladen. Andere Anhänge sind nicht enthalten."
       },
       "json": {
-        "title": "Als JSON herunterladen",
+        "title": "Als JSON exportieren",
         "description": "Die Rohdaten der Aufgabenliste als JSON-Datei herunterladen"
       },
       "html_public": {
@@ -2391,6 +2409,8 @@
     "list": "Liste",
     "bullet_list": "Aufzählung",
     "numbered_list": "Nummerierte Liste",
+    "lettered_list": "Buchstabenliste",
+    "roman_list": "Liste mit römischen Ziffern",
     "checklist": "Checkliste",
     "done": "Erledigt",
     "image": "Bild",
@@ -2424,6 +2444,7 @@
     "separator": "Trennlinie",
     "link_to_note": "Link zur Notiz",
     "link_to_folder": "Link zum Ordner",
+    "note_embed": "Notiz einbetten",
     "link_to_attachment": "Link zum Anhang",
     "link": "Link",
     "cancel": "Abbrechen",
@@ -2501,7 +2522,8 @@
     "copy": "Kopieren",
     "cut": "Ausschneiden",
     "paste": "Einfügen",
-    "paste_blocked": "Der Browser erlaubt Poznote hier keinen Zugriff auf die Zwischenablage. Mit {{shortcut}} einfügen."
+    "paste_blocked": "Der Browser erlaubt Poznote hier keinen Zugriff auf die Zwischenablage. Mit {{shortcut}} einfügen.",
+    "git_file": "Datei aus einem Git-Repository"
   },
   "api": {
     "settings": {
@@ -2627,7 +2649,8 @@
       "share_note": "Teilen",
       "copy_as_markdown": "Als Markdown kopieren",
       "copied_as_markdown": "Als Markdown kopiert",
-      "copy_as_markdown_failed": "Die Notiz konnte nicht kopiert werden"
+      "copy_as_markdown_failed": "Die Notiz konnte nicht kopiert werden",
+      "export": "Exportieren"
     },
     "share_modal": {
       "description": "Eine geteilte URL erstellt einen öffentlichen Link zu dieser Notiz. Sobald die URL erstellt wurde, stehen weitere Optionen zur Verfügung, zum Beispiel ein Passwortschutz für die Notiz oder eine Anpassung der Freigabe-URL.",
@@ -2722,12 +2745,19 @@
     "remove_border": "Rand entfernen",
     "add_border_no_padding": "Rand ohne Innenabstand hinzufügen",
     "remove_border_no_padding": "Rand ohne Innenabstand entfernen",
+    "add_link": "Link hinzufügen",
+    "edit_link": "Link bearbeiten",
+    "remove_link": "Link entfernen",
     "delete_image": "Bild löschen",
     "image_copied": "Bild kopiert",
     "copy_failed": "Das Bild konnte nicht kopiert werden.",
     "copy_blocked": "Der Browser erlaubt Poznote das Kopieren von Bildern nur über HTTPS.",
     "link_modal": {
-      "url_label": "URL eingeben:"
+      "title_add": "Link zum Bild hinzufügen",
+      "title_edit": "Bildlink bearbeiten",
+      "url_label": "URL eingeben:",
+      "url_placeholder": "https://www.beispiel.de",
+      "description": "Ein Klick auf das Bild öffnet diesen Link in einem neuen Tab."
     }
   },
   "backup_export": {
@@ -3313,8 +3343,11 @@
       "text_via_folder_disabled": "Diese Notiz ist derzeit unzugänglich. Sie können sie über die Ordnerfreigabe wieder zugänglich machen.",
       "text_via_folder_parent_disabled": "Diese Notiz ist unzugänglich, weil die Ordnerfreigabe unzugänglich gemacht wurde. Machen Sie die Ordnerfreigabe wieder zugänglich, um den Zugriff wiederherzustellen.",
       "delete": "Widerrufen",
+      "delete_help": "Nur der öffentliche Link wird gelöscht, nicht der Inhalt: Ihre Notiz oder Ihr Ordner bleibt, wie er ist. Der Link funktioniert endgültig nicht mehr und seine Einstellungen (Token, Passwort, Berechtigungen) gehen verloren. Eine spätere neue Freigabe erstellt einen neuen Link.",
       "disable": "Unzugänglich machen",
-      "enable": "Wieder zugänglich machen"
+      "disable_help": "Der öffentliche Link funktioniert vorerst nicht mehr. Ihre Notiz oder Ihr Ordner bleibt unverändert, und der Link behält seine Adresse und Einstellungen, sodass Sie ihn später wieder zugänglich machen können.",
+      "enable": "Wieder zugänglich machen",
+      "enable_help": "Der öffentliche Link funktioniert wieder, unter derselben Adresse und mit denselben Einstellungen."
     },
     "password_modal": {
       "title": "Passwort",
@@ -4245,6 +4278,29 @@
       "quota_unlimited": "Unbegrenzt",
       "quota_percent_used": "{{percent}} % belegt",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Umstellung auf 7.0",
+      "description": "Poznote 7.0 hat Rich-Text-Notizen in Markdown umgewandelt und von jedem Konto eine Kopie aus der Zeit davor aufbewahrt. Wenn du das Ergebnis geprüft hast, kannst du sie löschen, um Speicherplatz freizugeben.",
+      "where_folder": "Ordner",
+      "where_folder_hint": "im Datenordner der Installation",
+      "where_backup": "Sicherung",
+      "where_zip": "das ganze Konto vor der Umwandlung, in Poznote 6 wiederherstellbar",
+      "where_originals": "Ursprüngliche Notizen",
+      "where_html": "das HTML jeder umgewandelten Notiz",
+      "where_report": "Bericht",
+      "where_report_text": "was Markdown nicht übernehmen konnte, Notiz für Notiz",
+      "table_converted": "Umgewandelte Notizen",
+      "table_backup": "Sicherung vor 7.0",
+      "table_folder": "Ordner",
+      "delete_all": "Alle Sicherungen löschen",
+      "no_backup": "Keine",
+      "deleted": "Gelöscht",
+      "in_progress": "Umwandlung läuft, versuche es später erneut",
+      "delete_failed": "Der Ordner konnte nicht gelöscht werden",
+      "delete_confirm_user": "Die 7.0-Umstellungssicherung von {{user}} löschen? Die Sicherung und das ursprüngliche HTML der Notizen gehen endgültig verloren.",
+      "delete_confirm_all": "Die 7.0-Umstellungssicherung aller Konten löschen? Die Sicherungen und das ursprüngliche HTML der umgewandelten Notizen gehen endgültig verloren.",
+      "nothing_left": "Kein Konto hat eine 7.0-Umstellungssicherung."
     }
   },
   "activity_log": {
@@ -4888,7 +4944,7 @@
     "keep_mine": "Meine Version behalten",
     "discard_confirm": "Beim Neuladen gehen die hier vorgenommenen Änderungen verloren. Fortfahren?",
     "discard_title": "Nicht gespeicherte Änderungen verwerfen?",
-    "note_refreshed": "Mit den außerhalb dieses Tabs vorgenommenen Änderungen aktualisiert.",
+    "note_refreshed": "Wird aktualisiert, da die Notiz an anderer Stelle geändert wurde...",
     "note_merged": "Mit den außerhalb dieses Tabs vorgenommenen Änderungen zusammengeführt.",
     "note_changed_conflict": "Diese Notiz wurde außerhalb dieses Tabs geändert, während Sie hier ungespeicherte Änderungen haben. Die beiden Änderungen überschneiden sich und konnten nicht automatisch zusammengeführt werden."
   },
@@ -5698,6 +5754,7 @@
     },
     "save_note": "Notiz speichern",
     "snapshot": "Version der Notiz speichern",
+    "print_note": "Notiz drucken",
     "search_replace": "In der Notiz suchen und ersetzen",
     "note_nav": "Vorherige oder nächste Notiz im Ordner",
     "note_scroll": "Notiz nach oben oder unten scrollen",
@@ -6267,5 +6324,51 @@
     "backup": "Eine vollständige Sicherung deines Kontos, kurz vor der Umwandlung erstellt, liegt auf dem Server. Um zu Version 6 zurückzukehren, stelle sie in einer Poznote-6-Instanz wieder her.",
     "download": "Sicherung herunterladen",
     "close": "Verstanden"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Datei aus einem Git-Repository",
+      "label": "Adresse der Datei",
+      "help": "Füge die Adresse der Datei so ein, wie dein Browser sie auf GitHub, GitLab, Forgejo oder Gitea anzeigt. Um nur einige Zeilen zu übernehmen, klicke auf der Website auf die Nummer der ersten Zeile und dann mit gedrückter Umschalttaste auf die der letzten, die Adresse endet dann auf #L10-L40. Ein öffentliches Repository braucht nichts weiter. Ein privates wird mit dem Git-Sync-Token deines Kontos gelesen, auf demselben Host.",
+      "insert": "Einfügen",
+      "token_settings": "Git-Sync-Token einrichten"
+    },
+    "loading": "Wird abgerufen…",
+    "refresh": "Aus dem Repository aktualisieren",
+    "refreshed": "Codeblock aktualisiert",
+    "up_to_date": "Bereits aktuell",
+    "errors": {
+      "unsupported_url": "Diese Adresse ist keine Datei eines GitHub-, GitLab-, Forgejo- oder Gitea-Repositorys.",
+      "not_found": "Datei oder Branch nicht gefunden. Ein privates Repository kann nur mit dem Git-Sync-Token deines Kontos gelesen werden, auf demselben Host.",
+      "not_found_token": "Datei oder Branch nicht gefunden, oder dein Git-Sync-Token kann dieses Repository nicht lesen.",
+      "no_access": "Der Host des Repositorys hat den Zugriff auf diese Datei verweigert.",
+      "too_large": "Diese Datei ist größer als 1 MB.",
+      "not_text": "Diese Datei ist keine Textdatei.",
+      "lines_out_of_range": "Die Datei hat weniger Zeilen, als der Bereich verlangt.",
+      "blocked": "Der Server darf diesen Host nicht erreichen. Ein Administrator kann ihn unter Einstellungen > Zugriff auf das lokale Netzwerk erlauben.",
+      "unreachable": "Der Host des Repositorys hat nicht geantwortet. Versuche es später erneut.",
+      "source_missing": "Direkt über dieser Quellzeile wurde kein Codeblock gefunden.",
+      "changed": "Die Notiz wurde inzwischen geändert. Aktualisiere erneut."
+    },
+    "refresh_confirm": {
+      "button": "Aktualisieren",
+      "message": "Ohne Token akzeptiert GitHub 60 Anfragen pro Stunde für den gesamten Poznote-Server, geteilt zwischen allen Benutzern, und eine Aktualisierung verbraucht zwei. Diese Grenze legt GitHub fest, nicht Poznote. Wird der Git-Sync-Token deines Kontos verwendet, erhöht GitHub sie auf 5.000 Anfragen pro Stunde.\n\nEin privates Repository kann nur mit dem Git-Sync-Token deines Kontos gelesen werden, auf demselben Host wie deine Git-Sync-Konfiguration. Dateien sind auf 1 MB Text begrenzt."
+    }
+  },
+  "note_embed": {
+    "modal_title": "Notiz einbetten",
+    "embed_section": "Abschnitt einbetten",
+    "open": "Notiz öffnen",
+    "not_found": "Diese Notiz existiert nicht oder wurde gelöscht",
+    "forbidden": "Du hast keinen Zugriff auf diese Notiz",
+    "ambiguous": "Mehrere Notizen haben diesen Namen. Bette sie über das Slash-Menü ein, das die Notiz über ihre ID benennt",
+    "error": "Diese Notiz konnte nicht geladen werden",
+    "empty": "Diese Notiz ist leer",
+    "unsupported": "Diese Art von Notiz kann nicht eingebettet werden. Öffne sie, um sie zu sehen",
+    "section_not_found": "Dieser Abschnitt ist nicht mehr in der Notiz. Seine Überschrift wurde umbenannt oder entfernt",
+    "circular": "Diese Notiz wird bereits weiter oben angezeigt und daher nicht erneut eingebettet",
+    "public_unavailable": "Eingebetteter Inhalt, der auf dieser Seite nicht verfügbar ist",
+    "delete": "Diese eingebettete Notiz aus der Notiz entfernen",
+    "visibility": "Sichtbarkeit der Elemente"
   }
 }

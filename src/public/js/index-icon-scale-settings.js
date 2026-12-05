@@ -94,10 +94,14 @@ function applyIndexIconScale(scale) {
         /* Entries of the menus those toggles open, and of the create menu
            that shares their look (css/folders/actions-menu.css: a 15px slot) */
         .folder-actions-menu-item i,
-        .note-actions-menu-item i,
-        .create-menu-item i {
+        .note-actions-menu-item i {
             font-size: ${0.85 * s}em !important;
             width: ${15 * s}px !important;
+        }
+        .create-menu .create-menu-item i {
+            font-size: calc((var(--menus-font-size, 14px) + 2px) * ${s}) !important;
+            width: calc((var(--menus-font-size, 14px) + 2px) * ${s}) !important;
+            height: calc((var(--menus-font-size, 14px) + 2px) * ${s}) !important;
         }
 
         /* Search bar: scope toggles on the left, date filter and clear on the

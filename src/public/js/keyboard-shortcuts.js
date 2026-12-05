@@ -164,6 +164,20 @@
         return true;
     }
 
+    // Ctrl+P: the note's Print, instead of the browser printing the page
+    // around it (the tree, and the note cut at the bottom of its column).
+    // Only with a note on screen: on a Kanban or the phone's list, the
+    // browser keeps the key.
+    function printNoteShortcut() {
+        var noteId = typeof window.getDisplayedNoteId === 'function' ? window.getDisplayedNoteId() : null;
+        if (!noteId || typeof window.exportNoteToPrint !== 'function') return false;
+        var noteEntry = document.getElementById('entry' + noteId);
+        if (!noteEntry || !noteEntry.isConnected) return false;
+        if (window.innerWidth <= 800 && !document.body.classList.contains('note-open')) return false;
+        window.exportNoteToPrint(noteId, noteEntry.getAttribute('data-note-type') || 'markdown');
+        return true;
+    }
+
     // Alt+Shift+N: the creator of the type chosen in the shortcuts window
     // (#newNoteShortcutType, the account's new_note_shortcut_type setting)
     var NEW_NOTE_CREATORS = {
@@ -257,6 +271,20 @@
         if ((isMacPlatform ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)
             && !e.altKey && !e.shiftKey && key === 'e') {
             if (toggleMarkdownViewShortcut()) {
+                e.preventDefault();
+            }
+            return;
+        }
+
+        // Ctrl+P / Cmd+P prints the open note. Cmd only on a Mac, where
+        // Ctrl+P moves the caret up a line in a text field.
+        if ((isMacPlatform ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)
+            && !e.altKey && !e.shiftKey && key === 'p') {
+            if (e.repeat) {
+                e.preventDefault();
+                return;
+            }
+            if (printNoteShortcut()) {
                 e.preventDefault();
             }
             return;

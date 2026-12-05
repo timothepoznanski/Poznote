@@ -293,11 +293,14 @@ html[data-theme='dark'] .noteentry .cm-live-link[data-live-href^="index.php?kanb
 /* "Link to folder" opens this window on the folders: each text that differs
    comes in two spans, one per mode (modals.php) */
 .note-reference-modal-content .note-reference-for-folder,
-.note-reference-modal-content.is-folder-mode .note-reference-for-note {
+.note-reference-modal-content .note-reference-for-embed,
+.note-reference-modal-content.is-folder-mode .note-reference-for-note,
+.note-reference-modal-content.is-embed-mode .note-reference-for-note {
     display: none;
 }
 
-.note-reference-modal-content.is-folder-mode .note-reference-for-folder {
+.note-reference-modal-content.is-folder-mode .note-reference-for-folder,
+.note-reference-modal-content.is-embed-mode .note-reference-for-embed {
     display: inline;
 }
 

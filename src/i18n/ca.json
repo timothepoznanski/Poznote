@@ -227,7 +227,8 @@
       "remember_me_days": "Quant de temps manté la sessió iniciada marcar «Recorda'm» a la pàgina d'inici de sessió. Només val per als inicis de sessió amb contrasenya. Un inici de sessió SSO dura el que indica la targeta Durada de les sessions, a Configuració > Quant a, que es configura al fitxer .env. Canviar una contrasenya, o tancar la sessió d'un dispositiu des de Dispositius connectats, la tanca de seguida, sigui quina sigui la durada configurada aquí.",
       "display_profiles": "Deseu les mides de lletra, les mides de les icones i les tipografies d'aquest navegador amb un nom: un perfil per pantalla (portàtil, pantalla gran) o per a una presentació. Canvieu-hi amb un clic amb el botó de pantalla de la barra d'icones, a qualsevol pàgina.",
       "idle_signout": "Tanca la sessió d'aquest compte automàticament després d'aquest nombre de minuts sense fer servir Poznote, fins a 1440; 0 ho desactiva. Primer es desa la nota oberta. Les còpies fora de línia de les vostres notes es queden al navegador i no es poden obrir sense la vostra contrasenya, tret que trieu esborrar-les amb el paràmetre de sota. Només mentre Poznote està en línia: la versió fora de línia continua oberta fins que tanqueu la sessió vosaltres mateixos.",
-      "idle_signout_erase_offline": "Elimina també del navegador les còpies fora de línia de les vostres notes quan la sessió es tanca automàticament, com fa sempre el botó Tanca la sessió. Desactivat, es conserven, però ningú no les pot obrir sense la vostra contrasenya: la versió fora de línia la demana, i un compte que inicia la sessió per SSO no té accés fora de línia fins que torna a iniciar la sessió en línia."
+      "idle_signout_erase_offline": "Elimina també del navegador les còpies fora de línia de les vostres notes quan la sessió es tanca automàticament, com fa sempre el botó Tanca la sessió. Desactivat, es conserven, però ningú no les pot obrir sense la vostra contrasenya: la versió fora de línia la demana, i un compte que inicia la sessió per SSO no té accés fora de línia fins que torna a iniciar la sessió en línia.",
+      "pre7_conversion": "Vegeu, per a cada compte, quantes notes de text enriquit ha convertit a Markdown l’actualització a la 7.0, i suprimiu la còpia de seguretat desada d’abans de la conversió."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "En un mòbil, la barra d'eines de damunt del teclat té un botó + que obre el mateix menú, independentment d'aquest paràmetre."
@@ -340,7 +341,8 @@
       "session_lifetime": "Durada de les sessions",
       "remember_me_days": "Durada de «Recorda'm»",
       "idle_signout": "Tancament de sessió automàtic",
-      "idle_signout_erase_offline": "Esborra les notes fora de línia en tancar la sessió automàticament"
+      "idle_signout_erase_offline": "Esborra les notes fora de línia en tancar la sessió automàticament",
+      "pre7_conversion": "Conversió a la 7.0"
     },
     "default_credentials": {
       "both": "Aquest compte encara fa servir el nom d'usuari i la contrasenya per defecte. Qualsevol persona que pugui accedir a aquesta instància hi pot iniciar la sessió.",
@@ -382,6 +384,7 @@
     "value_help": {
       "font_size_notes": "Contingut de la nota",
       "font_size_sidebar": "Barra lateral",
+      "font_size_menus": "Menús",
       "font_size_code_blocks": "Blocs de codi",
       "font_size_folder_path": "Ruta de la carpeta",
       "font_size_tags": "Etiquetes",
@@ -619,6 +622,7 @@
       "font_size_default": "per defecte ({{size}} px)",
       "note_font_size": "{{size}} px",
       "sidebar_font_size": "{{size}} px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}} px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -926,7 +930,8 @@
       "converting": "S'està convertint...",
       "error": "No s'ha pogut fer la conversió. Torneu-ho a provar.",
       "no_note": "No hi ha cap nota oberta.",
-      "empty": "El porta-retalls és buit."
+      "empty": "El porta-retalls és buit.",
+      "nothing": "El contingut enganxat no té cap text per inserir."
     },
     "insert_markdown": {
       "title": "Insereix Markdown",
@@ -1047,7 +1052,8 @@
         "sidebar": "Barra lateral",
         "task_lists": "Llistes de tasques",
         "code_blocks": "Blocs de codi",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notes incrustades"
       },
       "badge_all_visible": "Tot visible",
       "badge_hidden_count_admin": "{{count}} amagats ({{admin}} per l'administrador)",
@@ -1094,7 +1100,14 @@
       "tasklist_menu": "Menú d'opcions de la tasca (mòbil)",
       "tasklist_frame_color": "Color de prioritat del marc de les tasques",
       "note_id": "Mostra l'identificador de la nota",
-      "backlinks_mentions": "Text al voltant de cada retroenllaç"
+      "backlinks_mentions": "Text al voltant de cada retroenllaç",
+      "note_embed_border": "Marc",
+      "note_embed_header": "Fons de la capçalera",
+      "note_embed_icon": "Icona de la nota",
+      "note_embed_title": "Títol de la nota",
+      "note_embed_delete": "Botó Treu",
+      "note_embed_visibility": "Botó Visibilitat dels elements",
+      "note_embed_open": "Botó Obre la nota"
     },
     "icon_sidebar_order": {
       "title": "Disposició de la barra lateral d'icones",
@@ -1132,6 +1145,7 @@
       "title": "Mida de la lletra",
       "note_label": "Contingut de la nota (px):",
       "sidebar_label": "Barra lateral (px):",
+      "menus_label": "Menús (px):",
       "code_block_label": "Blocs de codi (px):",
       "folder_path_label": "Ruta de la carpeta (px):",
       "tags_label": "Etiquetes (px):",
@@ -1144,6 +1158,7 @@
       "help": {
         "note": "El text de les notes, a l'editor i a la previsualització.",
         "sidebar": "Els noms de les notes i carpetes a l'arbre de l'esquerra.",
+        "menus": "Els menús de l'arbre: el menú Crea (+) i els menús d'accions (⋮) de les notes i les carpetes.",
         "code_block": "El codi de les notes: blocs de codi i codi en línia.",
         "folder_path": "La insígnia de la carpeta sobre el títol de la nota, que indica on és.",
         "tags": "Les etiquetes sobre el títol de la nota, i el camp per afegir-ne una.",
@@ -1186,9 +1201,10 @@
     },
     "move_note_folder": {
       "title": "Mou la nota",
-      "workspace_destination": "Seleccioneu l'espai de treball de destinació:",
-      "target_folder": "Seleccioneu la carpeta de destinació:",
+      "workspace_label": "Espai de treball",
+      "folder_label": "Carpeta",
       "recent_folders": "Carpetes recents",
+      "all_folders": "Totes les carpetes",
       "filter_placeholder": "Filtra les carpetes o escriu un nom nou",
       "clear_filter": "Esborra el filtre",
       "no_match": "No hi ha cap carpeta coincident.",
@@ -1199,7 +1215,9 @@
       "new_workspace": "Espai de treball nou",
       "workspace_name_placeholder": "Nom de l'espai de treball",
       "enter_workspace_name": "Introduïu un nom per a l'espai de treball",
-      "enter_folder_name": "Introduïu un nom per a la carpeta"
+      "enter_folder_name": "Introduïu un nom per a la carpeta",
+      "destination": "Destinació",
+      "root_short": "Arrel"
     },
     "move_folder_files": {
       "title": "Moure tots els fitxers",
@@ -1310,7 +1328,7 @@
         "description": "Baixa un únic fitxer HTML amb les imatges incrustades (Base64). Els altres fitxers adjunts no s'hi inclouen."
       },
       "json": {
-        "title": "Baixa com a JSON",
+        "title": "Exporta com a JSON",
         "description": "Baixa les dades sense processar de la llista de tasques com a fitxer JSON"
       },
       "html_public": {
@@ -1855,6 +1873,8 @@
     "list": "Llista",
     "bullet_list": "Llista de pics",
     "numbered_list": "Llista numerada",
+    "lettered_list": "Llista amb lletres",
+    "roman_list": "Llista amb xifres romanes",
     "checklist": "Llista de comprovació",
     "done": "Fet",
     "image": "Imatge",
@@ -1888,6 +1908,7 @@
     "separator": "Separador",
     "link_to_note": "Enllaç a una nota",
     "link_to_folder": "Enllaç a una carpeta",
+    "note_embed": "Incrusta una nota",
     "link_to_attachment": "Enllaç a fitxer adjunt",
     "link": "Enllaç",
     "cancel": "Cancel·la",
@@ -1965,7 +1986,8 @@
     "copy": "Copia",
     "cut": "Retalla",
     "paste": "Enganxa",
-    "paste_blocked": "El navegador no permet que el Poznote llegeixi el porta-retalls aquí. Feu servir {{shortcut}} per enganxar."
+    "paste_blocked": "El navegador no permet que el Poznote llegeixi el porta-retalls aquí. Feu servir {{shortcut}} per enganxar.",
+    "git_file": "Fitxer d’un repositori Git"
   },
   "api": {
     "settings": {
@@ -2091,7 +2113,8 @@
       "share_note": "Comparteix",
       "copy_as_markdown": "Copia com a Markdown",
       "copied_as_markdown": "Copiat com a Markdown",
-      "copy_as_markdown_failed": "No s'ha pogut copiar la nota"
+      "copy_as_markdown_failed": "No s'ha pogut copiar la nota",
+      "export": "Exporta"
     },
     "share_modal": {
       "description": "Un URL compartit crea un enllaç públic a aquesta nota. Un cop creat l'URL, hi podreu afegir més opcions, com ara protegir la nota amb una contrasenya o personalitzar l'URL de compartició.",
@@ -2301,12 +2324,19 @@
     "remove_border": "Elimina la vora",
     "add_border_no_padding": "Afegeix una vora sense farciment",
     "remove_border_no_padding": "Elimina la vora sense farciment",
+    "add_link": "Afegeix un enllaç",
+    "edit_link": "Edita l'enllaç",
+    "remove_link": "Elimina l'enllaç",
     "delete_image": "Suprimeix la imatge",
     "image_copied": "S'ha copiat la imatge",
     "copy_failed": "No s'ha pogut copiar la imatge.",
     "copy_blocked": "El navegador només permet que el Poznote copiï imatges amb HTTPS.",
     "link_modal": {
-      "url_label": "Introduïu l'URL:"
+      "title_add": "Afegiment d'un enllaç a la imatge",
+      "title_edit": "Edició de l'enllaç de la imatge",
+      "url_label": "Introduïu l'URL:",
+      "url_placeholder": "https://www.exemple.cat",
+      "description": "Un clic a la imatge obre aquest enllaç en una pestanya nova."
     }
   },
   "backup_export": {
@@ -2892,8 +2922,11 @@
       "text_via_folder_disabled": "Aquesta nota és inaccessible actualment. La podeu tornar a fer accessible a través de la compartició de la carpeta.",
       "text_via_folder_parent_disabled": "Aquesta nota és inaccessible perquè la compartició de la carpeta s'ha fet inaccessible. Torneu a fer accessible la compartició de la carpeta per restablir-ne l'accés.",
       "delete": "Revoca",
+      "delete_help": "Només s'elimina l'enllaç públic, no el contingut: la vostra nota o carpeta es queda tal com és. L'enllaç deixa de funcionar definitivament i se'n perd la configuració (token, contrasenya, permisos). Tornar a compartir més endavant crea un enllaç nou.",
       "disable": "Fes-la inaccessible",
-      "enable": "Torna-la a fer accessible"
+      "disable_help": "L'enllaç públic deixa de funcionar de moment. La vostra nota o carpeta no es toca, i l'enllaç conserva la seva adreça i configuració: podreu tornar-lo accessible més endavant.",
+      "enable": "Torna-la a fer accessible",
+      "enable_help": "L'enllaç públic torna a funcionar, a la mateixa adreça i amb la mateixa configuració."
     },
     "password_modal": {
       "title": "Contrasenya",
@@ -3732,6 +3765,29 @@
       "quota_unlimited": "Il·limitat",
       "quota_percent_used": "{{percent}}% ocupat",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversió a la 7.0",
+      "description": "Poznote 7.0 ha convertit les notes de text enriquit a Markdown i ha conservat una còpia de cada compte d’abans de la conversió. Quan hàgiu comprovat el resultat, la podeu suprimir per alliberar espai al disc.",
+      "where_folder": "Carpeta",
+      "where_folder_hint": "a la carpeta data de la instal·lació",
+      "where_backup": "Còpia de seguretat",
+      "where_zip": "tot el compte abans de la conversió, es pot restaurar a Poznote 6",
+      "where_originals": "Notes originals",
+      "where_html": "l’HTML de cada nota convertida",
+      "where_report": "Informe",
+      "where_report_text": "el que Markdown no ha pogut conservar, nota per nota",
+      "table_converted": "Notes convertides",
+      "table_backup": "Còpia abans de la 7.0",
+      "table_folder": "Carpeta",
+      "delete_all": "Suprimeix totes les còpies",
+      "no_backup": "Cap",
+      "deleted": "Suprimit",
+      "in_progress": "Conversió en curs, torneu-ho a provar més tard",
+      "delete_failed": "No s’ha pogut suprimir la carpeta",
+      "delete_confirm_user": "Voleu suprimir la còpia de conversió 7.0 de {{user}}? La còpia i l’HTML original de les seves notes es perdran definitivament.",
+      "delete_confirm_all": "Voleu suprimir la còpia de conversió 7.0 de tots els comptes? Les còpies i l’HTML original de les notes convertides es perdran definitivament.",
+      "nothing_left": "Cap compte té còpia de conversió 7.0."
     }
   },
   "activity_log": {
@@ -4509,7 +4565,7 @@
     "keep_mine": "Conserva la meva versió",
     "discard_confirm": "Si torneu a carregar, es descartaran els canvis que heu fet aquí. Voleu continuar?",
     "discard_title": "Voleu descartar els canvis no desats?",
-    "note_refreshed": "S'ha actualitzat amb els canvis fets fora d'aquesta pestanya.",
+    "note_refreshed": "S'està actualitzant perquè la nota s'ha modificat en un altre lloc...",
     "note_merged": "S'ha combinat amb els canvis fets fora d'aquesta pestanya.",
     "note_changed_conflict": "Aquesta nota s'ha modificat fora d'aquesta pestanya mentre teníeu canvis no desats aquí. Els dos conjunts de canvis se superposen i no s'han pogut combinar automàticament."
   },
@@ -5534,6 +5590,7 @@
     },
     "save_note": "Desa la nota",
     "snapshot": "Desa una revisió de la nota",
+    "print_note": "Imprimeix la nota",
     "search_replace": "Cerca i substitueix a la nota",
     "note_nav": "Nota anterior o següent de la carpeta",
     "note_scroll": "Desplaça la nota amunt o avall",
@@ -6112,5 +6169,51 @@
     "backup": "Al servidor es conserva una còpia de seguretat completa del vostre compte, feta just abans de la conversió. Per tornar a la versió 6, restaureu-la en una instància de Poznote 6.",
     "download": "Baixeu la còpia de seguretat",
     "close": "Entesos"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Fitxer d’un repositori Git",
+      "label": "Adreça del fitxer",
+      "help": "Enganxeu l’adreça del fitxer tal com la mostra el vostre navegador a GitHub, GitLab, Forgejo o Gitea. Per quedar-vos només amb algunes línies, feu clic al número de la primera línia al lloc i després Maj+clic al de l’última, i l’adreça acaba amb #L10-L40. Un repositori públic no necessita res més. Un de privat es llegeix amb el testimoni de Git Sync del vostre compte, al mateix amfitrió.",
+      "insert": "Insereix",
+      "token_settings": "Configureu el testimoni de Git Sync"
+    },
+    "loading": "S’està obtenint…",
+    "refresh": "Actualitza des del repositori",
+    "refreshed": "Bloc de codi actualitzat",
+    "up_to_date": "Ja està al dia",
+    "errors": {
+      "unsupported_url": "Aquesta adreça no és la d’un fitxer d’un repositori GitHub, GitLab, Forgejo o Gitea.",
+      "not_found": "No s’ha trobat el fitxer o la branca. Un repositori privat només es pot llegir amb el testimoni de Git Sync del vostre compte, al mateix amfitrió.",
+      "not_found_token": "No s’ha trobat el fitxer o la branca, o el vostre testimoni de Git Sync no pot llegir aquest repositori.",
+      "no_access": "L’amfitrió del repositori ha denegat l’accés a aquest fitxer.",
+      "too_large": "Aquest fitxer supera 1 MB.",
+      "not_text": "Aquest fitxer no és un fitxer de text.",
+      "lines_out_of_range": "El fitxer té menys línies que l’interval demanat.",
+      "blocked": "El servidor no té permís per accedir a aquest amfitrió. Un administrador ho pot permetre a Paràmetres > Accés a la xarxa local.",
+      "unreachable": "L’amfitrió del repositori no ha respost. Torneu-ho a provar més tard.",
+      "source_missing": "No s’ha trobat cap bloc de codi just a sobre d’aquesta línia d’origen.",
+      "changed": "La nota ha canviat mentrestant. Torneu a actualitzar."
+    },
+    "refresh_confirm": {
+      "button": "Actualitza",
+      "message": "Sense testimoni, GitHub accepta 60 sol·licituds per hora per a tot el servidor Poznote, compartides entre tots els seus usuaris, i una actualització en fa servir dues. Aquest límit el fixa GitHub, no Poznote. Quan es fa servir el testimoni de Git Sync del vostre compte, GitHub l’apuja a 5.000 sol·licituds per hora.\n\nUn repositori privat només es pot llegir amb el testimoni de Git Sync del vostre compte, al mateix amfitrió que la vostra configuració de Git Sync. Els fitxers estan limitats a 1 MB de text."
+    }
+  },
+  "note_embed": {
+    "modal_title": "Incrusta una nota",
+    "embed_section": "Incrusta una secció",
+    "open": "Obre la nota",
+    "not_found": "Aquesta nota no existeix, o s'ha suprimit",
+    "forbidden": "No teniu accés a aquesta nota",
+    "ambiguous": "Diverses notes tenen aquest nom. Incrusteu-la des del menú /, que designa la nota pel seu identificador",
+    "error": "No s'ha pogut carregar aquesta nota",
+    "empty": "Aquesta nota és buida",
+    "unsupported": "Aquest tipus de nota no es pot incrustar. Obriu-la per veure-la",
+    "section_not_found": "Aquesta secció ja no és a la nota. El seu títol s'ha canviat o suprimit",
+    "circular": "Aquesta nota ja es mostra més amunt, per tant no s'incrusta de nou",
+    "public_unavailable": "Contingut incrustat no disponible en aquesta pàgina",
+    "delete": "Treu aquesta nota incrustada de la nota",
+    "visibility": "Visibilitat dels elements"
   }
 }

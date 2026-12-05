@@ -14,7 +14,8 @@
 import { EditorSelection } from '@codemirror/state'
 
 const QUOTE_RE = /^(?: {0,3}>[ \t]?)*/
-const ITEM_RE = /^([ \t]*)(?:[-*+]|(\d{1,9})[.)])(?=[ \t]|$)/
+// (a lettered or roman marker keeps its place like a number: lettered-list.js)
+const ITEM_RE = /^([ \t]*)(?:[-*+]|(\d{1,9}|[a-zA-Z]|[ivxlcdm]{2,8}|[IVXLCDM]{2,8})[.)])(?=[ \t]|$)/
 const FENCE_RE = /^[ \t]*(`{3,}|~{3,})/
 
 function indentWidth(text) {

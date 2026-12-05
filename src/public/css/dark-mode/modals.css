@@ -443,10 +443,6 @@ html[data-theme='dark'] #moveNoteFolderModal .modal-content label {
     color: var(--pz-text);
 }
 
-html[data-theme='dark'] #moveNoteFolderModal .move-note-recent-label {
-    color: var(--pz-text);
-}
-
 html[data-theme='dark'] #moveNoteFolderModal .move-note-inline-create-toggle {
     color: var(--pz-accent-text);
 }
@@ -461,17 +457,6 @@ html[data-theme='dark'] #moveNoteFolderModal .move-note-inline-create button.btn
 
 html[data-theme='dark'] #moveNoteFolderModal .move-note-inline-create button.btn-cancel:hover {
     background-color: rgba(var(--pz-highlight-rgb), 0.08);
-}
-
-html[data-theme='dark'] #moveNoteFolderModal .move-note-recent-folder {
-    border-color: var(--pz-border);
-}
-
-html[data-theme='dark'] #moveNoteFolderModal .move-note-recent-folder:hover,
-html[data-theme='dark'] #moveNoteFolderModal .move-note-recent-folder.is-selected {
-    background: rgba(var(--pz-accent-text-rgb), 0.16);
-    border-color: var(--pz-accent-text);
-    color: var(--pz-text-strong);
 }
 
 /* ============================================

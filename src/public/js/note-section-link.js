@@ -244,6 +244,9 @@
         const heading = target.closest(panel.headingSelector) ||
             codeMirrorHeadingLineUnder(target);
         if (!heading) return null;
+        // A heading of an embedded note (js/note-embed.js) is not a section
+        // of this one
+        if (heading.closest('.note-embed')) return null;
 
         const noteElement = getVisibleNoteElement();
         if (!noteElement || !noteElement.contains(heading)) return null;

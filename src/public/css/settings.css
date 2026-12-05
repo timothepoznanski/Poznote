@@ -2615,15 +2615,67 @@ a.settings-storage-row:focus-visible {
     max-width: 640px;
 }
 
+/* Conversion to 7.0: at the top of the screen and never taller than it (the
+   overlay pads 20px above and 16px below), the table taking what is left and
+   scrolling inside, so the dialog itself never needs scrolling */
+#pre7ConversionModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    max-height: calc(100vh - 36px);
+    max-height: calc(100dvh - 36px);
+    margin: 0 auto;
+}
+
+#pre7ConversionModal .modal-content > * {
+    flex-shrink: 0;
+}
+
+#pre7ConversionModal .modal-content > p {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+#pre7ConversionModal .orphan-scanner-results {
+    flex: 1 1 auto;
+    flex-shrink: 1;
+    min-height: 96px;
+    max-height: none;
+}
+
+/* A phone has no room for the table under the explanation: the dialog grows
+   and the overlay scrolls, as for the other dialogs */
+@media (max-width: 800px) {
+    #pre7ConversionModal .modal-content {
+        max-height: none;
+    }
+
+    #pre7ConversionModal .orphan-scanner-results {
+        max-height: 50vh;
+    }
+
+    /* Label above its value: two columns leave the value a few words a line */
+    #pre7ConversionModal .pre7-conversion-where {
+        grid-template-columns: 1fr;
+        row-gap: 0;
+    }
+
+    #pre7ConversionModal .pre7-conversion-where dd + dt {
+        margin-top: 8px;
+    }
+}
+
 /* Room between the outcome (or the table) and the buttons: .modal-buttons
    only pushes itself down with margin-top: auto, which is nothing here. */
 #disasterRecoveryModal .modal-buttons,
-#orphanScannerModal .modal-buttons {
+#orphanScannerModal .modal-buttons,
+#pre7ConversionModal .modal-buttons {
     margin-top: 20px;
 }
 
 /* .modal-buttons gives its buttons a display of their own */
-#orphanScannerModal .modal-buttons button[hidden] {
+#orphanScannerModal .modal-buttons button[hidden],
+#pre7ConversionModal .modal-buttons button[hidden] {
     display: none;
 }
 
@@ -2684,6 +2736,84 @@ a.settings-storage-row:focus-visible {
     font-family: monospace;
     font-size: 0.8rem;
     word-break: break-all;
+}
+
+/* Conversion to 7.0 (#pre7ConversionModal): where the files are, then the
+   same table as the orphan scanner */
+.pre7-conversion-where {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 12px 0 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius);
+    background: var(--pz-surface-sunken);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.pre7-conversion-where dt {
+    color: var(--pz-text-muted);
+}
+
+.pre7-conversion-where dd {
+    margin: 0;
+}
+
+.pre7-conversion-where dd span {
+    color: var(--pz-text-muted);
+}
+
+.pre7-conversion-where code,
+.pre7-conversion-path {
+    font-family: monospace;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.pre7-conversion-path span {
+    white-space: nowrap;
+}
+
+.pre7-conversion-path {
+    display: block;
+    margin-top: 2px;
+    color: var(--pz-text-subtle);
+    font-size: 0.78rem;
+}
+
+.pre7-conversion-table td {
+    vertical-align: middle;
+}
+
+.pre7-conversion-none {
+    color: var(--pz-text-subtle);
+}
+
+.pre7-conversion-action {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pre7-conversion-delete {
+    padding: 3px 10px;
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-surface);
+    color: var(--pz-danger-text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.pre7-conversion-delete:hover {
+    background: var(--pz-danger-soft);
+}
+
+.pre7-conversion-delete:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
 /* The note before the logo dialog: three buttons on one row on a computer.

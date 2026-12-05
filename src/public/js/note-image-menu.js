@@ -22,6 +22,7 @@ function reinitializeImageClickHandlers() {
     if (!imageClickHandlerInitialized) {
         // Capture phase, ahead of the attachment, table and insert menus that
         // also listen on the document
+        document.addEventListener('mousedown', handleLinkedImageMouseDown, true);
         document.addEventListener('click', handleImageClick, true);
         document.addEventListener('contextmenu', handleImageContextMenu, true);
 
@@ -137,6 +138,29 @@ function buildImageMenuHTML(img) {
         `;
     }
 
+    // The image's link, written around it in the Markdown source
+    // ([![alt](src)](url)). A left click follows it (handleImageClick).
+    const editableLink = typeof getEditableImageLink === 'function' ? getEditableImageLink(img) : null;
+    if (editableLink && !editableLink.url) {
+        menuHTML += `
+            <div class="image-menu-item" data-action="add-link">
+                <i class="lucide lucide-link"></i>
+                ${t('image_menu.add_link', null, 'Add link')}
+            </div>
+        `;
+    } else if (editableLink) {
+        menuHTML += `
+            <div class="image-menu-item" data-action="add-link">
+                <i class="lucide lucide-link"></i>
+                ${t('image_menu.edit_link', null, 'Edit link')}
+            </div>
+            <div class="image-menu-item" data-action="remove-link">
+                <i class="lucide lucide-unlink"></i>
+                ${t('image_menu.remove_link', null, 'Remove link')}
+            </div>
+        `;
+    }
+
     // Delete at the end
     if (isSourceBackedMarkdownPreviewImage) {
         menuHTML += `
@@ -215,6 +239,10 @@ function handleImageMenuAction(action, img, e) {
         toggleImageBorderNoPadding(img);
     } else if (action === 'delete-image') {
         deleteImage(img);
+    } else if (action === 'add-link') {
+        addOrEditImageLink(img);
+    } else if (action === 'remove-link') {
+        removeImageLink(img);
     }
 }
 
@@ -260,6 +288,38 @@ function openImageLink(href) {
 }
 
 /**
+ * The address of the link an image is drawn in: its <a> in the preview. In
+ * the editor's Live preview and Rich text views the picture is a widget that
+ * the link's mark does not wrap, so the address is read in the source, where
+ * the image is the whole text of its link ([![alt](src)](url)). Empty when
+ * the image has no link.
+ * @param {HTMLImageElement} img
+ * @returns {string}
+ */
+function getImageLink(img) {
+    const link = img.closest('a[href], [data-live-href]');
+    if (link) return link.tagName === 'A' ? link.href : (link.getAttribute('data-live-href') || '');
+    if (img.classList.contains('cm-live-image') && typeof window.getMarkdownImageLink === 'function') {
+        const source = window.getMarkdownImageLink(img);
+        return source && source.url ? source.url : '';
+    }
+    return '';
+}
+
+/**
+ * The press of a left click on an image with a link: the click follows the
+ * link, so the editor must not take the press first. In Live preview it put
+ * the caret in the link, which showed its source in place of the picture.
+ */
+function handleLinkedImageMouseDown(event) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const img = getMenuImageFromTarget(event.target);
+    if (!img || !img.closest('.noteentry') || !getImageLink(img)) return;
+    event.preventDefault();
+    event.stopPropagation();
+}
+
+/**
  * Left click on an image: follow its link in a new tab. Without a link the
  * click goes on like any other click, except on touch screens where it opens
  * the menu.
@@ -270,13 +330,13 @@ function handleImageClick(event) {
     const img = getMenuImageFromTarget(event.target);
     if (!img) return;
 
-    const link = img.closest('a[href]');
+    const link = getImageLink(img);
     if (link) {
         // Keeps the editor's link handling (and the browser) from acting on it too
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
-        openImageLink(link.href);
+        openImageLink(link);
         return;
     }
 

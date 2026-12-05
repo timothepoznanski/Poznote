@@ -82,9 +82,9 @@ test('html to markdown: text that would read as Markdown is escaped', function (
 1\\. no
 \\- no
 \\> no
-a\\*b_c snake_case \\_x\\_ [x\\](y) \\<tag> \\$HOME 5\\$ \\~\\~ \\=\\= \\\\back \\`t\\`
+a\\*b_c snake_case \\_x\\_ \\[x\\](y) \\<tag> \\$HOME 5\\$ \\~\\~ \\=\\= \\\\back \\`t\\`
 \\---
-[ ] box', $r['markdown']);
+\\[ \\] box', $r['markdown']);
     assertSame([], $r['losses']);
 });
 
@@ -269,4 +269,60 @@ test('html to markdown: text typed into a blank line is kept', function () {
 test('html to markdown: a list straight inside a list keeps its lines in a cell', function () {
     // Wikipedia and Chrome's indent put a <ul> in a <ul> with no <li> around it
     assertSame("| h |\n| --- |\n| A<br>• x<br>• y<br>• z |", poznoteHtmlToMarkdown('<table><tr><td>h</td></tr><tr><td><div>A</div><ul><li>x</li><ul><li>y</li></ul><li>z</li></ul></td></tr></table>'));
+});
+
+// Word and Outlook write a list as paragraphs styled "mso-list", the bullet
+// or number typed in a span styled "mso-list:Ignore" ("Insert rich text").
+test('html to markdown: Word list paragraphs become a nested list', function () {
+    $item = static fn($level, $marker, $text) => "<p class=MsoListParagraph style='margin-left:" . (36 * $level) . "pt;text-indent:-18.0pt;mso-list:l0 level$level lfo1'><![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>$marker<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp; </span></span></span><![endif]>$text<o:p></o:p></p>";
+    $r = poznoteHtmlToMarkdownWithReport('<p class=MsoNormal>Intro<o:p></o:p></p>'
+        . $item(1, '·', 'First <b>bold</b>') . $item(2, 'o', 'Nested') . $item(1, '·', 'Second')
+        . '<p class=MsoNormal>Outro<o:p></o:p></p>');
+    assertSame('Intro
+
+- First **bold**
+  - Nested
+- Second
+
+Outro', $r['markdown']);
+
+    $r = poznoteHtmlToMarkdownWithReport($item(1, '3.', 'Three') . $item(1, '4.', 'Four'));
+    assertSame('3. Three
+4. Four', $r['markdown']);
+});
+
+test('html to markdown: a Word list item without its marker span', function () {
+    $r = poznoteHtmlToMarkdownWithReport("<p style='mso-list:l1 level1 lfo2'>·&nbsp;&nbsp; Plain marker</p><p style='mso-list:l1 level1 lfo2'>·&nbsp;Second</p><p style='mso-list:none'>· not a list</p>");
+    assertSame('- Plain marker
+- Second
+
+· not a list', $r['markdown']);
+});
+
+// Lettered and roman lists: "a." / "i." in Markdown, read by both parsers
+test('html to markdown: lettered and roman lists keep their markers', function () {
+    $r = poznoteHtmlToMarkdownWithReport('<ol type="a"><li>x</li><li>y<ol type="i"><li>one</li><li>two</li></ol></li></ol><ol style="list-style-type: upper-roman"><li>I</li><li>II</li></ol>');
+    assertSame('a. x
+b. y
+   i. one
+   ii. two
+
+I. I
+II. II', $r['markdown']);
+    assertSame([], $r['losses']);
+});
+
+test('html to markdown: a Word list numbered with letters', function () {
+    $item = static fn($level, $marker, $text) => "<p class=MsoListParagraph style='mso-list:l0 level$level lfo1'><span style='mso-list:Ignore'>$marker<span>&nbsp;</span></span>$text</p>";
+    $r = poznoteHtmlToMarkdownWithReport($item(1, 'a)', 'First') . $item(1, 'b)', 'Second') . $item(2, 'i.', 'Roman'));
+    assertSame('a) First
+b) Second
+   i. Roman', $r['markdown']);
+});
+
+test('markdown parser: lettered and roman lists', function () {
+    assertSame('<ol type="a" class="md-ol md-ol-lower-alpha"><li data-line="0">x</li><li data-line="1">y<ol type="i" class="md-ol md-ol-lower-roman"><li data-line="2">one</li></ol></li></ol>', parseMarkdown("a. x\nb. y\n   i. one"));
+    assertSame('<ol type="A" class="md-ol md-ol-upper-alpha md-ol-paren"><li data-line="0">A</li><li data-line="1">I</li></ol>', parseMarkdown("A) A\nI) I"));
+    // A list starts at a, A, i or I: initials and abbreviations stay text
+    assertSame('<p data-line="0">M. Dupont<br>c. 1900</p>', parseMarkdown("M. Dupont\nc. 1900"));
 });

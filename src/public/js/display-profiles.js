@@ -34,6 +34,7 @@
     var KEYS = [
         { key: 'note_font_size', fallback: '15', kind: 'int', cssVar: '--note-font-size' },
         { key: 'sidebar_font_size', fallback: '13', kind: 'int', cssVar: '--sidebar-font-size' },
+        { key: 'menus_font_size', fallback: '14', kind: 'int', cssVar: '--menus-font-size' },
         { key: 'code_block_font_size', fallback: '15', kind: 'int', cssVar: '--code-block-font-size' },
         { key: 'folder_path_font_size', fallback: '13', kind: 'int', cssVar: '--folder-path-font-size' },
         { key: 'tags_font_size', fallback: '13', kind: 'int', cssVar: '--tags-font-size' },

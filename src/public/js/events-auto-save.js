@@ -595,23 +595,9 @@ function emergencySave(noteId) {
             ent = entryElem.innerHTML;
         }
     } else {
-        // An Excalidraw note is still saved as the HTML of its entry: it
-        // holds the preview image and the hidden drawing data
-        if (typeof cleanSearchHighlightsFromElement === 'function') {
-            ent = cleanSearchHighlightsFromElement(entryElem);
-        } else {
-            ent = entryElem.innerHTML;
-        }
-        // Strip non-breaking spaces before <br>: injected &nbsp; used to
-        // accumulate across save/reload cycles
-        ent = ent.replace(/(?:&nbsp;|\u00A0)*<br\s*[\/]?>/gi, "<br>");
-        // Until 6.81.4 the outline flashed the heading a link scrolled to by
-        // writing a background on the heading itself, and never removed the
-        // transition, so any save made meanwhile kept them. The flash is an
-        // overlay now; this strips what those saves left in the note.
-        ent = ent
-            .replace(/\s*(?:transition:\s*background-color 0\.3s ease(?: 0s)?|background-color:\s*rgba\(0,\s*125,\s*184,\s*0\.1\))\s*;?/gi, '')
-            .replace(/\s+style=""/g, '');
+        // A drawing note: its content is never sent from this page, only its
+        // title and tags (see saveNoteToServer() in js/notes.js)
+        ent = null;
     }
 
     const tags = tagsElem ? tagsElem.value : '';
@@ -646,6 +632,10 @@ function emergencySave(noteId) {
         editor_session_id: (typeof window.getCurrentEditorSessionId === 'function') ? window.getCurrentEditorSessionId() : '',
         content_format: 'markdown' // as in saveNoteToServer()
     };
+    if (ent === null) {
+        delete updates.content;
+        delete updates.content_format;
+    }
 
     // Never overwrite an edit made elsewhere on the way out either (409 is
     // then silently accepted: nobody is left to arbitrate).
@@ -671,6 +661,11 @@ function emergencySave(noteId) {
         return;
     } catch (err) {
         console.error('[Poznote Auto-Save] Fetch strategy failed:', err);
+    }
+
+    // The two fallbacks only carry the content, which a drawing note never sends
+    if (ent === null) {
+        return;
     }
 
     // Strategy 2: Fallback to sendBeacon with FormData
@@ -1178,6 +1173,14 @@ function pushDraftToServer(noteId, draft, ifVersion, retriedLock) {
     }
     if (draft.meta && draft.meta.format === 'markdown') {
         updates.content_format = 'markdown';
+    }
+    // A drawing note never sends its content (see saveNoteToServer() in
+    // js/notes.js), whatever a draft written by an older version holds
+    const draftEntry = document.getElementById('entry' + noteId);
+    const draftNoteType = draftEntry ? (draftEntry.getAttribute('data-note-type') || '') : '';
+    if (draftEntry && draftNoteType !== 'markdown' && draftNoteType !== 'tasklist') {
+        delete updates.content;
+        delete updates.content_format;
     }
     return fetch('/api/v1/notes/' + encodeURIComponent(noteId), {
         method: 'PATCH',

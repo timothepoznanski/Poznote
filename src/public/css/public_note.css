@@ -85,9 +85,8 @@ body.public-note-page {
 }
 
 /* A Markdown note is rendered exactly as its preview in the app: the content
-   carries .markdown-preview, so css/markdown.css styles it, and the generic
-   content rules of this file are kept for the other types of note (a task
-   list, a drawing, :not(.markdown-preview)). What the preview gets from the editor around it
+   carries .markdown-preview, so css/markdown.css styles it. What the preview
+   gets from the editor around it
    (css/notes/noteentry.css: the note's font, colour and size, at the 15px
    default since the owner's own size lives in their browser, and the heading
    sizes) is given here. */
@@ -119,7 +118,7 @@ body.public-note-page {
 }
 
 /* css/checklists.css: list items and nested lists */
-.public-note .content.public-note-markdown ul:not(.checklist):not(.task-list) > li:not(.checklist-item):not(.task-list-item),
+.public-note .content.public-note-markdown ul:not(.task-list) > li:not(.task-list-item),
 .public-note .content.public-note-markdown ol > li {
     margin-top: 4px;
     margin-bottom: 4px;
@@ -149,6 +148,15 @@ body.public-note-page {
 
 .public-note .content.public-note-markdown ol > li::marker {
     content: counters(item, ".") ". ";
+}
+
+/* css/markdown.css (md-ol): lists numbered with letters or roman numerals */
+.public-note .content.public-note-markdown ol.md-ol > li::marker {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.public-note .content.public-note-markdown ol.md-ol ol:not(.md-ol) > li::marker {
+    content: counter(item) ". ";
 }
 
 /* css/code-blocks.css: inline code and code blocks */
@@ -464,52 +472,6 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
     }
 }
 
-/* Code block styles for public notes */
-.public-note .content:where(:not(.markdown-preview)) code {
-    background-color: transparent;
-    padding: 2px 6px;
-    font-family: "Segoe UI Mono", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace !important;
-    font-size: 0.9em;
-    color: var(--pz-text);
-    border-radius: var(--pz-radius-sm);
-}
-
-.public-note .content:where(:not(.markdown-preview)) pre {
-    font-family: "Segoe UI Mono", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace !important;
-    background: var(--pz-surface);
-    padding: 30px !important;
-    padding-bottom: 20px !important;
-    border-radius: var(--pz-radius-sm);
-    overflow-x: auto;
-    margin: 0.75em 0;
-    position: relative;
-    border: 1px solid var(--pz-border-light);
-    white-space: pre-wrap !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    font-size: var(--code-block-font-size, 15px) !important;
-    color: var(--pz-text);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* Extra padding for code blocks with language badge */
-.public-note .content:where(:not(.markdown-preview)) pre[data-language] {
-    padding-top: 32px;
-}
-
-.public-note .content:where(:not(.markdown-preview)) pre code {
-    background-color: transparent;
-    padding: 0 !important;
-    color: inherit;
-    border-radius: 0!important;
-    border: none;
-    display: block;
-    line-height: 1.4;
-    white-space: inherit !important;
-    font-size: inherit !important;
-}
-
 /* Remove Highlight.js background in public notes */
 .public-note .content pre code.hljs,
 .public-note .content pre .hljs {
@@ -574,60 +536,6 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
     display: block;
     stroke: currentColor;
     fill: none;
-}
-
-/* Blockquote styles */
-.public-note .content:where(:not(.markdown-preview)) blockquote {
-    border-left: 4px solid var(--pz-border);
-    padding-left: 16px;
-    margin: 1em 0;
-    color: var(--pz-text-muted);
-    font-style: italic;
-}
-
-/* List styles */
-.public-note .content:where(:not(.markdown-preview)) ul,
-.public-note .content:where(:not(.markdown-preview)) ol {
-    margin: 1em 0;
-    padding-left: 2em;
-    line-height: 1.6;
-}
-
-.public-note .content:where(:not(.markdown-preview)) li {
-    margin: 0.5em 0;
-}
-
-/* Task list styles */
-.public-note .content:where(:not(.markdown-preview)) ul.task-list {
-    list-style: none;
-    padding-left: 0;
-}
-
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item {
-    list-style: none;
-    position: relative;
-    padding-left: 0;
-}
-
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item input[type="checkbox"] {
-    margin-right: 0.8em;
-    cursor: pointer;
-    vertical-align: middle;
-    display: inline-block;
-}
-
-/* Nested task lists need indentation */
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item>ul.task-list,
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item>ul,
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item>ol {
-    padding-left: 1.5em;
-    margin: 0.5em 0;
-}
-
-/* Style for checked task items */
-.public-note .content:where(:not(.markdown-preview)) li.task-list-item input[type="checkbox"]:checked+span {
-    text-decoration: line-through;
-    color: var(--pz-text-muted);
 }
 
 /* Tasklist note styles (JSON-based tasklists) */
@@ -809,28 +717,6 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
     color: var(--pz-task-priority);
 }
 
-
-/* Horizontal rule */
-.public-note .content:where(:not(.markdown-preview)) hr {
-    border: 0;
-    border-top: 2px solid var(--pz-border);
-    margin: 2em 0;
-}
-
-/* Text formatting */
-.public-note .content:where(:not(.markdown-preview)) strong {
-    font-weight: var(--pz-weight-bold);
-}
-
-.public-note .content:where(:not(.markdown-preview)) em {
-    font-style: italic;
-}
-
-.public-note .content:where(:not(.markdown-preview)) del {
-    text-decoration: line-through;
-    color: var(--pz-text-subtle);
-}
-
 /* Links */
 .public-note .content a {
     color: var(--pz-accent-text);
@@ -839,19 +725,6 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
 
 .public-note .content a:hover {
     text-decoration: underline;
-}
-
-/* Headings in content */
-.public-note .content:where(:not(.markdown-preview)) h1 {
-    font-size: 2em;
-    font-weight: var(--pz-weight-bold);
-    margin: 1em 0 0.67em;
-}
-
-.public-note .content:where(:not(.markdown-preview)) h2 {
-    font-size: 1.5em;
-    font-weight: var(--pz-weight-bold);
-    margin: 1.15em 0 0.75em;
 }
 
 /* Line under H1 and H2 of a Markdown note, like in the app. The owner's
@@ -865,31 +738,6 @@ body:not(.markdown-no-heading-underline) .public-note .content.public-note-markd
 body:not(.markdown-no-heading-underline) .public-note .content.public-note-markdown h2 {
     border-bottom: 1px solid var(--pz-border);
     padding-bottom: 0.3em;
-}
-
-.public-note .content:where(:not(.markdown-preview)) h3 {
-    font-size: 1.25em;
-    font-weight: var(--pz-weight-bold);
-    margin: 1.25em 0 0.83em;
-}
-
-.public-note .content:where(:not(.markdown-preview)) h4 {
-    font-size: 1em;
-    font-weight: var(--pz-weight-bold);
-    margin: 1.5em 0 1em;
-}
-
-.public-note .content:where(:not(.markdown-preview)) h5 {
-    font-size: 0.875em;
-    font-weight: var(--pz-weight-bold);
-    margin: 2em 0 1.33em;
-}
-
-.public-note .content:where(:not(.markdown-preview)) h6 {
-    font-size: 0.75em;
-    font-weight: var(--pz-weight-bold);
-    margin: 2.5em 0 1.67em;
-    color: var(--pz-text-muted);
 }
 
 /* Callout text at the size of the note, as in the app, where the note's font
@@ -970,19 +818,6 @@ body:not(.markdown-no-heading-underline) .public-note .content.public-note-markd
 html[data-theme='dark'] #heading-copy-toast {
     background: var(--pz-border-strong);
     color: var(--pz-text-strong);
-}
-
-/* Paragraphs */
-.public-note .content:where(:not(.markdown-preview)) p {
-    margin: 0;
-    line-height: 1.2;
-}
-
-/* Blank lines to preserve spacing in markdown */
-.public-note .content:where(:not(.markdown-preview)) p.blank-line {
-    margin: 0;
-    min-height: 1.2em; /* Match the line-height */
-    line-height: 1.2;
 }
 
 .public-note-attachments-row {
@@ -1148,29 +983,6 @@ html[data-theme='dark'] .public-note audio::-webkit-media-controls-panel {
     background: var(--pz-surface-strong);
 }
 
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) pre {
-    background-color: var(--pz-code-bg);
-    border-color: var(--pz-border);
-    color: var(--pz-text-muted);
-}
-
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) code:not([class*="hljs"]):not([class*="language-"]) {
-    background-color: var(--pz-surface);
-    color: var(--pz-text);
-    border-color: var(--pz-border);
-}
-
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) pre code:not([class*="hljs"]):not([class*="language-"]) {
-    background-color: transparent;
-    color: var(--pz-text-muted);
-    border-color: transparent;
-}
-
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) pre code[class*="language-"],
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) code[class*="language-"] {
-    color: var(--pz-syntax-text);
-}
-
 
 html[data-theme='dark'] .public-task-edit-title {
     color: var(--pz-text);
@@ -1203,11 +1015,6 @@ html[data-theme='dark'] .public-task-edit-cancel:hover {
 
 :where(html[data-theme='dark']) :where(.public-note .content) table th {
     background-color: var(--pz-surface);
-}
-
-html[data-theme='dark'] .public-note .content:where(:not(.markdown-preview)) blockquote {
-    border-left-color: var(--pz-border);
-    color: var(--pz-text);
 }
 
 /* Text pasted from external editors carries near-black inline colors (e.g.

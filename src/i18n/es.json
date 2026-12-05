@@ -583,7 +583,8 @@
       "remember_me_days": "Cuánto tiempo mantiene la sesión abierta marcar «Recordarme» en la página de inicio de sesión. Solo vale para los inicios de sesión con contraseña. Un inicio de sesión SSO dura lo que indica la tarjeta Duración de las sesiones, en Ajustes > Acerca de, que se configura en el archivo .env. Cambiar una contraseña, o cerrar la sesión de un dispositivo desde Dispositivos conectados, la cierra de inmediato, sea cual sea la duración configurada aquí.",
       "display_profiles": "Guarde los tamaños de fuente, los tamaños de iconos y las fuentes de este navegador con un nombre: un perfil por pantalla (portátil, pantalla grande) o para una presentación. Cambie entre ellos con un clic con el botón de pantalla de la barra de iconos, en cualquier página.",
       "idle_signout": "Cerrar la sesión de esta cuenta automáticamente tras este número de minutos sin usar Poznote, hasta 1440; 0 lo desactiva. Primero se guarda la nota abierta. Las copias sin conexión de tus notas se quedan en el navegador y no se pueden abrir sin tu contraseña, salvo que elijas borrarlas con el ajuste de abajo. Solo mientras Poznote está en línea: la versión sin conexión sigue abierta hasta que cierres la sesión tú mismo.",
-      "idle_signout_erase_offline": "Eliminar también del navegador las copias sin conexión de tus notas cuando se cierra la sesión automáticamente, como hace siempre el botón Cerrar sesión. Desactivado, se conservan, pero nadie puede abrirlas sin tu contraseña: la versión sin conexión la pide, y una cuenta que inicia sesión por SSO no tiene acceso sin conexión hasta que vuelve a iniciar sesión en línea."
+      "idle_signout_erase_offline": "Eliminar también del navegador las copias sin conexión de tus notas cuando se cierra la sesión automáticamente, como hace siempre el botón Cerrar sesión. Desactivado, se conservan, pero nadie puede abrirlas sin tu contraseña: la versión sin conexión la pide, y una cuenta que inicia sesión por SSO no tiene acceso sin conexión hasta que vuelve a iniciar sesión en línea.",
+      "pre7_conversion": "Ver, para cada cuenta, cuántas notas de texto enriquecido convirtió a Markdown la actualización a la 7.0, y eliminar la copia de seguridad guardada de antes de la conversión."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "En el móvil, la barra de herramientas sobre el teclado tiene un botón + que abre el mismo menú, sea cual sea este ajuste."
@@ -720,7 +721,8 @@
       "session_lifetime": "Duración de las sesiones",
       "remember_me_days": "Duración de «Recordarme»",
       "idle_signout": "Cierre de sesión automático",
-      "idle_signout_erase_offline": "Borrar las notas sin conexión al cerrar la sesión automáticamente"
+      "idle_signout_erase_offline": "Borrar las notas sin conexión al cerrar la sesión automáticamente",
+      "pre7_conversion": "Conversión a la 7.0"
     },
     "default_credentials": {
       "both": "Esta cuenta sigue usando el nombre de usuario y la contraseña predeterminados. Cualquiera que pueda acceder a esta instancia puede iniciar sesión.",
@@ -743,6 +745,7 @@
     "value_help": {
       "font_size_notes": "Contenido de la nota",
       "font_size_sidebar": "Barra lateral",
+      "font_size_menus": "Menús",
       "font_size_code_blocks": "Bloques de código",
       "font_size_folder_path": "Ruta de la carpeta",
       "font_size_tags": "Etiquetas",
@@ -1018,6 +1021,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1463,7 +1467,8 @@
       "converting": "Convirtiendo...",
       "error": "La conversión falló. Inténtalo de nuevo.",
       "no_note": "No hay ninguna nota abierta.",
-      "empty": "El portapapeles está vacío."
+      "empty": "El portapapeles está vacío.",
+      "nothing": "El contenido pegado no tiene texto que insertar."
     },
     "insert_markdown": {
       "title": "Insertar Markdown",
@@ -1584,7 +1589,8 @@
         "sidebar": "Barra lateral",
         "task_lists": "Listas de tareas",
         "code_blocks": "Bloques de código",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notas incrustadas"
       },
       "check_all": "Marcar todo",
       "uncheck_all": "Desmarcar todo",
@@ -1631,7 +1637,14 @@
       "tasklist_menu": "Menú de opciones de la tarea (móvil)",
       "tasklist_frame_color": "Color de prioridad del marco de las tareas",
       "note_id": "Mostrar el identificador de la nota",
-      "backlinks_mentions": "Texto alrededor de cada retroenlace"
+      "backlinks_mentions": "Texto alrededor de cada retroenlace",
+      "note_embed_border": "Marco",
+      "note_embed_header": "Fondo del encabezado",
+      "note_embed_icon": "Icono de la nota",
+      "note_embed_title": "Título de la nota",
+      "note_embed_delete": "Botón Quitar",
+      "note_embed_visibility": "Botón Visibilidad de elementos",
+      "note_embed_open": "Botón Abrir la nota"
     },
     "icon_sidebar_order": {
       "title": "Diseño de la barra de iconos",
@@ -1669,6 +1682,7 @@
       "title": "Tamaño de fuente",
       "note_label": "Contenido de la nota (px):",
       "sidebar_label": "Barra lateral (px):",
+      "menus_label": "Menús (px):",
       "default_value": "{{size}} px es el valor predeterminado",
       "preview": "Vista previa",
       "code_block_label": "Bloques de código (px):",
@@ -1681,6 +1695,7 @@
       "help": {
         "note": "El texto de las notas, en el editor y en la vista previa.",
         "sidebar": "Los nombres de las notas y carpetas en el árbol de la izquierda.",
+        "menus": "Los menús del árbol: el menú Crear (+) y los menús de acciones (⋮) de notas y carpetas.",
         "code_block": "El código de las notas: bloques de código y código en línea.",
         "folder_path": "La insignia de la carpeta sobre el título de la nota, que indica dónde está.",
         "tags": "Las etiquetas sobre el título de la nota, y el campo para añadir una.",
@@ -1723,9 +1738,10 @@
     },
     "move_note_folder": {
       "title": "Mover nota",
-      "workspace_destination": "Seleccionar destino del espacio de trabajo:",
-      "target_folder": "Seleccionar carpeta de destino:",
+      "workspace_label": "Espacio de trabajo",
+      "folder_label": "Carpeta",
       "recent_folders": "Carpetas recientes",
+      "all_folders": "Todas las carpetas",
       "filter_placeholder": "Filtrar carpetas o escribir un nombre nuevo",
       "clear_filter": "Limpiar el filtro",
       "no_match": "Ninguna carpeta coincide.",
@@ -1736,7 +1752,9 @@
       "new_workspace": "Nuevo espacio de trabajo",
       "workspace_name_placeholder": "Nombre del espacio de trabajo",
       "enter_workspace_name": "Por favor ingresa un nombre de espacio de trabajo",
-      "enter_folder_name": "Por favor ingresa un nombre de carpeta"
+      "enter_folder_name": "Por favor ingresa un nombre de carpeta",
+      "destination": "Destino",
+      "root_short": "Raíz"
     },
     "move_folder_files": {
       "title": "Mover todos los archivos",
@@ -1836,7 +1854,7 @@
         "description": "Descargar como un único archivo HTML con imágenes integradas (Base64). No se incluyen otros archivos adjuntos."
       },
       "json": {
-        "title": "Descargar como JSON",
+        "title": "Exportar como JSON",
         "description": "Descargar los datos sin procesar de la lista de tareas como archivo JSON"
       },
       "html_public": {
@@ -2390,6 +2408,8 @@
     "list": "Lista",
     "bullet_list": "Lista con viñetas",
     "numbered_list": "Lista numerada",
+    "lettered_list": "Lista con letras",
+    "roman_list": "Lista con números romanos",
     "checklist": "Lista de verificación",
     "done": "Hecho",
     "image": "Imagen",
@@ -2423,6 +2443,7 @@
     "separator": "Separador",
     "link_to_note": "Enlace a nota",
     "link_to_folder": "Enlace a una carpeta",
+    "note_embed": "Insertar nota",
     "link_to_attachment": "Enlace a adjunto",
     "link": "Enlace",
     "cancel": "Cancelar",
@@ -2501,7 +2522,8 @@
     "copy": "Copiar",
     "cut": "Cortar",
     "paste": "Pegar",
-    "paste_blocked": "El navegador no permite que Poznote lea el portapapeles aquí. Usa {{shortcut}} para pegar."
+    "paste_blocked": "El navegador no permite que Poznote lea el portapapeles aquí. Usa {{shortcut}} para pegar.",
+    "git_file": "Archivo de un repositorio Git"
   },
   "api": {
     "settings": {
@@ -2627,7 +2649,8 @@
       "share_note": "Compartir",
       "copy_as_markdown": "Copiar como Markdown",
       "copied_as_markdown": "Copiado como Markdown",
-      "copy_as_markdown_failed": "No se ha podido copiar la nota"
+      "copy_as_markdown_failed": "No se ha podido copiar la nota",
+      "export": "Exportar"
     },
     "share_modal": {
       "description": "Una URL compartida crea un enlace público a esta nota. Una vez creada la URL, se ofrecerán otras opciones, como proteger la nota con contraseña o personalizar la URL compartida.",
@@ -2722,12 +2745,19 @@
     "remove_border": "Eliminar borde",
     "add_border_no_padding": "Agregar borde sin relleno",
     "remove_border_no_padding": "Eliminar borde sin relleno",
+    "add_link": "Añadir enlace",
+    "edit_link": "Editar enlace",
+    "remove_link": "Eliminar enlace",
     "delete_image": "Eliminar imagen",
     "image_copied": "Imagen copiada",
     "copy_failed": "No se pudo copiar la imagen.",
     "copy_blocked": "El navegador solo permite a Poznote copiar imágenes mediante HTTPS.",
     "link_modal": {
-      "url_label": "Introduce la URL:"
+      "title_add": "Añadir enlace a la imagen",
+      "title_edit": "Editar enlace de la imagen",
+      "url_label": "Introduce la URL:",
+      "url_placeholder": "https://www.ejemplo.com",
+      "description": "Un clic en la imagen abre este enlace en una pestaña nueva."
     }
   },
   "backup_export": {
@@ -3314,8 +3344,11 @@
       "text_via_folder_disabled": "Esta nota está actualmente inaccesible. Puede volver a hacerla accesible a través del recurso compartido de su carpeta.",
       "text_via_folder_parent_disabled": "Esta nota está inaccesible porque el recurso compartido de su carpeta se ha hecho inaccesible. Vuelva a hacer accesible el recurso compartido de la carpeta para restaurar el acceso.",
       "delete": "Revocar",
+      "delete_help": "Solo se elimina el enlace público, no el contenido: su nota o carpeta se queda como está. El enlace deja de funcionar definitivamente y se pierden sus ajustes (token, contraseña, permisos). Compartir de nuevo más tarde crea un enlace nuevo.",
       "disable": "Hacer inaccesible",
-      "enable": "Hacer accesible de nuevo"
+      "disable_help": "El enlace público deja de funcionar por ahora. Su nota o carpeta no se toca, y el enlace conserva su dirección y sus ajustes: podrá volver a hacerlo accesible más tarde.",
+      "enable": "Hacer accesible de nuevo",
+      "enable_help": "El enlace público vuelve a funcionar, en la misma dirección y con los mismos ajustes."
     },
     "password_modal": {
       "title": "Contraseña",
@@ -4246,6 +4279,29 @@
       "quota_unlimited": "Ilimitado",
       "quota_percent_used": "{{percent}} % usado",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversión a la 7.0",
+      "description": "Poznote 7.0 convirtió las notas de texto enriquecido a Markdown y guardó una copia de cada cuenta de antes de la conversión. Cuando haya comprobado el resultado, puede eliminarla para liberar espacio en disco.",
+      "where_folder": "Carpeta",
+      "where_folder_hint": "en la carpeta data de la instalación",
+      "where_backup": "Copia de seguridad",
+      "where_zip": "toda la cuenta antes de la conversión, restaurable en Poznote 6",
+      "where_originals": "Notas originales",
+      "where_html": "el HTML de cada nota convertida",
+      "where_report": "Informe",
+      "where_report_text": "lo que Markdown no pudo conservar, nota por nota",
+      "table_converted": "Notas convertidas",
+      "table_backup": "Copia antes de la 7.0",
+      "table_folder": "Carpeta",
+      "delete_all": "Eliminar todas las copias",
+      "no_backup": "Ninguna",
+      "deleted": "Eliminada",
+      "in_progress": "Conversión en curso, inténtelo más tarde",
+      "delete_failed": "No se pudo eliminar la carpeta",
+      "delete_confirm_user": "¿Eliminar la copia de conversión 7.0 de {{user}}? La copia y el HTML original de sus notas se perderán definitivamente.",
+      "delete_confirm_all": "¿Eliminar la copia de conversión 7.0 de todas las cuentas? Las copias y el HTML original de las notas convertidas se perderán definitivamente.",
+      "nothing_left": "Ninguna cuenta tiene copia de conversión 7.0."
     }
   },
   "activity_log": {
@@ -4889,7 +4945,7 @@
     "keep_mine": "Conservar mi versión",
     "discard_confirm": "Al recargar se descartarán los cambios que hiciste aquí. ¿Continuar?",
     "discard_title": "¿Descartar los cambios sin guardar?",
-    "note_refreshed": "Actualizada con los cambios hechos fuera de esta pestaña.",
+    "note_refreshed": "Actualizando porque la nota se modificó en otro lugar...",
     "note_merged": "Fusionada con los cambios hechos fuera de esta pestaña.",
     "note_changed_conflict": "Esta nota se modificó fuera de esta pestaña mientras tienes cambios sin guardar aquí. Los dos conjuntos de cambios se solapan, por lo que no se pudieron fusionar automáticamente."
   },
@@ -5699,6 +5755,7 @@
     },
     "save_note": "Guardar la nota",
     "snapshot": "Guardar una revisión de la nota",
+    "print_note": "Imprimir la nota",
     "search_replace": "Buscar y reemplazar en la nota",
     "note_nav": "Nota anterior o siguiente de la carpeta",
     "note_scroll": "Desplazar la nota hacia arriba o hacia abajo",
@@ -6268,5 +6325,51 @@
     "backup": "En el servidor se guarda una copia de seguridad completa de tu cuenta, hecha justo antes de la conversión. Para volver a la versión 6, restáurala en una instancia de Poznote 6.",
     "download": "Descargar la copia de seguridad",
     "close": "Entendido"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Archivo de un repositorio Git",
+      "label": "Dirección del archivo",
+      "help": "Pega la dirección del archivo tal como la muestra tu navegador en GitHub, GitLab, Forgejo o Gitea. Para quedarte solo con algunas líneas, haz clic en el número de la primera línea en el sitio y luego Mayús+clic en el de la última, y la dirección termina en #L10-L40. Un repositorio público no necesita nada más. Uno privado se lee con el token de Git Sync de tu cuenta, en el mismo host.",
+      "insert": "Insertar",
+      "token_settings": "Configurar el token de Git Sync"
+    },
+    "loading": "Obteniendo…",
+    "refresh": "Actualizar desde el repositorio",
+    "refreshed": "Bloque de código actualizado",
+    "up_to_date": "Ya está al día",
+    "errors": {
+      "unsupported_url": "Esta dirección no es la de un archivo de un repositorio GitHub, GitLab, Forgejo o Gitea.",
+      "not_found": "Archivo o rama no encontrados. Un repositorio privado solo se puede leer con el token de Git Sync de tu cuenta, en el mismo host.",
+      "not_found_token": "Archivo o rama no encontrados, o tu token de Git Sync no puede leer este repositorio.",
+      "no_access": "El host del repositorio denegó el acceso a este archivo.",
+      "too_large": "Este archivo supera 1 MB.",
+      "not_text": "Este archivo no es un archivo de texto.",
+      "lines_out_of_range": "El archivo tiene menos líneas que el rango pedido.",
+      "blocked": "El servidor no tiene permiso para acceder a este host. Un administrador puede permitirlo en Configuración > Acceso a la red local.",
+      "unreachable": "El host del repositorio no respondió. Inténtalo más tarde.",
+      "source_missing": "No se encontró ningún bloque de código justo encima de esta línea de origen.",
+      "changed": "La nota cambió mientras tanto. Vuelve a actualizar."
+    },
+    "refresh_confirm": {
+      "button": "Actualizar",
+      "message": "Sin token, GitHub acepta 60 solicitudes por hora para todo el servidor Poznote, compartidas entre todos sus usuarios, y una actualización usa dos. Este límite lo fija GitHub, no Poznote. Cuando se usa el token de Git Sync de tu cuenta, GitHub lo eleva a 5000 solicitudes por hora.\n\nUn repositorio privado solo se puede leer con el token de Git Sync de tu cuenta, en el mismo host que tu configuración de Git Sync. Los archivos están limitados a 1 MB de texto."
+    }
+  },
+  "note_embed": {
+    "modal_title": "Insertar una nota",
+    "embed_section": "Insertar una sección",
+    "open": "Abrir la nota",
+    "not_found": "Esta nota no existe, o fue eliminada",
+    "forbidden": "No tienes acceso a esta nota",
+    "ambiguous": "Varias notas tienen este nombre. Insértala desde el menú /, que identifica la nota por su id",
+    "error": "No se pudo cargar esta nota",
+    "empty": "Esta nota está vacía",
+    "unsupported": "Este tipo de nota no se puede insertar. Ábrela para verla",
+    "section_not_found": "Esta sección ya no está en la nota. Su título se renombró o se eliminó",
+    "circular": "Esta nota ya se muestra más arriba, así que no se vuelve a insertar",
+    "public_unavailable": "Contenido insertado no disponible en esta página",
+    "delete": "Quitar esta nota incrustada de la nota",
+    "visibility": "Visibilidad de elementos"
   }
 }

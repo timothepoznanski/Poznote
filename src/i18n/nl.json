@@ -227,7 +227,8 @@
       "remember_me_days": "Hoe lang iemand ingelogd blijft als \"Ingelogd blijven\" op de inlogpagina is aangevinkt. Dit geldt alleen voor inloggen met een wachtwoord. Een aanmelding via SSO duurt zo lang als de sessieduur die in Instellingen > Over wordt getoond en in het .env-bestand is ingesteld. Een wachtwoord wijzigen, of een apparaat uitloggen via Verbonden apparaten, logt het direct uit, ongeacht de hier ingestelde duur.",
       "display_profiles": "Sla de lettergroottes, pictogramgroottes en lettertypen van deze browser op onder een naam: een profiel per scherm (laptop, groot scherm) of voor een presentatie. Wissel er met één klik tussen via de schermknop van de pictogrambalk, op elke pagina.",
       "idle_signout": "Automatisch uitloggen bij dit account na dit aantal minuten zonder Poznote te gebruiken, tot 1440; 0 zet het uit. De geopende notitie wordt eerst opgeslagen. De offline kopieën van je notities blijven in de browser en kunnen niet zonder je wachtwoord worden geopend, tenzij je ervoor kiest ze te wissen met de instelling hieronder. Alleen zolang Poznote online is: de offline versie blijft open tot je zelf uitlogt.",
-      "idle_signout_erase_offline": "Ook de offline kopieën van je notities uit de browser verwijderen als je automatisch wordt uitgelogd, zoals de knop Uitloggen altijd doet. Uitgeschakeld blijven ze bewaard, maar niemand kan ze openen zonder je wachtwoord: de offline versie vraagt erom, en een account dat via SSO inlogt krijgt geen offline toegang tot het weer online inlogt."
+      "idle_signout_erase_offline": "Ook de offline kopieën van je notities uit de browser verwijderen als je automatisch wordt uitgelogd, zoals de knop Uitloggen altijd doet. Uitgeschakeld blijven ze bewaard, maar niemand kan ze openen zonder je wachtwoord: de offline versie vraagt erom, en een account dat via SSO inlogt krijgt geen offline toegang tot het weer online inlogt.",
+      "pre7_conversion": "Bekijk per account hoeveel opgemaakte notities de update naar 7.0 naar Markdown heeft omgezet, en verwijder de back-up van vóór de conversie."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Op mobiel heeft de werkbalk boven het toetsenbord een knop + die hetzelfde menu opent, ongeacht deze instelling."
@@ -340,7 +341,8 @@
       "session_lifetime": "Sessieduur",
       "remember_me_days": "Duur van ingelogd blijven",
       "idle_signout": "Automatisch uitloggen",
-      "idle_signout_erase_offline": "Offline notities wissen bij automatisch uitloggen"
+      "idle_signout_erase_offline": "Offline notities wissen bij automatisch uitloggen",
+      "pre7_conversion": "Conversie naar 7.0"
     },
     "default_credentials": {
       "both": "Dit account gebruikt nog de gebruikersnaam en het wachtwoord waarmee het is geleverd. Iedereen die deze instantie kan bereiken, kan erop inloggen.",
@@ -382,6 +384,7 @@
     "value_help": {
       "font_size_notes": "Notitie-inhoud",
       "font_size_sidebar": "Zijbalk",
+      "font_size_menus": "Menu's",
       "font_size_code_blocks": "Codeblokken",
       "font_size_folder_path": "Mappad",
       "font_size_tags": "Tags",
@@ -619,6 +622,7 @@
       "font_size_default": "standaard ({{size}}px)",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -926,7 +930,8 @@
       "converting": "Omzetten...",
       "error": "Omzetten mislukt. Probeer het opnieuw.",
       "no_note": "Er is geen notitie geopend.",
-      "empty": "Het klembord is leeg."
+      "empty": "Het klembord is leeg.",
+      "nothing": "De geplakte inhoud bevat geen tekst om in te voegen."
     },
     "insert_markdown": {
       "title": "Markdown invoegen",
@@ -1047,7 +1052,8 @@
         "sidebar": "Zijbalk",
         "task_lists": "Takenlijsten",
         "code_blocks": "Codeblokken",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Ingesloten notities"
       },
       "badge_all_visible": "Alles zichtbaar",
       "badge_hidden_count_admin": "{{count}} verborgen ({{admin}} door de beheerder)",
@@ -1094,7 +1100,14 @@
       "tasklist_menu": "Menu met taakopties (mobiel)",
       "tasklist_frame_color": "Prioriteitskleur van het taakkader",
       "note_id": "Notitie-id tonen",
-      "backlinks_mentions": "Tekst rond elke backlink"
+      "backlinks_mentions": "Tekst rond elke backlink",
+      "note_embed_border": "Kader",
+      "note_embed_header": "Achtergrond van de kopbalk",
+      "note_embed_icon": "Notitiepictogram",
+      "note_embed_title": "Notitietitel",
+      "note_embed_delete": "Knop Verwijderen",
+      "note_embed_visibility": "Knop Zichtbaarheid van elementen",
+      "note_embed_open": "Knop Notitie openen"
     },
     "icon_sidebar_order": {
       "title": "Indeling van de pictogrammenbalk",
@@ -1132,6 +1145,7 @@
       "title": "Lettergrootte",
       "note_label": "Notitie-inhoud (px):",
       "sidebar_label": "Zijbalk (px):",
+      "menus_label": "Menu's (px):",
       "code_block_label": "Codeblokken (px):",
       "folder_path_label": "Mappad (px):",
       "tags_label": "Tags (px):",
@@ -1144,6 +1158,7 @@
       "help": {
         "note": "De tekst van de notities, in de editor en het voorbeeld.",
         "sidebar": "De namen van de notities en mappen in de boom links.",
+        "menus": "De menu's van de boomstructuur: het menu Aanmaken (+) en de actiemenu's (⋮) van notities en mappen.",
         "code_block": "Code in de notities: codeblokken en inline code.",
         "folder_path": "Het mapbadge boven de titel van de notitie, dat laat zien waar de notitie staat.",
         "tags": "De tags boven de titel van de notitie, en het veld om er een toe te voegen.",
@@ -1186,9 +1201,10 @@
     },
     "move_note_folder": {
       "title": "Notitie verplaatsen",
-      "workspace_destination": "Kies de doelwerkruimte:",
-      "target_folder": "Kies de doelmap:",
+      "workspace_label": "Werkruimte",
+      "folder_label": "Map",
       "recent_folders": "Recente mappen",
+      "all_folders": "Alle mappen",
       "filter_placeholder": "Mappen filteren, of typ een nieuwe naam",
       "clear_filter": "Filter wissen",
       "no_match": "Geen overeenkomende map.",
@@ -1199,7 +1215,9 @@
       "new_workspace": "Nieuwe werkruimte",
       "workspace_name_placeholder": "Naam van de werkruimte",
       "enter_workspace_name": "Voer een naam voor de werkruimte in",
-      "enter_folder_name": "Voer een mapnaam in"
+      "enter_folder_name": "Voer een mapnaam in",
+      "destination": "Bestemming",
+      "root_short": "Hoofdmap"
     },
     "move_folder_files": {
       "title": "Alle bestanden verplaatsen",
@@ -1310,7 +1328,7 @@
         "description": "Downloaden als één HTML-bestand met ingesloten afbeeldingen (Base64). Andere bijlagen worden niet meegenomen."
       },
       "json": {
-        "title": "Downloaden als JSON",
+        "title": "Exporteren als JSON",
         "description": "De ruwe gegevens van de takenlijst downloaden als JSON-bestand"
       },
       "html_public": {
@@ -1855,6 +1873,8 @@
     "list": "Lijst",
     "bullet_list": "Lijst met opsommingstekens",
     "numbered_list": "Genummerde lijst",
+    "lettered_list": "Lijst met letters",
+    "roman_list": "Lijst met Romeinse cijfers",
     "checklist": "Checklist",
     "done": "Klaar",
     "image": "Afbeelding",
@@ -1888,6 +1908,7 @@
     "separator": "Scheidingslijn",
     "link_to_note": "Link naar notitie",
     "link_to_folder": "Link naar map",
+    "note_embed": "Notitie insluiten",
     "link_to_attachment": "Link naar bijlage",
     "link": "Link",
     "cancel": "Annuleren",
@@ -1965,7 +1986,8 @@
     "copy": "Kopiëren",
     "cut": "Knippen",
     "paste": "Plakken",
-    "paste_blocked": "De browser staat Poznote hier niet toe het klembord te lezen. Gebruik {{shortcut}} om te plakken."
+    "paste_blocked": "De browser staat Poznote hier niet toe het klembord te lezen. Gebruik {{shortcut}} om te plakken.",
+    "git_file": "Bestand uit een Git-repository"
   },
   "api": {
     "settings": {
@@ -2091,7 +2113,8 @@
       "share_note": "Delen",
       "copy_as_markdown": "Kopiëren als Markdown",
       "copied_as_markdown": "Gekopieerd als Markdown",
-      "copy_as_markdown_failed": "De notitie kon niet worden gekopieerd"
+      "copy_as_markdown_failed": "De notitie kon niet worden gekopieerd",
+      "export": "Exporteren"
     },
     "share_modal": {
       "description": "Een gedeelde URL maakt een openbare link naar deze notitie. Zodra de URL is aangemaakt, kun je meer opties toevoegen, zoals de notitie beveiligen met een wachtwoord of de deel-URL aanpassen.",
@@ -2301,12 +2324,19 @@
     "remove_border": "Rand verwijderen",
     "add_border_no_padding": "Rand zonder opvulling toevoegen",
     "remove_border_no_padding": "Rand zonder opvulling verwijderen",
+    "add_link": "Link toevoegen",
+    "edit_link": "Link bewerken",
+    "remove_link": "Link verwijderen",
     "delete_image": "Afbeelding verwijderen",
     "image_copied": "Afbeelding gekopieerd",
     "copy_failed": "De afbeelding kon niet worden gekopieerd.",
     "copy_blocked": "De browser laat Poznote alleen afbeeldingen kopiëren via HTTPS.",
     "link_modal": {
-      "url_label": "Voer URL in:"
+      "title_add": "Link aan afbeelding toevoegen",
+      "title_edit": "Link van afbeelding bewerken",
+      "url_label": "Voer URL in:",
+      "url_placeholder": "https://www.example.com",
+      "description": "Een klik op de afbeelding opent deze link in een nieuw tabblad."
     }
   },
   "backup_export": {
@@ -2892,8 +2922,11 @@
       "text_via_folder_disabled": "Deze notitie is momenteel ontoegankelijk. Je kunt haar via de gedeelde map weer toegankelijk maken.",
       "text_via_folder_parent_disabled": "Deze notitie is ontoegankelijk omdat de gedeelde map ontoegankelijk is gemaakt. Maak de gedeelde map weer toegankelijk om de toegang te herstellen.",
       "delete": "Intrekken",
+      "delete_help": "Alleen de openbare link wordt verwijderd, niet de inhoud: je notitie of map blijft zoals hij is. De link werkt definitief niet meer en de instellingen (token, wachtwoord, rechten) gaan verloren. Later opnieuw delen maakt een nieuwe link.",
       "disable": "Ontoegankelijk maken",
-      "enable": "Weer toegankelijk maken"
+      "disable_help": "De openbare link werkt voorlopig niet meer. Je notitie of map blijft onaangeroerd en de link behoudt zijn adres en instellingen, zodat je hem later weer toegankelijk kunt maken.",
+      "enable": "Weer toegankelijk maken",
+      "enable_help": "De openbare link werkt weer, op hetzelfde adres en met dezelfde instellingen."
     },
     "password_modal": {
       "title": "Wachtwoord",
@@ -3732,6 +3765,29 @@
       "quota_unlimited": "Onbeperkt",
       "quota_percent_used": "{{percent}}% gebruikt",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "Conversie naar 7.0",
+      "description": "Poznote 7.0 heeft opgemaakte notities naar Markdown omgezet en van elk account een kopie van vóór de conversie bewaard. Heb je het resultaat gecontroleerd, dan kun je die verwijderen om schijfruimte vrij te maken.",
+      "where_folder": "Map",
+      "where_folder_hint": "in de datamap van de installatie",
+      "where_backup": "Back-up",
+      "where_zip": "het hele account vóór de conversie, terug te zetten in Poznote 6",
+      "where_originals": "Oorspronkelijke notities",
+      "where_html": "de HTML van elke omgezette notitie",
+      "where_report": "Rapport",
+      "where_report_text": "wat Markdown niet kon behouden, per notitie",
+      "table_converted": "Omgezette notities",
+      "table_backup": "Back-up vóór 7.0",
+      "table_folder": "Map",
+      "delete_all": "Alle back-ups verwijderen",
+      "no_backup": "Geen",
+      "deleted": "Verwijderd",
+      "in_progress": "Conversie bezig, probeer het later opnieuw",
+      "delete_failed": "De map kon niet worden verwijderd",
+      "delete_confirm_user": "De 7.0-conversieback-up van {{user}} verwijderen? De back-up en de oorspronkelijke HTML van de notities gaan definitief verloren.",
+      "delete_confirm_all": "De 7.0-conversieback-up van alle accounts verwijderen? De back-ups en de oorspronkelijke HTML van de omgezette notities gaan definitief verloren.",
+      "nothing_left": "Geen enkel account heeft een 7.0-conversieback-up."
     }
   },
   "activity_log": {
@@ -4509,7 +4565,7 @@
     "keep_mine": "Mijn versie behouden",
     "discard_confirm": "Opnieuw laden verwijdert de wijzigingen die je hier hebt gemaakt. Doorgaan?",
     "discard_title": "Niet-opgeslagen wijzigingen verwerpen?",
-    "note_refreshed": "Vernieuwd met wijzigingen die buiten dit tabblad zijn gemaakt.",
+    "note_refreshed": "Bezig met vernieuwen omdat de notitie elders is gewijzigd...",
     "note_merged": "Samengevoegd met wijzigingen die buiten dit tabblad zijn gemaakt.",
     "note_changed_conflict": "Deze notitie is buiten dit tabblad gewijzigd terwijl je hier niet-opgeslagen wijzigingen hebt. De twee sets wijzigingen overlappen, dus ze konden niet automatisch worden samengevoegd."
   },
@@ -5534,6 +5590,7 @@
     },
     "save_note": "De notitie opslaan",
     "snapshot": "Een revisie van de notitie opslaan",
+    "print_note": "De notitie afdrukken",
     "search_replace": "Zoeken en vervangen in de notitie",
     "note_nav": "Vorige of volgende notitie in de map",
     "note_scroll": "De notitie omhoog of omlaag scrollen",
@@ -6112,5 +6169,51 @@
     "backup": "Op de server staat een volledige back-up van je account, gemaakt vlak voor de omzetting. Om terug te gaan naar versie 6, zet je hem terug in een Poznote 6-instantie.",
     "download": "Back-up downloaden",
     "close": "Begrepen"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Bestand uit een Git-repository",
+      "label": "Adres van het bestand",
+      "help": "Plak het adres van het bestand zoals je browser het toont op GitHub, GitLab, Forgejo of Gitea. Wil je maar een paar regels, klik dan op de site op het nummer van de eerste regel en Shift-klik daarna op dat van de laatste, het adres eindigt dan op #L10-L40. Een openbare repository heeft verder niets nodig. Een privérepository wordt gelezen met het Git Sync-token van je account, op dezelfde host.",
+      "insert": "Invoegen",
+      "token_settings": "Git Sync-token instellen"
+    },
+    "loading": "Ophalen…",
+    "refresh": "Vernieuwen vanuit de repository",
+    "refreshed": "Codeblok bijgewerkt",
+    "up_to_date": "Al up-to-date",
+    "errors": {
+      "unsupported_url": "Dit adres is geen bestand van een GitHub-, GitLab-, Forgejo- of Gitea-repository.",
+      "not_found": "Bestand of branch niet gevonden. Een privérepository kan alleen gelezen worden met het Git Sync-token van je account, op dezelfde host.",
+      "not_found_token": "Bestand of branch niet gevonden, of je Git Sync-token kan deze repository niet lezen.",
+      "no_access": "De host van de repository weigerde toegang tot dit bestand.",
+      "too_large": "Dit bestand is groter dan 1 MB.",
+      "not_text": "Dit bestand is geen tekstbestand.",
+      "lines_out_of_range": "Het bestand heeft minder regels dan het gevraagde bereik.",
+      "blocked": "De server mag deze host niet bereiken. Een beheerder kan dit toestaan in Instellingen > Toegang tot het lokale netwerk.",
+      "unreachable": "De host van de repository antwoordde niet. Probeer het later opnieuw.",
+      "source_missing": "Er is geen codeblok gevonden direct boven deze bronregel.",
+      "changed": "De notitie is intussen gewijzigd. Vernieuw opnieuw."
+    },
+    "refresh_confirm": {
+      "button": "Vernieuwen",
+      "message": "Zonder token accepteert GitHub 60 verzoeken per uur voor de hele Poznote-server, gedeeld door alle gebruikers, en een vernieuwing gebruikt er twee. Deze limiet wordt door GitHub bepaald, niet door Poznote. Wordt het Git Sync-token van je account gebruikt, dan verhoogt GitHub hem naar 5.000 verzoeken per uur.\n\nEen privérepository kan alleen worden gelezen met het Git Sync-token van je account, op dezelfde host als je Git Sync-configuratie. Bestanden zijn beperkt tot 1 MB tekst."
+    }
+  },
+  "note_embed": {
+    "modal_title": "Een notitie insluiten",
+    "embed_section": "Een sectie insluiten",
+    "open": "Notitie openen",
+    "not_found": "Deze notitie bestaat niet, of is verwijderd",
+    "forbidden": "Je hebt geen toegang tot deze notitie",
+    "ambiguous": "Meerdere notities hebben deze naam. Sluit hem in via het slash-menu, dat de notitie bij haar id noemt",
+    "error": "Deze notitie kon niet worden geladen",
+    "empty": "Deze notitie is leeg",
+    "unsupported": "Dit soort notitie kan niet worden ingesloten. Open hem om hem te bekijken",
+    "section_not_found": "Deze sectie staat niet meer in de notitie. De kop is hernoemd of verwijderd",
+    "circular": "Deze notitie staat al hierboven en wordt daarom niet opnieuw ingesloten",
+    "public_unavailable": "Ingesloten inhoud die op deze pagina niet beschikbaar is",
+    "delete": "Deze ingesloten notitie uit de notitie verwijderen",
+    "visibility": "Zichtbaarheid van elementen"
   }
 }

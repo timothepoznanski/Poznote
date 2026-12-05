@@ -23,14 +23,14 @@
 #    sdiff .env .env.template  # Add any new variables to your .env
 #
 # Beta versions: to try new features before the stable release, replace the
-# webserver image tag ":6-rootless" with ":latest-and-beta-rootless" and the
-# mcp-server image tag ":6" with ":latest-and-beta". Both always point to the
+# webserver image tag ":7-rootless" with ":latest-and-beta-rootless" and the
+# mcp-server image tag ":7" with ":latest-and-beta". Both always point to the
 # newest version, beta or stable.
 # Details: https://github.com/timothepoznanski/poznote#beta-versions
 
 services:
   webserver:
-    image: ghcr.io/timothepoznanski/poznote:6-rootless
+    image: ghcr.io/timothepoznanski/poznote:7-rootless
     # To build from source instead of pulling the published image, replace
     # the image line above with:
     #   build:
@@ -60,7 +60,7 @@ services:
       start_period: 10s
 
   mcp-server:
-    image: ghcr.io/timothepoznanski/poznote-mcp:6
+    image: ghcr.io/timothepoznanski/poznote-mcp:7
     restart: always
     environment:
       POZNOTE_API_URL: http://webserver:8080/api/v1

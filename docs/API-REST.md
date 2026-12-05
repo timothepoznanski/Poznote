@@ -104,7 +104,7 @@ By default, the accepted JWT `aud` claim is the configured OIDC Client ID. If yo
 
 Poznote supports multiple user profiles, each with their own isolated data. For API calls that access **user data** (notes, folders, workspaces, tags, attachments, backups, settings, etc.), Basic Auth with an account password and internal service-token requests must include the `X-User-ID` header. OIDC Bearer JWT requests use the token-linked profile by default and only need `X-User-ID` when an admin token targets another profile. App passwords always act on the profile they belong to.
 
-Account-access grants configured in the web admin UI only apply to interactive browser sessions after login account selection. They do not allow non-admin API credentials to use `X-User-ID` for another profile. The same goes for a workspace another user shares with you: `GET /shared/with-me` lists it, but its notes are only reached from the web interface. API access to another user's data requires administrator credentials or the internal service token.
+Account-access grants configured in the web admin UI only apply to interactive browser sessions after login account selection. They do not allow non-admin API credentials to use `X-User-ID` for another profile. API access to another user's data requires administrator credentials or the internal service token, with one exception: a workspace another user shares with you, described below.
 
 ```bash
 curl -u 'username:password' -H "X-User-ID: 1" \
@@ -119,6 +119,24 @@ curl -u 'username:password' -H "X-User-ID: 1" \
 - **Shared endpoints**: `/api/v1/shared`, `/api/v1/shared/with-me`
 
 Use `GET /api/v1/users/profiles` to list available user profiles and their IDs.
+
+### Workspaces Shared With You
+
+A workspace another user shares with you (listed in `shared_workspaces` by [`GET /shared/with-me`](#list-items-shared-with-me)) is opened through the API with two headers: `X-User-ID` set to the owner's `owner_id`, and `X-Poznote-Shared-Workspace` set to the workspace name. Write a name with characters outside ASCII percent-encoded in UTF-8 (`Team%20%C3%9Cn%C3%AF`), and a `%` in the name as `%25`. Your own credentials authenticate the request: an app password, your account password, or an OIDC token.
+
+```bash
+curl -u 'bob:pzn_…' -H "X-User-ID: 1" -H "X-Poznote-Shared-Workspace: Ankh%20Labs" \
+  http://YOUR_SERVER/api/v1/notes
+```
+
+The request then runs exactly as the web interface does when you open that workspace from its menu:
+
+- Every list is limited to that workspace (a `workspace` parameter is replaced by it), and a note, folder or attachment of another workspace of the owner answers `403`. A body that names another workspace is refused, so nothing can be moved out of it.
+- Notes, folders, tags, tasks and attachments work as usual. What belongs to the owner's account is refused with `403`: trash, settings changes, workspace management, public share links, backups, Git sync and admin routes.
+- When the owner shared the workspace for reading only, every request that writes answers `403`.
+- The share is checked again on every request: once the owner stops sharing the workspace, the next request answers `403 This workspace is not shared with you`. That answer is the same whether the owner, the workspace or the share does not exist.
+
+`X-User-ID` must name the owner (`400` without it, and `400` if it names you: a workspace of your own needs no header). The internal service token cannot use the header. The endpoints about your own account (`/users/*`, `/system/*`, `/shared/*`) ignore it and always act on your account, so a client may send both headers on every request. A mention found in a shared workspace (`GET /mentions`) gives the `owner_user_id`, `workspace` and `note_id` needed to read the note this way.
 
 ---
 
@@ -216,6 +234,8 @@ curl -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/notes
 ```
 
+Each note carries its metadata, without the content: `heading`, `type`, `tags`, `folder`, `folder_id`, `workspace`, `created`, `updated`, `favorite`, `pinned`, `kanban_completed` (true when the note is marked completed on its folder's Kanban board) with `kanban_completed_at` (when it was marked, or null), `icon`, `icon_color`, `color`, `color_hex`, `content_width`, `title_color`, `title_size`, `display_order` and `dashboard_order`.
+
 The response carries `count`, the number of notes in this answer, and `total`, the number of notes the filters match, with `offset`, `limit` and `has_more`. A page is therefore never mistaken for the whole list: while `has_more` is true, ask again with `offset` raised by the page size.
 
 ```bash
@@ -298,7 +318,7 @@ Fetch the content of a template with `GET /notes/{id}`.
 GET /notes/{id}
 ```
 
-Get a specific note by ID, including its content.
+Get a specific note by ID, including its content, its `version` (also sent as an `ETag` header) and the same metadata as the list, `pinned`, `kanban_completed` and `kanban_completed_at` included.
 
 ```bash
 curl -u 'username:password' -H "X-User-ID: 1" \
@@ -882,7 +902,7 @@ curl -X PUT -u 'username:password' -H "X-User-ID: 1" \
 POST /notes/{id}/kanban-completed
 ```
 
-Mark a note as completed on the kanban board, or clear that state. Only the completion flag changes: the note's content and its `updated` timestamp are left untouched.
+Mark a note as completed on the kanban board, or clear that state. Only the completion flag changes: the note's content and its `updated` timestamp are left untouched. The state is read back as `kanban_completed` / `kanban_completed_at` in `GET /notes` and `GET /notes/{id}`.
 
 **Request Body (JSON):**
 
@@ -2078,7 +2098,65 @@ curl -u 'username:password' \
 }
 ```
 
-A shared workspace is listed so that a client knows it exists, it cannot be opened through the API. Its notes live in the owner's profile, and API credentials act on their own profile only, the same rule as for account-access grants (see [Multi-User Mode](#multi-user-mode)). Open it from the workspace menu of the web interface, under *Shared with me*. `read_only` is `true` when the owner lets this user read the workspace but not change it: every request that writes is then refused with a `403`.
+A shared workspace is opened with `X-User-ID` set to its `owner_id` and the `X-Poznote-Shared-Workspace` header, see [Workspaces Shared With You](#workspaces-shared-with-you). `read_only` is `true` when the owner lets this user read the workspace but not change it: every request that writes is then refused with a `403`.
+
+The notes and folders in `items` are public links the owner restricted to named users, you among them. Their content is read with the three endpoints below, by the link's `token`. They apply the checks of the shared page: the share exists and is not made inaccessible, you are one of its users, the note is not in the trash, not blocked from its folder share and not older than the owner's age filter. Anything else, an unknown token or a share restricted to other users, answers the same `404 Shared item not found`. Nothing is written through them.
+
+### Get a Note Shared With Me
+
+```
+GET /shared/with-me/notes/{token}
+```
+
+```bash
+curl -u 'bob:pzn_…' http://YOUR_SERVER/api/v1/shared/with-me/notes/abc123
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "owner_id": 1,
+  "owner_name": "alice",
+  "token": "abc123",
+  "access_mode": "read_only",
+  "note": {
+    "id": 12, "heading": "Roadmap", "type": "markdown", "workspace": "Poznote", "folder_id": null,
+    "linked_note_id": null, "icon": "lucide-file-text", "icon_color": null, "title_color": null, "title_size": null,
+    "created": "2026-11-02 09:12:00", "updated": "2026-12-04 17:40:11",
+    "content": "# Roadmap\n…",
+    "attachments": [
+      { "id": "6b13c1", "original_filename": "plan.pdf", "file_size": 48213, "file_type": "application/pdf",
+        "uploaded_at": "2026-12-04 17:39:58", "url": "http://YOUR_SERVER/api/v1/notes/12/attachments/6b13c1?token=abc123" }
+    ]
+  }
+}
+```
+
+`note` has the fields of [`GET /notes/{id}`](#get-note) that the shared page shows: not the owner's tags, favorites, order or lock. A shortcut shows the content of the note it points to, as the shared page does, with no attachments. Download an attachment from its `url` with your app password (with your account password, add `X-User-ID` set to your own id). Links to attachments inside `content` are written `/api/v1/notes/{id}/attachments/{id}`: add the share's `?token=` (or `?folder_token=` for a note of a shared folder) to fetch them.
+
+A note share that also has a password answers `403` with `"error": "share_password_required"` and its `url`: an API client has no page to type it in, so such a note is opened in a browser. The password of a shared folder does not apply to the users it is restricted to, as on the shared page.
+
+### Get a Folder Shared With Me
+
+```
+GET /shared/with-me/folders/{token}
+```
+
+Returns the shared `folder`, its subfolders at any depth in `folders` (with `parent_id`), and the notes they hold in `notes` (metadata only: `id`, `heading`, `type`, `folder_id`, `linked_note_id`, `icon`, `icon_color`, `created`, `updated`, `display_order`), plus `owner_id`, `owner_name`, `token` and `access_mode`.
+
+```bash
+curl -u 'bob:pzn_…' http://YOUR_SERVER/api/v1/shared/with-me/folders/team-docs
+```
+
+### Get a Note of a Folder Shared With Me
+
+```
+GET /shared/with-me/folders/{token}/notes/{noteId}
+```
+
+One note of that folder or its subfolders, with the same response as [Get a Note Shared With Me](#get-a-note-shared-with-me); attachment URLs carry `folder_token`. A note outside the folder answers `404`.
 
 ---
 
@@ -3001,6 +3079,43 @@ curl -X DELETE -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/workspaces/OldWorkspace
 ```
 
+### Workspace Shares
+
+```
+GET    /workspaces/{name}/shares
+PUT    /workspaces/{name}/shares
+DELETE /workspaces/{name}/shares
+```
+
+Read, set or stop the sharing of a workspace with other users of the instance, as *Share* does on the Workspaces page of the settings. Only the owner of the account manages its shares: these routes answer `403` for an account opened through *Note access* and inside a workspace shared with you, reading included.
+
+`PUT` replaces the list. `allowed_users` lists the user ids the workspace is shared with (from [`GET /users/profiles`](#user-profile)); those also in `read_only_users` can read it but not change it. Without `read_only_users`, users already shared with keep their permission and new ones can edit. An empty `allowed_users` stops sharing, like `DELETE`. Unknown or disabled accounts, and your own, are left out of what is recorded. Under tenant isolation, a user who is not an administrator cannot share (`403`). A list that holds anything but user ids answers `400`.
+
+```bash
+curl -X PUT -u 'username:password' -H "X-User-ID: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"allowed_users": [2, 3], "read_only_users": [3]}' \
+  http://YOUR_SERVER/api/v1/workspaces/Ankh%20Labs/shares
+```
+
+All three answer with the stored state:
+
+```json
+{
+  "success": true,
+  "workspace": "Ankh Labs",
+  "shared": true,
+  "allowed_users": [2, 3],
+  "read_only_users": [3],
+  "users": [
+    { "id": 2, "username": "bob", "display_name": "Bob", "read_only": false },
+    { "id": 3, "username": "carol", "display_name": "carol", "read_only": true }
+  ]
+}
+```
+
+The users then open the workspace from their own workspace menu, or through the API as described in [Workspaces Shared With You](#workspaces-shared-with-you).
+
 ---
 
 ## Tags
@@ -3601,6 +3716,29 @@ curl -X PUT -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/git-sync/config
 ```
 
+### Read a File of a Repository
+
+```
+POST /git-sync/file
+```
+
+Return the text of one file of a GitHub, GitLab or Forgejo / Gitea repository, as the "File from a Git repository" entry of the slash menu inserts it. Git Sync does not need to be configured: a public repository is read without a token. The account's Git Sync token is used only when the file is on the host of its Git Sync API base, and only for the owner of the account. Files are limited to 1 MB of UTF-8 text.
+
+**Request Body (JSON):**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `url` | string | Address of the file as the provider's web page shows it (`/blob/`, GitLab `/-/blob/`, Forgejo `/src/branch|tag|commit/`, or `raw.githubusercontent.com`). An anchor such as `#L10-L40` keeps those lines only. |
+
+**Response:** `content`, `language` (the fence language guessed from the file name, `text` when unknown), `repo`, `path`, `ref` (branch, tag or commit of the address), `commit` (full SHA the ref pointed at), `lines` (`[from, to]` or `null`) and `url`. Errors answer `success: false` with an `error` code: `unsupported_url` (400), `not_found` (404, also a private repository the token cannot see), `no_access` or `blocked` (403), `too_large` (413), `not_text` or `lines_out_of_range` (422), `unreachable` or `upstream` (502).
+
+```bash
+curl -X POST -u 'username:password' -H "X-User-ID: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://github.com/owner/repo/blob/main/docker-compose.yml#L1-L20"}' \
+  http://YOUR_SERVER/api/v1/git-sync/file
+```
+
 ---
 
 ## User Profile
@@ -4125,6 +4263,30 @@ curl -u 'username:password' \
   "success": true,
   "users": [
     {"user_id": 1, "total_files": 42, "orphans_found": 2, "orphans_deleted": 0, "files": ["a1b2c3.png", "d4e5f6.pdf"], "error": null}
+  ]
+}
+```
+
+### 7.0 Conversion Backups
+
+```
+GET /admin/pre7-conversion
+DELETE /admin/pre7-conversion[?user_id=N]
+```
+
+List, per account, what the 7.0 conversion of rich-text notes left in `data/users/{id}/pre-7.0-html/`: the number of notes converted, the original HTML files kept, the complete backup taken before the conversion (`poznote_backup_before_7.0.zip`) and the size of the folder. `DELETE` removes that folder, for the account named by `user_id` or for every account; it is not available with an app password, and an account being converted at that moment is skipped (`error: "conversion_in_progress"`).
+
+```bash
+curl -u 'username:password' \
+  http://YOUR_SERVER/api/v1/admin/pre7-conversion
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "users": [
+    {"user_id": 1, "username": "admin", "deleted": false, "error": null, "converted_notes": 12, "originals": 12, "backup_exists": true, "backup_size": 2483011, "backup_date": "2026-12-04T09:25:17+00:00", "folder_exists": true, "folder_size": 2551340}
   ]
 }
 ```
@@ -4664,6 +4826,8 @@ curl http://YOUR_SERVER/api_health.php
 | `POST` | `/admin/repair` | Repair database |
 | `GET` | `/admin/orphan-attachments` | List orphan attachment files |
 | `DELETE` | `/admin/orphan-attachments` | Delete orphan attachment files |
+| `GET` | `/admin/pre7-conversion` | List what the 7.0 conversion left per account |
+| `DELETE` | `/admin/pre7-conversion` | Delete the 7.0 conversion backup folder of one or every account |
 
 ### Public Shares
 | Method | Endpoint | Description |

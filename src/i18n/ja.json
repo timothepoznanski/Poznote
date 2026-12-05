@@ -227,7 +227,8 @@
       "remember_me_days": "ログインページで「ログインしたままにする」にチェックを入れたときに、ログイン状態が保たれる期間です。パスワードでのログインにだけ適用されます。SSO でのログインは、設定 > Poznoteについて の「セッションの有効期間」カードに表示される期間だけ続きます（この値は .env ファイルで設定します）。パスワードを変更するか、「接続中のデバイス」でデバイスをログアウトすると、ここでの設定にかかわらず、そのデバイスはすぐにログアウトされます。",
       "display_profiles": "このブラウザのフォントサイズ、アイコンサイズ、フォントを名前を付けて保存します。画面ごと(ノートPC、大画面)やプレゼンテーション用にプロファイルを作れます。どのページでもアイコンバーのモニターボタンからワンクリックで切り替えます。",
       "idle_signout": "Poznote をこの分数使用しないと、このアカウントから自動的にログアウトします（最大 1440、0 でオフ）。開いているノートは先に保存されます。ノートのオフラインコピーはブラウザーに残り、パスワードなしでは開けません（下の設定で削除を選んだ場合を除く）。Poznote がオンラインのときのみ有効で、オフライン版はご自身でログアウトするまで開いたままです。",
-      "idle_signout_erase_offline": "自動的にログアウトされたときにも、「ログアウト」ボタンと同じようにノートのオフラインコピーをブラウザーから削除します。オフのときは残りますが、パスワードなしでは誰も開けません。オフライン版はパスワードを求め、SSO でログインするアカウントは、再びオンラインでログインするまでオフラインでアクセスできません。"
+      "idle_signout_erase_offline": "自動的にログアウトされたときにも、「ログアウト」ボタンと同じようにノートのオフラインコピーをブラウザーから削除します。オフのときは残りますが、パスワードなしでは誰も開けません。オフライン版はパスワードを求め、SSO でログインするアカウントは、再びオンラインでログインするまでオフラインでアクセスできません。",
+      "pre7_conversion": "7.0 へのアップデートで Markdown に変換されたリッチテキストのノート数をアカウントごとに確認し、変換前に作成されたバックアップを削除します。"
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "モバイルでは、この設定に関係なく、キーボードの上のツールバーにある「+」ボタンから同じメニューを開けます。"
@@ -340,7 +341,8 @@
       "session_lifetime": "セッションの有効期間",
       "remember_me_days": "「ログインしたままにする」の期間",
       "idle_signout": "自動ログアウト",
-      "idle_signout_erase_offline": "自動ログアウト時にオフラインのノートを削除"
+      "idle_signout_erase_offline": "自動ログアウト時にオフラインのノートを削除",
+      "pre7_conversion": "7.0 への変換"
     },
     "default_credentials": {
       "both": "このアカウントのユーザー名とパスワードはインストール時のままです。このインスタンスにアクセスできる人なら誰でもログインできます。",
@@ -382,6 +384,7 @@
     "value_help": {
       "font_size_notes": "ノートの内容",
       "font_size_sidebar": "サイドバー",
+      "font_size_menus": "メニュー",
       "font_size_code_blocks": "コードブロック",
       "font_size_folder_path": "フォルダーのパス",
       "font_size_tags": "タグ",
@@ -619,6 +622,7 @@
       "font_size_default": "既定（{{size}}px）",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -926,7 +930,8 @@
       "converting": "変換中...",
       "error": "変換できませんでした。もう一度お試しください。",
       "no_note": "ノートが開かれていません。",
-      "empty": "クリップボードが空です。"
+      "empty": "クリップボードが空です。",
+      "nothing": "貼り付けた内容に挿入できるテキストがありません。"
     },
     "insert_markdown": {
       "title": "Markdownを挿入",
@@ -1047,7 +1052,8 @@
         "sidebar": "サイドバー",
         "task_lists": "タスクリスト",
         "code_blocks": "コードブロック",
-        "kanban": "かんばん"
+        "kanban": "かんばん",
+        "note_embeds": "埋め込みノート"
       },
       "badge_all_visible": "すべて表示",
       "badge_hidden_count_admin": "{{count}}件を非表示（うち管理者による非表示{{admin}}件）",
@@ -1094,7 +1100,14 @@
       "tasklist_menu": "タスクのオプションメニュー（モバイル）",
       "tasklist_frame_color": "タスクの枠の優先度の色",
       "note_id": "ノート ID を表示",
-      "backlinks_mentions": "各バックリンクの前後のテキスト"
+      "backlinks_mentions": "各バックリンクの前後のテキスト",
+      "note_embed_border": "枠",
+      "note_embed_header": "ヘッダーの背景",
+      "note_embed_icon": "ノートのアイコン",
+      "note_embed_title": "ノートのタイトル",
+      "note_embed_delete": "削除ボタン",
+      "note_embed_visibility": "要素の表示ボタン",
+      "note_embed_open": "ノートを開くボタン"
     },
     "icon_sidebar_order": {
       "title": "アイコンサイドバーのレイアウト",
@@ -1132,6 +1145,7 @@
       "title": "フォントサイズ",
       "note_label": "ノートの内容（px）：",
       "sidebar_label": "サイドバー（px）：",
+      "menus_label": "メニュー（px）：",
       "code_block_label": "コードブロック（px）：",
       "folder_path_label": "フォルダーのパス（px）：",
       "tags_label": "タグ（px）：",
@@ -1144,6 +1158,7 @@
       "help": {
         "note": "ノートの本文（エディターとプレビュー）。",
         "sidebar": "左側のツリーにあるノートとフォルダーの名前。",
+        "menus": "ツリーのメニュー：作成メニュー（+）と、ノートやフォルダーの操作メニュー（⋮）。",
         "code_block": "ノート内のコード：コードブロックとインラインコード。",
         "folder_path": "ノートのタイトルの上にある、ノートの場所を示すフォルダーのバッジ。",
         "tags": "ノートのタイトルの上にあるタグと、タグを追加する欄。",
@@ -1186,9 +1201,10 @@
     },
     "move_note_folder": {
       "title": "ノートを移動",
-      "workspace_destination": "移動先のワークスペースを選択：",
-      "target_folder": "移動先のフォルダーを選択：",
+      "workspace_label": "ワークスペース",
+      "folder_label": "フォルダー",
       "recent_folders": "最近使ったフォルダー",
+      "all_folders": "すべてのフォルダー",
       "filter_placeholder": "フォルダーを絞り込み、または新しい名前を入力",
       "clear_filter": "フィルターをクリア",
       "no_match": "一致するフォルダーはありません。",
@@ -1199,7 +1215,9 @@
       "new_workspace": "新しいワークスペース",
       "workspace_name_placeholder": "ワークスペース名",
       "enter_workspace_name": "ワークスペース名を入力してください",
-      "enter_folder_name": "フォルダー名を入力してください"
+      "enter_folder_name": "フォルダー名を入力してください",
+      "destination": "移動先",
+      "root_short": "ルート"
     },
     "move_folder_files": {
       "title": "すべてのノートを移動",
@@ -1310,7 +1328,7 @@
         "description": "画像を埋め込んだ（Base64）1つのHTMLファイルとしてダウンロードします。その他の添付ファイルは含まれません。"
       },
       "json": {
-        "title": "JSONとしてダウンロード",
+        "title": "JSONとしてエクスポート",
         "description": "タスクリストの生データをJSONファイルとしてダウンロードします"
       },
       "html_public": {
@@ -1855,6 +1873,8 @@
     "list": "リスト",
     "bullet_list": "箇条書き",
     "numbered_list": "番号付きリスト",
+    "lettered_list": "アルファベット付きリスト",
+    "roman_list": "ローマ数字付きリスト",
     "checklist": "チェックリスト",
     "done": "完了",
     "image": "画像",
@@ -1888,6 +1908,7 @@
     "separator": "区切り線",
     "link_to_note": "ノートへのリンク",
     "link_to_folder": "フォルダーへのリンク",
+    "note_embed": "ノートを埋め込む",
     "link_to_attachment": "添付ファイルへのリンク",
     "link": "リンク",
     "cancel": "キャンセル",
@@ -1965,7 +1986,8 @@
     "copy": "コピー",
     "cut": "切り取り",
     "paste": "貼り付け",
-    "paste_blocked": "この場所ではブラウザーの制限により、Poznoteはクリップボードを読み取れません。{{shortcut}}で貼り付けてください。"
+    "paste_blocked": "この場所ではブラウザーの制限により、Poznoteはクリップボードを読み取れません。{{shortcut}}で貼り付けてください。",
+    "git_file": "Git リポジトリのファイル"
   },
   "api": {
     "settings": {
@@ -2091,7 +2113,8 @@
       "share_note": "共有",
       "copy_as_markdown": "Markdown としてコピー",
       "copied_as_markdown": "Markdown としてコピーしました",
-      "copy_as_markdown_failed": "ノートをコピーできませんでした"
+      "copy_as_markdown_failed": "ノートをコピーできませんでした",
+      "export": "エクスポート"
     },
     "share_modal": {
       "description": "共有URLを作成すると、このノートへの公開リンクができます。URLの作成後に、パスワードによる保護や共有URLのカスタマイズなどのオプションを追加できます。",
@@ -2301,12 +2324,19 @@
     "remove_border": "枠線を外す",
     "add_border_no_padding": "余白なしの枠線を追加",
     "remove_border_no_padding": "余白なしの枠線を外す",
+    "add_link": "リンクを追加",
+    "edit_link": "リンクを編集",
+    "remove_link": "リンクを解除",
     "delete_image": "画像を削除",
     "image_copied": "画像をコピーしました",
     "copy_failed": "画像をコピーできませんでした。",
     "copy_blocked": "ブラウザーの制限により、Poznoteが画像をコピーできるのはHTTPS接続のときだけです。",
     "link_modal": {
-      "url_label": "URLを入力："
+      "title_add": "画像にリンクを追加",
+      "title_edit": "画像のリンクを編集",
+      "url_label": "URLを入力：",
+      "url_placeholder": "https://www.example.com",
+      "description": "画像をクリックすると、このリンクが新しいタブで開きます。"
     }
   },
   "backup_export": {
@@ -2892,8 +2922,11 @@
       "text_via_folder_disabled": "このノートは現在アクセスできない状態です。フォルダーの共有を通じて、再びアクセスできるようにできます。",
       "text_via_folder_parent_disabled": "フォルダーの共有がアクセスできない状態になっているため、このノートにもアクセスできません。アクセスを戻すには、フォルダーの共有を再びアクセスできるようにしてください。",
       "delete": "取り消す",
+      "delete_help": "削除されるのは公開リンクだけで、内容は削除されません。ノートやフォルダーはそのまま残ります。リンクは完全に機能しなくなり、その設定（トークン、パスワード、権限）は失われます。後で再度共有すると新しいリンクが作成されます。",
       "disable": "アクセスできないようにする",
-      "enable": "再びアクセスできるようにする"
+      "disable_help": "公開リンクは一時的に機能しなくなります。ノートやフォルダーには一切触れず、リンクはアドレスと設定を保持するので、後で再びアクセス可能にできます。",
+      "enable": "再びアクセスできるようにする",
+      "enable_help": "公開リンクが再び機能します。アドレスと設定は変わりません。"
     },
     "password_modal": {
       "title": "パスワード",
@@ -3732,6 +3765,29 @@
       "quota_unlimited": "無制限",
       "quota_percent_used": "{{percent}}%使用中",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "7.0 への変換",
+      "description": "Poznote 7.0 はリッチテキストのノートを Markdown に変換し、各アカウントの変換前のコピーを保存しました。結果を確認したら、削除してディスク容量を空けることができます。",
+      "where_folder": "フォルダー",
+      "where_folder_hint": "インストール先の data フォルダー内",
+      "where_backup": "バックアップ",
+      "where_zip": "変換前のアカウント全体。Poznote 6 に復元できます",
+      "where_originals": "元のノート",
+      "where_html": "変換された各ノートの HTML",
+      "where_report": "レポート",
+      "where_report_text": "Markdown で保持できなかった内容（ノートごと）",
+      "table_converted": "変換されたノート",
+      "table_backup": "7.0 以前のバックアップ",
+      "table_folder": "フォルダー",
+      "delete_all": "すべてのバックアップを削除",
+      "no_backup": "なし",
+      "deleted": "削除済み",
+      "in_progress": "変換中です。後でもう一度お試しください",
+      "delete_failed": "フォルダーを削除できませんでした",
+      "delete_confirm_user": "{{user}} の 7.0 変換バックアップを削除しますか？バックアップとノートの元の HTML は完全に失われます。",
+      "delete_confirm_all": "すべてのアカウントの 7.0 変換バックアップを削除しますか？バックアップと変換されたノートの元の HTML は完全に失われます。",
+      "nothing_left": "7.0 変換バックアップのあるアカウントはありません。"
     }
   },
   "activity_log": {
@@ -4509,7 +4565,7 @@
     "keep_mine": "自分の変更を残す",
     "discard_confirm": "再読み込みすると、ここで行った変更は破棄されます。続行しますか？",
     "discard_title": "未保存の変更を破棄しますか？",
-    "note_refreshed": "このタブ以外で行われた変更を反映しました。",
+    "note_refreshed": "ノートが別の場所で変更されたため、更新しています...",
     "note_merged": "このタブ以外で行われた変更とマージしました。",
     "note_changed_conflict": "ここに未保存の変更がある間に、このノートがこのタブ以外で変更されました。編集箇所が競合しているため、自動的にマージできませんでした。"
   },
@@ -5534,6 +5590,7 @@
     },
     "save_note": "ノートを保存",
     "snapshot": "ノートのリビジョンを保存",
+    "print_note": "ノートを印刷",
     "search_replace": "ノート内を検索して置換",
     "note_nav": "フォルダー内の前または次のノート",
     "note_scroll": "ノートを上下にスクロール",
@@ -6112,5 +6169,51 @@
     "backup": "変換の直前に作成したアカウントの完全なバックアップがサーバーに保存されています。バージョン 6 に戻すには、Poznote 6 のインスタンスで復元してください。",
     "download": "バックアップをダウンロード",
     "close": "了解"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Git リポジトリのファイル",
+      "label": "ファイルのアドレス",
+      "help": "GitHub、GitLab、Forgejo、Gitea でブラウザに表示されているファイルのアドレスを貼り付けてください。一部の行だけを使うには、サイト上で最初の行の行番号をクリックし、最後の行の行番号を Shift キーを押しながらクリックすると、アドレスの末尾が #L10-L40 になります。公開リポジトリはこれだけで使えます。非公開リポジトリは、同じホスト上で、アカウントの Git Sync トークンを使って読み込まれます。",
+      "insert": "挿入",
+      "token_settings": "Git Sync トークンを設定"
+    },
+    "loading": "取得中…",
+    "refresh": "リポジトリから更新",
+    "refreshed": "コードブロックを更新しました",
+    "up_to_date": "すでに最新です",
+    "errors": {
+      "unsupported_url": "このアドレスは GitHub、GitLab、Forgejo、Gitea のリポジトリのファイルではありません。",
+      "not_found": "ファイルまたはブランチが見つかりません。非公開リポジトリは、同じホスト上で、アカウントの Git Sync トークンを使った場合にのみ読み込めます。",
+      "not_found_token": "ファイルまたはブランチが見つからないか、Git Sync トークンでこのリポジトリを読み込めません。",
+      "no_access": "リポジトリのホストがこのファイルへのアクセスを拒否しました。",
+      "too_large": "このファイルは 1 MB を超えています。",
+      "not_text": "このファイルはテキストファイルではありません。",
+      "lines_out_of_range": "ファイルの行数が指定した範囲より少ないです。",
+      "blocked": "サーバーはこのホストへの接続を許可されていません。管理者が 設定 > ローカルネットワークへのアクセス で許可できます。",
+      "unreachable": "リポジトリのホストが応答しませんでした。後でもう一度お試しください。",
+      "source_missing": "このソース行のすぐ上にコードブロックが見つかりません。",
+      "changed": "その間にノートが変更されました。もう一度更新してください。"
+    },
+    "refresh_confirm": {
+      "button": "更新",
+      "message": "トークンがない場合、GitHub が受け付けるリクエストは Poznote サーバー全体で 1 時間に 60 件までで、すべてのユーザーで共有されます。1 回の更新で 2 件を使います。この上限は Poznote ではなく GitHub が定めているものです。アカウントの Git Sync トークンが使われる場合、GitHub は上限を 1 時間に 5,000 件に引き上げます。\n\n非公開リポジトリは、Git Sync の設定と同じホスト上で、アカウントの Git Sync トークンを使った場合にのみ読み込めます。ファイルはテキスト 1 MB までです。"
+    }
+  },
+  "note_embed": {
+    "modal_title": "ノートを埋め込む",
+    "embed_section": "セクションを埋め込む",
+    "open": "ノートを開く",
+    "not_found": "このノートは存在しないか、削除されました",
+    "forbidden": "このノートへのアクセス権がありません",
+    "ambiguous": "この名前のノートが複数あります。ノートを ID で指定するスラッシュメニューから埋め込んでください",
+    "error": "このノートを読み込めませんでした",
+    "empty": "このノートは空です",
+    "unsupported": "この種類のノートは埋め込めません。開いて確認してください",
+    "section_not_found": "このセクションはもうノートにありません。見出しが変更または削除されました",
+    "circular": "このノートはすでに上に表示されているため、再度埋め込まれません",
+    "public_unavailable": "このページでは利用できない埋め込みコンテンツ",
+    "delete": "この埋め込みをノートから削除",
+    "visibility": "要素の表示"
   }
 }

@@ -391,6 +391,131 @@ body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn {
     white-space: normal;
 }
 
+/* Revoke dialog: the buttons on one line, closing button first as in the
+   other dialogs, when the labels fit (js/share-settings-modal.js drops
+   is-inline otherwise). Wider than the stacked dialogs to make room. Phones
+   keep the stacked layout. */
+@media (min-width: 681px) {
+    body .modal.shared-revoke-modal .shared-revoke-modal-content.is-inline {
+        width: min(600px, calc(100vw - 32px));
+    }
+
+    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+    }
+
+    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions > .btn {
+        width: auto !important;
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions > .btn:last-child {
+        order: -1;
+    }
+
+    /* On one line the label does not need centring: the "?" follows it. */
+    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions > .btn.has-help {
+        padding-left: 16px;
+        padding-right: 12px;
+    }
+
+    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-help {
+        position: relative;
+        top: auto;
+        right: auto;
+        transform: none;
+        margin-left: 6px;
+    }
+}
+
+/* "?" at the end of an action button: hovering it says what the action does.
+   It sits at the right edge so the label stays centred; the padding on that
+   side keeps a long label from running under it. The tooltip opens above the
+   icon, where the explanation text leaves room inside the dialog. */
+body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help {
+    position: relative;
+}
+
+@media (hover: hover) {
+    body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help {
+        padding-left: 40px;
+        padding-right: 40px;
+    }
+}
+
+.shared-revoke-modal-help {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    cursor: help;
+    line-height: 1;
+}
+
+.shared-revoke-modal-help .lucide {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    background-color: currentColor;
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+}
+
+.shared-revoke-modal-help:hover .lucide {
+    opacity: 1;
+}
+
+/* `.btn:hover` fades the button, and the tooltip with it: the text behind
+   showed through. Hovering the icon keeps the button opaque. */
+body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help:has(.shared-revoke-modal-help:hover) {
+    opacity: 1;
+}
+
+.shared-revoke-modal-help::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: -4px;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 64px));
+    box-sizing: border-box;
+    background: var(--pz-tooltip-bg);
+    color: var(--pz-tooltip-text);
+    border: 1px solid rgba(var(--pz-highlight-rgb), 0.15);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    font-weight: var(--pz-weight-normal);
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    padding: 8px 10px;
+    border-radius: var(--pz-radius-lg);
+    box-shadow: 0 4px 12px rgba(var(--pz-shadow-rgb), 0.25);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 50;
+}
+
+.shared-revoke-modal-help:hover::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* No hover on a touch screen: no icon, as on the settings cards */
+@media (hover: none) {
+    .shared-revoke-modal-help {
+        display: none;
+    }
+}
+
 @media (max-width: 680px) {
     body .shared-edit-token-modal.share-settings-modal .shared-edit-token-modal-content {
         max-width: none;

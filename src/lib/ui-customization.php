@@ -522,6 +522,13 @@ function poznotePanelUiSelectors(): array {
         // the passages the row unfolds, and the chevron that unfolds them.
         // The row of linking notes itself stays.
         'backlinks-mentions' => '.backlinks-mentions, .backlinks-mentions-toggle',
+        // An embedded note (discussion 1853, js/note-embed.js): the note's
+        // title (and section) in its header, and the header's three buttons.
+        // The header's ground, the icon and the frame are handled below.
+        'note-embed-title' => '.note-embed .note-embed-title, .note-embed .note-embed-section',
+        'note-embed-delete' => '.note-embed .note-embed-delete',
+        'note-embed-visibility' => '.note-embed .note-embed-visibility',
+        'note-embed-open' => '.note-embed .note-embed-open',
         // The parts of the speed dial repeated on each tile, and the
         // workspace chip its page shares with others (issue #1714)
         'speed-dial-workspace' => '.speed-dial-container .poznote-page-title-workspace',
@@ -620,6 +627,16 @@ function poznoteBuildUiCustomizationRules(array $hiddenKeys) {
                 // (css/ui-customization-panel.css): it drops back to the edge.
                 $rules[] = '.note-scroll-edge-controls { display: none !important; }';
                 $rules[] = '.pz-edge-stack { bottom: 10px !important; }';
+            } elseif ($id === 'note-embed-icon') {
+                // The icon before an embedded note's title, a pseudo-element
+                $rules[] = '.note-embed .note-embed-header::before, .note-embed > .note-embed-link::before { display: none !important; }';
+            } elseif ($id === 'note-embed-border') {
+                // The frame around an embedded note
+                $rules[] = '.note-embed { border-color: transparent !important; }';
+            } elseif ($id === 'note-embed-header') {
+                // The ground of an embedded note's header only: its title and
+                // buttons stay
+                $rules[] = '.note-embed .note-embed-header { background: transparent !important; border-bottom-color: transparent !important; }';
             } elseif ($id === 'speed-dial-group-rules') {
                 $rules[] = '.speed-dial-group-rule { visibility: hidden !important; }';
             } elseif ($id === 'speed-dial-frame') {

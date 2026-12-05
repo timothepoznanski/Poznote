@@ -2890,6 +2890,79 @@ function poznoteApiSecondFactorRejection(?string $reason = null): ?string {
     return $rejection;
 }
 
+/**
+ * The workspace an API request asks to enter as a grantee, from the
+ * X-Poznote-Shared-Workspace header (percent-encoded UTF-8, so any workspace
+ * name fits in a header), or null when the header is absent or empty.
+ */
+function getApiSharedWorkspaceHeader(): ?string {
+    $raw = $_SERVER['HTTP_X_POZNOTE_SHARED_WORKSPACE'] ?? null;
+    if (!is_string($raw) || trim($raw) === '') {
+        return null;
+    }
+    $name = trim(rawurldecode(trim($raw)));
+    return $name !== '' ? $name : null;
+}
+
+/**
+ * Header-authenticated access to a workspace another account shares with the
+ * caller (discussion #1854): X-User-ID names the owner, the
+ * X-Poznote-Shared-Workspace header the workspace. The request then runs
+ * exactly like a web session that opened the workspace (openSharedWorkspace):
+ * the owner's account is active, confined to that workspace by the same
+ * checks, read-only when the share is, and the share is read again from
+ * master.db on every request, so revoking it ends the access at the next call.
+ *
+ * Does nothing and returns when the header is absent. Otherwise either sets
+ * the request up and returns, or answers with an error and exits. A share
+ * that does not exist, an owner that does not, and a workspace that does not
+ * all get the same 403, so the header cannot be used to probe accounts.
+ */
+function applyApiSharedWorkspaceHeader(array $authUser): void {
+    $workspaceName = getApiSharedWorkspaceHeader();
+    if ($workspaceName === null) {
+        return;
+    }
+
+    $deny = static function (int $status, string $message): void {
+        http_response_code($status);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => $message]);
+        exit;
+    };
+
+    // The MCP service token acts for the account named by X-User-ID and has
+    // no person of its own who could be a grantee.
+    if (($authUser['_api_auth_method'] ?? '') === 'service_token') {
+        $deny(400, 'X-Poznote-Shared-Workspace is not available with the service token');
+    }
+
+    $ownerRaw = trim((string)($_SERVER['HTTP_X_USER_ID'] ?? ''));
+    if ($ownerRaw === '' || !ctype_digit($ownerRaw) || (int)$ownerRaw <= 0) {
+        $deny(400, 'X-User-ID must name the owner of the shared workspace');
+    }
+    $ownerUserId = (int)$ownerRaw;
+    $authUserId = (int)($authUser['id'] ?? 0);
+    if ($ownerUserId === $authUserId) {
+        $deny(400, 'This workspace is in your own account: leave X-Poznote-Shared-Workspace out');
+    }
+
+    require_once __DIR__ . '/users/db_master.php';
+    $permission = getWorkspaceSharePermission($ownerUserId, $workspaceName, $authUserId);
+    $owner = $permission !== null ? getUserProfileById($ownerUserId) : null;
+    if ($permission === null || !$owner || empty($owner['active']) || !sharedWorkspaceExists($ownerUserId, $workspaceName)) {
+        $deny(403, 'This workspace is not shared with you');
+    }
+
+    setApiAuthenticatedUser($owner, $authUser);
+    $_SESSION['shared_workspace_scope'] = [
+        'owner_user_id' => $ownerUserId,
+        'workspace' => $workspaceName,
+        'read_only' => $permission !== 'write',
+    ];
+    enforceSharedWorkspaceScopeAccess();
+}
+
 function requireApiAuth() {
     // Header credentials take precedence over an existing session: API clients
     // that keep cookies between requests (e.g. the MCP server's HTTP client)
@@ -2903,6 +2976,10 @@ function requireApiAuth() {
     
     require_once __DIR__ . '/users/db_master.php';
     $authUser = getApiAuthenticatedUser();
+    if (getApiSharedWorkspaceHeader() !== null) {
+        applyApiSharedWorkspaceHeader($authUser);
+        return;
+    }
     $isAdminCreds = (bool)$authUser['is_admin'];
     
     // For Basic Auth, require X-User-ID header to specify which user profile to use
@@ -2973,7 +3050,13 @@ function requireApiAuthUser() {
     require_once __DIR__ . '/users/db_master.php';
     $authUser = getApiAuthenticatedUser();
 
-    $userId = $_SERVER['HTTP_X_USER_ID'] ?? (string) $authUser['id'];
+    // These endpoints are about the caller's own account (profile, what is
+    // shared with them, the instance), never about a workspace: a client
+    // that sends X-Poznote-Shared-Workspace on every call gets its own
+    // account here, X-User-ID then naming the workspace owner.
+    $userId = getApiSharedWorkspaceHeader() !== null
+        ? (string) $authUser['id']
+        : ($_SERVER['HTTP_X_USER_ID'] ?? (string) $authUser['id']);
     $user = getUserProfileById((int) $userId);
 
     if (!$user) {

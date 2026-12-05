@@ -308,6 +308,79 @@ function _mdDeleteMarkdownImageAtIndex(content, targetImageIndex) {
     return null;
 }
 
+// The rendered image at targetImageIndex, with its place in the source, or
+// null when the source does not have it
+function _mdFindRenderedMarkdownImage(rawContent, targetImageIndex) {
+    var imageRegex = _mdGetMarkdownImageRegex();
+    var ignoredRanges = _mdGetIgnoredMarkdownImageRanges(rawContent);
+    var renderedImageIndex = 0;
+    var match;
+
+    while ((match = imageRegex.exec(rawContent)) !== null) {
+        if (_mdIsOffsetInRanges(match.index, ignoredRanges) || _mdIsEscapedMarkdownImage(rawContent, match.index)) {
+            continue;
+        }
+        if (renderedImageIndex === targetImageIndex) {
+            return { from: match.index, to: imageRegex.lastIndex };
+        }
+        renderedImageIndex++;
+    }
+
+    return null;
+}
+
+// The link an image is the whole text of, [![alt](src){...}](url "title"):
+// { from, to, url } covering the brackets and the address, or null when the
+// image is not wrapped in a link of its own. An image in the middle of a
+// link's text is not one: its link belongs to the text around it.
+function _mdGetMarkdownImageLinkAt(rawContent, image) {
+    if (!image || image.from < 1 || rawContent.charAt(image.from - 1) !== '[') return null;
+    if (_mdIsEscapedMarkdownImage(rawContent, image.from - 1)) return null;
+
+    var after = rawContent.slice(image.to);
+    var linkTail = new RegExp('^\\]\\((?:<([^<>\\n]*)>|(' + _MD_LINK_URL_PATTERN + '))(?:\\s+"([^"]+)")?\\)');
+    var match = linkTail.exec(after);
+    if (!match) return null;
+
+    return {
+        from: image.from - 1,
+        to: image.to + match[0].length,
+        url: match[1] !== undefined ? match[1] : match[2],
+        title: match[3] || ''
+    };
+}
+
+// The link of the rendered image at targetImageIndex: { url } when it has one
+// of its own, { url: null } when it has none, null when the source does not
+// have the image
+function _mdGetMarkdownImageLinkAtIndex(content, targetImageIndex) {
+    var rawContent = String(content || '');
+    var image = _mdFindRenderedMarkdownImage(rawContent, targetImageIndex);
+    if (!image) return null;
+    var link = _mdGetMarkdownImageLinkAt(rawContent, image);
+    return { url: link ? link.url : null };
+}
+
+// Puts the rendered image at targetImageIndex in a link to destination (an
+// address already made safe for Markdown), or takes it out of its link when
+// destination is empty. The image keeps its border and width. Null when the
+// source does not have the image.
+function _mdSetMarkdownImageLinkAtIndex(content, targetImageIndex, destination) {
+    var rawContent = String(content || '');
+    var image = _mdFindRenderedMarkdownImage(rawContent, targetImageIndex);
+    if (!image) return null;
+
+    var markdownImage = rawContent.slice(image.from, image.to);
+    var link = _mdGetMarkdownImageLinkAt(rawContent, image);
+    var from = link ? link.from : image.from;
+    var to = link ? link.to : image.to;
+    // A title the link already had stays with it
+    var title = link && link.title ? ' "' + link.title + '"' : '';
+    var replacement = destination ? '[' + markdownImage + '](' + destination + title + ')' : markdownImage;
+
+    return rawContent.slice(0, from) + replacement + rawContent.slice(to);
+}
+
 function _mdSetExcalidrawImageBorderClass(imageElement, borderClass) {
     if (!imageElement) {
         return;

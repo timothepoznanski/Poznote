@@ -370,8 +370,8 @@
                     $readOnlyShare = function_exists('isSharedWorkspaceReadOnly') && isSharedWorkspaceReadOnly();
                     $downloadInRow = ($readOnlyShare && !poznoteIsUiElementHidden('toolbar:btn-download')) ? ' read-only-share-action' : '';
 
-                    // Download button
-                    echo '<button type="button" class="toolbar-btn btn-download note-action-btn'.$downloadInRow.'" title="'.t_h('common.download', [], 'Download').'" data-action="show-export-modal" data-note-id="'.$row['id'].'" data-filename="'.htmlspecialchars($filename, ENT_QUOTES).'" data-title="'.htmlspecialchars($title_safe, ENT_QUOTES).'" data-note-type="'.$note_type_attr.'"><i class="lucide lucide-download"></i></button>';
+                    // Export button (opens the Export window)
+                    echo '<button type="button" class="toolbar-btn btn-download note-action-btn'.$downloadInRow.'" title="'.t_h('index.toolbar.export', [], 'Export').'" data-action="show-export-modal" data-note-id="'.$row['id'].'" data-filename="'.htmlspecialchars($filename, ENT_QUOTES).'" data-title="'.htmlspecialchars($title_safe, ENT_QUOTES).'" data-note-type="'.$note_type_attr.'"><i class="lucide lucide-download"></i></button>';
 
                     if ($readOnlyShare && !poznoteIsUiElementHidden('toolbar:btn-print')) {
                         echo '<button type="button" class="toolbar-btn btn-print note-action-btn read-only-share-action" title="'.t_h('common.print', [], 'Print').'" data-action="print-note" data-note-id="'.$row['id'].'" data-note-type="'.$note_type_attr.'"><i class="lucide lucide-printer"></i></button>';
@@ -477,7 +477,7 @@
                         && (!function_exists('isSharedWorkspaceScopeActive') || !isSharedWorkspaceScopeActive())) {
                         echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="archive-note" data-note-id="'.$row['id'].'" data-note-title="'.htmlspecialchars($title_safe, ENT_QUOTES).'"><i class="lucide lucide-archive"></i> '.t_h('archive.menu_item', [], 'Archive note').'</button>';
                     }
-                    echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="trigger-mobile-action" data-selector=".btn-download"><i class="lucide lucide-download"></i> '.t_h('common.download', [], 'Download').'</button>';
+                    echo '<button type="button" class="dropdown-item mobile-toolbar-item" role="menuitem" data-action="trigger-mobile-action" data-selector=".btn-download"><i class="lucide lucide-download"></i> '.t_h('index.toolbar.export', [], 'Export').'</button>';
                     // Copy as Markdown (#1805): the text to paste into an AI
                     // agent or a chat, without going through a downloaded file
                     if ($note_type === 'tasklist' || $note_type === 'markdown') {

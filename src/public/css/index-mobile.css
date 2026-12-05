@@ -418,6 +418,8 @@ body.mobile-keyboard-open .slash-command-menu {
 
 body.mobile-formatting-toolbar-active #linkModal.modal,
 body.mobile-keyboard-open #linkModal.modal,
+body.mobile-formatting-toolbar-active #imageLinkModal.modal,
+body.mobile-keyboard-open #imageLinkModal.modal,
 body.mobile-formatting-toolbar-active #tagsModal.modal,
 body.mobile-keyboard-open #tagsModal.modal,
 body.mobile-formatting-toolbar-active #linkedNoteSelectorModal.modal,
@@ -445,12 +447,20 @@ body.mobile-keyboard-open #templatePickerModal.modal,
 body.mobile-formatting-toolbar-active .share-settings-modal.modal,
 body.mobile-keyboard-open .share-settings-modal.modal,
 body.mobile-formatting-toolbar-active .shared-revoke-modal.modal,
-body.mobile-keyboard-open .shared-revoke-modal.modal {
+body.mobile-keyboard-open .shared-revoke-modal.modal,
+/* Alerts, confirmations and the "Saving note..." spinner shown before the
+   Excalidraw editor opens: the keyboard lifts the note toolbar and the bar
+   above the keyboard over everything, they must not stay above the dimmed
+   overlay. */
+body.mobile-formatting-toolbar-active .alert-modal-overlay,
+body.mobile-keyboard-open .alert-modal-overlay {
     z-index: 2147483004 !important;
 }
 
 body.mobile-formatting-toolbar-active #linkModal .modal-content,
 body.mobile-keyboard-open #linkModal .modal-content,
+body.mobile-formatting-toolbar-active #imageLinkModal .modal-content,
+body.mobile-keyboard-open #imageLinkModal .modal-content,
 body.mobile-formatting-toolbar-active #tagsModal .modal-content,
 body.mobile-keyboard-open #tagsModal .modal-content,
 body.mobile-formatting-toolbar-active #linkedNoteSelectorModal .modal-content,
@@ -513,7 +523,9 @@ body.mobile-formatting-toolbar-active .color-palette-popup .color-swatch-none {
 
 body.mobile-formatting-toolbar-active.has-background-image #right_col .note-header,
 body.mobile-keyboard-open.has-background-image #right_col .note-header {
-    background: rgba(var(--pz-highlight-rgb), 0.96);
+    /* The page colour, so a dark theme gets a dark header (the highlight
+       channel is white there, or green in Terminal). */
+    background: color-mix(in srgb, var(--pz-bg) 96%, transparent);
 }
 
 .save-indicator {

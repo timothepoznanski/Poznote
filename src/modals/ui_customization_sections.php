@@ -169,6 +169,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:theme-list-card" checked><span><?php echo t_h('settings.cards.theme_list', [], 'Theme list'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:disaster-recovery-card" checked><span><?php echo t_h('multiuser.admin.maintenance.title', [], 'Disaster Recovery'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:orphan-scanner-card" checked><span><?php echo t_h('settings.cards.orphan_scanner', [], 'Orphan attachments scanner'); ?></span></label>
+        <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:pre7-conversion-card" checked><span><?php echo t_h('settings.cards.pre7_conversion', [], 'Conversion to 7.0'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:activity-log-card" checked><span><?php echo t_h('settings.cards.activity_log', [], 'Activity log'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:check-updates-card" checked><span><?php echo t_h('settings.cards.version', [], 'Version'); ?></span></label>
         <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:update-badge-level-card" checked><span><?php echo t_h('display.cards.update_badge_level', [], 'Update dot'); ?></span></label>
@@ -277,7 +278,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-archive" checked><span><?php echo t_h('archive.menu_item', [], 'Archive note'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-speed-dial" checked><span><?php echo t_h('speed_dial.add', [], 'Add to speed dial'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-create-linked-note" checked><span><?php echo t_h('editor.toolbar.create_linked_note', [], 'Create linked note'); ?></span></label>
-    <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-download" checked><span><?php echo t_h('common.download', [], 'Download'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-download" checked><span><?php echo t_h('index.toolbar.export', [], 'Export'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-copy-markdown" checked><span><?php echo t_h('index.toolbar.copy_as_markdown', [], 'Copy as Markdown'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-print" checked><span><?php echo t_h('common.print', [], 'Print'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="toolbar:btn-audio" checked><span><?php echo t_h('slash_menu.audio', [], 'Audio'); ?></span></label>
@@ -302,6 +303,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:color" checked><span><?php echo t_h('slash_menu.color', [], 'Color'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:highlight" checked><span><?php echo t_h('slash_menu.highlight', [], 'Highlight'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:code" checked><span><?php echo t_h('slash_menu.code', [], 'Code'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:git-file" checked><span><?php echo t_h('slash_menu.code', [], 'Code') . ' › ' . t_h('slash_menu.git_file', [], 'File from a Git repository'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:list" checked><span><?php echo t_h('slash_menu.list', [], 'List'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:tasklist-embed" checked><span><?php echo t_h('slash_menu.tasklist_embed', [], 'Task list'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:quote" checked><span><?php echo t_h('slash_menu.quote', [], 'Quote'); ?></span></label>
@@ -324,6 +326,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:paste-markdown" checked><span><?php echo t_h('modals.paste_markdown.menu_item', [], 'Insert rich text'); ?> / <?php echo t_h('modals.insert_markdown.menu_item', [], 'Insert Markdown'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:note-reference" checked><span><?php echo t_h('slash_menu.link_to_note', [], 'Link to note'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:folder-reference" checked><span><?php echo t_h('slash_menu.link_to_folder', [], 'Link to folder'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:note-embed" checked><span><?php echo t_h('slash_menu.note_embed', [], 'Embed note'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:template" checked><span><?php echo t_h('slash_menu.template', [], 'Template'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:link-to-attachment" checked><span><?php echo t_h('slash_menu.link_to_attachment', [], 'Link to attachment'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:link" checked><span><?php echo t_h('slash_menu.link', [], 'Link'); ?></span></label>
@@ -422,6 +425,24 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-copy" checked><span><?php echo t_h('modals.ui_customization.code_block_copy', [], 'Code block copy button'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-delete" checked><span><?php echo t_h('modals.ui_customization.code_block_delete', [], 'Code block delete button'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:preview-code-block-delete" checked><span><?php echo t_h('modals.ui_customization.preview_code_block_delete', [], 'Delete button on code blocks, in markdown preview'); ?></span></label>
+</div>
+</div>
+
+<!-- Embedded Notes Section: the parts of a note embedded in another
+     (discussion 1853, js/note-embed.js), in the order of its header.
+     data-ui-section-id: the eye button of an embed's header opens the panel
+     on this section. -->
+<div class="ui-custom-section" data-ui-pages="notes" data-ui-section-id="note-embeds">
+<?php echo poznoteUiCustomizationSectionHeader(t_h('modals.ui_customization.sections.note_embeds', [], 'Embedded notes')); ?>
+<div class="ui-custom-items">
+<?php echo poznoteUiCustomizationListToggleAll(); ?>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-border" checked><span><?php echo t_h('modals.ui_customization.note_embed_border', [], 'Frame'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-header" checked><span><?php echo t_h('modals.ui_customization.note_embed_header', [], 'Header background'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-icon" checked><span><?php echo t_h('modals.ui_customization.note_embed_icon', [], 'Note icon'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-title" checked><span><?php echo t_h('modals.ui_customization.note_embed_title', [], 'Note title'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-delete" checked><span><?php echo t_h('modals.ui_customization.note_embed_delete', [], 'Remove button'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-visibility" checked><span><?php echo t_h('modals.ui_customization.note_embed_visibility', [], 'Element visibility button'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:note-embed-open" checked><span><?php echo t_h('modals.ui_customization.note_embed_open', [], 'Open the note button'); ?></span></label>
 </div>
 </div>
 

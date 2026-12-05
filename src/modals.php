@@ -423,6 +423,11 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                     <input type="number" id="sidebarFontSizeInput" min="10" max="32" step="1" value="13">
                 </div>
                 <div class="font-size-row">
+                    <label for="menusFontSizeInput"><?php echo t_h('modals.font_size.menus_label', [], 'Menus (px):'); ?></label>
+                    <span class="font-size-help" tabindex="0" role="img" aria-label="<?php echo t_h('modals.font_size.help.menus'); ?>" data-tooltip="<?php echo t_h('modals.font_size.help.menus'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                    <input type="number" id="menusFontSizeInput" min="10" max="32" step="1" value="14">
+                </div>
+                <div class="font-size-row">
                     <label for="codeBlockFontSizeInput"><?php echo t_h('modals.font_size.code_block_label'); ?></label>
                     <span class="font-size-help" tabindex="0" role="img" aria-label="<?php echo t_h('modals.font_size.help.code_block'); ?>" data-tooltip="<?php echo t_h('modals.font_size.help.code_block'); ?>"><i class="lucide lucide-help-circle"></i></span>
                     <input type="number" id="codeBlockFontSizeInput" min="10" max="32" step="1" value="15">
@@ -526,7 +531,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
         <!-- Workspace selection (hidden while the account has a single workspace) -->
         <div class="form-group" id="moveNoteWorkspaceGroup">
             <div class="move-note-label-row">
-                <label for="workspaceSelect"><?php echo t_h('modals.move_note_folder.workspace_destination'); ?></label>
+                <label for="workspaceSelect"><?php echo t_h('modals.move_note_folder.workspace_label', [], 'Workspace'); ?></label>
                 <?php if ((!function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser())): ?>
                 <button type="button" class="move-note-inline-create-toggle" data-action="toggle-move-create-workspace">
                     <i class="lucide lucide-plus"></i><?php echo t_h('modals.move_note_folder.new_workspace', [], 'New workspace'); ?>
@@ -545,14 +550,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
 
         <div class="form-group">
             <div class="move-note-label-row">
-                <label for="moveNoteFolderFilter"><?php echo t_h('modals.move_note_folder.target_folder'); ?></label>
-            </div>
-            <div id="moveNoteRecentFolders" class="move-note-recent-folders initially-hidden">
-                <div class="move-note-recent-label">
-                    <i class="lucide lucide-history"></i>
-                    <?php echo t_h('modals.move_note_folder.recent_folders', [], 'Recent folders'); ?>
-                </div>
-                <div id="moveNoteRecentFoldersList" class="move-note-recent-list"></div>
+                <label for="moveNoteFolderFilter"><?php echo t_h('modals.move_note_folder.folder_label', [], 'Folder'); ?></label>
             </div>
             <!-- Filter bar: narrows the list below, and names the folder to create
                  when nothing matches -->
@@ -565,13 +563,20 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                     </button>
                 </div>
             </div>
-            <div id="moveNoteFolderList" class="move-task-list move-note-folder-list" role="listbox" aria-label="<?php echo t_h('modals.move_note_folder.target_folder'); ?>"></div>
+            <div id="moveNoteFolderList" class="move-task-list move-note-folder-list" role="listbox" aria-label="<?php echo t_h('modals.move_note_folder.folder_label', [], 'Folder'); ?>"></div>
             <!-- Out of sight: holds the chosen folder and the option labels, which
-                 the move itself and the recent-folder shortcuts read -->
+                 the move itself and the list above read -->
             <select id="moveNoteTargetSelect" class="move-note-target-source" tabindex="-1" aria-hidden="true">
                 <!-- Options will be populated dynamically -->
             </select>
         </div>
+
+        <!-- Where the note will land, once a row is picked: the chosen row can be
+             scrolled out of the list, or sit in another workspace -->
+        <p id="moveNoteDestination" class="move-note-destination" hidden>
+            <span class="move-note-destination-label"><?php echo t_h('modals.move_note_folder.destination', [], 'Destination'); ?></span>
+            <span id="moveNoteDestinationPath" class="move-note-destination-path"></span>
+        </p>
         </div>
 
         <?php poznoteRenderTransferPanel('note'); ?>
@@ -842,7 +847,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
             ?></span>
         </div>
         <div class="create-menu-item create-note-option" data-type="list" data-action="select-create-type" role="menuitem">
-            <i class="lucide lucide-list"></i>
+            <i class="lucide lucide-list-todo"></i>
             <span><?php echo t_h('modals.create.task_list.title', [], 'Task List'); ?></span>
         </div>
         <div class="create-menu-item create-note-option" data-type="diary" data-action="select-create-type" role="menuitem">
@@ -919,7 +924,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                 <div class="export-option export-option-json initially-hidden" data-action="select-export-type" data-type="json">
                     <i class="lucide lucide-file-code"></i>
                     <div>
-                        <span><?php echo t_h('modals.export.json.title', [], 'Download as JSON'); ?></span>
+                        <span><?php echo t_h('modals.export.json.title', [], 'Export as JSON'); ?></span>
                         <p><?php echo t_h('modals.export.json.description', [], 'Download the raw tasklist data as a JSON file'); ?></p>
                     </div>
                 </div>
@@ -1361,7 +1366,7 @@ $pzNoteInfoRows = [
         <?php // The same window links to a folder ("Link to folder"): each text
               // that differs comes in two spans, the .is-folder-mode class
               // on .modal-content picks one (css/note-reference.css) ?>
-        <h3><i class="lucide lucide-link"></i> <span class="note-reference-for-note"><?php echo t_h('editor.toolbar.insert_note_reference', [], 'Insert note reference'); ?></span><span class="note-reference-for-folder"><?php echo t_h('note_reference.folder.modal_title', [], 'Insert folder link'); ?></span></h3>
+        <h3><i class="lucide lucide-link"></i> <span class="note-reference-for-note"><?php echo t_h('editor.toolbar.insert_note_reference', [], 'Insert note reference'); ?></span><span class="note-reference-for-folder"><?php echo t_h('note_reference.folder.modal_title', [], 'Insert folder link'); ?></span><span class="note-reference-for-embed"><?php echo t_h('note_embed.modal_title', [], 'Embed a note'); ?></span></h3>
         <div class="note-reference-search">
             <input type="text" id="noteReferenceSearch" placeholder="<?php echo t_h('note_reference.modal.search_placeholder', [], 'Search for a note...'); ?>" data-placeholder-note="<?php echo t_h('note_reference.modal.search_placeholder', [], 'Search for a note...'); ?>" data-placeholder-folder="<?php echo t_h('note_reference.folder.search_placeholder', [], 'Search for a folder...'); ?>" autocomplete="off">
         </div>

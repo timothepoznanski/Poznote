@@ -59,6 +59,7 @@ https://demo.poznote.com
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 ### Poznoteの紹介記事
@@ -263,6 +264,7 @@ docker compose up -d
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 </details>
@@ -522,7 +524,7 @@ Poznote 7.0では、テキストのノートの形式はMarkdownの1つだけに
 *   **アップグレード時**：アップデートしたコンテナーの起動時に、リッチテキストのノートはすべて自動的にMarkdownに変換されます。操作は何も必要ありません。タイトル、タグ、フォルダー、添付ファイル、日付はそのままで、各ノートのリビジョンも変換されます。7.0より前に作成したバックアップを復元した場合も、そのノートは同じように変換されます。
 *   **まず自動バックアップ**：アップグレード時、何かを変更する前に、Poznoteはリッチテキストノートの有無にかかわらず、すべてのアカウントの完全なバックアップを`data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`に保存します。バックアップにはバージョン6の状態のアカウントが含まれ、6.xのインスタンスに復元できます。アップグレード後の最初のアクセス時に表示されるメッセージからダウンロードできます。バージョン6に戻してから再びアップグレードすると、新しいバックアップに置き換えられます。ディスクの空き容量が足りない場合は作成されません。
 *   **元のノートは残ります**：変換された各ノートのHTMLは`data/users/{user id}/pre-7.0-html/{note id}.html`に保存され、Markdownで保持できなかった内容をノートごとに記録した`report.json`も作成されます。それでも、アップグレードの前には[バックアップ](#バックアップエクスポート)を作成してください。このフォルダはストレージのクォータに含まれず、Poznoteのバックアップにも含まれません。ノートを確認したら、削除して容量を空けることができます。
-*   **Markdownで保持できないもの**：画像に付けたリンク、アルファベットやローマ数字のリスト番号（a, b, cやi, ii, iii）、表の列幅、結合した表のセル、上付き文字と下付き文字。テキストそのものは必ず残ります。
+*   **Markdownで保持できないもの**：表の列幅、結合した表のセル、上付き文字と下付き文字。テキストそのものは必ず残ります。
 *   **インポート**：`.html`ファイルや、`.html`のノートを含む以前のPoznoteのZIPバックアップも引き続き受け付けます。それらのノートはインポート時にMarkdownに変換されます。
 
 ### ベータ版

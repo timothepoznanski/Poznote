@@ -47,7 +47,7 @@
         for (var i = 0; i < frames.length; i++) {
             var frame = frames[i];
             if (frame.hasAttribute('data-is-audio') || frame.hasAttribute('data-embed-blocked')) continue;
-            if (frame.closest('.tasklist-embed')) continue;
+            if (frame.closest('.tasklist-embed, .note-embed')) continue;
             out.push(frame);
         }
         return out;

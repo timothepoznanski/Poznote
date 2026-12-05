@@ -15,6 +15,7 @@
 // (renderedBlocksField below), nothing of js/markdown-parser.js is redone here.
 import { redo, undo } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
+import { LETTERED_MARKER_SOURCE, listItemOfLine } from './lettered-list.js'
 import { EditorSelection, EditorState, Prec, countColumn, findClusterBreak, findColumn, RangeSet, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { BlockType, BlockWrapper, Decoration, EditorView, ViewPlugin, WidgetType, keymap } from '@codemirror/view'
 
@@ -213,6 +214,12 @@ const MEDIA_LINE_REGEX = /^\s*<(iframe|audio|video)\b[^>]*>\s*<\/\1>\s*$/i
 // A task list embedded from the List menu (js/tasklist-embed.js writes the
 // line, and fills the block the preview's parser makes of it)
 const TASKLIST_EMBED_LINE_REGEX = /^\s*<div\s+class="tasklist-embed"[^>]*>.*<\/div>\s*$/i
+// A note embedded in this one (discussion 1853): the marker the slash menu
+// writes, or the Obsidian form ![[Title#Section]] (js/note-embed.js fills
+// the block the preview's parser makes of either)
+const NOTE_EMBED_LINE_REGEX = /^\s*<div\s+class="note-embed"[^>]*>.*<\/div>\s*$/i
+const NOTE_EMBED_WIKI_LINE_REGEX = /^ {0,3}!\[\[[^\]\n|#]+(?:#[^\]\n|]*)?(?:\|[^\]\n]*)?\]\][ \t]*$/
+const isNoteEmbedLine = text => NOTE_EMBED_LINE_REGEX.test(text) || NOTE_EMBED_WIKI_LINE_REGEX.test(text)
 // An attachment card ("Attachment links as cards", js/attachments.js): the
 // parser rebuilds it, or leaves the line as text when it is not one
 const ATTACHMENT_CARD_LINE_REGEX = /^\s*<a\s+class="attachment-card[^"]*"\s+href="[^"]*"\s*>[^<]*<\/a>\s*$/i
@@ -229,7 +236,7 @@ function renderMediaLine(text) {
     template.innerHTML = window.parseMarkdown(text)
     // A card drawn as a plain link, "Attachment links as cards" off: the link
     // alone, the paragraph around it is the preview's
-    return template.content.querySelector('iframe, audio, video, .tasklist-embed, .embed-blocked, .attachment-card-line, .attachment-card-line-off > a')
+    return template.content.querySelector('iframe, audio, video, .tasklist-embed, .note-embed, .embed-blocked, .attachment-card-line, .attachment-card-line-off > a')
   } catch (error) {
     return null
   }
@@ -259,6 +266,16 @@ class MediaWidget extends WidgetType {
         this.resizeObserver.observe(wrapper)
       }
       if (typeof window.initializeTaskListEmbeds === 'function') window.initializeTaskListEmbeds(wrapper)
+    } else if (media && media.classList.contains('note-embed')) {
+      // The embedded note arrives later (js/note-embed.js), and its height
+      // with it
+      wrapper.classList.add('cm-live-note-embed')
+      wrapper.appendChild(media)
+      if (typeof ResizeObserver === 'function') {
+        this.resizeObserver = new ResizeObserver(() => view.requestMeasure())
+        this.resizeObserver.observe(wrapper)
+      }
+      if (typeof window.poznoteHydrateNoteEmbeds === 'function') window.poznoteHydrateNoteEmbeds(wrapper)
     } else if (media && media.matches('.attachment-card-line, a')) {
       // An attachment card, or the link it becomes with the setting off: a
       // line of text for the editor (ignoreEvent), so a click places the caret
@@ -583,6 +600,51 @@ const codeFoldedLineDecoration = Decoration.line({ class: 'cm-live-code-folded' 
 const codeOpenLineDecoration = Decoration.line({ class: 'cm-live-code-open' })
 const codeCloseLineDecoration = Decoration.line({ class: 'cm-live-code-close' })
 
+// The source line under a block copied from a Git repository (discussion
+// #1852): "*Git: [label](address) ...*" alone on its line, right under the
+// closing fence. It ends with the Refresh button the preview gives it too;
+// js/git-file.js does the work on a click and finds the line from where the
+// button stands. The bin of the block takes it away with the block
+// (gitSourceLineBelow()).
+const GIT_SOURCE_LINE = /^\*Git: \[(?:\\.|[^\]\\])*\]\([^)\s]+\)[^\n]*\*\s*$/
+const gitSourceLineDecoration = Decoration.line({ class: 'cm-live-git-source' })
+
+// The source line of the block whose closing fence is on closeLine, if any
+function gitSourceLineBelow(doc, closeLine) {
+  if (closeLine.number >= doc.lines) return null
+  const below = doc.line(closeLine.number + 1)
+  return GIT_SOURCE_LINE.test(below.text) ? below : null
+}
+
+class GitRefreshWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM() {
+    const button = document.createElement('button')
+    const label = typeof window.t === 'function'
+      ? window.t('git_file.refresh', null, 'Refresh from the repository')
+      : 'Refresh from the repository'
+    button.type = 'button'
+    button.className = 'cm-live-git-refresh'
+    button.tabIndex = -1
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.setAttribute('contenteditable', 'false')
+    const icon = document.createElement('i')
+    icon.className = 'lucide lucide-refresh-cw'
+    icon.setAttribute('aria-hidden', 'true')
+    button.appendChild(icon)
+    return button
+  }
+
+  // The click is js/git-file.js's, not a caret placement
+  ignoreEvent() {
+    return true
+  }
+}
+
 const underlineDecoration = Decoration.mark({ class: 'cm-live-underline' })
 
 // A <br> written in a line (a line break inside a list item, as the 7.0
@@ -608,6 +670,7 @@ const SPACING_NODE_KINDS = {
   Blockquote: 'quote',
   BulletList: 'list',
   OrderedList: 'list',
+  LetteredList: 'list',
   FencedCode: 'code',
   CodeBlock: 'code',
   HorizontalRule: 'hr',
@@ -1513,8 +1576,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
   function decorateMedia(line) {
     const attachmentLink = attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(line.text)
-    if (!attachmentLink && line.text.indexOf('<') === -1) return
-    if (!attachmentLink && !MEDIA_LINE_REGEX.test(line.text) && !TASKLIST_EMBED_LINE_REGEX.test(line.text) &&
+    const noteEmbed = isNoteEmbedLine(line.text)
+    if (!attachmentLink && !noteEmbed && line.text.indexOf('<') === -1) return
+    if (!attachmentLink && !noteEmbed && !MEDIA_LINE_REGEX.test(line.text) && !TASKLIST_EMBED_LINE_REGEX.test(line.text) &&
       !ATTACHMENT_CARD_LINE_REGEX.test(line.text)) return
     if (isInsideCodeBlock(line.from) || touchesLines(line.from, line.to)) return
     if (!renderMediaLine(line.text)) return
@@ -1668,7 +1732,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         // with text on the next line (each card of a run is one)
         if (kind === 'p' && ((attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(line.text)) ||
             MEDIA_LINE_REGEX.test(line.text) || TASKLIST_EMBED_LINE_REGEX.test(line.text) ||
-            ATTACHMENT_CARD_LINE_REGEX.test(line.text))) {
+            ATTACHMENT_CARD_LINE_REGEX.test(line.text) || isNoteEmbedLine(line.text))) {
           info = { kind: 'card', from: line.from, to: line.to }
         }
         if (kind === 'list') info.task = TASK_ITEM_LINE_REGEX.test(line.text)
@@ -1775,6 +1839,15 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
             decorateLink(node)
             return
 
+          case 'Paragraph': {
+            const line = doc.lineAt(node.from)
+            if (node.to <= line.to && GIT_SOURCE_LINE.test(line.text)) {
+              decorations.push(gitSourceLineDecoration.range(line.from))
+              decorations.push(Decoration.widget({ widget: new GitRefreshWidget(), side: 1 }).range(line.to))
+            }
+            return
+          }
+
           // <https://example.com>
           case 'Autolink': {
             const address = node.node.getChild('URL')
@@ -1835,14 +1908,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
             if (list) {
               let depth = 0
               for (let parent = list.parent; parent; parent = parent.parent) {
-                if (parent.name === 'BulletList' || parent.name === 'OrderedList') depth++
+                if (parent.name === 'BulletList' || parent.name === 'OrderedList' || parent.name === 'LetteredList') depth++
               }
               const lineFrom = doc.lineAt(node.from).from
               if (!indentedListLines.has(lineFrom)) {
                 indentedListLines.add(lineFrom)
                 // (the base depends on how wide the marker itself is; items
                 // are spaced as the <li> of the preview are)
-                const base = list.name === 'OrderedList' ? 13 : (item.getChild('Task') ? 22 : 19)
+                const base = list.name === 'OrderedList' || list.name === 'LetteredList' ? 13 : (item.getChild('Task') ? 22 : 19)
                 const indent = base + depth * 16
                 // Inside a toggle the margin belongs to its guide line, so
                 // the list's own offset becomes padding behind it
@@ -1854,7 +1927,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
                   attributes: { style: offset }
                 }).range(lineFrom))
               }
-              if (list.name === 'OrderedList') decorations.push(listNumberDecoration.range(node.from, node.to))
+              if (list.name === 'OrderedList' || list.name === 'LetteredList') decorations.push(listNumberDecoration.range(node.from, node.to))
             }
             if (!list || list.name !== 'BulletList') return
             const isTask = !!item.getChild('Task')
@@ -3744,7 +3817,7 @@ function isRawTypingContext(state, pos) {
   return false
 }
 
-const LINE_PREFIX_REGEX = /^\s*(?:(?:[-*+]|\d+[.)])\s+|>\s?)*\s*$/
+const LINE_PREFIX_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d+[.)]|' + LETTERED_MARKER_SOURCE + ')\\s+|>\\s?)*\\s*$')
 
 // `before` is the text of the line up to the character being typed
 function needsEscape(character, before) {
@@ -3852,6 +3925,45 @@ function leaveCodeBlockOnArrowDown(view) {
   view.dispatch({
     changes: { from: fence.last.to, insert: '\n' },
     selection: { anchor: fence.last.to + 1 },
+    userEvent: 'input',
+    scrollIntoView: true
+  })
+  return true
+}
+
+// The outermost quote (or callout) whose last line is `line`, else null. A
+// lazy continuation line (text glued under a "> line") belongs to the quote
+// for Markdown, so the syntax tree says where the quote ends, not the ">".
+function quoteEndingAt(state, line) {
+  if (!line.length) return null
+  const indent = /^\s*/.exec(line.text)[0].length
+  let quote = null
+  for (let node = syntaxTree(state).resolveInner(line.from + indent, 1); node; node = node.parent) {
+    if (node.name === 'Blockquote') quote = node
+  }
+  if (!quote || state.doc.lineAt(quote.to).number !== line.number) return null
+  return quote
+}
+
+// Live preview and Rich text: arrow down on the last line of a quote that
+// ends the note leaves the quote, on a new line under it, as a code block or
+// a table does. Two line breaks: a line of text glued under a quote is one
+// more line of it for Markdown (lazy continuation). Elsewhere the line under
+// the quote is already there and the arrow goes to it as usual
+// (quoteNeighbourInsert keeps what is typed there out of the quote).
+function leaveQuoteOnArrowDown(view) {
+  if (view.state.readOnly) return false
+  const { state } = view
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  if (line.number !== state.doc.lines || !quoteEndingAt(state, line)) return false
+  // On the last row of a wrapped line only: above it the arrow goes down a row
+  if (view.moveToLineBoundary(main, true, true).head < line.to) return false
+
+  view.dispatch({
+    changes: { from: line.to, insert: '\n\n' },
+    selection: { anchor: line.to + 2 },
     userEvent: 'input',
     scrollIntoView: true
   })
@@ -4256,7 +4368,17 @@ function joinAlignedLineOnDelete(view) {
   return true
 }
 
-const LIST_ITEM_PREFIX_REGEX = /^(\s*)(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/
+// A list item line: a bullet or a number, or a letter or a roman numeral the
+// syntax tree reads as a list marker ("M. Dupont" is a paragraph)
+function opensListItem(state, line) {
+  const prefix = LIST_ITEM_PREFIX_REGEX.exec(line.text)
+  if (!prefix) return false
+  if (/^\s*(?:[-*+]|\d)/.test(line.text)) return true
+  return syntaxTree(state).resolveInner(line.from + prefix[1].length, 1).name === 'ListMark'
+}
+
+const EMPTY_ITEM_LINE_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')(?:[ \\t]+\\[[ xX]\\])?|>)[ \\t]*$')
+const LIST_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+(?:\\[[ xX]\\][ \\t]+)?')
 
 // Enter on a list item, or a quote line, with nothing on it leaves the list
 // (the quote): the marker goes and the line is an ordinary empty one. The
@@ -4268,7 +4390,7 @@ function leaveEmptyItemOnEnter(view) {
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
-  if (!line.text || !/^\s*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?|>)[ \t]*$/.test(line.text)) return false
+  if (!line.text || !EMPTY_ITEM_LINE_REGEX.test(line.text)) return false
   const name = syntaxTree(state).resolveInner(line.from + /^\s*/.exec(line.text)[0].length, 1).name
   if (name !== 'ListMark' && name !== 'QuoteMark') return false
   // Out of a quote, an empty line stays between it and what is typed next:
@@ -4499,6 +4621,9 @@ function safeDeletionRanges(state, from, to, dropEmptied) {
 // stretch of the two. Returns the changes and the stretches that were
 // formatted, or null when there is nothing to format.
 const LINE_BLOCK_PREFIX_REGEX = /^\s*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+|(?:>[ \t]?)+(?:\[![^\]\n]*\][ \t]*)?)?/
+// With the markers of lettered and roman lists (lettered-list.js): only where
+// the syntax tree confirms the line opens a list, "M. Dupont" being text
+const LINE_BLOCK_PREFIX_WITH_LETTERS_REGEX = new RegExp('^\\s*(?:(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+(?:\\[[ xX]\\][ \\t]+)?|#{1,6}[ \\t]+|(?:>[ \\t]?)+(?:\\[![^\\]\\n]*\\][ \\t]*)?)?')
 const UNWRAPPABLE_LINE_REGEX = /^\s*(?:\||<\/?(?:details|summary|iframe|audio|video|div)\b|(?:\*{3,}|-{3,}|_{3,})\s*$|\$\$)/
 
 // Italic asked for in the middle of a bold word (or bold in an italic one),
@@ -4711,6 +4836,8 @@ function wrapSelectionLines(state, from, to, prefix, suffix, onOnly) {
     let segments = cells
     if (!segments) {
       let contentFrom = line.from + LINE_BLOCK_PREFIX_REGEX.exec(line.text)[0].length
+      const lettered = listItemOfLine(state, line)
+      if (lettered && /alpha|roman/.test(lettered.type)) contentFrom = lettered.textFrom
       let contentTo = line.to
       const aligned = ALIGNED_LINE_REGEX.exec(line.text)
       if (aligned) {
@@ -4949,6 +5076,22 @@ function tableNeighbourInsert(state, pos, text) {
   return null
 }
 
+// The same for the empty line under a quote or a callout: text typed there
+// is one more line of the quote for Markdown (lazy continuation), though the
+// caret was put under it (arrow down, a click). It goes behind an empty line,
+// with one on its other side too when text follows. A ">" typed there is
+// meant for the quote and stays.
+function quoteNeighbourInsert(state, pos, text) {
+  if (!text || /^[\s>]/.test(text) || text.indexOf('\n') !== -1) return null
+  const doc = state.doc
+  const line = doc.lineAt(pos)
+  if (line.length || line.number === 1) return null
+  if (!quoteEndingAt(state, doc.line(line.number - 1))) return null
+  const below = line.number < doc.lines ? doc.line(line.number + 1) : null
+  const after = below && below.text.trim() ? '\n' : ''
+  return { insert: '\n' + text + after, caret: pos + 1 + text.length }
+}
+
 const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction => {
   if (!transaction.docChanged || !transaction.isUserEvent('input.type')) return transaction
   let change = null
@@ -4958,7 +5101,8 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
     change = { from: fromA, to: toA, text: inserted.toString() }
   })
   if (count !== 1 || !change || change.from !== change.to) return transaction
-  const placed = tableNeighbourInsert(transaction.startState, change.from, change.text)
+  const placed = tableNeighbourInsert(transaction.startState, change.from, change.text) ||
+    quoteNeighbourInsert(transaction.startState, change.from, change.text)
   if (!placed) return transaction
   return {
     changes: { from: change.from, insert: placed.insert },
@@ -5277,7 +5421,7 @@ function joinNextLineOnDelete(view) {
   if (main.head !== line.to || line.number === state.doc.lines || !line.text.trim()) return false
   if (isRawTypingContext(state, main.head)) return false
   const next = state.doc.line(line.number + 1)
-  const prefix = LINE_BLOCK_PREFIX_REGEX.exec(next.text)[0]
+  const prefix = LINE_BLOCK_PREFIX_WITH_LETTERS_REGEX.exec(next.text)[0]
   if (!prefix.trim()) return false
   const name = syntaxTree(state).resolveInner(next.from + /^\s*/.exec(next.text)[0].length, 1).name
   if (name !== 'ListMark' && name !== 'HeaderMark' && name !== 'QuoteMark') return false
@@ -5610,7 +5754,7 @@ export function insertTabSpacesInText(view) {
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
-  if (LIST_ITEM_PREFIX_REGEX.test(line.text) || /^\s*\|/.test(line.text)) return false
+  if (opensListItem(state, line) || /^\s*\|/.test(line.text)) return false
   if (isRawTypingContext(state, main.head)) return false
   const insert = '\u00a0 \u00a0 '
   view.dispatch({ changes: { from: main.head, insert }, selection: { anchor: main.head + insert.length }, userEvent: 'input.type', scrollIntoView: true })
@@ -5620,7 +5764,7 @@ export function insertTabSpacesInText(view) {
 export function swallowShiftTabInText(view) {
   if (isSyntaxRevealed() || view.state.readOnly || !view.plugin(livePreviewPlugin)) return false
   const line = view.state.doc.lineAt(view.state.selection.main.head)
-  if (LIST_ITEM_PREFIX_REGEX.test(line.text) || /^\s*\|/.test(line.text) || isRawTypingContext(view.state, view.state.selection.main.head)) return false
+  if (opensListItem(view.state, line) || /^\s*\|/.test(line.text) || isRawTypingContext(view.state, view.state.selection.main.head)) return false
   return true
 }
 
@@ -5699,7 +5843,8 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Enter', run: leaveEmptyItemOnEnter },
   { key: 'Enter', run: leaveMarksOnEnter },
   { key: 'Enter', run: leaveCodeBlockOnEnter },
-  { key: 'ArrowDown', run: leaveCodeBlockOnArrowDown }
+  { key: 'ArrowDown', run: leaveCodeBlockOnArrowDown },
+  { key: 'ArrowDown', run: leaveQuoteOnArrowDown }
 ]))
 
 // The caret can sit in front of a line's hidden marker ("## " of a heading
@@ -6190,7 +6335,25 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         const block = findFencedCodeAt(view.state, view.posAtDOM(collapse))
         if (block) {
           const folded = !isCodeCollapsed(view.state, block.from)
-          view.dispatch({ effects: setCodeCollapsedEffect.of({ pos: block.from, on: folded }) })
+          const spec = { effects: setCodeCollapsedEffect.of({ pos: block.from, on: folded }) }
+          // A caret inside the block keeps it whole, which is how a folded
+          // block is edited: folding it from there changed nothing on screen
+          // until the note was opened again. The caret goes to the line
+          // under the block (above it when the block ends the note, a new
+          // line when it is the whole note), so the fold shows at once.
+          const blockStart = view.state.doc.lineAt(block.from)
+          const blockEnd = view.state.doc.lineAt(block.to)
+          if (folded && view.state.selection.ranges.some(range => range.from <= blockEnd.to && range.to >= blockStart.from)) {
+            if (blockEnd.number < view.state.doc.lines) {
+              spec.selection = { anchor: view.state.doc.line(blockEnd.number + 1).from }
+            } else if (blockStart.number > 1) {
+              spec.selection = { anchor: view.state.doc.line(blockStart.number - 1).to }
+            } else {
+              spec.changes = { from: blockEnd.to, insert: '\n' }
+              spec.selection = { anchor: blockEnd.to + 1 }
+            }
+          }
+          view.dispatch(spec)
           storeCodeChoice(CODE_COLLAPSED_KEY, view, block.from, folded)
         }
         event.preventDefault()
@@ -6225,14 +6388,17 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         return true
       }
 
-      // The bin of a code block: the block goes, with the line it stood on
+      // The bin of a code block: the block goes, with the line it stood on,
+      // and the source line under a block copied from a Git repository
       const remove = target.closest('.cm-live-code-delete')
       if (remove) {
         const block = view.state.readOnly ? null : findFencedCodeAt(view.state, view.posAtDOM(remove))
         if (block) {
           const doc = view.state.doc
           const from = doc.lineAt(block.from).from
-          let to = doc.lineAt(block.to).to
+          const closeLine = doc.lineAt(block.to)
+          const source = gitSourceLineBelow(doc, closeLine)
+          let to = source ? source.to : closeLine.to
           if (to < doc.length) to++
           else if (from > 0) {
             view.dispatch({ changes: { from: from - 1, to }, selection: { anchor: from - 1 }, userEvent: 'delete', scrollIntoView: true })

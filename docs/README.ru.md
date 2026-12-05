@@ -59,6 +59,7 @@ https://demo.poznote.com
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 ### О Poznote пишут
@@ -263,6 +264,7 @@ docker compose up -d
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 </details>
@@ -522,7 +524,7 @@ docker compose up -d
 *   **При обновлении:** каждая заметка с форматированием автоматически преобразуется в Markdown при запуске обновлённого контейнера, от вас ничего не требуется. Заголовки, теги, папки, вложения и даты остаются прежними, версии каждой заметки тоже преобразуются. Восстановление резервной копии, сделанной до 7.0, преобразует её заметки так же.
 *   **Сначала автоматическая резервная копия:** при обновлении, ещё до каких-либо изменений, Poznote сохраняет полную резервную копию каждой учётной записи, есть в ней заметки с форматированием или нет, в `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Она содержит учётную запись в состоянии версии 6 и может быть восстановлена в экземпляре 6.x. Сообщение, которое появляется при первом посещении после обновления, предлагает её скачать. Если вы вернётесь к версии 6 и снова обновитесь, она будет заменена новой. Копия не создаётся, если на диске недостаточно свободного места.
 *   **Оригиналы сохраняются:** HTML каждой преобразованной заметки сохраняется в `data/users/{user id}/pre-7.0-html/{note id}.html`, вместе с файлом `report.json`, где для каждой заметки перечислено, что Markdown не смог сохранить. Тем не менее сделайте [резервную копию](#резервное-копирование--экспорт) перед обновлением. Эта папка не учитывается в квотах хранилища и не входит в резервные копии Poznote: проверив свои заметки, вы можете удалить её, чтобы освободить место.
-*   **Что Markdown не может сохранить:** ссылку на изображении, буквенную или римскую нумерацию списков (a, b, c или i, ii, iii), ширину столбцов таблиц, объединённые ячейки таблиц, верхний и нижний индексы. Сам текст сохраняется всегда.
+*   **Что Markdown не может сохранить:** ширину столбцов таблиц, объединённые ячейки таблиц, верхний и нижний индексы. Сам текст сохраняется всегда.
 *   **Импорт:** файлы `.html` и старые ZIP-копии Poznote с заметками `.html` по-прежнему принимаются. Их заметки преобразуются в Markdown при импорте.
 
 ### Бета-версии

@@ -582,7 +582,8 @@
       "remember_me_days": "在登录页面勾选“保持登录”后，登录状态保持多久。仅适用于密码登录。通过 SSO 登录的会话时长以“设置 > 关于”中“会话有效期”卡片显示的为准，该值在 .env 文件中设置。无论此处设置的时长为何，更改密码或在“已连接的设备”中退出某台设备，都会让该设备立即退出登录。",
       "display_profiles": "将此浏览器的字体大小、图标大小和字体以名称保存:每个屏幕一个配置(笔记本、大屏幕),或用于演示。在任意页面用图标栏的显示器按钮一键切换。",
       "idle_signout": "在未使用 Poznote 达到此分钟数后自动退出此账户，最多 1440；0 表示关闭。先保存打开的笔记。笔记的离线副本会保留在浏览器中，没有您的密码无法打开，除非您通过下方的设置选择删除它们。仅在 Poznote 在线时生效：离线版本会一直保持打开，直到您自己退出登录。",
-      "idle_signout_erase_offline": "自动退出登录时，也从浏览器中删除笔记的离线副本，就像“退出登录”按钮始终会做的那样。关闭时会保留它们，但没有您的密码任何人都无法打开：离线版本会要求输入密码，通过 SSO 登录的账户在重新在线登录之前没有离线访问权限。"
+      "idle_signout_erase_offline": "自动退出登录时，也从浏览器中删除笔记的离线副本，就像“退出登录”按钮始终会做的那样。关闭时会保留它们，但没有您的密码任何人都无法打开：离线版本会要求输入密码，通过 SSO 登录的账户在重新在线登录之前没有离线访问权限。",
+      "pre7_conversion": "查看每个账户在升级到 7.0 时有多少富文本笔记被转换为 Markdown，并删除转换前保留的备份。"
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "在移动设备上，键盘上方的工具栏有一个 + 按钮，无论此设置为何，它都会打开同一个菜单。"
@@ -719,7 +720,8 @@
       "session_lifetime": "会话有效期",
       "remember_me_days": "保持登录时长",
       "idle_signout": "自动退出登录",
-      "idle_signout_erase_offline": "自动退出登录时删除离线笔记"
+      "idle_signout_erase_offline": "自动退出登录时删除离线笔记",
+      "pre7_conversion": "转换到 7.0"
     },
     "default_credentials": {
       "both": "此账户仍在使用默认的用户名和密码。任何能访问此实例的人都可以登录。",
@@ -742,6 +744,7 @@
     "value_help": {
       "font_size_notes": "笔记内容",
       "font_size_sidebar": "侧边栏",
+      "font_size_menus": "菜单",
       "font_size_code_blocks": "代码块",
       "font_size_folder_path": "文件夹路径",
       "font_size_tags": "标签",
@@ -1017,6 +1020,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1461,7 +1465,8 @@
       "converting": "正在转换...",
       "error": "转换失败，请重试。",
       "no_note": "没有打开的笔记。",
-      "empty": "剪贴板为空。"
+      "empty": "剪贴板为空。",
+      "nothing": "粘贴的内容中没有可插入的文本。"
     },
     "insert_markdown": {
       "title": "插入 Markdown",
@@ -1582,7 +1587,8 @@
         "sidebar": "侧边栏",
         "task_lists": "任务列表",
         "code_blocks": "代码块",
-        "kanban": "看板"
+        "kanban": "看板",
+        "note_embeds": "嵌入的笔记"
       },
       "check_all": "全选",
       "uncheck_all": "取消全选",
@@ -1629,7 +1635,14 @@
       "tasklist_menu": "任务选项菜单（移动端）",
       "tasklist_frame_color": "任务边框的优先级颜色",
       "note_id": "显示笔记 ID",
-      "backlinks_mentions": "每个反向链接周围的文字"
+      "backlinks_mentions": "每个反向链接周围的文字",
+      "note_embed_border": "边框",
+      "note_embed_header": "标题栏背景",
+      "note_embed_icon": "笔记图标",
+      "note_embed_title": "笔记标题",
+      "note_embed_delete": "移除按钮",
+      "note_embed_visibility": "元素可见性按钮",
+      "note_embed_open": "打开笔记按钮"
     },
     "icon_sidebar_order": {
       "title": "图标侧边栏布局",
@@ -1667,6 +1680,7 @@
       "title": "字体大小",
       "note_label": "笔记内容 (px):",
       "sidebar_label": "侧边栏 (px):",
+      "menus_label": "菜单 (px)：",
       "default_value": "{{size}} 像素是默认值",
       "preview": "预览",
       "code_block_label": "代码块（px）：",
@@ -1679,6 +1693,7 @@
       "help": {
         "note": "笔记的正文，在编辑器和预览中。",
         "sidebar": "左侧树中笔记和文件夹的名称。",
+        "menus": "左侧树的菜单：新建菜单（+）以及笔记和文件夹的操作菜单（⋮）。",
         "code_block": "笔记中的代码：代码块和行内代码。",
         "folder_path": "笔记标题上方显示笔记所在位置的文件夹标记。",
         "tags": "笔记标题上方的标签，以及添加标签的输入框。",
@@ -1721,9 +1736,10 @@
     },
     "move_note_folder": {
       "title": "移动笔记",
-      "workspace_destination": "选择目标工作区:",
-      "target_folder": "选择目标文件夹:",
+      "workspace_label": "工作区",
+      "folder_label": "文件夹",
       "recent_folders": "最近的文件夹",
+      "all_folders": "所有文件夹",
       "filter_placeholder": "筛选文件夹，或输入新名称",
       "clear_filter": "清除筛选",
       "no_match": "没有匹配的文件夹。",
@@ -1734,7 +1750,9 @@
       "new_workspace": "新建工作区",
       "workspace_name_placeholder": "工作区名称",
       "enter_workspace_name": "请输入工作区名称",
-      "enter_folder_name": "请输入文件夹名称"
+      "enter_folder_name": "请输入文件夹名称",
+      "destination": "目标位置",
+      "root_short": "根目录"
     },
     "move_folder_files": {
       "title": "移动所有文件",
@@ -1845,7 +1863,7 @@
         "description": "下载包含嵌入图片 (Base64) 的单个 HTML 文件。不包括其他附件。"
       },
       "json": {
-        "title": "下载为 JSON",
+        "title": "导出为 JSON",
         "description": "以 JSON 文件形式下载原始任务列表数据"
       },
       "html_public": {
@@ -2388,6 +2406,8 @@
     "list": "列表",
     "bullet_list": "无序列表",
     "numbered_list": "有序列表",
+    "lettered_list": "字母列表",
+    "roman_list": "罗马数字列表",
     "checklist": "清单",
     "done": "已完成",
     "image": "图片",
@@ -2421,6 +2441,7 @@
     "separator": "分隔符",
     "link_to_note": "链接到笔记",
     "link_to_folder": "链接到文件夹",
+    "note_embed": "嵌入笔记",
     "link_to_attachment": "链接到附件",
     "link": "链接",
     "cancel": "取消",
@@ -2499,7 +2520,8 @@
     "copy": "复制",
     "cut": "剪切",
     "paste": "粘贴",
-    "paste_blocked": "浏览器不允许 Poznote 在此读取剪贴板。请使用 {{shortcut}} 粘贴。"
+    "paste_blocked": "浏览器不允许 Poznote 在此读取剪贴板。请使用 {{shortcut}} 粘贴。",
+    "git_file": "Git 仓库中的文件"
   },
   "api": {
     "settings": {
@@ -2625,7 +2647,8 @@
       "share_note": "共享笔记",
       "copy_as_markdown": "复制为 Markdown",
       "copied_as_markdown": "已复制为 Markdown",
-      "copy_as_markdown_failed": "无法复制笔记"
+      "copy_as_markdown_failed": "无法复制笔记",
+      "export": "导出"
     },
     "share_modal": {
       "description": "共享 URL 会为这条笔记创建一个公开链接。创建后，你还可以使用更多选项，例如为笔记设置密码，或自定义共享 URL。",
@@ -2717,12 +2740,19 @@
     "remove_border": "移除边框",
     "add_border_no_padding": "添加边框（无内边距）",
     "remove_border_no_padding": "移除边框（无内边距）",
+    "add_link": "添加链接",
+    "edit_link": "编辑链接",
+    "remove_link": "移除链接",
     "delete_image": "删除图片",
     "image_copied": "图片已复制",
     "copy_failed": "无法复制图片。",
     "copy_blocked": "浏览器仅允许 Poznote 通过 HTTPS 复制图片。",
     "link_modal": {
-      "url_label": "输入 URL:"
+      "title_add": "向图片添加链接",
+      "title_edit": "编辑图片链接",
+      "url_label": "输入 URL:",
+      "url_placeholder": "https://www.example.com",
+      "description": "点击图片会在新标签页中打开此链接。"
     }
   },
   "backup_export": {
@@ -3312,8 +3342,11 @@
       "text_via_folder_disabled": "此笔记当前不可访问。您可以通过其文件夹分享使其恢复可访问。",
       "text_via_folder_parent_disabled": "此笔记不可访问，因为其文件夹分享已被设为不可访问。请重新使文件夹分享可访问以恢复访问。",
       "delete": "撤销",
+      "delete_help": "只删除公开链接，不删除内容：笔记或文件夹保持原样。链接永久失效，其设置（令牌、密码、权限）将丢失。之后再次共享会创建新的链接。",
       "disable": "设为不可访问",
-      "enable": "恢复可访问"
+      "disable_help": "公开链接暂时失效。笔记或文件夹不受任何影响，链接保留其地址和设置，之后可以重新设为可访问。",
+      "enable": "恢复可访问",
+      "enable_help": "公开链接将重新生效，地址和设置保持不变。"
     },
     "password_modal": {
       "title": "密码",
@@ -4342,6 +4375,29 @@
       "quota_unlimited": "无限制",
       "quota_percent_used": "已使用 {{percent}}%",
       "quota_unit_mb": "MB"
+    },
+    "pre7_conversion": {
+      "title": "转换到 7.0",
+      "description": "Poznote 7.0 已将富文本笔记转换为 Markdown，并保留了每个账户转换前的副本。确认结果后，可以将其删除以释放磁盘空间。",
+      "where_folder": "文件夹",
+      "where_folder_hint": "位于安装目录的 data 文件夹中",
+      "where_backup": "备份",
+      "where_zip": "转换前的整个账户，可在 Poznote 6 中恢复",
+      "where_originals": "原始笔记",
+      "where_html": "每篇已转换笔记的 HTML",
+      "where_report": "报告",
+      "where_report_text": "Markdown 无法保留的内容，按笔记列出",
+      "table_converted": "已转换的笔记",
+      "table_backup": "7.0 之前的备份",
+      "table_folder": "文件夹",
+      "delete_all": "删除所有备份",
+      "no_backup": "无",
+      "deleted": "已删除",
+      "in_progress": "正在转换，请稍后再试",
+      "delete_failed": "无法删除文件夹",
+      "delete_confirm_user": "删除 {{user}} 的 7.0 转换备份？备份和其笔记的原始 HTML 将永久丢失。",
+      "delete_confirm_all": "删除所有账户的 7.0 转换备份？备份和已转换笔记的原始 HTML 将永久丢失。",
+      "nothing_left": "没有账户拥有 7.0 转换备份。"
     }
   },
   "activity_log": {
@@ -4985,7 +5041,7 @@
     "keep_mine": "保留我的版本",
     "discard_confirm": "重新加载将丢弃你在这里所做的更改。是否继续？",
     "discard_title": "放弃未保存的更改？",
-    "note_refreshed": "已更新为本标签页之外所做的更改。",
+    "note_refreshed": "笔记已在其他地方修改，正在更新...",
     "note_merged": "已与此标签页之外所做的更改合并。",
     "note_changed_conflict": "此笔记在此标签页之外被修改，而您在此处有未保存的更改。两组更改相互重叠，无法自动合并。"
   },
@@ -5795,6 +5851,7 @@
     },
     "save_note": "保存笔记",
     "snapshot": "保存笔记的修订版本",
+    "print_note": "打印笔记",
     "search_replace": "在笔记中查找替换",
     "note_nav": "文件夹中的上一篇或下一篇笔记",
     "note_scroll": "向上或向下滚动笔记",
@@ -6364,5 +6421,51 @@
     "backup": "服务器上保存了你的账户在转换前的完整备份。如需回到 6 版本，请在 Poznote 6 实例中恢复它。",
     "download": "下载备份",
     "close": "知道了"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Git 仓库中的文件",
+      "label": "文件地址",
+      "help": "粘贴浏览器在 GitHub、GitLab、Forgejo 或 Gitea 上显示的文件地址。若只需要部分行，请在网站上点击第一行的行号，再按住 Shift 点击最后一行的行号，地址会以 #L10-L40 结尾。公开仓库无需其他设置。私有仓库会在同一主机上使用你账户的 Git Sync 令牌读取。",
+      "insert": "插入",
+      "token_settings": "设置 Git Sync 令牌"
+    },
+    "loading": "正在获取…",
+    "refresh": "从仓库刷新",
+    "refreshed": "代码块已更新",
+    "up_to_date": "已是最新",
+    "errors": {
+      "unsupported_url": "此地址不是 GitHub、GitLab、Forgejo 或 Gitea 仓库中的文件。",
+      "not_found": "未找到文件或分支。私有仓库只能在同一主机上使用你账户的 Git Sync 令牌读取。",
+      "not_found_token": "未找到文件或分支，或者你的 Git Sync 令牌无法读取此仓库。",
+      "no_access": "仓库主机拒绝访问此文件。",
+      "too_large": "此文件超过 1 MB。",
+      "not_text": "此文件不是文本文件。",
+      "lines_out_of_range": "文件的行数少于所请求的范围。",
+      "blocked": "服务器无权访问此主机。管理员可以在 设置 > 本地网络访问 中允许它。",
+      "unreachable": "仓库主机没有响应。请稍后再试。",
+      "source_missing": "在此来源行的正上方没有找到代码块。",
+      "changed": "笔记在此期间已更改。请再次刷新。"
+    },
+    "refresh_confirm": {
+      "button": "刷新",
+      "message": "没有令牌时，GitHub 对整个 Poznote 服务器每小时只接受 60 个请求，由所有用户共享，每次刷新会使用两个。这个限制由 GitHub 设定，而不是 Poznote。使用你账户的 Git Sync 令牌时，GitHub 会将其提高到每小时 5000 个请求。\n\n私有仓库只能使用你账户的 Git Sync 令牌读取，并且需与你的 Git Sync 配置位于同一主机。文件限制为 1 MB 文本。"
+    }
+  },
+  "note_embed": {
+    "modal_title": "嵌入笔记",
+    "embed_section": "嵌入章节",
+    "open": "打开笔记",
+    "not_found": "此笔记不存在，或已被删除",
+    "forbidden": "你无权访问此笔记",
+    "ambiguous": "有多个笔记使用此名称。请通过斜杠菜单嵌入，它按 ID 指定笔记",
+    "error": "无法加载此笔记",
+    "empty": "此笔记为空",
+    "unsupported": "此类型的笔记无法嵌入。请打开查看",
+    "section_not_found": "此章节已不在笔记中。其标题已被重命名或删除",
+    "circular": "此笔记已在上方显示，因此不再重复嵌入",
+    "public_unavailable": "此页面上不可用的嵌入内容",
+    "delete": "从笔记中移除此嵌入",
+    "visibility": "元素可见性"
   }
 }

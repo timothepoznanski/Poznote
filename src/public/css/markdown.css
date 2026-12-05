@@ -725,6 +725,22 @@ body[data-markdown-live-syntax='0'] .markdown-codemirror-host .cm-live-preview :
     display: block;
 }
 
+/* An embedded note (discussion 1853, js/note-embed.js): as wide as the note,
+   and inline-block for the reason the attachment card above is (no empty
+   line above and below it from CodeMirror's buffers). The line wraps its
+   text as pre-wrap, the embedded note is read as a page. */
+.markdown-codemirror-host .cm-live-preview .cm-live-media.cm-live-note-embed {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+    white-space: normal;
+    cursor: default;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-note-embed .note-embed {
+    margin: 0;
+}
+
 /* Paragraphs aligned from the toolbar (<p align="...">) */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-align-left {
     text-align: left;
@@ -1224,7 +1240,7 @@ body.slash-menu-cursor-hidden * {
 }
 
 /* Markdown rendered content styles */
-.markdown-preview h1 {
+:is(.markdown-preview, .note-embed-body) h1 {
     font-size: 2em;
     font-weight: var(--pz-weight-bold);
     margin: 1.05em 0 0.7em;
@@ -1233,7 +1249,7 @@ body.slash-menu-cursor-hidden * {
     padding-bottom: 0.3em;
 }
 
-.markdown-preview h2 {
+:is(.markdown-preview, .note-embed-body) h2 {
     font-size: 1.5em;
     font-weight: var(--pz-weight-bold);
     margin: 1.3em 0 0.95em;
@@ -1242,7 +1258,7 @@ body.slash-menu-cursor-hidden * {
     padding-bottom: 0.3em;
 }
 
-.markdown-preview h3 {
+:is(.markdown-preview, .note-embed-body) h3 {
     font-size: 1.25em;
     font-weight: var(--pz-weight-bold);
     margin: 1.55em 0 1.35em;
@@ -1250,21 +1266,21 @@ body.slash-menu-cursor-hidden * {
 }
 
 /* margin !important: see the note title h4 reset in base.css */
-.markdown-preview h4 {
+:is(.markdown-preview, .note-embed-body) h4 {
     font-size: 1em;
     font-weight: var(--pz-weight-bold);
     margin: 1.75em 0 1.55em !important;
     line-height: 1.3;
 }
 
-.markdown-preview h5 {
+:is(.markdown-preview, .note-embed-body) h5 {
     font-size: 0.875em;
     font-weight: var(--pz-weight-bold);
     margin: 2.05em 0 1.85em;
     line-height: 1.3;
 }
 
-.markdown-preview h6 {
+:is(.markdown-preview, .note-embed-body) h6 {
     font-size: 0.75em;
     font-weight: var(--pz-weight-bold);
     margin: 2.45em 0 2.25em;
@@ -1277,33 +1293,47 @@ body.slash-menu-cursor-hidden * {
    renders a Markdown note with these rules). A heading that opens the note
    keeps none: the title is right above it. !important for the h4, whose
    margin above is !important (the note title reset in base.css). */
-.markdown-preview > :is(h1, h2, h3, h4, h5, h6):first-child {
+:is(.markdown-preview, .note-embed-body) > :is(h1, h2, h3, h4, h5, h6):first-child {
     margin-top: 0 !important;
 }
 
 /* Heading anchor links (GitHub-style) */
-.markdown-preview h1,
-.markdown-preview h2,
-.markdown-preview h3,
-.markdown-preview h4,
-.markdown-preview h5,
-.markdown-preview h6 {
+:is(.markdown-preview, .note-embed-body) h1,
+:is(.markdown-preview, .note-embed-body) h2,
+:is(.markdown-preview, .note-embed-body) h3,
+:is(.markdown-preview, .note-embed-body) h4,
+:is(.markdown-preview, .note-embed-body) h5,
+:is(.markdown-preview, .note-embed-body) h6 {
     position: relative;
 }
 
-.markdown-preview p {
+:is(.markdown-preview, .note-embed-body) p {
     margin: 0 0 1.4em 0;
+}
+
+/* The source line under a block copied from a Git repository (discussion
+   #1852, js/git-file.js): a caption of the block, close under it. The
+   preview, the public share and the published page draw it alike; the
+   editor views copy it further down (.cm-live-git-source). The block may
+   be wrapped (.code-block-actions-host in the app). */
+:is(.markdown-preview, .note-embed-body) p.git-file-source {
+    font-size: 0.85em;
+    color: var(--pz-text-muted);
+}
+
+:is(.markdown-preview, .note-embed-body) :is(pre, .code-block-actions-host) + p.git-file-source {
+    margin-top: -0.9em;
 }
 
 /* A toggle is a block of the note like a paragraph, so it keeps the same air
    under it. Its own margin is the tight one of the editor, where a paragraph
    has none (css/components/toggle-block.css); here the next line would
    otherwise come 4px under the block while two paragraphs are a line apart. */
-.markdown-preview .toggle-block {
+:is(.markdown-preview, .note-embed-body) .toggle-block {
     margin-bottom: 1.4em;
 }
 
-.markdown-preview .toggle-block:last-child {
+:is(.markdown-preview, .note-embed-body) .toggle-block:last-child {
     margin-bottom: 0;
 }
 
@@ -1313,30 +1343,30 @@ body.slash-menu-cursor-hidden * {
    a spacer), so the card sits as far from the text above as from the text
    below. Two classes, to outrank the 4px of the component and the blanket
    `.noteentry div { margin: 0 }` reset. */
-.markdown-preview .attachment-card-line {
+:is(.markdown-preview, .note-embed-body) .attachment-card-line {
     margin: 0 0 1.4em;
 }
 
-.markdown-preview .attachment-card-line:last-child {
+:is(.markdown-preview, .note-embed-body) .attachment-card-line:last-child {
     margin-bottom: 0;
 }
 
 /* Blank lines to preserve spacing in markdown */
-.markdown-preview p.blank-line {
+:is(.markdown-preview, .note-embed-body) p.blank-line {
     margin: 0;
     min-height: 1.4em;
     line-height: 1.4;
 }
 
-.markdown-preview p:first-child {
+:is(.markdown-preview, .note-embed-body) p:first-child {
     margin-top: 0;
 }
 
-.markdown-preview p:last-child {
+:is(.markdown-preview, .note-embed-body) p:last-child {
     margin-bottom: 0;
 }
 
-.markdown-preview code {
+:is(.markdown-preview, .note-embed-body) code {
     background-color: var(--pz-surface-hover);
     padding: 2px 6px;
     /* border-radius: 3px; */
@@ -1345,7 +1375,7 @@ body.slash-menu-cursor-hidden * {
     color: var(--pz-text);
 }
 
-.markdown-preview pre {
+:is(.markdown-preview, .note-embed-body) pre {
     /* (the ground of the code blocks, css/code-blocks.css) */
     background-color: var(--pz-code-bg);
     padding: 12px;
@@ -1355,7 +1385,7 @@ body.slash-menu-cursor-hidden * {
 }
 
 .noteentry pre.indented-pre,
-.markdown-preview pre.indented-pre {
+:is(.markdown-preview, .note-embed-body) pre.indented-pre {
     background: none;
     background-color: transparent;
     border: none;
@@ -1372,21 +1402,21 @@ body.slash-menu-cursor-hidden * {
 }
 
 html[data-theme='dark'] .noteentry pre.indented-pre,
-html[data-theme='dark'] .markdown-preview pre.indented-pre {
+html[data-theme='dark'] :is(.markdown-preview, .note-embed-body) pre.indented-pre {
     background: none;
     background-color: transparent;
     border: none;
     color: inherit;
 }
 
-.markdown-preview pre code {
+:is(.markdown-preview, .note-embed-body) pre code {
     background-color: transparent;
     padding: 0;
     color: inherit;
     border-radius: 0;
 }
 
-.markdown-preview blockquote,
+:is(.markdown-preview, .note-embed-body) blockquote,
 .noteentry blockquote {
     border-left: 4px solid var(--pz-border);
     padding-left: 16px;
@@ -1395,12 +1425,12 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     font-style: italic;
 }
 
-.markdown-preview blockquote {
+:is(.markdown-preview, .note-embed-body) blockquote {
     margin: 1.4em 0;
 }
 
-.markdown-preview ul,
-.markdown-preview ol {
+:is(.markdown-preview, .note-embed-body) ul,
+:is(.markdown-preview, .note-embed-body) ol {
     margin: 1.4em 0;
     padding-left: 2em;
 }
@@ -1408,21 +1438,21 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
 /* List items: a "normal" line height and 4px between two bullets or numbers
    (the 4px margins of the .noteentry rules of css/checklists.css), a 1.6 line
    height and no margin between two tasks */
-.markdown-preview li {
+:is(.markdown-preview, .note-embed-body) li {
     margin: 0.5em 0;
     line-height: normal;
 }
 
-.markdown-preview li.task-list-item {
+:is(.markdown-preview, .note-embed-body) li.task-list-item {
     margin: 0;
     line-height: 1.6;
 }
 
-.markdown-preview ul {
+:is(.markdown-preview, .note-embed-body) ul {
     list-style-type: disc;
 }
 
-.markdown-preview ol {
+:is(.markdown-preview, .note-embed-body) ol {
     list-style-type: decimal;
 }
 
@@ -1433,39 +1463,77 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
    with ::marker, which hangs outside the text like a native marker. Browsers
    without content support in ::marker fall back to plain decimal markers.
    The extra .noteentry ancestor outweighs the checklists.css rules. */
-.noteentry .markdown-preview ol {
+.noteentry :is(.markdown-preview, .note-embed-body) ol {
     list-style-type: decimal;
     padding-left: 2em;
     counter-reset: item;
 }
 
-.noteentry .markdown-preview ol>li {
+.noteentry :is(.markdown-preview, .note-embed-body) ol>li {
     display: list-item;
     counter-increment: item;
 }
 
-.noteentry .markdown-preview ol>li::marker {
+.noteentry :is(.markdown-preview, .note-embed-body) ol>li::marker {
     content: counters(item, ".") ". ";
 }
 
-.noteentry .markdown-preview ol>li::before {
+.noteentry :is(.markdown-preview, .note-embed-body) ol>li::before {
     content: none;
 }
 
-.markdown-preview a {
+/* Lists numbered with letters or roman numerals ("a." "i." "A)" in the
+   source, md-ol classes written by the Markdown parsers): the letter or the
+   numeral of the item alone, not the hierarchical "2.1.", and a numbered
+   list inside one counts from 1 on its own. Also read by css/checklists.css
+   and css/public_note.css. */
+.md-ol {
+    --pz-ol-style: decimal;
+    --pz-ol-delim: ". ";
+}
+
+.md-ol.md-ol-paren {
+    --pz-ol-delim: ") ";
+}
+
+.md-ol-lower-alpha {
+    --pz-ol-style: lower-alpha;
+}
+
+.md-ol-upper-alpha {
+    --pz-ol-style: upper-alpha;
+}
+
+.md-ol-lower-roman {
+    --pz-ol-style: lower-roman;
+}
+
+.md-ol-upper-roman {
+    --pz-ol-style: upper-roman;
+}
+
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol>li::marker {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol ol:not(.md-ol)>li::marker {
+    content: counter(item) ". ";
+}
+
+:is(.markdown-preview, .note-embed-body) a {
     color: var(--pz-accent-text);
     text-decoration: none;
 }
 
-.markdown-preview a:hover {
+:is(.markdown-preview, .note-embed-body) a:hover {
     text-decoration: underline;
 }
 
 /* The .cm-live-media twins below are the same elements shown by the Markdown
    editor's live rendering (audio and video players, YouTube and other allowed
    embeds), which the preview's parser builds for it: one look for both. */
-.markdown-preview img,
-.markdown-preview iframe,
+:is(.markdown-preview, .note-embed-body) img,
+:is(.markdown-preview, .note-embed-body) iframe,
 .markdown-codemirror-host .cm-live-media iframe {
     max-width: 100%;
     height: auto;
@@ -1473,7 +1541,7 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     margin: 0;
 }
 
-.markdown-preview iframe,
+:is(.markdown-preview, .note-embed-body) iframe,
 .markdown-codemirror-host .cm-live-media iframe {
     border: none;
 }
@@ -1489,8 +1557,8 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
    puts around it need the room. The width and height of the tag are
    presentation hints, so the declarations here outrank them, and height: auto
    is what lets the ratio set the height. */
-.markdown-preview iframe[src*="//www.geogebra.org/"],
-.markdown-preview iframe[src*="//geogebra.org/"],
+:is(.markdown-preview, .note-embed-body) iframe[src*="//www.geogebra.org/"],
+:is(.markdown-preview, .note-embed-body) iframe[src*="//geogebra.org/"],
 .markdown-codemirror-host .cm-live-media iframe[src*="//www.geogebra.org/"],
 .markdown-codemirror-host .cm-live-media iframe[src*="//geogebra.org/"] {
     width: 100%;
@@ -1504,7 +1572,7 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     border-radius: var(--pz-radius-sm);
 }
 
-.markdown-preview video,
+:is(.markdown-preview, .note-embed-body) video,
 .markdown-codemirror-host .cm-live-media video {
     max-width: 100%;
     height: auto;
@@ -1514,8 +1582,8 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     box-shadow: 0 2px 8px rgba(var(--pz-shadow-rgb), 0.1);
 }
 
-.markdown-preview audio,
-.markdown-preview .note-audio-embed,
+:is(.markdown-preview, .note-embed-body) audio,
+:is(.markdown-preview, .note-embed-body) .note-audio-embed,
 .markdown-codemirror-host .cm-live-media audio,
 .markdown-codemirror-host .cm-live-media .note-audio-embed {
     max-width: 280px;
@@ -1527,13 +1595,13 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
 
 @media screen and (max-width: 768px) {
 
-    .markdown-preview audio,
+    :is(.markdown-preview, .note-embed-body) audio,
     .markdown-codemirror-host .cm-live-media audio {
         max-width: 240px;
     }
 }
 
-.markdown-preview iframe[data-is-audio],
+:is(.markdown-preview, .note-embed-body) iframe[data-is-audio],
 .markdown-codemirror-host .cm-live-media iframe[data-is-audio] {
     max-width: var(--pz-audio-player-width);
     width: 100%;
@@ -1546,7 +1614,7 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     background: transparent;
 }
 
-.markdown-preview iframe.note-audio-embed {
+:is(.markdown-preview, .note-embed-body) iframe.note-audio-embed {
     max-width: var(--pz-audio-player-width);
     width: 100%;
     height: var(--pz-audio-player-height);
@@ -1558,27 +1626,27 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     background: transparent;
 }
 
-.markdown-preview hr {
+:is(.markdown-preview, .note-embed-body) hr {
     border: 0;
     border-top: 2px solid var(--pz-border);
     margin: 2em 0;
 }
 
-.markdown-preview strong {
+:is(.markdown-preview, .note-embed-body) strong {
     font-weight: var(--pz-weight-bold);
 }
 
-.markdown-preview em {
+:is(.markdown-preview, .note-embed-body) em {
     font-style: italic;
 }
 
-.markdown-preview del {
+:is(.markdown-preview, .note-embed-body) del {
     text-decoration: line-through;
     color: var(--pz-text-subtle);
 }
 
 .noteentry table,
-.markdown-preview table {
+:is(.markdown-preview, .note-embed-body) table {
     border-collapse: collapse;
     width: 100%;
     margin: 1em 0;
@@ -1586,8 +1654,8 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
 
 .noteentry table th,
 .noteentry table td,
-.markdown-preview table th,
-.markdown-preview table td {
+:is(.markdown-preview, .note-embed-body) table th,
+:is(.markdown-preview, .note-embed-body) table td {
     border: 1px solid var(--pz-border);
     padding: 8px 12px;
     text-align: left;
@@ -1595,13 +1663,13 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
 }
 
 .noteentry table th,
-.markdown-preview table th {
+:is(.markdown-preview, .note-embed-body) table th {
     background-color: var(--pz-surface-hover);
     font-weight: var(--pz-weight-bold);
 }
 
 .noteentry table tr:nth-child(even),
-.markdown-preview table tr:nth-child(even) {
+:is(.markdown-preview, .note-embed-body) table tr:nth-child(even) {
     background-color: var(--pz-surface);
 }
 
@@ -1618,7 +1686,7 @@ html[data-theme='dark'] .markdown-preview pre.indented-pre {
     }
 
     .noteentry .markdown-table-scroll > table,
-    .markdown-preview .markdown-table-scroll > table {
+    :is(.markdown-preview, .note-embed-body) .markdown-table-scroll > table {
         margin: 0;
     }
 
@@ -1660,29 +1728,29 @@ body.markdown-colored .markdown-codemirror-host {
     --poznote-cm-monospace: var(--mdc-code);
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h1) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h1) {
     color: var(--mdc-h1) !important;
     border-bottom-color: color-mix(in srgb, var(--mdc-h1) 30%, transparent);
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h2) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h2) {
     color: var(--mdc-h2) !important;
     border-bottom-color: color-mix(in srgb, var(--mdc-h2) 30%, transparent);
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h3) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h3) {
     color: var(--mdc-h3) !important;
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h4) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h4) {
     color: var(--mdc-h4) !important;
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h5) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h5) {
     color: var(--mdc-h5) !important;
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, h6) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, h6) {
     color: var(--mdc-h6) !important;
 }
 
@@ -1691,17 +1759,17 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote
    css/dark-mode/markdown.css). !important is needed to beat the
    `background: #F8FAFC !important` on pre.code-block in css/code-blocks.css,
    so indented and mermaid blocks must be excluded here explicitly. */
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, pre:not(.indented-pre):not(.mermaid)) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, pre:not(.indented-pre):not(.mermaid)) {
     background: color-mix(in srgb, var(--mdc-codeblock) 8%, var(--pz-surface-hover));
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :not(pre) > :is(#poznote-md-colored-boost, code:not([class*="hljs"]):not([class*="language-"])) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :not(pre) > :is(#poznote-md-colored-boost, code:not([class*="hljs"]):not([class*="language-"])) {
     color: var(--mdc-code) !important;
     background-color: color-mix(in srgb, var(--mdc-code) 9%, transparent);
     border-radius: var(--pz-radius-sm);
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, blockquote) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, blockquote) {
     border-left-color: var(--mdc-quote);
     background-color: color-mix(in srgb, var(--mdc-quote) 6%, transparent);
     padding-top: 4px;
@@ -1709,55 +1777,65 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote
     padding-right: 8px;
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) table :is(#poznote-md-colored-boost, th) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) table :is(#poznote-md-colored-boost, th) {
     background-color: color-mix(in srgb, var(--mdc-table) 9%, transparent);
 }
 
-body.markdown-colored :is(.markdown-preview, .public-note-markdown) :is(#poznote-md-colored-boost, hr) {
+body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-body) :is(#poznote-md-colored-boost, hr) {
     border-top-color: color-mix(in srgb, var(--mdc-hr) 35%, transparent);
 }
 
-/* Task lists (checkboxes) */
-.markdown-preview ul.task-list {
+/* Task lists (checkboxes), and those of an embedded note (discussion 1853),
+   which the editor views show outside any preview */
+:is(.markdown-preview, .note-embed-body) ul.task-list {
     list-style: none;
     padding-left: 0;
 }
 
-.markdown-preview li.task-list-item {
+:is(.markdown-preview, .note-embed-body) li.task-list-item {
     list-style: none;
     position: relative;
     padding-left: 0;
 }
 
-.markdown-preview li.task-list-item input[type="checkbox"] {
+:is(.markdown-preview, .note-embed-body) li.task-list-item input[type="checkbox"] {
     margin-right: 0.5em;
     cursor: pointer;
     vertical-align: middle;
 }
 
+.note-embed-body li.task-list-item input[type="checkbox"]:disabled {
+    cursor: default;
+}
+
+:is(.markdown-preview, .note-embed-body) li.task-list-item input[type="checkbox"]:checked+span {
+    text-decoration: line-through;
+    color: var(--pz-text-muted);
+}
+
 /* Interactive markdown checkbox styling */
-.markdown-preview .markdown-task-checkbox {
+:is(.markdown-preview, .note-embed-body) .markdown-task-checkbox {
     cursor: pointer;
     width: 16px;
     height: 16px;
     accent-color: var(--pz-accent-text);
 }
 
-.markdown-preview .markdown-task-checkbox:hover {
+:is(.markdown-preview, .note-embed-body) .markdown-task-checkbox:hover {
     transform: scale(1.1);
     transition: transform 0.1s ease;
 }
 
 /* Nested task lists need indentation */
-.markdown-preview li.task-list-item>ul.task-list,
-.markdown-preview li.task-list-item>ul,
-.markdown-preview li.task-list-item>ol {
+:is(.markdown-preview, .note-embed-body) li.task-list-item>ul.task-list,
+:is(.markdown-preview, .note-embed-body) li.task-list-item>ul,
+:is(.markdown-preview, .note-embed-body) li.task-list-item>ol {
     padding-left: 1.5em;
     margin: 0.5em 0;
 }
 
 /* Style for checked task items */
-.markdown-preview li.task-list-item input[type="checkbox"]:checked+span {
+:is(.markdown-preview, .note-embed-body) li.task-list-item input[type="checkbox"]:checked+span {
     text-decoration: line-through;
     color: var(--pz-text-muted);
 }
@@ -2494,6 +2572,18 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
    block, the first line of a callout) says so in --cm-live-own-pt */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-top {
     padding-top: calc(max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px)) + var(--cm-live-own-pt, 0px));
+}
+
+/* The source line of a block copied from a Git repository, as the preview
+   draws it (.markdown-preview p.git-file-source): smaller, muted, close under
+   the block */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-git-source {
+    font-size: 0.85em;
+    color: var(--pz-text-muted);
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-git-source.cm-live-gap-top.cm-live-gap-a-code {
+    padding-top: calc(0.5 * var(--cm-live-em));
 }
 
 /* A list item is a <li> of the preview, spaced like it: a

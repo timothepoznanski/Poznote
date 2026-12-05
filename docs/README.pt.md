@@ -59,6 +59,7 @@ Um provedor de hospedagem pode rodar o Poznote para você.<br>
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 ### Falam do Poznote
@@ -263,6 +264,7 @@ Não quer administrar um servidor? Um provedor de hospedagem pode rodar o Poznot
 <p>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Run on PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Run on Caliber Node" height="44"></a>
+  <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="https://werkstatt.site/button.svg" alt="Deploy on Werkstatt" height="44"></a>
 </p>
 
 </details>
@@ -522,7 +524,7 @@ O Poznote 7.0 tem um único formato para as notas de texto: Markdown. O tipo de 
 *   **Na atualização:** cada nota de texto formatado é convertida automaticamente para Markdown quando o contêiner atualizado inicia, sem nada a fazer da sua parte. Títulos, tags, pastas, anexos e datas continuam como estavam, e as revisões de cada nota também são convertidas. Restaurar um backup feito antes da 7.0 converte as notas dele da mesma forma.
 *   **Primeiro, um backup automático:** na atualização, antes de mudar qualquer coisa, o Poznote salva um backup completo de cada conta, com ou sem notas de texto rico, em `data/users/{user id}/pre-7.0-html/poznote_backup_before_7.0.zip`. Ele contém a conta como estava na versão 6 e pode ser restaurado em uma instância 6.x. A mensagem exibida na primeira visita após a atualização oferece o download. Se você voltar para a versão 6 e atualizar de novo, ele é substituído por um novo. Ele não é criado quando o disco não tem espaço livre suficiente.
 *   **Os originais são guardados:** o HTML de cada nota convertida é salvo em `data/users/{user id}/pre-7.0-html/{note id}.html`, com um `report.json` que lista, nota por nota, o que o Markdown não conseguiu manter. Faça um [backup](#backup--exportar) antes de atualizar mesmo assim. Esta pasta não conta para as cotas de armazenamento e não entra nos backups do Poznote: depois de conferir suas notas, você pode apagá-la para liberar o espaço.
-*   **O que o Markdown não consegue manter:** um link em uma imagem, a numeração de listas com letras ou algarismos romanos (a, b, c ou i, ii, iii), a largura das colunas das tabelas, as células mescladas e o sobrescrito e o subscrito. O texto em si é sempre mantido.
+*   **O que o Markdown não consegue manter:** a largura das colunas das tabelas, as células mescladas e o sobrescrito e o subscrito. O texto em si é sempre mantido.
 *   **Importações:** arquivos `.html` e backups ZIP mais antigos do Poznote que contêm notas `.html` continuam sendo aceitos. As notas deles são convertidas para Markdown na importação.
 
 ### Versões beta

@@ -51,6 +51,8 @@
         list.forEach(function (node) {
             if (!node || !node.classList || !node.classList.contains('mermaid')) return;
             if (node.isContentEditable || !renderedSvg(node)) return;
+            // A diagram of an embedded note (js/note-embed.js) is read as it is
+            if (node.closest('.note-embed')) return;
             if (node.querySelector(':scope > .mermaid-zoom-btn')) return;
 
             var btn = document.createElement('button');

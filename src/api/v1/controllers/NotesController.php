@@ -727,7 +727,7 @@ class NotesController {
                 $params[] = $updatedToUtc;
             }
 
-            $sql = "SELECT id, heading, type, tags, folder, folder_id, workspace, updated, created, favorite, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order FROM entries" . $where;
+            $sql = "SELECT id, heading, type, tags, folder, folder_id, workspace, updated, created, favorite, pinned, kanban_completed, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order FROM entries" . $where;
             
             // Handle sorting
             $notes_without_folders_after = false;
@@ -808,6 +808,11 @@ class NotesController {
                 $row['icon_color'] = $row['icon_color'] ?? null;
                 $row['color'] = $row['color'] ?? null;
                 $row['color_hex'] = $row['color'] !== null ? (resolveNoteColorHex($row['color']) ?: null) : null;
+                $row['pinned'] = (int)($row['pinned'] ?? 0);
+                // Completed on its folder's Kanban board: a boolean, plus the
+                // moment it was marked (the column stores only the date)
+                $row['kanban_completed_at'] = $row['kanban_completed'] ?: null;
+                $row['kanban_completed'] = $row['kanban_completed_at'] !== null;
                 $notes[] = $row;
             }
 
@@ -909,12 +914,12 @@ class NotesController {
             if ($id !== null && is_numeric($id)) {
                 $noteId = (int)$id;
                 if ($useWorkspaceFilter) {
-                    $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0 AND workspace = ?";
+                    $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, pinned, kanban_completed, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0 AND workspace = ?";
                     $params = [$noteId, $workspace];
                     $stmt = $this->con->prepare($sql);
                     $stmt->execute($params);
                 } else {
-                    $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0";
+                    $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, pinned, kanban_completed, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0";
                     $params = [$noteId];
                     $stmt = $this->con->prepare($sql);
                     $stmt->execute($params);
@@ -934,7 +939,7 @@ class NotesController {
                 $refId = is_numeric($reference)
                     ? (int)$reference
                     : findNoteIdByTitle($this->con, $reference, $workspace, true);
-                $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0 AND workspace = ?";
+                $sql = "SELECT id, heading, type, workspace, tags, folder, folder_id, favorite, created, updated, linked_note_id, reminder_at, icon, icon_color, color, content_width, title_color, title_size, display_order, dashboard_order, pinned, kanban_completed, locked, client_state_hash, client_state_version, entry FROM entries WHERE id = ? AND trash = 0 AND workspace = ?";
                 $params = [$refId, $workspace];
                 $stmt = $this->con->prepare($sql);
                 $stmt->execute($params);
@@ -1005,6 +1010,9 @@ class NotesController {
                     'title_size' => isset($row['title_size']) ? (int)$row['title_size'] : null,
                     'display_order' => (int)($row['display_order'] ?? 0),
                     'dashboard_order' => (int)($row['dashboard_order'] ?? 0),
+                    'pinned' => (int)($row['pinned'] ?? 0),
+                    'kanban_completed' => !empty($row['kanban_completed']),
+                    'kanban_completed_at' => !empty($row['kanban_completed']) ? $row['kanban_completed'] : null,
                     // Locked by its owner against any change to text or title
                     // (lib/note-lock.php)
                     'locked' => (int)($row['locked'] ?? 0) === 1,

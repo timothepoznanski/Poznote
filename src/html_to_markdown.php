@@ -100,6 +100,9 @@ final class PoznoteHtmlToMarkdown
     public function convert(string $html): string {
         $this->losses = [];
         $html = str_replace("\x00", '', $html);
+        // Word's downlevel conditional comments (<![if !supportLists]>…
+        // <![endif]>): some libxml versions drop them, others keep them as text
+        $html = (string) preg_replace('/<!\[(?:if\s[^\]>]*|endif)\]>/i', '', $html);
         if (trim($html) === '') {
             return '';
         }
@@ -122,6 +125,7 @@ final class PoznoteHtmlToMarkdown
             $root = $body;
         }
 
+        $this->rebuildWordLists($doc);
         $this->markInlineWrappersOfBlocks($doc);
         $markdown = $this->joinItems($this->flatten($root));
         // Lines are trimmed as they are built; a code block keeps its text as it is
@@ -167,6 +171,8 @@ final class PoznoteHtmlToMarkdown
         'small', 'big', 'label', 'cite', 'q', 'abbr', 'time', 'sup', 'sub',
     ];
     private const BLOCK_WRAPPER_MARK = 'data-pz-h2m-block';
+    // The delimiter of a Word list's letters, "a)" rather than "a."
+    private const LIST_DELIM_MARK = 'data-pz-h2m-delim';
 
     private function markInlineWrappersOfBlocks(DOMDocument $doc): void {
         $blockTest = implode(' or ', array_map(
@@ -183,6 +189,138 @@ final class PoznoteHtmlToMarkdown
                 $node->setAttribute(self::BLOCK_WRAPPER_MARK, '1');
             }
         }
+    }
+
+    // Word (and Outlook) do not write a list as <ul>/<ol>: each item is a
+    // paragraph whose style carries "mso-list:l0 level2 lfo1", its bullet or
+    // number typed as text in a span styled "mso-list:Ignore". Read as they
+    // are, they became lines starting with "·" or "o". Consecutive such
+    // paragraphs become a real list again, nested by their level, before the
+    // conversion runs.
+    private const WORD_LIST_MARKER = '/^[\s\x{00A0}]*(\(?(?:[0-9]{1,6}|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})[.)]|[·•▪■□◦○o§\x{F0A7}\x{F0B7}\x{F0D8}\x{F0FC}\-–])[\s\x{00A0}]+/u';
+
+    private function rebuildWordLists(DOMDocument $doc): void {
+        $nodes = (new DOMXPath($doc))->query(
+            "//p[contains(translate(@style, 'MSOLIT ', 'msolit'), 'mso-list:l')]"
+        );
+        if ($nodes === false || $nodes->length === 0) {
+            return;
+        }
+        // Group consecutive list paragraphs that share a parent
+        $groups = [];
+        $current = [];
+        $last = null;
+        foreach ($nodes as $p) {
+            if (!$p instanceof DOMElement) {
+                continue;
+            }
+            if ($last !== null && $this->nextElementSibling($last) !== $p) {
+                $groups[] = $current;
+                $current = [];
+            }
+            $current[] = $p;
+            $last = $p;
+        }
+        if ($current) {
+            $groups[] = $current;
+        }
+        foreach ($groups as $group) {
+            $this->rebuildWordList($doc, $group);
+        }
+    }
+
+    private function nextElementSibling(DOMNode $node): ?DOMNode {
+        for ($next = $node->nextSibling; $next !== null; $next = $next->nextSibling) {
+            if ($next instanceof DOMElement) {
+                return $next;
+            }
+            if ($next instanceof DOMText && trim($next->textContent, " \t\n\r\x0B\xC2\xA0") !== '') {
+                return $next;
+            }
+        }
+        return null;
+    }
+
+    /** @param list<DOMElement> $paragraphs */
+    private function rebuildWordList(DOMDocument $doc, array $paragraphs): void {
+        $parent = $paragraphs[0]->parentNode;
+        if (!$parent) {
+            return;
+        }
+        /** @var list<array{int, DOMElement}> $stack level => list element */
+        $stack = [];
+        $rootList = null;
+        foreach ($paragraphs as $p) {
+            $level = preg_match('/level\s*([0-9]+)/i', $p->getAttribute('style'), $m) ? max(1, (int) $m[1]) : 1;
+            $marker = $this->takeWordListMarker($p);
+            $ordered = $marker !== '' && preg_match('/[.)]$/', $marker) === 1;
+
+            while ($stack && $stack[count($stack) - 1][0] > $level) {
+                array_pop($stack);
+            }
+            if (!$stack || $stack[count($stack) - 1][0] < $level) {
+                $list = $doc->createElement($ordered ? 'ol' : 'ul');
+                if ($ordered && preg_match('/^\(?([0-9]+)/', $marker, $n) && (int) $n[1] > 1) {
+                    $list->setAttribute('start', (string) (int) $n[1]);
+                }
+                if ($ordered && preg_match('/^\(?([a-zA-Z]+)([.)])$/', $marker, $l)) {
+                    // "a." "B)" "iv.": a single letter other than i is a letter, the rest roman
+                    $isRoman = strlen($l[1]) > 1 || in_array($l[1], ['i', 'I'], true);
+                    $list->setAttribute('type', $isRoman ? (ctype_upper($l[1]) ? 'I' : 'i') : (ctype_upper($l[1]) ? 'A' : 'a'));
+                    if ($l[2] === ')') {
+                        $list->setAttribute(self::LIST_DELIM_MARK, ')');
+                    }
+                }
+                if (!$stack) {
+                    if ($rootList === null) {
+                        $rootList = $list;
+                        $parent->insertBefore($list, $p);
+                    } else {
+                        // A level below the first item's: it joins the root list
+                        $list = $rootList;
+                    }
+                } else {
+                    $host = $stack[count($stack) - 1][1]->lastChild;
+                    if (!$host instanceof DOMElement) {
+                        $host = $doc->createElement('li');
+                        $stack[count($stack) - 1][1]->appendChild($host);
+                    }
+                    $host->appendChild($list);
+                }
+                $stack[] = [$level, $list];
+            }
+            $li = $doc->createElement('li');
+            while ($p->firstChild) {
+                $li->appendChild($p->firstChild);
+            }
+            $stack[count($stack) - 1][1]->appendChild($li);
+            $parent->removeChild($p);
+        }
+    }
+
+    // Removes the bullet or number Word typed before the item's text and
+    // returns it ("1.", "a)", "·"), or "" when there was none.
+    private function takeWordListMarker(DOMElement $p): string {
+        $xpath = new DOMXPath($p->ownerDocument);
+        $ignored = $xpath->query(".//*[contains(translate(@style, 'MSOLITGNRE ', 'msolitgnre'), 'mso-list:ig')]", $p);
+        if ($ignored !== false && $ignored->length > 0) {
+            $span = $ignored->item(0);
+            $marker = trim((string) $span->textContent, " \t\n\r\x0B\xC2\xA0");
+            $span->parentNode->removeChild($span);
+            return $marker;
+        }
+        // No marker span (some exports): strip a bullet or number the text starts with
+        foreach ($xpath->query('.//text()', $p) ?: [] as $text) {
+            if (trim($text->textContent, " \t\n\r\x0B\xC2\xA0") === '') {
+                continue;
+            }
+            if (preg_match(self::WORD_LIST_MARKER, $text->textContent, $m)) {
+                $text->textContent = substr($text->textContent, strlen($m[0]));
+                return $m[1];
+            }
+            break;
+        }
+        return '';
     }
 
     private function isBlockNode(DOMNode $node): bool {
@@ -390,13 +528,22 @@ final class PoznoteHtmlToMarkdown
 
     private function renderList(DOMElement $list, int $depthWidth = 0): string {
         $ordered = strtolower($list->tagName) === 'ol';
-        $style = strtolower($list->getAttribute('type') . ' ' . $this->styleValue($list, 'list-style-type') . ' ' . $list->getAttribute('class'));
-        if (preg_match('/\b(?:[aAiI]|lower-alpha|upper-alpha|lower-roman|upper-roman|lower-latin|upper-latin|dash)\b/', $style)) {
+        // Letters and roman numerals have a Markdown syntax of their own
+        // ("a." "i.", read by the parsers and the editor); dashes do not
+        $letters = $ordered ? $this->listLetterStyle($list) : null;
+        $style = strtolower($this->styleValue($list, 'list-style-type') . ' ' . $list->getAttribute('class'));
+        if (preg_match('/\bdash\b/', $style)) {
             $this->loss(self::LOSS_LIST_STYLE);
         }
         $start = 1;
         if ($ordered && preg_match('/^\s*(\d{1,6})\s*$/', $list->getAttribute('start'), $m)) {
             $start = (int)$m[1];
+        }
+        if ($letters !== null && $start !== 1) {
+            // A lettered list starts at a or i in Markdown ("c." would be
+            // text): numbers keep the place of its items, the letters go
+            $this->loss(self::LOSS_LIST_STYLE);
+            $letters = null;
         }
 
         // A list nested straight in a list (the way a browser indents)
@@ -424,7 +571,39 @@ final class PoznoteHtmlToMarkdown
             // Stray content in a list: an item of its own
             $entries[] = ['li' => $child, 'nested' => []];
         }
-        return $this->renderEntries($entries, $ordered, $start);
+        return $this->renderEntries($entries, $ordered, $start, $letters, $list->getAttribute(self::LIST_DELIM_MARK) === ')' ? ')' : '.');
+    }
+
+    // 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman' or null
+    private function listLetterStyle(DOMElement $list): ?string {
+        $type = trim($list->getAttribute('type'));
+        $byType = ['a' => 'lower-alpha', 'A' => 'upper-alpha', 'i' => 'lower-roman', 'I' => 'upper-roman'];
+        if (isset($byType[$type])) {
+            return $byType[$type];
+        }
+        $css = strtolower($this->styleValue($list, 'list-style-type'));
+        $byCss = [
+            'lower-alpha' => 'lower-alpha', 'lower-latin' => 'lower-alpha',
+            'upper-alpha' => 'upper-alpha', 'upper-latin' => 'upper-alpha',
+            'lower-roman' => 'lower-roman', 'upper-roman' => 'upper-roman',
+        ];
+        return $byCss[$css] ?? null;
+    }
+
+    // The marker of item number $n of a list in this style: "c." or "iv)"
+    private function letterMarker(string $style, int $n, string $delim): string {
+        if (str_ends_with($style, 'alpha')) {
+            $letters = chr(96 + max(1, min(26, $n)));
+        } else {
+            $letters = '';
+            foreach ([1000 => 'm', 900 => 'cm', 500 => 'd', 400 => 'cd', 100 => 'c', 90 => 'xc', 50 => 'l', 40 => 'xl', 10 => 'x', 9 => 'ix', 5 => 'v', 4 => 'iv', 1 => 'i'] as $value => $roman) {
+                while ($n >= $value) {
+                    $letters .= $roman;
+                    $n -= $value;
+                }
+            }
+        }
+        return (str_starts_with($style, 'upper') ? strtoupper($letters) : $letters) . $delim;
     }
 
     /** @param list<DOMNode> $lis */
@@ -436,7 +615,7 @@ final class PoznoteHtmlToMarkdown
         return $this->renderEntries($entries, $ordered, $start);
     }
 
-    private function renderEntries(array $entries, bool $ordered, int $start): string {
+    private function renderEntries(array $entries, bool $ordered, int $start, ?string $letters = null, string $delim = '.'): string {
         $lines = [];
         $number = $start;
         foreach ($entries as $entry) {
@@ -458,6 +637,8 @@ final class PoznoteHtmlToMarkdown
 
             if ($checkbox !== null) {
                 $marker = $checkbox ? '- [x] ' : '- [ ] ';
+            } elseif ($ordered && $letters !== null) {
+                $marker = $this->letterMarker($letters, $number, $delim) . ' ';
             } elseif ($ordered) {
                 $marker = $number . '. ';
             } else {
@@ -1319,7 +1500,10 @@ final class PoznoteHtmlToMarkdown
         // can open emphasis
         $text = preg_replace('/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u', '\\_', $text) ?? $text;
         $text = str_replace(['~~', '=='], ['\\~\\~', '\\=\\='], $text);
-        $text = preg_replace('/\](?=\()/', '\\]', $text) ?? $text;
+        // Brackets are text: "[1]" or "[label]" read as a reference link
+        // (drawn as a link by the editor), "[[x]]" as a link to a note and
+        // "[ ] x" as a checkbox. The Rich text view escapes a typed "[" too
+        $text = str_replace(['[', ']'], ['\\[', '\\]'], $text);
         $text = preg_replace('/<(?=[A-Za-z\/!?])/', '\\<', $text) ?? $text;
         // $x$ is a formula: every dollar is escaped, as the editor's Rich text
         // view does for a typed one (needsEscape() of live-preview.js). A

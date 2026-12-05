@@ -25,6 +25,7 @@ import { ruby } from '@codemirror/legacy-modes/mode/ruby'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { hclMode, tomlMode } from './config-languages.js'
 import { listMoveKeymap } from './list-move.js'
+import { continueLetteredList, indentLetteredItems, letteredListSyntax, listItemOfLine } from './lettered-list.js'
 import { isMarkdownTableSourceLine, sidewaysScroll } from './sideways-scroll.js'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 // searchKeymap includes Mod-f (Ctrl+F) which would intercept the browser's native find.
@@ -33,6 +34,7 @@ const filteredSearchKeymap = searchKeymap.filter(binding => binding.key !== 'Mod
 import { Annotation, CharCategory, Compartment, EditorSelection, EditorState, MapMode, Prec, RangeSet, RangeSetBuilder, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, highlightActiveLine, keymap, placeholder } from '@codemirror/view'
 import { tags as syntaxTags } from '@lezer/highlight'
+import './selection-inset.js'
 import { armPendingFormat, dropPendingFormat, insertTabSpacesInText, swallowShiftTabInText, clearSpanChanges, leavePendingSpace, isFormatActiveAt, findInlineFormatEnd, findInlineFormatExit, findUntypedPair, wrapSelectionChanges, leaveInlineFormat, livePreview, stepCaretPastHiddenStart, refreshLivePreviewEffect, sourceLinkClicks, getEditingTableRange, getTableCellAt, getTableCellAtSelection, getTableCellTarget, getTableBlockElement, finishTableCellEdit, formatEditingTableCell, focusTableCell, moveTableCell, insertTableLineBreak, openNoteReferenceAtCaret } from './live-preview.js'
 
 const instances = new WeakMap()
@@ -1131,7 +1133,7 @@ const markdownMarkerPairs = [markdownMarkerPairInput, autoCloserField]
 // those keep the default behaviour (list and quote lines are continued by
 // insertNewlineContinueMarkup, which runs before this binding). Everywhere else
 // Enter starts the new line at column 0.
-const INDENT_SENSITIVE_NODES = ['FencedCode', 'CodeBlock', 'BulletList', 'OrderedList', 'Blockquote']
+const INDENT_SENSITIVE_NODES = ['FencedCode', 'CodeBlock', 'BulletList', 'OrderedList', 'LetteredList', 'Blockquote']
 
 function isIndentSensitivePosition(state, pos) {
   for (let node = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
@@ -1312,6 +1314,19 @@ function getLineAt(host, position) {
   const doc = instance.view.state.doc
   const line = doc.lineAt(Math.max(0, Math.min(position, doc.length)))
   return { from: line.from, to: line.to, text: line.text }
+}
+
+// The list item the line at `position` opens, read from the syntax tree:
+// { type, marker, prefixLength } (prefixLength runs from the start of the
+// line past the marker and its spaces), or null. Lets the menus tell a list
+// marker "a." from the "M." of "M. Dupont", which only the grammar knows.
+function getListItemAt(host, position) {
+  const instance = getInstance(host)
+  if (!instance) return null
+  const state = instance.view.state
+  const line = state.doc.lineAt(Math.max(0, Math.min(position, state.doc.length)))
+  const item = listItemOfLine(state, line)
+  return item ? { type: item.type, marker: item.markerText, prefixLength: item.textFrom - line.from } : null
 }
 
 function setValue(host, value, options = {}) {
@@ -2223,7 +2238,7 @@ function createEditor(host, options = {}) {
       markdown({
         base: markdownLanguage,
         codeLanguages,
-        extensions: [alignedParagraphSyntax, bracketsInLinkTextSyntax],
+        extensions: [alignedParagraphSyntax, bracketsInLinkTextSyntax, letteredListSyntax],
         // (pasteUrlOverSelection below does it)
         pasteURLAsLink: false,
         addKeymap: false
@@ -2270,6 +2285,9 @@ function createEditor(host, options = {}) {
         { key: 'Home', mac: 'Cmd-ArrowLeft', run: moveToTableRowEnd(false, false), shift: moveToTableRowEnd(false, true) },
         { key: 'End', mac: 'Cmd-ArrowRight', run: moveToTableRowEnd(true, false), shift: moveToTableRowEnd(true, true) },
         { key: 'Enter', run: runMarkdownTableEnter(host) },
+        // a. b. c. and i. ii. iii. (lettered-list.js), before the editor's own
+        // continuation, which only knows numbers and bullets
+        { key: 'Enter', run: continueLetteredList },
         { key: 'Enter', run: insertNewlineContinueMarkup },
         { key: 'Enter', run: insertNewlineAtColumnZero },
         { key: 'Mod-Shift-b', run: toggleFencedCodeBlock },
@@ -2286,8 +2304,8 @@ function createEditor(host, options = {}) {
         { key: 'Mod-k', run: openLinkModal },
         {
           key: 'Tab',
-          run: view => moveTableCell(view, false) || runMarkdownOrderedListTab(host)(view),
-          shift: view => moveTableCell(view, true) || runMarkdownOrderedListTab(host, true)(view)
+          run: view => moveTableCell(view, false) || indentLetteredItems(view, false) || runMarkdownOrderedListTab(host)(view),
+          shift: view => moveTableCell(view, true) || indentLetteredItems(view, true) || runMarkdownOrderedListTab(host, true)(view)
         },
         ...filteredSearchKeymap,
         ...historyKeymap,
@@ -2370,6 +2388,7 @@ window.PoznoteMarkdownCodeMirror = {
   getLength,
   sliceText,
   getLineAt,
+  getListItemAt,
   getLastActiveEditor,
   setValue,
   setReadOnly,

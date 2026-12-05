@@ -71,6 +71,7 @@ $pzShortcutGroups = [
             ['keys' => [['alt', 'Shift', 'N']], 'label' => t_h('keyboard_shortcuts.new_note', [], 'Create a note:'), 'select' => 'new_note_type'],
             ['keys' => [['mod', 'S']], 'label' => t_h('keyboard_shortcuts.save_note', [], 'Save the note')],
             ['keys' => [['mod', 'alt', 'S']], 'label' => t_h('keyboard_shortcuts.snapshot', [], 'Save a revision of the note')],
+            ['keys' => [['mod', 'P']], 'label' => t_h('keyboard_shortcuts.print_note', [], 'Print the note')],
             ['keys' => [['mod', 'Shift', 'F']], 'label' => t_h('keyboard_shortcuts.search_replace', [], 'Search and replace in the note')],
             ['keys' => [['mod', 'E']], 'label' => t_h('keyboard_shortcuts.markdown_view_toggle', [], 'Switch a note between edit and preview')],
             ['keys' => [['alt', '↑'], ['alt', '↓']], 'label' => t_h('keyboard_shortcuts.note_nav', [], 'Previous or next note in the folder')],

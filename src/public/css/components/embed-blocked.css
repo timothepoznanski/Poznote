@@ -3,8 +3,8 @@
    frame is an empty rectangle the reader cannot explain, so the box says what
    happened and keeps a link to the page the note meant to show.
 
-   The notice is never part of the note: the app strips it from the copy it
-   saves (stripSearchHighlights in js/notes.js). */
+   The notice is never part of the note: it is drawn in what the page renders
+   from the note's Markdown source, which is what gets saved. */
 
 .noteentry iframe[data-embed-blocked],
 .public-note iframe[data-embed-blocked] {

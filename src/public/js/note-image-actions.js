@@ -163,6 +163,154 @@ function deleteSourceBackedMarkdownImage(img) {
 }
 
 /**
+ * The link the image menu can edit on an image: { url } (url null when the
+ * image has none), or null when it cannot edit one there
+ */
+function getEditableImageLink(img) {
+    if (!isSourceBackedMarkdownImage(img) || img.closest('.excalidraw-container')) return null;
+    // A note the viewer may edit: not locked, not held by someone else, not
+    // in a workspace shared read-only (the rule of js/attachments.js)
+    if (img.closest('.notecard[data-note-locked="1"]')) return null;
+    if (document.body && document.body.classList.contains('shared-workspace-readonly')) return null;
+    const entry = img.closest('.noteentry');
+    const noteId = entry && entry.id ? entry.id.replace('entry', '') : '';
+    if (noteId && typeof window.isNoteEditingLocked === 'function' && window.isNoteEditingLocked(noteId)) return null;
+    return typeof window.getMarkdownImageLink === 'function' ? window.getMarkdownImageLink(img) : null;
+}
+
+/**
+ * The dialog that asks for the address of an image's link, built once
+ */
+function getImageLinkModal() {
+    let modal = document.getElementById('imageLinkModal');
+    if (modal) return modal;
+
+    const t = window.t || ((key, params, fallback) => fallback);
+    modal = document.createElement('div');
+    modal.id = 'imageLinkModal';
+    modal.className = 'modal';
+    modal.style.display = 'none';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="imageLinkModalTitle"></h3>
+            </div>
+            <div class="modal-body">
+                <label for="imageLinkModalInput" class="image-link-modal-label"></label>
+                <input type="url" id="imageLinkModalInput" autocomplete="off" spellcheck="false">
+                <p class="image-link-modal-help"></p>
+            </div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-cancel" data-image-link-action="cancel"></button>
+                <button type="button" class="btn btn-primary" data-image-link-action="save"></button>
+            </div>
+        </div>
+    `;
+    modal.querySelector('.image-link-modal-label').textContent = t('image_menu.link_modal.url_label', null, 'Enter URL:');
+    modal.querySelector('#imageLinkModalInput').placeholder = t('image_menu.link_modal.url_placeholder', null, 'https://www.example.com');
+    modal.querySelector('.image-link-modal-help').textContent = t('image_menu.link_modal.description', null, 'A click on the image opens this link in a new tab.');
+    modal.querySelector('[data-image-link-action="cancel"]').textContent = t('common.cancel', null, 'Cancel');
+    modal.querySelector('[data-image-link-action="save"]').textContent = t('common.save', null, 'Save');
+    document.body.appendChild(modal);
+
+    const input = modal.querySelector('#imageLinkModalInput');
+    modal.addEventListener('click', function (e) {
+        const button = e.target.closest('[data-image-link-action]');
+        if (button) {
+            closeImageLinkModal(button.getAttribute('data-image-link-action') === 'save');
+        } else if (e.target === modal) {
+            closeImageLinkModal(false);
+        }
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            closeImageLinkModal(true);
+        }
+    });
+    modal.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeImageLinkModal(false);
+        }
+    });
+
+    return modal;
+}
+
+let imageLinkModalCallback = null;
+
+function closeImageLinkModal(save) {
+    const modal = document.getElementById('imageLinkModal');
+    if (!modal) return;
+    const callback = imageLinkModalCallback;
+    const value = modal.querySelector('#imageLinkModalInput').value.trim();
+    imageLinkModalCallback = null;
+    modal.style.display = 'none';
+    if (save && callback) callback(value);
+}
+
+/**
+ * Ask for an address and put the image in a link to it, or change the address
+ * of the link it has. The link is written in the note's Markdown source.
+ */
+function addOrEditImageLink(img) {
+    const link = getEditableImageLink(img);
+    if (!link) return;
+
+    const t = window.t || ((key, params, fallback) => fallback);
+    const modal = getImageLinkModal();
+    modal.querySelector('#imageLinkModalTitle').textContent = link.url
+        ? t('image_menu.link_modal.title_edit', null, 'Edit image link')
+        : t('image_menu.link_modal.title_add', null, 'Add link to image');
+    const input = modal.querySelector('#imageLinkModalInput');
+    input.value = link.url ? decodeImageLinkForDisplay(link.url) : '';
+
+    imageLinkModalCallback = function (value) {
+        if (!value) {
+            // An emptied address takes the link away
+            if (link.url) removeImageLink(img);
+            return;
+        }
+        const url = typeof window.withDefaultLinkScheme === 'function' ? window.withDefaultLinkScheme(value) : value;
+        const destination = typeof window.normalizeMarkdownLinkDestination === 'function'
+            ? window.normalizeMarkdownLinkDestination(url)
+            : '';
+        if (!destination) {
+            if (typeof window.showNotificationPopup === 'function') {
+                window.showNotificationPopup(t('slash_menu.invalid_url', null, 'Invalid URL'), 'error');
+            }
+            return;
+        }
+        window.setMarkdownImageLink(img, destination);
+    };
+
+    modal.style.display = 'flex';
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    input.select();
+}
+
+/**
+ * The address shown in the dialog: the spaces and parentheses that were
+ * encoded to be written in Markdown are shown as typed
+ */
+function decodeImageLinkForDisplay(url) {
+    return String(url).replace(/%(20|28|29|3C|3E)/gi, function (match) {
+        try { return decodeURIComponent(match); } catch (e) { return match; }
+    });
+}
+
+/**
+ * Take an image out of its link, the image itself staying as it is
+ */
+function removeImageLink(img) {
+    const link = getEditableImageLink(img);
+    if (!link || !link.url) return;
+    window.setMarkdownImageLink(img, '');
+}
+
+/**
  * Toggle a 1px gray border around an image
  */
 function toggleImageBorder(img) {
@@ -469,9 +617,8 @@ function enableImageResize(img) {
  * away and drawn again).
  *
  * The handle and the wrapper it needs are editor furniture, never part of the
- * note: stripSearchHighlights() (js/notes.js) takes them out of the copy that
- * is saved, compared and drafted, so an autosave in the middle of all this
- * writes the picture exactly as it was.
+ * note: they live in what the page renders from the note's Markdown source,
+ * which is what gets saved.
  *
  * @param {Document|HTMLElement} [root]
  */
@@ -488,7 +635,7 @@ function refreshImageResizeHandles(root) {
         // the page, so asking for it here would be asking too early, and the
         // handle would be missing exactly on the first paint.
         // Not the pictures the editor draws for itself.
-        if (img.closest('.excalidraw-container, .tasklist-embed, .image-uploading-placeholder')) continue;
+        if (img.closest('.excalidraw-container, .tasklist-embed, .note-embed, .image-uploading-placeholder')) continue;
         if (img.classList.contains('image-uploading-placeholder')) continue;
 
         enableImageResize(img);

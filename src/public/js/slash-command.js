@@ -907,7 +907,7 @@
         const indent = /^[ \t]*/.exec(line)[0];
         const rest = line.slice(indent.length);
         const isHeading = /^#{1,6} $/.test(prefix);
-        const isList = /^(?:[-*+]|\d+[.)]) /.test(prefix);
+        const isList = /^(?:[-*+]|\d+[.)]|[aAiI][.)]) /.test(prefix);
         let oldPrefixLength;
         let newPrefix;
         if (isHeading || isList) {
@@ -915,7 +915,13 @@
             // its dash, "- [ ] ## Title" its hashes): one takes the place of
             // the other. A quote is a frame around either, and stays.
             const quote = /^(?:>[ \t]?)*/.exec(rest)[0];
-            const block = /^(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?(?:#{1,6}[ \t]+)?/.exec(rest.slice(quote.length))[0];
+            let block = /^(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?(?:#{1,6}[ \t]+)?/.exec(rest.slice(quote.length))[0];
+            // A lettered or roman marker ("b." "iv)") is one only where the
+            // editor's grammar reads a list: "M. Dupont" keeps its "M."
+            if (!block && !quote && typeof api.getListItemAt === 'function') {
+                const item = api.getListItemAt(editor, lineStart);
+                if (item && /alpha|roman/.test(item.type)) block = line.slice(indent.length, item.prefixLength);
+            }
             oldPrefixLength = indent.length + quote.length + block.length;
             newPrefix = (isHeading && !quote ? '' : indent) + (quote && !/[ \t]$/.test(quote) ? quote + ' ' : quote) + prefix;
         } else {
@@ -1540,11 +1546,13 @@
         'template': true,
         'journal-link': true,
         'tasklist-embed': true,
+        'note-embed': true,
         'link-to-attachment': true,
         'mp4-video': true,
         'audio-file': true,
         'paste-markdown': true,
-        'insert-markdown': true
+        'insert-markdown': true,
+        'git-file': true
     };
 
     function isOfflinePage() {
@@ -2153,6 +2161,40 @@
                             insertMarkdownAtCursor('```code\n\n```\n', -5);
                         }
                     },
+                    // A file of a GitHub, GitLab or Forgejo repository, copied
+                    // into a block with a source line and a Refresh button
+                    // (js/git-file.js, discussion #1852). Not in the offline
+                    // app, which does not load that file.
+                    typeof window.openGitFileModal === 'function' ? {
+                        id: 'git-file',
+                        icon: 'lucide-git-branch',
+                        label: t('slash_menu.git_file', null, 'File from a Git repository'),
+                        // The dialog takes the focus; the insertion gives it back
+                        noRefocus: true,
+                        action: function () {
+                            const insertionContext = captureEditorInsertionContext();
+                            window.openGitFileModal(function (markdown) {
+                                // A blank line must follow the source line, or
+                                // text typed under it joins its paragraph. The
+                                // block goes under a line of text, or on the
+                                // empty line of the caret (placeMarkdownBlock())
+                                const api = getMarkdownCodeMirrorApi();
+                                const snapshot = insertionContext.codeMirrorSelection;
+                                let tail = '\n\n';
+                                if (api && snapshot && isMarkdownCodeMirrorEditor(snapshot.editor)) {
+                                    const value = api.getValue(snapshot.editor) || '';
+                                    const caret = Math.max(snapshot.start, snapshot.end);
+                                    const lineStart = value.lastIndexOf('\n', caret - 1) + 1;
+                                    let lineEnd = value.indexOf('\n', caret);
+                                    if (lineEnd === -1) lineEnd = value.length;
+                                    const after = value.slice(value.slice(lineStart, lineEnd).trim() !== '' ? lineEnd : caret);
+                                    if (/^\n[ \t]*(\n|$)/.test(after)) tail = '';
+                                    else if (/^\n/.test(after)) tail = '\n';
+                                }
+                                insertMarkdownAtContext(insertionContext, markdown + tail, 0);
+                            });
+                        }
+                    } : null,
                     ...buildCodeLanguageItems(t, function (l) { insertMarkdownAtCursor('```' + l.lang + '\n\n```\n', -5); })
                 ]
             },
@@ -2163,6 +2205,9 @@
                 submenu: [
                     { id: 'bullets', icon: 'lucide-list-ul', label: t('slash_menu.bullet_list', null, 'Bullet list'), action: () => insertMarkdownPrefixAtLineStart('- ') },
                     { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => insertMarkdownPrefixAtLineStart('1. ') },
+                    // "a." and "i." lists (markdown-parser.js, lettered-list.js of the editor)
+                    { id: 'lettered-list', icon: 'lucide-list-lettered', label: t('slash_menu.lettered_list', null, 'Lettered list'), action: () => insertMarkdownPrefixAtLineStart('a. ') },
+                    { id: 'roman-list', icon: 'lucide-list-roman', label: t('slash_menu.roman_list', null, 'Roman numeral list'), action: () => insertMarkdownPrefixAtLineStart('i. ') },
                     { id: 'checklist', icon: 'lucide-list-check', label: t('slash_menu.checklist', null, 'Checklist'), action: () => insertMarkdownPrefixAtLineStart('- [ ] ') },
                     { id: 'done', icon: 'lucide-check-square', label: t('slash_menu.done', null, 'Done'), action: () => insertMarkdownPrefixAtLineStart('- [x] ') },
                     {
@@ -2424,6 +2469,34 @@
                     },
                     common.noteReference,
                     common.folderReference,
+                    {
+                        // Another note, or one section of it, shown inside
+                        // this one (discussion 1853, js/note-embed.js): a
+                        // marker line naming the note by its id
+                        id: 'note-embed',
+                        icon: 'lucide lucide-file-text',
+                        label: t('slash_menu.note_embed', null, 'Embed note'),
+                        action: function () {
+                            if (typeof window.openNoteEmbedModal !== 'function') return;
+
+                            // Capture the insertion point before the slash
+                            // globals are cleared while the modal is open
+                            const insertionContext = captureEditorInsertionContext();
+
+                            window.openNoteEmbedModal(function (target) {
+                                const label = target.section && target.section.text
+                                    ? target.heading + ' › ' + target.section.text
+                                    : target.heading;
+                                const safeLabel = (typeof escapeHtml === 'function') ? escapeHtml(label) : label;
+                                const slug = target.section && target.section.slug ? target.section.slug : '';
+                                const sectionAttr = slug ? ' data-section="' + slug + '"' : '';
+                                const marker = '<div class="note-embed" data-note-embed="' + target.id + '"' + sectionAttr
+                                    + '><a class="note-embed-link" href="index.php?note=' + target.id
+                                    + (slug ? '#section-' + slug : '') + '">' + safeLabel + '</a></div>';
+                                insertMarkdownAtContext(insertionContext, '\n' + marker + '\n', 0);
+                            });
+                        }
+                    },
                     {
                         id: 'link-to-attachment',
                         icon: 'lucide lucide-paperclip',
@@ -4866,6 +4939,13 @@
         // A heading under the pointer: the heading menu of the Title button,
         // to change its level (js/toolbar-format.js)
         if (typeof window.openHeadingMenuFromContextMenu === 'function' && window.openHeadingMenuFromContextMenu(e)) {
+            e.preventDefault();
+            return;
+        }
+
+        // A quote or a callout under the pointer: the menu of the Quote
+        // button, to change its type (js/toolbar-format.js)
+        if (typeof window.openQuoteMenuFromContextMenu === 'function' && window.openQuoteMenuFromContextMenu(e)) {
             e.preventDefault();
             return;
         }

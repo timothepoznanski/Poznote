@@ -49,6 +49,15 @@
     margin-right: 4px;
 }
 
+/* Lettered and roman lists of a Markdown note (md-ol, css/markdown.css) */
+.noteentry ol.md-ol>li::before {
+    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
+}
+
+.noteentry ol.md-ol ol:not(.md-ol)>li::before {
+    content: counter(item) ". ";
+}
+
 /* Ensure nested ol also uses hierarchical numbering */
 .noteentry ol ol {
     counter-reset: item;
@@ -57,7 +66,7 @@
 
 /* Add spacing to bullet list items as well (not task list items). The
    :not() chain also sets the weight this rule competes with. */
-.noteentry ul:not(.checklist):not(.task-list)>li:not(.checklist-item):not(.task-list-item) {
+.noteentry ul:not(.task-list)>li:not(.task-list-item) {
     margin-top: 4px;
     margin-bottom: 4px;
 }

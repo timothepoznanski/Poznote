@@ -39,7 +39,7 @@ header('Access-Control-Expose-Headers: ETag, Content-Disposition');
 // Handle CORS preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-User-ID, X-Editor-Session-ID, X-Poznote-OTP, If-Match, If-None-Match');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-User-ID, X-Editor-Session-ID, X-Poznote-OTP, X-Poznote-Shared-Workspace, If-Match, If-None-Match');
     header('Access-Control-Max-Age: 86400');
     http_response_code(204);
     exit;
@@ -79,8 +79,20 @@ if ($isPublicApiEndpoint) {
     // sending those credentials, and requireApiAuth() would refuse them for
     // the missing X-User-ID before the share could be checked.
     $isShareLinkRequest = !empty($_GET['token']) || !empty($_GET['folder_token']);
+    // An app password names its own profile and is never what a browser
+    // remembers from a Basic prompt, so it is checked even on a share link:
+    // that is how an API client reaches the attachments of a share restricted
+    // to its account (GET /shared/with-me/..., discussion #1854).
+    require_once __DIR__ . '/../../../lib/app-passwords.php';
+    $basicForShare = getApiBasicCredentials();
+    // A revoked one is left out, as any other credential is on a share link,
+    // rather than turning a public attachment into a 401.
+    $isAppPasswordCredential = $isShareLinkRequest
+        && $basicForShare !== null
+        && isAppPasswordSecret((string)($basicForShare['password'] ?? ''))
+        && resolveApiBasicAuthUser($basicForShare) !== null;
     try {
-        if (isset($_SERVER['HTTP_X_USER_ID']) || (hasApiAuthCredentials() && !$isShareLinkRequest)) {
+        if (isset($_SERVER['HTTP_X_USER_ID']) || (hasApiAuthCredentials() && (!$isShareLinkRequest || $isAppPasswordCredential))) {
             @requireApiAuth();
         }
     } catch (Exception $e) {
@@ -128,6 +140,7 @@ require_once __DIR__ . '/../../../api/v1/controllers/TasksController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/MentionsController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/TransferController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/OfflineController.php';
+require_once __DIR__ . '/../../../api/v1/controllers/SharedWithMeController.php';
 
 /**
  * Simple Router class for handling RESTful routes
@@ -853,6 +866,19 @@ $router->delete('/workspaces/{name}', function($params) use ($workspacesControll
     $workspacesController->destroy($params['name']);
 });
 
+// Accounts a workspace is shared with (discussion #1854)
+$router->get('/workspaces/{name}/shares', function($params) use ($workspacesController) {
+    $workspacesController->shares($params['name']);
+});
+
+$router->put('/workspaces/{name}/shares', function($params) use ($workspacesController) {
+    $workspacesController->setShares($params['name']);
+});
+
+$router->delete('/workspaces/{name}/shares', function($params) use ($workspacesController) {
+    $workspacesController->deleteShares($params['name']);
+});
+
 // ======================
 // Tags Routes
 // ======================
@@ -996,6 +1022,19 @@ $router->get('/shared/with-me', function($params) use ($systemController) {
     echo json_encode($systemController->listSharedWithMe());
 });
 
+// Content of what other accounts share with the caller (discussion #1854)
+$router->get('/shared/with-me/notes/{token}', function($params) {
+    (new SharedWithMeController())->note($params['token']);
+});
+
+$router->get('/shared/with-me/folders/{token}', function($params) {
+    (new SharedWithMeController())->folder($params['token']);
+});
+
+$router->get('/shared/with-me/folders/{token}/notes/{noteId}', function($params) {
+    (new SharedWithMeController())->folderNote($params['token'], $params['noteId']);
+});
+
 // List shared notes
 $router->get('/shared', function($params) use ($systemController) {
     echo json_encode($systemController->listShared());
@@ -1053,6 +1092,11 @@ $router->get('/git-sync/progress', function($params) use ($gitSyncController) {
 // Save per-user Git sync configuration
 $router->put('/git-sync/config', function($params) use ($gitSyncController) {
     $gitSyncController->saveConfig();
+});
+
+// Text of one file of a repository (discussion #1852)
+$router->post('/git-sync/file', function($params) use ($gitSyncController) {
+    $gitSyncController->fetchFile();
 });
 
 // ======================
@@ -1259,6 +1303,15 @@ $router->get('/admin/orphan-attachments', function($params) use ($usersControlle
 
 $router->delete('/admin/orphan-attachments', function($params) use ($usersController) {
     echo json_encode($usersController->orphanAttachments(true));
+});
+
+// Admin: what the 7.0 conversion left per account (scan, then delete its backup folder)
+$router->get('/admin/pre7-conversion', function($params) use ($usersController) {
+    echo json_encode($usersController->pre7Conversion(false));
+});
+
+$router->delete('/admin/pre7-conversion', function($params) use ($usersController) {
+    echo json_encode($usersController->pre7Conversion(true, $_GET['user_id'] ?? null));
 });
 
 // Admin: Delete a user profile
