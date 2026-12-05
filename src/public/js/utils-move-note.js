@@ -5,8 +5,8 @@
 //
 // The target folder is picked in a filtered list (see the folder picker at the bottom
 // of this file). #moveNoteTargetSelect stays in the page out of sight and holds the
-// chosen folder: the move, the recent-folder shortcuts and populateTargetFolderDropdown()
-// all keep reading it.
+// chosen folder: the move, the list and populateTargetFolderDropdown() all keep reading
+// it. While no filter is typed, the folders used lately head the list as a group.
 
 function showMoveFolderDialog(noteId, forcedFolderId, forcedFolderName) {
     // Check if a valid note is selected
@@ -429,6 +429,7 @@ function clearMoveNoteFolderChoice() {
     if (select) select.value = '';
     moveNoteFolderActiveKey = null;
     updateMoveButton('');
+    updateMoveNoteDestination();
 }
 
 // The destination the dialog would move to, or null while the user has picked none
@@ -515,6 +516,23 @@ function moveNoteFolderRows() {
     var rows = [];
     var exact = false;
 
+    // No filter: the folders used lately come first, as a group of their own, then
+    // every folder. Their rows get keys of their own, so the arrow keys walk them too.
+    var recentIds = (!needle && typeof moveNoteRecentFolderIds !== 'undefined') ? moveNoteRecentFolderIds : [];
+    var hasRecent = false;
+    recentIds.forEach(function (id) {
+        var recentOption = findSelectOptionByValue(select, id);
+        if (!recentOption) return;
+        hasRecent = true;
+        rows.push({
+            key: 'recent:' + id,
+            value: String(id),
+            label: recentOption.textContent || '',
+            kind: 'folder',
+            group: 'recent'
+        });
+    });
+
     if (select) {
         for (var i = 0; i < select.options.length; i += 1) {
             var option = select.options[i];
@@ -530,7 +548,8 @@ function moveNoteFolderRows() {
                 key: String(option.value),
                 value: String(option.value),
                 label: label,
-                kind: option.value === '' ? 'none' : 'folder'
+                kind: option.value === '' ? 'none' : 'folder',
+                group: hasRecent ? 'all' : ''
             });
         }
     }
@@ -574,6 +593,8 @@ function renderMoveNoteFolderList() {
     var select = document.getElementById('moveNoteTargetSelect');
     if (!list || !select) return;
 
+    updateMoveNoteDestination();
+
     var rows = moveNoteFolderRows();
     var selected = moveNoteFolderChoice();
     var filterInput = document.getElementById('moveNoteFolderFilter');
@@ -610,9 +631,52 @@ function renderMoveNoteFolderList() {
         return;
     }
 
+    var group = null;
     rows.forEach(function (row) {
+        if (row.group && row.group !== group) {
+            list.appendChild(buildMoveNoteFolderGroupHeader(row.group));
+        }
+        group = row.group || null;
         list.appendChild(buildMoveNoteFolderRow(row, selected));
     });
+}
+
+function buildMoveNoteFolderGroupHeader(group) {
+    var header = document.createElement('div');
+    header.className = 'move-note-folder-group';
+    header.setAttribute('role', 'presentation');
+    header.textContent = (group === 'recent'
+        ? (window.t ? window.t('modals.move_note_folder.recent_folders', null, 'Recent folders') : 'Recent folders')
+        : (window.t ? window.t('modals.move_note_folder.all_folders', null, 'All folders') : 'All folders'));
+    return header;
+}
+
+// "Destination: Workspace › Folder" under the list, once a destination is picked
+function updateMoveNoteDestination() {
+    var box = document.getElementById('moveNoteDestination');
+    var pathEl = document.getElementById('moveNoteDestinationPath');
+    if (!box || !pathEl) return;
+
+    var choice = moveNoteFolderChoice();
+    if (choice === null) {
+        box.hidden = true;
+        pathEl.textContent = '';
+        return;
+    }
+
+    var workspaceSelect = document.getElementById('workspaceSelect');
+    var workspace = workspaceSelect ? String(workspaceSelect.value || '') : '';
+    var folder;
+    if (choice === '') {
+        folder = window.t ? window.t('modals.move_note_folder.root_short', null, 'Root') : 'Root';
+    } else {
+        var option = findSelectOptionByValue(document.getElementById('moveNoteTargetSelect'), choice);
+        folder = option ? (option.textContent || '') : '';
+    }
+    var parts = (workspace ? [workspace] : []).concat(folder.split('/').filter(Boolean));
+    pathEl.textContent = parts.join(' \u203a ');
+    pathEl.title = pathEl.textContent;
+    box.hidden = false;
 }
 
 function buildMoveNoteFolderRow(row, selectedValue) {
@@ -696,8 +760,8 @@ function selectMoveNoteFolder(value) {
     markMoveNoteFolderChosen();
     select.value = String(value === null || value === undefined ? '' : value);
     updateMoveButton(select.value || 'no-folder', true);
-    // Repaints the recent-folder chips and this list
-    syncMoveNoteRecentSelection(select.value);
+    // Repaints the list and the destination line
+    syncMoveNoteRecentSelection();
 }
 
 // Arrow keys walk the list, Enter takes the row the highlight is on: on a folder it

@@ -237,15 +237,12 @@ function getMoveFallbackWorkspace() {
     return (typeof selectedWorkspace !== 'undefined' && selectedWorkspace) ? selectedWorkspace : '';
 }
 
+// The folders the user moved notes to lately, shown as a "Recent folders" group at
+// the top of the move-note list (js/utils-move-note.js) while no filter is typed
+var moveNoteRecentFolderIds = [];
+
 function clearMoveNoteRecentFolders() {
-    var container = document.getElementById('moveNoteRecentFolders');
-    var list = document.getElementById('moveNoteRecentFoldersList');
-    if (list) {
-        list.innerHTML = '';
-    }
-    if (container) {
-        container.classList.add('initially-hidden');
-    }
+    moveNoteRecentFolderIds = [];
 }
 
 function findSelectOptionByValue(select, value) {
@@ -259,20 +256,9 @@ function findSelectOptionByValue(select, value) {
     return null;
 }
 
-function syncMoveNoteRecentSelection(selectedValue) {
-    selectedValue = String(selectedValue || '');
-
-    var list = document.getElementById('moveNoteRecentFoldersList');
-    if (list) {
-        list.querySelectorAll('.move-note-recent-folder').forEach(function (button) {
-            var isSelected = selectedValue !== '' && button.dataset.folderId === selectedValue;
-            button.classList.toggle('is-selected', isSelected);
-            button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-        });
-    }
-
-    // Both ways of picking a folder (a chip, a row of the list) land here, so this is
-    // where the list learns which row is the chosen one (js/utils-move-note.js)
+// Both ways of picking a folder (a recent row, a row of the full list) land here, so
+// this is where the list learns which row is the chosen one (js/utils-move-note.js)
+function syncMoveNoteRecentSelection() {
     if (typeof renderMoveNoteFolderList === 'function') {
         renderMoveNoteFolderList();
     }
@@ -308,57 +294,28 @@ function loadMoveNoteRecentFolders(excludeFolderId, selectId, workspace) {
 }
 
 function renderMoveNoteRecentFolders(folders, excludeFolderId) {
-    var container = document.getElementById('moveNoteRecentFolders');
-    var list = document.getElementById('moveNoteRecentFoldersList');
     var select = document.getElementById('moveNoteTargetSelect');
-    if (!container || !list || !select) return;
+    if (!select) return;
 
-    list.innerHTML = '';
     var excluded = excludeFolderId == null ? '' : String(excludeFolderId);
     var seen = {};
+    var ids = [];
 
     folders.forEach(function (folder) {
         var folderId = folder && (folder.id !== undefined ? folder.id : folder.folder_id);
         if (folderId === undefined || folderId === null) return;
 
         folderId = String(folderId);
+        // Only folders the list offers: not the note's own, not one of another workspace
         if (!folderId || folderId === excluded || seen[folderId]) return;
-
-        var matchingOption = findSelectOptionByValue(select, folderId);
-        if (!matchingOption) return;
+        if (!findSelectOptionByValue(select, folderId)) return;
 
         seen[folderId] = true;
-
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'move-note-recent-folder';
-        button.dataset.folderId = folderId;
-        button.title = matchingOption.textContent || folder.name || '';
-        button.setAttribute('aria-pressed', 'false');
-
-        var icon = document.createElement('i');
-        icon.className = 'lucide lucide-folder';
-
-        var text = document.createElement('span');
-        text.textContent = matchingOption.textContent || folder.path || folder.name || '';
-
-        button.appendChild(icon);
-        button.appendChild(text);
-        button.addEventListener('click', function () {
-            if (typeof selectMoveNoteFolder === 'function') {
-                selectMoveNoteFolder(folderId);
-                return;
-            }
-            select.value = folderId;
-            updateMoveButton(folderId, true);
-            syncMoveNoteRecentSelection(folderId);
-        });
-
-        list.appendChild(button);
+        ids.push(folderId);
     });
 
-    container.classList.toggle('initially-hidden', list.children.length === 0);
-    syncMoveNoteRecentSelection(select.value);
+    moveNoteRecentFolderIds = ids;
+    syncMoveNoteRecentSelection();
 }
 
 // The notes a folder holds itself, as tree selection targets. Its subfolders

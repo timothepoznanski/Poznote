@@ -1195,9 +1195,10 @@
     },
     "move_note_folder": {
       "title": "Notitie verplaatsen",
-      "workspace_destination": "Kies de doelwerkruimte:",
-      "target_folder": "Kies de doelmap:",
+      "workspace_label": "Werkruimte",
+      "folder_label": "Map",
       "recent_folders": "Recente mappen",
+      "all_folders": "Alle mappen",
       "filter_placeholder": "Mappen filteren, of typ een nieuwe naam",
       "clear_filter": "Filter wissen",
       "no_match": "Geen overeenkomende map.",
@@ -1208,7 +1209,9 @@
       "new_workspace": "Nieuwe werkruimte",
       "workspace_name_placeholder": "Naam van de werkruimte",
       "enter_workspace_name": "Voer een naam voor de werkruimte in",
-      "enter_folder_name": "Voer een mapnaam in"
+      "enter_folder_name": "Voer een mapnaam in",
+      "destination": "Bestemming",
+      "root_short": "Hoofdmap"
     },
     "move_folder_files": {
       "title": "Alle bestanden verplaatsen",

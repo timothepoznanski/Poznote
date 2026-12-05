@@ -1730,9 +1730,10 @@
     },
     "move_note_folder": {
       "title": "移动笔记",
-      "workspace_destination": "选择目标工作区:",
-      "target_folder": "选择目标文件夹:",
+      "workspace_label": "工作区",
+      "folder_label": "文件夹",
       "recent_folders": "最近的文件夹",
+      "all_folders": "所有文件夹",
       "filter_placeholder": "筛选文件夹，或输入新名称",
       "clear_filter": "清除筛选",
       "no_match": "没有匹配的文件夹。",
@@ -1743,7 +1744,9 @@
       "new_workspace": "新建工作区",
       "workspace_name_placeholder": "工作区名称",
       "enter_workspace_name": "请输入工作区名称",
-      "enter_folder_name": "请输入文件夹名称"
+      "enter_folder_name": "请输入文件夹名称",
+      "destination": "目标位置",
+      "root_short": "根目录"
     },
     "move_folder_files": {
       "title": "移动所有文件",

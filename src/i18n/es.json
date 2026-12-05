@@ -1732,9 +1732,10 @@
     },
     "move_note_folder": {
       "title": "Mover nota",
-      "workspace_destination": "Seleccionar destino del espacio de trabajo:",
-      "target_folder": "Seleccionar carpeta de destino:",
+      "workspace_label": "Espacio de trabajo",
+      "folder_label": "Carpeta",
       "recent_folders": "Carpetas recientes",
+      "all_folders": "Todas las carpetas",
       "filter_placeholder": "Filtrar carpetas o escribir un nombre nuevo",
       "clear_filter": "Limpiar el filtro",
       "no_match": "Ninguna carpeta coincide.",
@@ -1745,7 +1746,9 @@
       "new_workspace": "Nuevo espacio de trabajo",
       "workspace_name_placeholder": "Nombre del espacio de trabajo",
       "enter_workspace_name": "Por favor ingresa un nombre de espacio de trabajo",
-      "enter_folder_name": "Por favor ingresa un nombre de carpeta"
+      "enter_folder_name": "Por favor ingresa un nombre de carpeta",
+      "destination": "Destino",
+      "root_short": "Raíz"
     },
     "move_folder_files": {
       "title": "Mover todos los archivos",

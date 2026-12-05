@@ -526,7 +526,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
         <!-- Workspace selection (hidden while the account has a single workspace) -->
         <div class="form-group" id="moveNoteWorkspaceGroup">
             <div class="move-note-label-row">
-                <label for="workspaceSelect"><?php echo t_h('modals.move_note_folder.workspace_destination'); ?></label>
+                <label for="workspaceSelect"><?php echo t_h('modals.move_note_folder.workspace_label', [], 'Workspace'); ?></label>
                 <?php if ((!function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser())): ?>
                 <button type="button" class="move-note-inline-create-toggle" data-action="toggle-move-create-workspace">
                     <i class="lucide lucide-plus"></i><?php echo t_h('modals.move_note_folder.new_workspace', [], 'New workspace'); ?>
@@ -545,14 +545,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
 
         <div class="form-group">
             <div class="move-note-label-row">
-                <label for="moveNoteFolderFilter"><?php echo t_h('modals.move_note_folder.target_folder'); ?></label>
-            </div>
-            <div id="moveNoteRecentFolders" class="move-note-recent-folders initially-hidden">
-                <div class="move-note-recent-label">
-                    <i class="lucide lucide-history"></i>
-                    <?php echo t_h('modals.move_note_folder.recent_folders', [], 'Recent folders'); ?>
-                </div>
-                <div id="moveNoteRecentFoldersList" class="move-note-recent-list"></div>
+                <label for="moveNoteFolderFilter"><?php echo t_h('modals.move_note_folder.folder_label', [], 'Folder'); ?></label>
             </div>
             <!-- Filter bar: narrows the list below, and names the folder to create
                  when nothing matches -->
@@ -565,13 +558,20 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                     </button>
                 </div>
             </div>
-            <div id="moveNoteFolderList" class="move-task-list move-note-folder-list" role="listbox" aria-label="<?php echo t_h('modals.move_note_folder.target_folder'); ?>"></div>
+            <div id="moveNoteFolderList" class="move-task-list move-note-folder-list" role="listbox" aria-label="<?php echo t_h('modals.move_note_folder.folder_label', [], 'Folder'); ?>"></div>
             <!-- Out of sight: holds the chosen folder and the option labels, which
-                 the move itself and the recent-folder shortcuts read -->
+                 the move itself and the list above read -->
             <select id="moveNoteTargetSelect" class="move-note-target-source" tabindex="-1" aria-hidden="true">
                 <!-- Options will be populated dynamically -->
             </select>
         </div>
+
+        <!-- Where the note will land, once a row is picked: the chosen row can be
+             scrolled out of the list, or sit in another workspace -->
+        <p id="moveNoteDestination" class="move-note-destination" hidden>
+            <span class="move-note-destination-label"><?php echo t_h('modals.move_note_folder.destination', [], 'Destination'); ?></span>
+            <span id="moveNoteDestinationPath" class="move-note-destination-path"></span>
+        </p>
         </div>
 
         <?php poznoteRenderTransferPanel('note'); ?>

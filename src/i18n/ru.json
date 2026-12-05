@@ -1192,9 +1192,10 @@
     },
     "move_note_folder": {
       "title": "Переместить заметку",
-      "workspace_destination": "Выберите рабочее пространство:",
-      "target_folder": "Выберите целевую папку:",
+      "workspace_label": "Рабочее пространство",
+      "folder_label": "Папка",
       "recent_folders": "Недавние папки",
+      "all_folders": "Все папки",
       "filter_placeholder": "Фильтр папок или новое название",
       "clear_filter": "Очистить фильтр",
       "no_match": "Подходящих папок нет.",
@@ -1205,7 +1206,9 @@
       "new_workspace": "Новое рабочее пространство",
       "workspace_name_placeholder": "Название рабочего пространства",
       "enter_workspace_name": "Пожалуйста, введите название рабочего пространства",
-      "enter_folder_name": "Пожалуйста, введите название папки"
+      "enter_folder_name": "Пожалуйста, введите название папки",
+      "destination": "Назначение",
+      "root_short": "Корень"
     },
     "move_folder_files": {
       "title": "Переместить все файлы",

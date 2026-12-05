@@ -1195,9 +1195,10 @@
     },
     "move_note_folder": {
       "title": "Move note",
-      "workspace_destination": "Select Workspace destination:",
-      "target_folder": "Select target folder:",
+      "workspace_label": "Workspace",
+      "folder_label": "Folder",
       "recent_folders": "Recent folders",
+      "all_folders": "All folders",
       "filter_placeholder": "Filter folders, or type a new name",
       "clear_filter": "Clear the filter",
       "no_match": "No matching folder.",
@@ -1208,7 +1209,9 @@
       "new_workspace": "New workspace",
       "workspace_name_placeholder": "Workspace name",
       "enter_workspace_name": "Please enter a workspace name",
-      "enter_folder_name": "Please enter a folder name"
+      "enter_folder_name": "Please enter a folder name",
+      "destination": "Destination",
+      "root_short": "Root"
     },
     "move_folder_files": {
       "title": "Move All Files",

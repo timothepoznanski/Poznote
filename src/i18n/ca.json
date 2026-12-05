@@ -1195,9 +1195,10 @@
     },
     "move_note_folder": {
       "title": "Mou la nota",
-      "workspace_destination": "Seleccioneu l'espai de treball de destinació:",
-      "target_folder": "Seleccioneu la carpeta de destinació:",
+      "workspace_label": "Espai de treball",
+      "folder_label": "Carpeta",
       "recent_folders": "Carpetes recents",
+      "all_folders": "Totes les carpetes",
       "filter_placeholder": "Filtra les carpetes o escriu un nom nou",
       "clear_filter": "Esborra el filtre",
       "no_match": "No hi ha cap carpeta coincident.",
@@ -1208,7 +1209,9 @@
       "new_workspace": "Espai de treball nou",
       "workspace_name_placeholder": "Nom de l'espai de treball",
       "enter_workspace_name": "Introduïu un nom per a l'espai de treball",
-      "enter_folder_name": "Introduïu un nom per a la carpeta"
+      "enter_folder_name": "Introduïu un nom per a la carpeta",
+      "destination": "Destinació",
+      "root_short": "Arrel"
     },
     "move_folder_files": {
       "title": "Moure tots els fitxers",

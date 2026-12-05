@@ -1195,9 +1195,10 @@
     },
     "move_note_folder": {
       "title": "ノートを移動",
-      "workspace_destination": "移動先のワークスペースを選択：",
-      "target_folder": "移動先のフォルダーを選択：",
+      "workspace_label": "ワークスペース",
+      "folder_label": "フォルダー",
       "recent_folders": "最近使ったフォルダー",
+      "all_folders": "すべてのフォルダー",
       "filter_placeholder": "フォルダーを絞り込み、または新しい名前を入力",
       "clear_filter": "フィルターをクリア",
       "no_match": "一致するフォルダーはありません。",
@@ -1208,7 +1209,9 @@
       "new_workspace": "新しいワークスペース",
       "workspace_name_placeholder": "ワークスペース名",
       "enter_workspace_name": "ワークスペース名を入力してください",
-      "enter_folder_name": "フォルダー名を入力してください"
+      "enter_folder_name": "フォルダー名を入力してください",
+      "destination": "移動先",
+      "root_short": "ルート"
     },
     "move_folder_files": {
       "title": "すべてのノートを移動",

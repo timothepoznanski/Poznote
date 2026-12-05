@@ -262,6 +262,11 @@
    Move Note to Folder Modal (#moveNoteFolderModal)
    ============================================ */
 
+/* Room for the destination tabs and for folder paths in the list */
+#moveNoteFolderModal .modal-content {
+    --modal-max-width: 520px;
+}
+
 #moveNoteFolderModal .form-group {
     margin-bottom: 12px;
 }
@@ -269,6 +274,7 @@
 #moveNoteFolderModal .form-group label {
     display: block;
     margin-bottom: 6px;
+    font-size: 14px;
     font-weight: var(--pz-weight-semibold);
     color: var(--pz-text);
 }
@@ -309,9 +315,16 @@
 
 #moveNoteFolderModal .move-note-label-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    column-gap: 8px;
+}
+
+/* A narrow window sends the "New workspace" button under the label, the label
+   itself stays on one line */
+#moveNoteFolderModal .move-note-label-row label {
+    white-space: nowrap;
 }
 
 #moveNoteFolderModal .move-note-inline-create-toggle {
@@ -375,60 +388,6 @@
 
 #moveNoteFolderModal .move-note-inline-create button.btn-cancel:hover {
     background-color: var(--pz-surface-sunken);
-}
-
-#moveNoteFolderModal .move-note-recent-folders {
-    margin: 4px 0 10px;
-}
-
-#moveNoteFolderModal .move-note-recent-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-    color: var(--pz-text-secondary);
-    font-size: 13px;
-    font-weight: var(--pz-weight-semibold);
-}
-
-#moveNoteFolderModal .move-note-recent-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-#moveNoteFolderModal .move-note-recent-folder {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    min-height: 34px;
-    padding: 6px 10px;
-    border: 1px solid var(--pz-border);
-    border-radius: var(--pz-radius-lg);
-    background: var(--pz-surface);
-    color: var(--pz-text);
-    cursor: pointer;
-    font-size: 13px;
-    line-height: 1.2;
-}
-
-#moveNoteFolderModal .move-note-recent-folder:hover,
-#moveNoteFolderModal .move-note-recent-folder.is-selected {
-    border-color: var(--pz-accent);
-    background: #e8f4fa;
-    color: var(--pz-accent-hover);
-}
-
-#moveNoteFolderModal .move-note-recent-folder span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#moveNoteFolderModal .move-note-recent-folder i {
-    flex: 0 0 auto;
 }
 
 /* --- Target folder picker: filter bar, folder list --- */
@@ -556,6 +515,46 @@
 
 #moveNoteFolderModal .move-note-folder-item.selected .move-note-folder-check {
     visibility: visible;
+}
+
+/* "Recent folders" / "All folders": a caption between rows, not a row */
+#moveNoteFolderModal .move-note-folder-group {
+    padding: 8px 10px 4px;
+    color: var(--pz-text-muted);
+    font-size: 12px;
+    font-weight: var(--pz-weight-semibold);
+}
+
+#moveNoteFolderModal .move-note-folder-group:first-child {
+    padding-top: 2px;
+}
+
+/* Where the note lands: the chosen row can be scrolled out of the list */
+#moveNoteFolderModal .move-note-destination {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    font-size: 13px;
+}
+
+#moveNoteFolderModal .move-note-destination[hidden] {
+    display: none;
+}
+
+#moveNoteFolderModal .move-note-destination-label {
+    flex: 0 0 auto;
+    color: var(--pz-text-muted);
+}
+
+#moveNoteFolderModal .move-note-destination-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--pz-text);
+    font-weight: var(--pz-weight-semibold);
 }
 
 #moveNoteFolderModal .move-note-folder-item.move-task-create > i,

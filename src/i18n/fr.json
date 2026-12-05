@@ -1732,9 +1732,10 @@
     },
     "move_note_folder": {
       "title": "Déplacer la note",
-      "workspace_destination": "Sélectionnez l’espace de travail de destination :",
-      "target_folder": "Sélectionnez le dossier cible :",
+      "workspace_label": "Espace de travail",
+      "folder_label": "Dossier",
       "recent_folders": "Dossiers récents",
+      "all_folders": "Tous les dossiers",
       "filter_placeholder": "Filtrer les dossiers, ou saisir un nouveau nom",
       "clear_filter": "Effacer le filtre",
       "no_match": "Aucun dossier ne correspond.",
@@ -1745,7 +1746,9 @@
       "new_workspace": "Nouvel espace de travail",
       "workspace_name_placeholder": "Nom de l'espace de travail",
       "enter_workspace_name": "Veuillez saisir un nom d'espace de travail",
-      "enter_folder_name": "Veuillez saisir un nom de dossier"
+      "enter_folder_name": "Veuillez saisir un nom de dossier",
+      "destination": "Destination",
+      "root_short": "Racine"
     },
     "git_sync": {
       "confirm_auto_pull": "Une nouvelle session a démarré. Voulez-vous récupérer les modifications depuis {{provider}} ?",

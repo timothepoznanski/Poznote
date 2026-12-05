@@ -1732,9 +1732,10 @@
     },
     "move_note_folder": {
       "title": "Notiz verschieben",
-      "workspace_destination": "Arbeitsbereich-Ziel auswählen:",
-      "target_folder": "Zielordner auswählen:",
+      "workspace_label": "Arbeitsbereich",
+      "folder_label": "Ordner",
       "recent_folders": "Zuletzt verwendete Ordner",
+      "all_folders": "Alle Ordner",
       "filter_placeholder": "Ordner filtern oder neuen Namen eingeben",
       "clear_filter": "Filter löschen",
       "no_match": "Kein passender Ordner.",
@@ -1745,7 +1746,9 @@
       "new_workspace": "Neuer Arbeitsbereich",
       "workspace_name_placeholder": "Name des Arbeitsbereichs",
       "enter_workspace_name": "Bitte geben Sie einen Namen für den Arbeitsbereich ein",
-      "enter_folder_name": "Bitte geben Sie einen Ordnernamen ein"
+      "enter_folder_name": "Bitte geben Sie einen Ordnernamen ein",
+      "destination": "Ziel",
+      "root_short": "Oberste Ebene"
     },
     "move_folder_files": {
       "title": "Alle Dateien verschieben",
