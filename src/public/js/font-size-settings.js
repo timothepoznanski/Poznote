@@ -39,6 +39,7 @@ function settingsFontScale(size) {
 const PX_FONT_SIZES = [
     { key: 'note_font_size', inputId: 'fontSizeInput', cssVar: '--note-font-size', fallback: '15' },
     { key: 'sidebar_font_size', inputId: 'sidebarFontSizeInput', cssVar: '--sidebar-font-size', fallback: '13' },
+    { key: 'menus_font_size', inputId: 'menusFontSizeInput', cssVar: '--menus-font-size', fallback: '14' },
     { key: 'code_block_font_size', inputId: 'codeBlockFontSizeInput', cssVar: '--code-block-font-size', fallback: '15' },
     { key: 'folder_path_font_size', inputId: 'folderPathFontSizeInput', cssVar: '--folder-path-font-size', fallback: '13' },
     { key: 'tags_font_size', inputId: 'tagsFontSizeInput', cssVar: '--tags-font-size', fallback: '13' },

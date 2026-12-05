@@ -384,6 +384,7 @@
     "value_help": {
       "font_size_notes": "ノートの内容",
       "font_size_sidebar": "サイドバー",
+      "font_size_menus": "メニュー",
       "font_size_code_blocks": "コードブロック",
       "font_size_folder_path": "フォルダーのパス",
       "font_size_tags": "タグ",
@@ -621,6 +622,7 @@
       "font_size_default": "既定（{{size}}px）",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1143,6 +1145,7 @@
       "title": "フォントサイズ",
       "note_label": "ノートの内容（px）：",
       "sidebar_label": "サイドバー（px）：",
+      "menus_label": "メニュー（px）：",
       "code_block_label": "コードブロック（px）：",
       "folder_path_label": "フォルダーのパス（px）：",
       "tags_label": "タグ（px）：",
@@ -1155,6 +1158,7 @@
       "help": {
         "note": "ノートの本文（エディターとプレビュー）。",
         "sidebar": "左側のツリーにあるノートとフォルダーの名前。",
+        "menus": "ツリーのメニュー：作成メニュー（+）と、ノートやフォルダーの操作メニュー（⋮）。",
         "code_block": "ノート内のコード：コードブロックとインラインコード。",
         "folder_path": "ノートのタイトルの上にある、ノートの場所を示すフォルダーのバッジ。",
         "tags": "ノートのタイトルの上にあるタグと、タグを追加する欄。",

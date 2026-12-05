@@ -423,6 +423,11 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
                     <input type="number" id="sidebarFontSizeInput" min="10" max="32" step="1" value="13">
                 </div>
                 <div class="font-size-row">
+                    <label for="menusFontSizeInput"><?php echo t_h('modals.font_size.menus_label', [], 'Menus (px):'); ?></label>
+                    <span class="font-size-help" tabindex="0" role="img" aria-label="<?php echo t_h('modals.font_size.help.menus'); ?>" data-tooltip="<?php echo t_h('modals.font_size.help.menus'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                    <input type="number" id="menusFontSizeInput" min="10" max="32" step="1" value="14">
+                </div>
+                <div class="font-size-row">
                     <label for="codeBlockFontSizeInput"><?php echo t_h('modals.font_size.code_block_label'); ?></label>
                     <span class="font-size-help" tabindex="0" role="img" aria-label="<?php echo t_h('modals.font_size.help.code_block'); ?>" data-tooltip="<?php echo t_h('modals.font_size.help.code_block'); ?>"><i class="lucide lucide-help-circle"></i></span>
                     <input type="number" id="codeBlockFontSizeInput" min="10" max="32" step="1" value="15">
@@ -842,7 +847,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
             ?></span>
         </div>
         <div class="create-menu-item create-note-option" data-type="list" data-action="select-create-type" role="menuitem">
-            <i class="lucide lucide-list"></i>
+            <i class="lucide lucide-list-todo"></i>
             <span><?php echo t_h('modals.create.task_list.title', [], 'Task List'); ?></span>
         </div>
         <div class="create-menu-item create-note-option" data-type="diary" data-action="select-create-type" role="menuitem">

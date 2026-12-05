@@ -197,7 +197,9 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
     gap: 8px;
     color: var(--pz-text);
     transition: background-color 0.15s ease;
-    font-size: 0.9em;
+    /* Menus field of the Font size card (js/font-size-settings.js, set on
+       :root by index.php before the first paint) */
+    font-size: var(--menus-font-size, 14px);
     white-space: nowrap;
 }
 
@@ -222,6 +224,25 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
     color: var(--pz-text);
 }
 
+/* The create menu names note types, so it reads a size up from the action
+   menus (1px over the Menus size of the Font size card) and its icons are the
+   types' own, 2px over that size, in the accent colour (asked by the dev: at
+   0.85em in grey they could hardly be seen). The icon scale of the index
+   (js/index-icon-scale-settings.js) restates the icon size. */
+.create-menu .create-menu-item {
+    padding: 8px 16px;
+    gap: 10px;
+    font-size: calc(var(--menus-font-size, 14px) + 1px);
+}
+
+.create-menu .create-menu-item i,
+.create-menu .create-menu-item:hover i {
+    font-size: calc(var(--menus-font-size, 14px) + 2px);
+    width: calc(var(--menus-font-size, 14px) + 2px);
+    height: calc(var(--menus-font-size, 14px) + 2px);
+    color: var(--pz-accent-text);
+}
+
 /* A slider row of the tree's View options menu (#sidebarTreeIndentSlider,
    index.php, js/tree-indent-slider.js): the icon, the name, the value and a
    reset button where an entry has its icon and label, the slider under them.
@@ -232,7 +253,7 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
     gap: 4px;
     min-width: 220px;
     padding: 7px 14px 9px;
-    font-size: 0.9em;
+    font-size: var(--menus-font-size, 14px);
     color: var(--pz-text);
 }
 

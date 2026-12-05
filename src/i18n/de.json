@@ -745,6 +745,7 @@
     "value_help": {
       "font_size_notes": "Notizinhalt",
       "font_size_sidebar": "Seitenleiste",
+      "font_size_menus": "Menüs",
       "font_size_code_blocks": "Codeblöcke",
       "font_size_folder_path": "Ordnerpfad",
       "font_size_tags": "Tags",
@@ -1020,6 +1021,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1680,6 +1682,7 @@
       "title": "Schriftgröße",
       "note_label": "Notizinhalt (px):",
       "sidebar_label": "Seitenleiste (px):",
+      "menus_label": "Menüs (px):",
       "default_value": "{{size}} px ist der Standardwert",
       "preview": "Vorschau",
       "code_block_label": "Codeblöcke (px):",
@@ -1692,6 +1695,7 @@
       "help": {
         "note": "Der Text der Notizen, im Editor und in der Vorschau.",
         "sidebar": "Die Namen der Notizen und Ordner im Baum links.",
+        "menus": "Die Menüs der Baumansicht: das Erstellen-Menü (+) und die Aktionsmenüs (⋮) von Notizen und Ordnern.",
         "code_block": "Code in den Notizen: Codeblöcke und Inline-Code.",
         "folder_path": "Das Ordner-Badge über dem Notiztitel, das zeigt, wo die Notiz liegt.",
         "tags": "Die Tags über dem Notiztitel und das Feld zum Hinzufügen.",

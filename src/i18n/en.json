@@ -384,6 +384,7 @@
     "value_help": {
       "font_size_notes": "Note content",
       "font_size_sidebar": "Sidebar",
+      "font_size_menus": "Menus",
       "font_size_code_blocks": "Code blocks",
       "font_size_folder_path": "Folder path",
       "font_size_tags": "Tags",
@@ -621,6 +622,7 @@
       "font_size_default": "default ({{size}}px)",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1143,6 +1145,7 @@
       "title": "Font Size",
       "note_label": "Note content (px):",
       "sidebar_label": "Sidebar (px):",
+      "menus_label": "Menus (px):",
       "code_block_label": "Code blocks (px):",
       "folder_path_label": "Folder path (px):",
       "tags_label": "Tags (px):",
@@ -1155,6 +1158,7 @@
       "help": {
         "note": "The text of the notes, in the editor and the preview.",
         "sidebar": "The names of the notes and folders in the tree on the left.",
+        "menus": "The menus of the tree: the create menu (+) and the actions menus (⋮) of notes and folders.",
         "code_block": "Code in the notes: code blocks and inline code.",
         "folder_path": "The folder badge above the note title, which shows where the note is.",
         "tags": "The tags above the note title, and the field to add one.",

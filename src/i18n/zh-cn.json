@@ -744,6 +744,7 @@
     "value_help": {
       "font_size_notes": "笔记内容",
       "font_size_sidebar": "侧边栏",
+      "font_size_menus": "菜单",
       "font_size_code_blocks": "代码块",
       "font_size_folder_path": "文件夹路径",
       "font_size_tags": "标签",
@@ -1019,6 +1020,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1678,6 +1680,7 @@
       "title": "字体大小",
       "note_label": "笔记内容 (px):",
       "sidebar_label": "侧边栏 (px):",
+      "menus_label": "菜单 (px)：",
       "default_value": "{{size}} 像素是默认值",
       "preview": "预览",
       "code_block_label": "代码块（px）：",
@@ -1690,6 +1693,7 @@
       "help": {
         "note": "笔记的正文，在编辑器和预览中。",
         "sidebar": "左侧树中笔记和文件夹的名称。",
+        "menus": "左侧树的菜单：新建菜单（+）以及笔记和文件夹的操作菜单（⋮）。",
         "code_block": "笔记中的代码：代码块和行内代码。",
         "folder_path": "笔记标题上方显示笔记所在位置的文件夹标记。",
         "tags": "笔记标题上方的标签，以及添加标签的输入框。",

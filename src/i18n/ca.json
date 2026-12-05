@@ -384,6 +384,7 @@
     "value_help": {
       "font_size_notes": "Contingut de la nota",
       "font_size_sidebar": "Barra lateral",
+      "font_size_menus": "Menús",
       "font_size_code_blocks": "Blocs de codi",
       "font_size_folder_path": "Ruta de la carpeta",
       "font_size_tags": "Etiquetes",
@@ -621,6 +622,7 @@
       "font_size_default": "per defecte ({{size}} px)",
       "note_font_size": "{{size}} px",
       "sidebar_font_size": "{{size}} px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}} px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1143,6 +1145,7 @@
       "title": "Mida de la lletra",
       "note_label": "Contingut de la nota (px):",
       "sidebar_label": "Barra lateral (px):",
+      "menus_label": "Menús (px):",
       "code_block_label": "Blocs de codi (px):",
       "folder_path_label": "Ruta de la carpeta (px):",
       "tags_label": "Etiquetes (px):",
@@ -1155,6 +1158,7 @@
       "help": {
         "note": "El text de les notes, a l'editor i a la previsualització.",
         "sidebar": "Els noms de les notes i carpetes a l'arbre de l'esquerra.",
+        "menus": "Els menús de l'arbre: el menú Crea (+) i els menús d'accions (⋮) de les notes i les carpetes.",
         "code_block": "El codi de les notes: blocs de codi i codi en línia.",
         "folder_path": "La insígnia de la carpeta sobre el títol de la nota, que indica on és.",
         "tags": "Les etiquetes sobre el títol de la nota, i el camp per afegir-ne una.",

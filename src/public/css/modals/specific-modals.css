@@ -168,6 +168,47 @@
     flex-shrink: 0;
 }
 
+/* The dialog fits the window (asked by the dev, nine fields made it taller
+   than a laptop screen). The rows are tighter: modals/responsive.css gives
+   every dialog field 12px of padding with !important, 46px tall here; 5px
+   brings it to 32px and keeps its 16px font (no iOS zoom on focus). The
+   dialog sits nearer the top and never grows past the window: when it still
+   does not fit, only the list of fields scrolls, title and buttons stay. */
+#fontSizeModal .font-size-controls {
+    gap: 8px;
+}
+
+#fontSizeModal .font-size-controls input {
+    padding: 5px 10px !important;
+}
+
+#fontSizeModal .modal-content {
+    --font-size-modal-top: clamp(0px, 5vh, 40px);
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--font-size-modal-top);
+    max-height: calc(100vh - 36px - var(--font-size-modal-top));
+    max-height: calc(100dvh - 36px - var(--font-size-modal-top));
+    overflow: hidden;
+}
+
+#fontSizeModal .modal-header,
+#fontSizeModal .modal-buttons {
+    flex-shrink: 0;
+}
+
+#fontSizeModal .modal-body {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* A hidden bubble still counts in what a box scrolls: under the last rows,
+   theirs made the list scroll with room to spare. Those open above their row. */
+#fontSizeModal .font-size-row:nth-last-child(-n+3) .font-size-help::after {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
 .font-size-help {
     display: inline-flex;
     align-items: center;

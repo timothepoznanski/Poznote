@@ -532,6 +532,7 @@ $iconSidebarDisplayProfileStrings['close'] = t('common.close', [], 'Close');
 $iconSidebarDisplayProfileStrings['labels'] = [
     'note_font_size' => t('settings.value_help.font_size_notes', [], 'Note content'),
     'sidebar_font_size' => t('settings.value_help.font_size_sidebar', [], 'Sidebar'),
+    'menus_font_size' => t('settings.value_help.font_size_menus', [], 'Menus'),
     'code_block_font_size' => t('settings.value_help.font_size_code_blocks', [], 'Code blocks'),
     'folder_path_font_size' => t('settings.value_help.font_size_folder_path', [], 'Folder path'),
     'tags_font_size' => t('settings.value_help.font_size_tags', [], 'Tags'),

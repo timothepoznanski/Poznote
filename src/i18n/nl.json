@@ -384,6 +384,7 @@
     "value_help": {
       "font_size_notes": "Notitie-inhoud",
       "font_size_sidebar": "Zijbalk",
+      "font_size_menus": "Menu's",
       "font_size_code_blocks": "Codeblokken",
       "font_size_folder_path": "Mappad",
       "font_size_tags": "Tags",
@@ -621,6 +622,7 @@
       "font_size_default": "standaard ({{size}}px)",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1143,6 +1145,7 @@
       "title": "Lettergrootte",
       "note_label": "Notitie-inhoud (px):",
       "sidebar_label": "Zijbalk (px):",
+      "menus_label": "Menu's (px):",
       "code_block_label": "Codeblokken (px):",
       "folder_path_label": "Mappad (px):",
       "tags_label": "Tags (px):",
@@ -1155,6 +1158,7 @@
       "help": {
         "note": "De tekst van de notities, in de editor en het voorbeeld.",
         "sidebar": "De namen van de notities en mappen in de boom links.",
+        "menus": "De menu's van de boomstructuur: het menu Aanmaken (+) en de actiemenu's (⋮) van notities en mappen.",
         "code_block": "Code in de notities: codeblokken en inline code.",
         "folder_path": "Het mapbadge boven de titel van de notitie, dat laat zien waar de notitie staat.",
         "tags": "De tags boven de titel van de notitie, en het veld om er een toe te voegen.",

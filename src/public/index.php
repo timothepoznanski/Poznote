@@ -439,6 +439,7 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
             var root = document.documentElement.style;
             root.setProperty('--note-font-size', (store.getItem('note_font_size') || '15') + 'px');
             root.setProperty('--sidebar-font-size', (store.getItem('sidebar_font_size') || '13') + 'px');
+            root.setProperty('--menus-font-size', (store.getItem('menus_font_size') || '14') + 'px');
             root.setProperty('--code-block-font-size', (store.getItem('code_block_font_size') || '15') + 'px');
             root.setProperty('--folder-path-font-size', (store.getItem('folder_path_font_size') || '13') + 'px');
             root.setProperty('--tags-font-size', (store.getItem('tags_font_size') || '13') + 'px');

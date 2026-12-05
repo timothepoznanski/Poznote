@@ -745,6 +745,7 @@
     "value_help": {
       "font_size_notes": "Conteúdo da nota",
       "font_size_sidebar": "Barra lateral",
+      "font_size_menus": "Menus",
       "font_size_code_blocks": "Blocos de código",
       "font_size_folder_path": "Caminho da pasta",
       "font_size_tags": "Etiquetas",
@@ -1020,6 +1021,7 @@
       "slash_menu_slash": "/",
       "note_font_size": "{{size}}px",
       "sidebar_font_size": "{{size}}px",
+      "menus_font_size": "{{size}}px",
       "code_block_font_size": "{{size}}px",
       "folder_path_font_size": "{{size}}px",
       "tags_font_size": "{{size}}px",
@@ -1680,6 +1682,7 @@
       "title": "Tamanho da Fonte",
       "note_label": "Conteúdo da nota (px):",
       "sidebar_label": "Barra lateral (px):",
+      "menus_label": "Menus (px):",
       "default_value": "{{size}} px é o valor Padrão",
       "preview": "Pré-visualização",
       "code_block_label": "Blocos de código (px):",
@@ -1692,6 +1695,7 @@
       "help": {
         "note": "O texto das notas, no editor e na pré-visualização.",
         "sidebar": "Os nomes das notas e pastas na árvore à esquerda.",
+        "menus": "Os menus da árvore: o menu Criar (+) e os menus de ações (⋮) das notas e pastas.",
         "code_block": "O código nas notas: blocos de código e código em linha.",
         "folder_path": "O distintivo da pasta acima do título da nota, que mostra onde ela está.",
         "tags": "As etiquetas acima do título da nota, e o campo para adicionar uma.",
