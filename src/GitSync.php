@@ -311,6 +311,20 @@ class GitSync {
     }
     
     /**
+     * The provider, API base and token of this account, for reading a file of
+     * another repository on the same host (lib/git-file.php). Null when Git
+     * Sync is off for the instance or the account has no token.
+     *
+     * @return array{provider:string,api_base:string,token:string}|null
+     */
+    public function getFileReadCredentials(): ?array {
+        if (!self::isEnabled() || $this->token === '') {
+            return null;
+        }
+        return ['provider' => $this->provider, 'api_base' => $this->apiBase, 'token' => $this->token];
+    }
+
+    /**
      * Check if configuration is valid
      * @return bool True if token and repository are configured
      */

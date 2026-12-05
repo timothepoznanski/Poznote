@@ -2518,7 +2518,8 @@
     "copy": "Kopieren",
     "cut": "Ausschneiden",
     "paste": "Einfügen",
-    "paste_blocked": "Der Browser erlaubt Poznote hier keinen Zugriff auf die Zwischenablage. Mit {{shortcut}} einfügen."
+    "paste_blocked": "Der Browser erlaubt Poznote hier keinen Zugriff auf die Zwischenablage. Mit {{shortcut}} einfügen.",
+    "git_file": "Datei aus einem Git-Repository"
   },
   "api": {
     "settings": {
@@ -6312,6 +6313,36 @@
     "backup": "Eine vollständige Sicherung deines Kontos, kurz vor der Umwandlung erstellt, liegt auf dem Server. Um zu Version 6 zurückzukehren, stelle sie in einer Poznote-6-Instanz wieder her.",
     "download": "Sicherung herunterladen",
     "close": "Verstanden"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Datei aus einem Git-Repository",
+      "label": "Adresse der Datei",
+      "help": "Füge die Adresse der Datei so ein, wie dein Browser sie auf GitHub, GitLab, Forgejo oder Gitea anzeigt. Um nur einige Zeilen zu übernehmen, klicke auf der Website auf die Nummer der ersten Zeile und dann mit gedrückter Umschalttaste auf die der letzten, die Adresse endet dann auf #L10-L40. Ein öffentliches Repository braucht nichts weiter. Ein privates wird mit dem Git-Sync-Token deines Kontos gelesen, auf demselben Host.",
+      "insert": "Einfügen",
+      "token_settings": "Git-Sync-Token einrichten"
+    },
+    "loading": "Wird abgerufen…",
+    "refresh": "Aus dem Repository aktualisieren",
+    "refreshed": "Codeblock aktualisiert",
+    "up_to_date": "Bereits aktuell",
+    "errors": {
+      "unsupported_url": "Diese Adresse ist keine Datei eines GitHub-, GitLab-, Forgejo- oder Gitea-Repositorys.",
+      "not_found": "Datei oder Branch nicht gefunden. Ein privates Repository kann nur mit dem Git-Sync-Token deines Kontos gelesen werden, auf demselben Host.",
+      "not_found_token": "Datei oder Branch nicht gefunden, oder dein Git-Sync-Token kann dieses Repository nicht lesen.",
+      "no_access": "Der Host des Repositorys hat den Zugriff auf diese Datei verweigert.",
+      "too_large": "Diese Datei ist größer als 1 MB.",
+      "not_text": "Diese Datei ist keine Textdatei.",
+      "lines_out_of_range": "Die Datei hat weniger Zeilen, als der Bereich verlangt.",
+      "blocked": "Der Server darf diesen Host nicht erreichen. Ein Administrator kann ihn unter Einstellungen > Zugriff auf das lokale Netzwerk erlauben.",
+      "unreachable": "Der Host des Repositorys hat nicht geantwortet. Versuche es später erneut.",
+      "source_missing": "Direkt über dieser Quellzeile wurde kein Codeblock gefunden.",
+      "changed": "Die Notiz wurde inzwischen geändert. Aktualisiere erneut."
+    },
+    "refresh_confirm": {
+      "button": "Aktualisieren",
+      "message": "Ohne Token akzeptiert GitHub 60 Anfragen pro Stunde für den gesamten Poznote-Server, geteilt zwischen allen Benutzern, und eine Aktualisierung verbraucht zwei. Diese Grenze legt GitHub fest, nicht Poznote. Wird der Git-Sync-Token deines Kontos verwendet, erhöht GitHub sie auf 5.000 Anfragen pro Stunde.\n\nEin privates Repository kann nur mit dem Git-Sync-Token deines Kontos gelesen werden, auf demselben Host wie deine Git-Sync-Konfiguration. Dateien sind auf 1 MB Text begrenzt."
+    }
   },
   "note_embed": {
     "modal_title": "Notiz einbetten",

@@ -1551,7 +1551,8 @@
         'mp4-video': true,
         'audio-file': true,
         'paste-markdown': true,
-        'insert-markdown': true
+        'insert-markdown': true,
+        'git-file': true
     };
 
     function isOfflinePage() {
@@ -2160,6 +2161,40 @@
                             insertMarkdownAtCursor('```code\n\n```\n', -5);
                         }
                     },
+                    // A file of a GitHub, GitLab or Forgejo repository, copied
+                    // into a block with a source line and a Refresh button
+                    // (js/git-file.js, discussion #1852). Not in the offline
+                    // app, which does not load that file.
+                    typeof window.openGitFileModal === 'function' ? {
+                        id: 'git-file',
+                        icon: 'lucide-git-branch',
+                        label: t('slash_menu.git_file', null, 'File from a Git repository'),
+                        // The dialog takes the focus; the insertion gives it back
+                        noRefocus: true,
+                        action: function () {
+                            const insertionContext = captureEditorInsertionContext();
+                            window.openGitFileModal(function (markdown) {
+                                // A blank line must follow the source line, or
+                                // text typed under it joins its paragraph. The
+                                // block goes under a line of text, or on the
+                                // empty line of the caret (placeMarkdownBlock())
+                                const api = getMarkdownCodeMirrorApi();
+                                const snapshot = insertionContext.codeMirrorSelection;
+                                let tail = '\n\n';
+                                if (api && snapshot && isMarkdownCodeMirrorEditor(snapshot.editor)) {
+                                    const value = api.getValue(snapshot.editor) || '';
+                                    const caret = Math.max(snapshot.start, snapshot.end);
+                                    const lineStart = value.lastIndexOf('\n', caret - 1) + 1;
+                                    let lineEnd = value.indexOf('\n', caret);
+                                    if (lineEnd === -1) lineEnd = value.length;
+                                    const after = value.slice(value.slice(lineStart, lineEnd).trim() !== '' ? lineEnd : caret);
+                                    if (/^\n[ \t]*(\n|$)/.test(after)) tail = '';
+                                    else if (/^\n/.test(after)) tail = '\n';
+                                }
+                                insertMarkdownAtContext(insertionContext, markdown + tail, 0);
+                            });
+                        }
+                    } : null,
                     ...buildCodeLanguageItems(t, function (l) { insertMarkdownAtCursor('```' + l.lang + '\n\n```\n', -5); })
                 ]
             },

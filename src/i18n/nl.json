@@ -1982,7 +1982,8 @@
     "copy": "Kopiëren",
     "cut": "Knippen",
     "paste": "Plakken",
-    "paste_blocked": "De browser staat Poznote hier niet toe het klembord te lezen. Gebruik {{shortcut}} om te plakken."
+    "paste_blocked": "De browser staat Poznote hier niet toe het klembord te lezen. Gebruik {{shortcut}} om te plakken.",
+    "git_file": "Bestand uit een Git-repository"
   },
   "api": {
     "settings": {
@@ -6157,6 +6158,36 @@
     "backup": "Op de server staat een volledige back-up van je account, gemaakt vlak voor de omzetting. Om terug te gaan naar versie 6, zet je hem terug in een Poznote 6-instantie.",
     "download": "Back-up downloaden",
     "close": "Begrepen"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Bestand uit een Git-repository",
+      "label": "Adres van het bestand",
+      "help": "Plak het adres van het bestand zoals je browser het toont op GitHub, GitLab, Forgejo of Gitea. Wil je maar een paar regels, klik dan op de site op het nummer van de eerste regel en Shift-klik daarna op dat van de laatste, het adres eindigt dan op #L10-L40. Een openbare repository heeft verder niets nodig. Een privérepository wordt gelezen met het Git Sync-token van je account, op dezelfde host.",
+      "insert": "Invoegen",
+      "token_settings": "Git Sync-token instellen"
+    },
+    "loading": "Ophalen…",
+    "refresh": "Vernieuwen vanuit de repository",
+    "refreshed": "Codeblok bijgewerkt",
+    "up_to_date": "Al up-to-date",
+    "errors": {
+      "unsupported_url": "Dit adres is geen bestand van een GitHub-, GitLab-, Forgejo- of Gitea-repository.",
+      "not_found": "Bestand of branch niet gevonden. Een privérepository kan alleen gelezen worden met het Git Sync-token van je account, op dezelfde host.",
+      "not_found_token": "Bestand of branch niet gevonden, of je Git Sync-token kan deze repository niet lezen.",
+      "no_access": "De host van de repository weigerde toegang tot dit bestand.",
+      "too_large": "Dit bestand is groter dan 1 MB.",
+      "not_text": "Dit bestand is geen tekstbestand.",
+      "lines_out_of_range": "Het bestand heeft minder regels dan het gevraagde bereik.",
+      "blocked": "De server mag deze host niet bereiken. Een beheerder kan dit toestaan in Instellingen > Toegang tot het lokale netwerk.",
+      "unreachable": "De host van de repository antwoordde niet. Probeer het later opnieuw.",
+      "source_missing": "Er is geen codeblok gevonden direct boven deze bronregel.",
+      "changed": "De notitie is intussen gewijzigd. Vernieuw opnieuw."
+    },
+    "refresh_confirm": {
+      "button": "Vernieuwen",
+      "message": "Zonder token accepteert GitHub 60 verzoeken per uur voor de hele Poznote-server, gedeeld door alle gebruikers, en een vernieuwing gebruikt er twee. Deze limiet wordt door GitHub bepaald, niet door Poznote. Wordt het Git Sync-token van je account gebruikt, dan verhoogt GitHub hem naar 5.000 verzoeken per uur.\n\nEen privérepository kan alleen worden gelezen met het Git Sync-token van je account, op dezelfde host als je Git Sync-configuratie. Bestanden zijn beperkt tot 1 MB tekst."
+    }
   },
   "note_embed": {
     "modal_title": "Een notitie insluiten",

@@ -2524,7 +2524,8 @@
     "copy": "Copier",
     "cut": "Couper",
     "paste": "Coller",
-    "paste_blocked": "Le navigateur ne laisse pas Poznote lire le presse-papiers ici. Utilisez {{shortcut}} pour coller."
+    "paste_blocked": "Le navigateur ne laisse pas Poznote lire le presse-papiers ici. Utilisez {{shortcut}} pour coller.",
+    "git_file": "Fichier d’un dépôt Git"
   },
   "api": {
     "settings": {
@@ -6417,6 +6418,36 @@
     "backup": "Une sauvegarde complète de votre compte, faite juste avant la conversion, est conservée sur le serveur. Pour revenir à la version 6, restaurez-la dans une instance Poznote 6.",
     "download": "Télécharger la sauvegarde",
     "close": "Compris"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Fichier d’un dépôt Git",
+      "label": "Adresse du fichier",
+      "help": "Collez l’adresse du fichier telle que votre navigateur l’affiche sur GitHub, GitLab, Forgejo ou Gitea. Pour ne garder que quelques lignes, cliquez sur le numéro de la première ligne sur le site, puis Maj+clic sur celui de la dernière, et l’adresse finit par #L10-L40. Un dépôt public ne demande rien de plus. Un dépôt privé est lu avec le jeton Git Sync de votre compte, sur le même hôte.",
+      "insert": "Insérer",
+      "token_settings": "Configurer le jeton Git Sync"
+    },
+    "loading": "Récupération…",
+    "refresh": "Rafraîchir depuis le dépôt",
+    "refreshed": "Bloc de code mis à jour",
+    "up_to_date": "Déjà à jour",
+    "errors": {
+      "unsupported_url": "Cette adresse n’est pas celle d’un fichier d’un dépôt GitHub, GitLab, Forgejo ou Gitea.",
+      "not_found": "Fichier ou branche introuvable. Un dépôt privé ne peut être lu qu’avec le jeton Git Sync de votre compte, sur le même hôte.",
+      "not_found_token": "Fichier ou branche introuvable, ou votre jeton Git Sync ne peut pas lire ce dépôt.",
+      "no_access": "L’hôte du dépôt a refusé l’accès à ce fichier.",
+      "too_large": "Ce fichier dépasse 1 Mo.",
+      "not_text": "Ce fichier n’est pas un fichier texte.",
+      "lines_out_of_range": "Le fichier a moins de lignes que la plage demandée.",
+      "blocked": "Le serveur n’a pas le droit de joindre cet hôte. Un administrateur peut l’autoriser dans Paramètres > Accès au réseau local.",
+      "unreachable": "L’hôte du dépôt n’a pas répondu. Réessayez plus tard.",
+      "source_missing": "Aucun bloc de code n’a été trouvé juste au-dessus de cette ligne d’origine.",
+      "changed": "La note a changé entre-temps. Rafraîchissez à nouveau."
+    },
+    "refresh_confirm": {
+      "button": "Rafraîchir",
+      "message": "Sans jeton, GitHub accepte 60 requêtes par heure pour tout le serveur Poznote, partagées entre tous ses utilisateurs, et un rafraîchissement en utilise deux. Cette limite est fixée par GitHub, pas par Poznote. Quand le jeton Git Sync de votre compte est utilisé, GitHub la porte à 5 000 requêtes par heure.\n\nUn dépôt privé ne peut être lu qu’avec le jeton Git Sync de votre compte, sur le même hôte que votre configuration Git Sync. Les fichiers sont limités à 1 Mo de texte."
+    }
   },
   "note_embed": {
     "modal_title": "Intégrer une note",

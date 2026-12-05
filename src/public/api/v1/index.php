@@ -1055,6 +1055,11 @@ $router->put('/git-sync/config', function($params) use ($gitSyncController) {
     $gitSyncController->saveConfig();
 });
 
+// Text of one file of a repository (discussion #1852)
+$router->post('/git-sync/file', function($params) use ($gitSyncController) {
+    $gitSyncController->fetchFile();
+});
+
 // ======================
 // User Profile Routes
 // ======================

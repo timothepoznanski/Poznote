@@ -1982,7 +1982,8 @@
     "copy": "복사",
     "cut": "잘라내기",
     "paste": "붙여넣기",
-    "paste_blocked": "브라우저는 Poznote가 여기에서 클립보드를 읽도록 허용하지 않습니다. {{shortcut}}를 사용하여 붙여넣습니다."
+    "paste_blocked": "브라우저는 Poznote가 여기에서 클립보드를 읽도록 허용하지 않습니다. {{shortcut}}를 사용하여 붙여넣습니다.",
+    "git_file": "Git 저장소의 파일"
   },
   "api": {
     "settings": {
@@ -6157,6 +6158,36 @@
     "backup": "변환 직전에 만든 계정의 전체 백업이 서버에 보관되어 있습니다. 버전 6으로 돌아가려면 Poznote 6 인스턴스에서 복원하세요.",
     "download": "백업 다운로드",
     "close": "확인"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Git 저장소의 파일",
+      "label": "파일 주소",
+      "help": "GitHub, GitLab, Forgejo 또는 Gitea에서 브라우저에 표시되는 파일 주소를 붙여 넣으세요. 일부 줄만 가져오려면 사이트에서 첫 줄의 번호를 클릭한 다음 마지막 줄의 번호를 Shift 키를 누른 채 클릭하세요. 그러면 주소가 #L10-L40으로 끝납니다. 공개 저장소는 이것만으로 충분합니다. 비공개 저장소는 같은 호스트에서 계정의 Git Sync 토큰으로 읽습니다.",
+      "insert": "삽입",
+      "token_settings": "Git Sync 토큰 설정"
+    },
+    "loading": "가져오는 중…",
+    "refresh": "저장소에서 새로 고침",
+    "refreshed": "코드 블록을 업데이트했습니다",
+    "up_to_date": "이미 최신 상태입니다",
+    "errors": {
+      "unsupported_url": "이 주소는 GitHub, GitLab, Forgejo 또는 Gitea 저장소의 파일이 아닙니다.",
+      "not_found": "파일 또는 브랜치를 찾을 수 없습니다. 비공개 저장소는 같은 호스트에서 계정의 Git Sync 토큰으로만 읽을 수 있습니다.",
+      "not_found_token": "파일 또는 브랜치를 찾을 수 없거나 Git Sync 토큰으로 이 저장소를 읽을 수 없습니다.",
+      "no_access": "저장소 호스트가 이 파일에 대한 접근을 거부했습니다.",
+      "too_large": "이 파일은 1MB보다 큽니다.",
+      "not_text": "이 파일은 텍스트 파일이 아닙니다.",
+      "lines_out_of_range": "파일의 줄 수가 요청한 범위보다 적습니다.",
+      "blocked": "서버가 이 호스트에 접근할 수 없습니다. 관리자가 설정 > 로컬 네트워크 접근에서 허용할 수 있습니다.",
+      "unreachable": "저장소 호스트가 응답하지 않았습니다. 나중에 다시 시도하세요.",
+      "source_missing": "이 출처 줄 바로 위에서 코드 블록을 찾을 수 없습니다.",
+      "changed": "그 사이에 노트가 변경되었습니다. 다시 새로 고침하세요."
+    },
+    "refresh_confirm": {
+      "button": "새로 고침",
+      "message": "토큰이 없으면 GitHub는 Poznote 서버 전체에 대해 시간당 60개의 요청만 받으며, 이는 모든 사용자가 함께 씁니다. 새로 고침 한 번에 요청 2개를 씁니다. 이 제한은 Poznote가 아니라 GitHub가 정한 것입니다. 계정의 Git Sync 토큰을 사용하면 GitHub는 제한을 시간당 5,000개로 늘립니다.\n\n비공개 저장소는 Git Sync 설정과 같은 호스트에서 계정의 Git Sync 토큰으로만 읽을 수 있습니다. 파일은 텍스트 1MB로 제한됩니다."
+    }
   },
   "note_embed": {
     "modal_title": "노트 삽입",

@@ -2516,7 +2516,8 @@
     "copy": "复制",
     "cut": "剪切",
     "paste": "粘贴",
-    "paste_blocked": "浏览器不允许 Poznote 在此读取剪贴板。请使用 {{shortcut}} 粘贴。"
+    "paste_blocked": "浏览器不允许 Poznote 在此读取剪贴板。请使用 {{shortcut}} 粘贴。",
+    "git_file": "Git 仓库中的文件"
   },
   "api": {
     "settings": {
@@ -6409,6 +6410,36 @@
     "backup": "服务器上保存了你的账户在转换前的完整备份。如需回到 6 版本，请在 Poznote 6 实例中恢复它。",
     "download": "下载备份",
     "close": "知道了"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Git 仓库中的文件",
+      "label": "文件地址",
+      "help": "粘贴浏览器在 GitHub、GitLab、Forgejo 或 Gitea 上显示的文件地址。若只需要部分行，请在网站上点击第一行的行号，再按住 Shift 点击最后一行的行号，地址会以 #L10-L40 结尾。公开仓库无需其他设置。私有仓库会在同一主机上使用你账户的 Git Sync 令牌读取。",
+      "insert": "插入",
+      "token_settings": "设置 Git Sync 令牌"
+    },
+    "loading": "正在获取…",
+    "refresh": "从仓库刷新",
+    "refreshed": "代码块已更新",
+    "up_to_date": "已是最新",
+    "errors": {
+      "unsupported_url": "此地址不是 GitHub、GitLab、Forgejo 或 Gitea 仓库中的文件。",
+      "not_found": "未找到文件或分支。私有仓库只能在同一主机上使用你账户的 Git Sync 令牌读取。",
+      "not_found_token": "未找到文件或分支，或者你的 Git Sync 令牌无法读取此仓库。",
+      "no_access": "仓库主机拒绝访问此文件。",
+      "too_large": "此文件超过 1 MB。",
+      "not_text": "此文件不是文本文件。",
+      "lines_out_of_range": "文件的行数少于所请求的范围。",
+      "blocked": "服务器无权访问此主机。管理员可以在 设置 > 本地网络访问 中允许它。",
+      "unreachable": "仓库主机没有响应。请稍后再试。",
+      "source_missing": "在此来源行的正上方没有找到代码块。",
+      "changed": "笔记在此期间已更改。请再次刷新。"
+    },
+    "refresh_confirm": {
+      "button": "刷新",
+      "message": "没有令牌时，GitHub 对整个 Poznote 服务器每小时只接受 60 个请求，由所有用户共享，每次刷新会使用两个。这个限制由 GitHub 设定，而不是 Poznote。使用你账户的 Git Sync 令牌时，GitHub 会将其提高到每小时 5000 个请求。\n\n私有仓库只能使用你账户的 Git Sync 令牌读取，并且需与你的 Git Sync 配置位于同一主机。文件限制为 1 MB 文本。"
+    }
   },
   "note_embed": {
     "modal_title": "嵌入笔记",

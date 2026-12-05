@@ -554,6 +554,13 @@ function setupPreviewInteractivity(noteId, roots) {
         });
     }
 
+    // The Refresh button of a block copied from a Git repository (js/git-file.js)
+    if (typeof window.poznoteDecorateGitFileSources === 'function') {
+        scopes.forEach(function (scope) {
+            window.poznoteDecorateGitFileSources(noteId, scope);
+        });
+    }
+
     // A redraw rebuilds the toggles from the source, which holds neither the
     // body's wrapper nor what the reader opened (js/toggle-block.js)
     if (window.PoznoteToggleBlock && typeof window.PoznoteToggleBlock.restoreState === 'function') {

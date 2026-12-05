@@ -717,7 +717,13 @@
             return true;
         }
 
-        lines.splice(range.start, range.end - range.start + 1);
+        // A block copied from a Git repository goes with its source line,
+        // the line right under it (js/git-file.js, discussion #1852)
+        var end = range.end;
+        if (end + 1 < lines.length && /^\*Git: \[(?:\\.|[^\]\\])*\]\([^)\s]+\)[^\n]*\*\s*$/.test(lines[end + 1])) {
+            end++;
+        }
+        lines.splice(range.start, end - range.start + 1);
         var newContent = lines.join('\n');
         applyMarkdownSource(noteEntry, editorDiv, noteId, newContent);
 

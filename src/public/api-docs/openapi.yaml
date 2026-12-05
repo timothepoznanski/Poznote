@@ -5291,6 +5291,45 @@ paths:
         '403':
           description: Git sync is not enabled
 
+  /git-sync/file:
+    post:
+      tags: [Git Sync]
+      summary: Read one file of a Git repository
+      description: >-
+        Text of one file of a GitHub, GitLab or Forgejo / Gitea repository, for the
+        "File from a Git repository" block of the slash menu. A public repository needs no
+        token; the account's Git Sync token is sent only to its Git Sync host, and only for
+        the account's owner. 1 MB of UTF-8 text at most.
+      parameters:
+        - $ref: '#/components/parameters/UserIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  description: Address of the file as the provider's page shows it; an anchor such as #L10-L40 keeps those lines
+                  example: "https://github.com/owner/repo/blob/main/docker-compose.yml#L1-L20"
+      responses:
+        '200':
+          description: The file (content, language, repo, path, ref, commit, lines, url)
+        '400':
+          description: unsupported_url
+        '403':
+          description: no_access or blocked
+        '404':
+          description: not_found (also a private repository the token cannot see)
+        '413':
+          description: too_large
+        '422':
+          description: not_text or lines_out_of_range
+        '502':
+          description: unreachable or upstream
+
   # ==================
   # Export Endpoints (Legacy - File Downloads)
   # ==================

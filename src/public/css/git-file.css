@@ -1,0 +1,130 @@
+/* "File from a Git repository" (discussion #1852, js/git-file.js): the
+   dialog that takes the address, and the Refresh button at the end of the
+   source line under the block, in the preview (.git-file-refresh) and in the
+   Live preview and Rich text views (.cm-live-git-refresh). */
+
+#gitFileModal .git-file-modal-content {
+    --modal-max-width: 680px;
+}
+
+/* The help text sits as far under the address as over the buttons: the
+   input's margin of the dialogs is dropped, the row gets the same 12px */
+#gitFileModal .git-file-modal-input {
+    margin-bottom: 0;
+}
+
+#gitFileModal .modal-buttons {
+    margin-top: 12px;
+}
+
+/* "Set up the Git Sync token", Cancel and Insert on one line in every
+   language (the longest, Catalan and Dutch, need about 600px). A narrower
+   window lets the row wrap rather than overflow; below 800px the buttons
+   are stacked anyway (modals/responsive.css). */
+@media (min-width: 801px) {
+    #gitFileModal .modal-buttons {
+        flex-wrap: nowrap;
+    }
+
+    #gitFileModal .modal-buttons button {
+        white-space: nowrap;
+    }
+}
+
+.git-file-modal-label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.git-file-modal-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-bg);
+    color: var(--pz-text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.git-file-modal-input:focus {
+    outline: none;
+    border-color: var(--pz-accent);
+}
+
+.git-file-modal-help {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--pz-text-muted);
+}
+
+.git-file-modal-error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--pz-danger-text);
+}
+
+.git-file-modal-error[hidden] {
+    display: none;
+}
+
+/* Opens the Git Sync page, where the token for a private repository is
+   set. Not the dialog's action: at the left of the row, in an outline, like
+   "Reset to defaults" of the font size dialog. */
+#gitFileModal .modal-buttons button.git-file-modal-settings {
+    margin-right: auto;
+    border: 1px solid var(--pz-border-strong);
+    background: transparent;
+    color: var(--pz-text);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+#gitFileModal .modal-buttons button.git-file-modal-settings:hover {
+    border-color: var(--pz-text-subtle);
+    background: var(--pz-surface);
+}
+
+.git-file-refresh,
+.cm-live-git-refresh {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6em;
+    height: 1.6em;
+    margin-left: 0.4em;
+    padding: 0;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    background: transparent;
+    color: var(--pz-text-muted);
+    font-size: inherit;
+    font-style: normal;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.git-file-refresh:hover,
+.cm-live-git-refresh:hover {
+    background: var(--pz-surface-hover);
+    color: var(--pz-accent-text);
+}
+
+.git-file-refresh .lucide,
+.cm-live-git-refresh .lucide {
+    width: 1em;
+    height: 1em;
+}
+
+.git-file-refresh.is-busy .lucide,
+.cm-live-git-refresh.is-busy .lucide {
+    animation: spin 1s linear infinite;
+}
+
+/* A locked note cannot be rewritten: no button to suggest it can */
+.notecard[data-note-locked="1"] :is(.git-file-refresh, .cm-live-git-refresh) {
+    display: none;
+}

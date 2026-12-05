@@ -399,5 +399,10 @@
     "errors": {
       "locked": "«{{title}}» wird gerade von {{user}} bearbeitet: versuche es später erneut oder sende eine Kopie."
     }
+  },
+  "git_file": {
+    "errors": {
+      "too_large": "Diese Datei ist grösser als 1 MB."
+    }
   }
 }

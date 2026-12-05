@@ -2518,7 +2518,8 @@
     "copy": "Copiar",
     "cut": "Cortar",
     "paste": "Pegar",
-    "paste_blocked": "El navegador no permite que Poznote lea el portapapeles aquí. Usa {{shortcut}} para pegar."
+    "paste_blocked": "El navegador no permite que Poznote lea el portapapeles aquí. Usa {{shortcut}} para pegar.",
+    "git_file": "Archivo de un repositorio Git"
   },
   "api": {
     "settings": {
@@ -6313,6 +6314,36 @@
     "backup": "En el servidor se guarda una copia de seguridad completa de tu cuenta, hecha justo antes de la conversión. Para volver a la versión 6, restáurala en una instancia de Poznote 6.",
     "download": "Descargar la copia de seguridad",
     "close": "Entendido"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Archivo de un repositorio Git",
+      "label": "Dirección del archivo",
+      "help": "Pega la dirección del archivo tal como la muestra tu navegador en GitHub, GitLab, Forgejo o Gitea. Para quedarte solo con algunas líneas, haz clic en el número de la primera línea en el sitio y luego Mayús+clic en el de la última, y la dirección termina en #L10-L40. Un repositorio público no necesita nada más. Uno privado se lee con el token de Git Sync de tu cuenta, en el mismo host.",
+      "insert": "Insertar",
+      "token_settings": "Configurar el token de Git Sync"
+    },
+    "loading": "Obteniendo…",
+    "refresh": "Actualizar desde el repositorio",
+    "refreshed": "Bloque de código actualizado",
+    "up_to_date": "Ya está al día",
+    "errors": {
+      "unsupported_url": "Esta dirección no es la de un archivo de un repositorio GitHub, GitLab, Forgejo o Gitea.",
+      "not_found": "Archivo o rama no encontrados. Un repositorio privado solo se puede leer con el token de Git Sync de tu cuenta, en el mismo host.",
+      "not_found_token": "Archivo o rama no encontrados, o tu token de Git Sync no puede leer este repositorio.",
+      "no_access": "El host del repositorio denegó el acceso a este archivo.",
+      "too_large": "Este archivo supera 1 MB.",
+      "not_text": "Este archivo no es un archivo de texto.",
+      "lines_out_of_range": "El archivo tiene menos líneas que el rango pedido.",
+      "blocked": "El servidor no tiene permiso para acceder a este host. Un administrador puede permitirlo en Configuración > Acceso a la red local.",
+      "unreachable": "El host del repositorio no respondió. Inténtalo más tarde.",
+      "source_missing": "No se encontró ningún bloque de código justo encima de esta línea de origen.",
+      "changed": "La nota cambió mientras tanto. Vuelve a actualizar."
+    },
+    "refresh_confirm": {
+      "button": "Actualizar",
+      "message": "Sin token, GitHub acepta 60 solicitudes por hora para todo el servidor Poznote, compartidas entre todos sus usuarios, y una actualización usa dos. Este límite lo fija GitHub, no Poznote. Cuando se usa el token de Git Sync de tu cuenta, GitHub lo eleva a 5000 solicitudes por hora.\n\nUn repositorio privado solo se puede leer con el token de Git Sync de tu cuenta, en el mismo host que tu configuración de Git Sync. Los archivos están limitados a 1 MB de texto."
+    }
   },
   "note_embed": {
     "modal_title": "Insertar una nota",

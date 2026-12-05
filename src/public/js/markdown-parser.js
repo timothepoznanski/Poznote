@@ -2103,9 +2103,12 @@ function parseMarkdown(text) {
                     processedLines.push(line);
                 }
             }
+            // The source line under a block copied from a Git repository
+            // (js/git-file.js), alone in its paragraph
+            const gitSource = currentParagraph.length === 1 && /^\*Git: \S.*\*\s*$/.test(currentParagraph[0].trim());
             let para = processedLines.join('');
             para = applyInlineStyles(para);
-            result.push('<p data-line="' + paragraphStartLine + '">' + para + '</p>');
+            result.push('<p data-line="' + paragraphStartLine + '"' + (gitSource ? ' class="git-file-source"' : '') + '>' + para + '</p>');
             currentParagraph = [];
             paragraphStartLine = -1;
         }

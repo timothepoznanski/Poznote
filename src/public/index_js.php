@@ -174,6 +174,7 @@ function poznoteGetIndexJsGroups(): array {
         'js/embeds.js',
         'js/embed-resize.js',
         'js/code-block-language.js',
+        'js/git-file.js',
         'js/table-columns.js',
         'js/table-context-menu.js',
         'js/table-toolbar.js',

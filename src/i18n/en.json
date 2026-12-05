@@ -1982,7 +1982,8 @@
     "copy": "Copy",
     "cut": "Cut",
     "paste": "Paste",
-    "paste_blocked": "The browser does not let Poznote read the clipboard here. Use {{shortcut}} to paste."
+    "paste_blocked": "The browser does not let Poznote read the clipboard here. Use {{shortcut}} to paste.",
+    "git_file": "File from a Git repository"
   },
   "api": {
     "settings": {
@@ -6157,6 +6158,36 @@
     "backup": "A complete backup of your account, taken just before the conversion, is kept on the server. To go back to version 6, restore it in a Poznote 6 instance.",
     "download": "Download the backup",
     "close": "Got it"
+  },
+  "git_file": {
+    "modal": {
+      "title": "File from a Git repository",
+      "label": "Address of the file",
+      "help": "Paste the address of the file as your browser shows it on GitHub, GitLab, Forgejo or Gitea. To keep only some lines, click the number of the first line on the site, then Shift-click the number of the last one, and the address ends with #L10-L40. A public repository needs nothing more. A private one is read with the Git Sync token of your account, on the same host.",
+      "insert": "Insert",
+      "token_settings": "Set up the Git Sync token"
+    },
+    "loading": "Fetching…",
+    "refresh": "Refresh from the repository",
+    "refreshed": "Code block updated",
+    "up_to_date": "Already up to date",
+    "errors": {
+      "unsupported_url": "This address is not a file of a GitHub, GitLab, Forgejo or Gitea repository.",
+      "not_found": "File or branch not found. A private repository can only be read with the Git Sync token of your account, on the same host.",
+      "not_found_token": "File or branch not found, or your Git Sync token cannot read this repository.",
+      "no_access": "The repository host refused access to this file.",
+      "too_large": "This file is larger than 1 MB.",
+      "not_text": "This file is not a text file.",
+      "lines_out_of_range": "The file has fewer lines than the range asks for.",
+      "blocked": "The server is not allowed to reach this host. An administrator can allow it in Settings > Local network access.",
+      "unreachable": "The repository host did not answer. Try again later.",
+      "source_missing": "No code block was found right above this source line.",
+      "changed": "The note changed meanwhile. Refresh again."
+    },
+    "refresh_confirm": {
+      "button": "Refresh",
+      "message": "Without a token, GitHub accepts 60 requests an hour for the whole Poznote server, shared by all its users, and a refresh uses two. This limit is set by GitHub, not by Poznote. When the Git Sync token of your account is used, GitHub raises it to 5,000 requests an hour.\n\nA private repository can only be read with the Git Sync token of your account, on the same host as your Git Sync configuration. Files are limited to 1 MB of text."
+    }
   },
   "note_embed": {
     "modal_title": "Embed a note",

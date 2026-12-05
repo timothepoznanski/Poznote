@@ -600,6 +600,51 @@ const codeFoldedLineDecoration = Decoration.line({ class: 'cm-live-code-folded' 
 const codeOpenLineDecoration = Decoration.line({ class: 'cm-live-code-open' })
 const codeCloseLineDecoration = Decoration.line({ class: 'cm-live-code-close' })
 
+// The source line under a block copied from a Git repository (discussion
+// #1852): "*Git: [label](address) ...*" alone on its line, right under the
+// closing fence. It ends with the Refresh button the preview gives it too;
+// js/git-file.js does the work on a click and finds the line from where the
+// button stands. The bin of the block takes it away with the block
+// (gitSourceLineBelow()).
+const GIT_SOURCE_LINE = /^\*Git: \[(?:\\.|[^\]\\])*\]\([^)\s]+\)[^\n]*\*\s*$/
+const gitSourceLineDecoration = Decoration.line({ class: 'cm-live-git-source' })
+
+// The source line of the block whose closing fence is on closeLine, if any
+function gitSourceLineBelow(doc, closeLine) {
+  if (closeLine.number >= doc.lines) return null
+  const below = doc.line(closeLine.number + 1)
+  return GIT_SOURCE_LINE.test(below.text) ? below : null
+}
+
+class GitRefreshWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM() {
+    const button = document.createElement('button')
+    const label = typeof window.t === 'function'
+      ? window.t('git_file.refresh', null, 'Refresh from the repository')
+      : 'Refresh from the repository'
+    button.type = 'button'
+    button.className = 'cm-live-git-refresh'
+    button.tabIndex = -1
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.setAttribute('contenteditable', 'false')
+    const icon = document.createElement('i')
+    icon.className = 'lucide lucide-refresh-cw'
+    icon.setAttribute('aria-hidden', 'true')
+    button.appendChild(icon)
+    return button
+  }
+
+  // The click is js/git-file.js's, not a caret placement
+  ignoreEvent() {
+    return true
+  }
+}
+
 const underlineDecoration = Decoration.mark({ class: 'cm-live-underline' })
 
 // A <br> written in a line (a line break inside a list item, as the 7.0
@@ -1793,6 +1838,15 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           case 'Link':
             decorateLink(node)
             return
+
+          case 'Paragraph': {
+            const line = doc.lineAt(node.from)
+            if (node.to <= line.to && GIT_SOURCE_LINE.test(line.text)) {
+              decorations.push(gitSourceLineDecoration.range(line.from))
+              decorations.push(Decoration.widget({ widget: new GitRefreshWidget(), side: 1 }).range(line.to))
+            }
+            return
+          }
 
           // <https://example.com>
           case 'Autolink': {
@@ -6281,7 +6335,25 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         const block = findFencedCodeAt(view.state, view.posAtDOM(collapse))
         if (block) {
           const folded = !isCodeCollapsed(view.state, block.from)
-          view.dispatch({ effects: setCodeCollapsedEffect.of({ pos: block.from, on: folded }) })
+          const spec = { effects: setCodeCollapsedEffect.of({ pos: block.from, on: folded }) }
+          // A caret inside the block keeps it whole, which is how a folded
+          // block is edited: folding it from there changed nothing on screen
+          // until the note was opened again. The caret goes to the line
+          // under the block (above it when the block ends the note, a new
+          // line when it is the whole note), so the fold shows at once.
+          const blockStart = view.state.doc.lineAt(block.from)
+          const blockEnd = view.state.doc.lineAt(block.to)
+          if (folded && view.state.selection.ranges.some(range => range.from <= blockEnd.to && range.to >= blockStart.from)) {
+            if (blockEnd.number < view.state.doc.lines) {
+              spec.selection = { anchor: view.state.doc.line(blockEnd.number + 1).from }
+            } else if (blockStart.number > 1) {
+              spec.selection = { anchor: view.state.doc.line(blockStart.number - 1).to }
+            } else {
+              spec.changes = { from: blockEnd.to, insert: '\n' }
+              spec.selection = { anchor: blockEnd.to + 1 }
+            }
+          }
+          view.dispatch(spec)
           storeCodeChoice(CODE_COLLAPSED_KEY, view, block.from, folded)
         }
         event.preventDefault()
@@ -6316,14 +6388,17 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         return true
       }
 
-      // The bin of a code block: the block goes, with the line it stood on
+      // The bin of a code block: the block goes, with the line it stood on,
+      // and the source line under a block copied from a Git repository
       const remove = target.closest('.cm-live-code-delete')
       if (remove) {
         const block = view.state.readOnly ? null : findFencedCodeAt(view.state, view.posAtDOM(remove))
         if (block) {
           const doc = view.state.doc
           const from = doc.lineAt(block.from).from
-          let to = doc.lineAt(block.to).to
+          const closeLine = doc.lineAt(block.to)
+          const source = gitSourceLineBelow(doc, closeLine)
+          let to = source ? source.to : closeLine.to
           if (to < doc.length) to++
           else if (from > 0) {
             view.dispatch({ changes: { from: from - 1, to }, selection: { anchor: from - 1 }, userEvent: 'delete', scrollIntoView: true })

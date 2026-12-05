@@ -3601,6 +3601,29 @@ curl -X PUT -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/git-sync/config
 ```
 
+### Read a File of a Repository
+
+```
+POST /git-sync/file
+```
+
+Return the text of one file of a GitHub, GitLab or Forgejo / Gitea repository, as the "File from a Git repository" entry of the slash menu inserts it. Git Sync does not need to be configured: a public repository is read without a token. The account's Git Sync token is used only when the file is on the host of its Git Sync API base, and only for the owner of the account. Files are limited to 1 MB of UTF-8 text.
+
+**Request Body (JSON):**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `url` | string | Address of the file as the provider's web page shows it (`/blob/`, GitLab `/-/blob/`, Forgejo `/src/branch|tag|commit/`, or `raw.githubusercontent.com`). An anchor such as `#L10-L40` keeps those lines only. |
+
+**Response:** `content`, `language` (the fence language guessed from the file name, `text` when unknown), `repo`, `path`, `ref` (branch, tag or commit of the address), `commit` (full SHA the ref pointed at), `lines` (`[from, to]` or `null`) and `url`. Errors answer `success: false` with an `error` code: `unsupported_url` (400), `not_found` (404, also a private repository the token cannot see), `no_access` or `blocked` (403), `too_large` (413), `not_text` or `lines_out_of_range` (422), `unreachable` or `upstream` (502).
+
+```bash
+curl -X POST -u 'username:password' -H "X-User-ID: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://github.com/owner/repo/blob/main/docker-compose.yml#L1-L20"}' \
+  http://YOUR_SERVER/api/v1/git-sync/file
+```
+
 ---
 
 ## User Profile

@@ -1982,7 +1982,8 @@
     "copy": "Copia",
     "cut": "Retalla",
     "paste": "Enganxa",
-    "paste_blocked": "El navegador no permet que el Poznote llegeixi el porta-retalls aquí. Feu servir {{shortcut}} per enganxar."
+    "paste_blocked": "El navegador no permet que el Poznote llegeixi el porta-retalls aquí. Feu servir {{shortcut}} per enganxar.",
+    "git_file": "Fitxer d’un repositori Git"
   },
   "api": {
     "settings": {
@@ -6157,6 +6158,36 @@
     "backup": "Al servidor es conserva una còpia de seguretat completa del vostre compte, feta just abans de la conversió. Per tornar a la versió 6, restaureu-la en una instància de Poznote 6.",
     "download": "Baixeu la còpia de seguretat",
     "close": "Entesos"
+  },
+  "git_file": {
+    "modal": {
+      "title": "Fitxer d’un repositori Git",
+      "label": "Adreça del fitxer",
+      "help": "Enganxeu l’adreça del fitxer tal com la mostra el vostre navegador a GitHub, GitLab, Forgejo o Gitea. Per quedar-vos només amb algunes línies, feu clic al número de la primera línia al lloc i després Maj+clic al de l’última, i l’adreça acaba amb #L10-L40. Un repositori públic no necessita res més. Un de privat es llegeix amb el testimoni de Git Sync del vostre compte, al mateix amfitrió.",
+      "insert": "Insereix",
+      "token_settings": "Configureu el testimoni de Git Sync"
+    },
+    "loading": "S’està obtenint…",
+    "refresh": "Actualitza des del repositori",
+    "refreshed": "Bloc de codi actualitzat",
+    "up_to_date": "Ja està al dia",
+    "errors": {
+      "unsupported_url": "Aquesta adreça no és la d’un fitxer d’un repositori GitHub, GitLab, Forgejo o Gitea.",
+      "not_found": "No s’ha trobat el fitxer o la branca. Un repositori privat només es pot llegir amb el testimoni de Git Sync del vostre compte, al mateix amfitrió.",
+      "not_found_token": "No s’ha trobat el fitxer o la branca, o el vostre testimoni de Git Sync no pot llegir aquest repositori.",
+      "no_access": "L’amfitrió del repositori ha denegat l’accés a aquest fitxer.",
+      "too_large": "Aquest fitxer supera 1 MB.",
+      "not_text": "Aquest fitxer no és un fitxer de text.",
+      "lines_out_of_range": "El fitxer té menys línies que l’interval demanat.",
+      "blocked": "El servidor no té permís per accedir a aquest amfitrió. Un administrador ho pot permetre a Paràmetres > Accés a la xarxa local.",
+      "unreachable": "L’amfitrió del repositori no ha respost. Torneu-ho a provar més tard.",
+      "source_missing": "No s’ha trobat cap bloc de codi just a sobre d’aquesta línia d’origen.",
+      "changed": "La nota ha canviat mentrestant. Torneu a actualitzar."
+    },
+    "refresh_confirm": {
+      "button": "Actualitza",
+      "message": "Sense testimoni, GitHub accepta 60 sol·licituds per hora per a tot el servidor Poznote, compartides entre tots els seus usuaris, i una actualització en fa servir dues. Aquest límit el fixa GitHub, no Poznote. Quan es fa servir el testimoni de Git Sync del vostre compte, GitHub l’apuja a 5.000 sol·licituds per hora.\n\nUn repositori privat només es pot llegir amb el testimoni de Git Sync del vostre compte, al mateix amfitrió que la vostra configuració de Git Sync. Els fitxers estan limitats a 1 MB de text."
+    }
   },
   "note_embed": {
     "modal_title": "Incrusta una nota",

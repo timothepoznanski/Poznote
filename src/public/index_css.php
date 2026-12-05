@@ -59,6 +59,7 @@ function poznoteGetIndexCssGroups(): array {
             'css/sidebar.css',
             'css/outline.css',
             'css/note-link-preview.css',
+            'css/git-file.css',
             'css/toolbar.css',
             'css/menus.css',
             'css/searchbars.css',

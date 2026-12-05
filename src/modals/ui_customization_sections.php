@@ -303,6 +303,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:color" checked><span><?php echo t_h('slash_menu.color', [], 'Color'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:highlight" checked><span><?php echo t_h('slash_menu.highlight', [], 'Highlight'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:code" checked><span><?php echo t_h('slash_menu.code', [], 'Code'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:git-file" checked><span><?php echo t_h('slash_menu.code', [], 'Code') . ' › ' . t_h('slash_menu.git_file', [], 'File from a Git repository'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:list" checked><span><?php echo t_h('slash_menu.list', [], 'List'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:tasklist-embed" checked><span><?php echo t_h('slash_menu.tasklist_embed', [], 'Task list'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:quote" checked><span><?php echo t_h('slash_menu.quote', [], 'Quote'); ?></span></label>

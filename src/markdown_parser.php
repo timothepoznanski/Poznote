@@ -1748,9 +1748,12 @@ function parseMarkdown($text, array $options = []) {
                     $processedLines[] = $line;
                 }
             }
+            // The source line under a block copied from a Git repository
+            // (js/git-file.js), alone in its paragraph
+            $gitSource = count($currentParagraph) === 1 && preg_match('/^\*Git: \S.*\*\s*$/', trim($currentParagraph[0])) === 1;
             $para = implode('', $processedLines);
             $para = $applyInlineStyles($para);
-            $result[] = '<p data-line="' . $paragraphStartLine . '">' . $para . '</p>';
+            $result[] = '<p data-line="' . $paragraphStartLine . '"' . ($gitSource ? ' class="git-file-source"' : '') . '>' . $para . '</p>';
             $currentParagraph = [];
             $paragraphStartLine = -1;
         }
