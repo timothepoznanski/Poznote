@@ -1,5 +1,5 @@
 
-name: 📝 Issue
+name: Issue
 description: Report a bug
 body:
   - type: markdown
