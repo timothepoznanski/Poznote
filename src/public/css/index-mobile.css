@@ -445,7 +445,13 @@ body.mobile-keyboard-open #templatePickerModal.modal,
 body.mobile-formatting-toolbar-active .share-settings-modal.modal,
 body.mobile-keyboard-open .share-settings-modal.modal,
 body.mobile-formatting-toolbar-active .shared-revoke-modal.modal,
-body.mobile-keyboard-open .shared-revoke-modal.modal {
+body.mobile-keyboard-open .shared-revoke-modal.modal,
+/* Alerts, confirmations and the "Saving note..." spinner shown before the
+   Excalidraw editor opens: the keyboard lifts the note toolbar and the bar
+   above the keyboard over everything, they must not stay above the dimmed
+   overlay. */
+body.mobile-formatting-toolbar-active .alert-modal-overlay,
+body.mobile-keyboard-open .alert-modal-overlay {
     z-index: 2147483004 !important;
 }
 

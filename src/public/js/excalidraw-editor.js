@@ -89,6 +89,13 @@
         console.error('Failed to parse excalidraw context:', e);
     }
     
+    // Phone: a page load stays on the list unless scroll=1 asks to slide to
+    // the note (index-events.js checkAndScrollToNote). Back from the editor,
+    // the note just edited is what the user wants to see.
+    function appendMobileSlideFlag(params) {
+        if (noteId > 0 && window.innerWidth <= 800) params.append('scroll', '1');
+    }
+
     // Leaving for the note, saved or not: the notes page scrolls back to the
     // diagram that was being edited (showReturnedExcalidrawDiagram() in
     // js/excalidraw.js). A standalone Excalidraw note has nothing to scroll to.
@@ -743,6 +750,7 @@
                     // After saving, redirect back to notes
                     var params = new URLSearchParams({ workspace: workspace });
                     if (noteId > 0) params.append('note', noteId);
+                    appendMobileSlideFlag(params);
                     rememberDiagramForReturn();
                     window.location.href = 'index.php?' + params.toString();
                     
@@ -765,6 +773,7 @@
             cancelBtn.addEventListener('click', function() {
                 var params = new URLSearchParams({ workspace: workspace });
                 if (noteId > 0) params.append('note', noteId);
+                appendMobileSlideFlag(params);
                 rememberDiagramForReturn();
                 window.location.href = 'index.php?' + params.toString();
             });

@@ -486,9 +486,33 @@ function showReturnedExcalidrawDiagram() {
         }
     }
 
+    // Vertical only: scrollIntoView() also scrolls every ancestor sideways,
+    // and on a phone the <body> scrolls sideways between the list and the
+    // note, so it left the screen half on each (inline: 'nearest' only brings
+    // the diagram's edge in).
+    function scrollIntoViewVertically(el) {
+        var scroller = el.parentElement;
+        while (scroller && scroller !== document.body && scroller !== document.documentElement) {
+            var overflowY = getComputedStyle(scroller).overflowY;
+            if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
+            scroller = scroller.parentElement;
+        }
+        var rect = el.getBoundingClientRect();
+        if (!scroller || scroller === document.body || scroller === document.documentElement) {
+            window.scrollBy(0, rect.top + rect.height / 2 - window.innerHeight / 2);
+            return;
+        }
+        var box = scroller.getBoundingClientRect();
+        scroller.scrollTop += rect.top + rect.height / 2 - (box.top + scroller.clientHeight / 2);
+    }
+
     function show() {
         var noteEntry = document.getElementById('entry' + context.noteId);
         if (!noteEntry) return;
+        // Phone: the note is not on screen until the slide to it is over
+        // (scroll=1 from the editor), scrolling inside it now would drag the
+        // page sideways with it. A later attempt does it.
+        if (window.innerWidth <= 800 && !document.body.classList.contains('note-open')) return;
 
         var diagram = findDiagram(noteEntry);
         if (!diagram) {
@@ -496,7 +520,7 @@ function showReturnedExcalidrawDiagram() {
             diagram = findDiagram(noteEntry);
         }
         if (diagram) {
-            diagram.scrollIntoView({ block: 'center', inline: 'nearest' });
+            scrollIntoViewVertically(diagram);
         }
     }
 
