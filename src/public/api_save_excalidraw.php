@@ -102,7 +102,6 @@ if ($action === 'save_embedded_diagram') {
 // Continue with regular full note save
 $note_id = intval($_POST['note_id'] ?? 0);
 $workspace = trim($_POST['workspace'] ?? '') ?: getWorkspaceFilter();
-$heading = trim($_POST['heading'] ?? '') ?: 'New note';
 $diagram_data = $_POST['diagram_data'] ?? '';
 
 if ($workspace === '') {
@@ -119,25 +118,32 @@ if ((int)$wsStmt->fetchColumn() === 0) {
     exit;
 }
 
-if ($note_id > 0) {
-    $existingNoteStmt = $con->prepare('SELECT id, type FROM entries WHERE id = ? AND workspace = ? AND trash = 0');
-    $existingNoteStmt->execute([$note_id, $workspace]);
-    $existingNote = $existingNoteStmt->fetch(PDO::FETCH_ASSOC);
-    if (!$existingNote) {
-        http_response_code(404);
-        echo json_encode(['success' => false, 'message' => 'Note not found']);
-        exit;
-    }
-    // A whole-note save writes the note's .html file and its entry column:
-    // only a drawing note has those. A diagram inside a note goes through
-    // save_embedded_diagram above.
-    if (($existingNote['type'] ?? '') !== 'excalidraw') {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
-        exit;
-    }
-    excalidrawAssertNoteNotLockedByOther($note_id);
+// Only an existing drawing note is saved here: none has been created since
+// version 1.9.0 (October 2025, a diagram goes into a note instead), and a
+// note_id of 0 used to create one
+if ($note_id <= 0) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
+    exit;
 }
+
+$existingNoteStmt = $con->prepare('SELECT id, type FROM entries WHERE id = ? AND workspace = ? AND trash = 0');
+$existingNoteStmt->execute([$note_id, $workspace]);
+$existingNote = $existingNoteStmt->fetch(PDO::FETCH_ASSOC);
+if (!$existingNote) {
+    http_response_code(404);
+    echo json_encode(['success' => false, 'message' => 'Note not found']);
+    exit;
+}
+// A whole-note save writes the note's .html file and its entry column:
+// only a drawing note has those. A diagram inside a note goes through
+// save_embedded_diagram above.
+if (($existingNote['type'] ?? '') !== 'excalidraw') {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
+    exit;
+}
+excalidrawAssertNoteNotLockedByOther($note_id);
 
 // Save the preview as an attachment if provided
 $attachmentId = null;
@@ -146,87 +152,27 @@ if ($image_data !== null) {
     $attachmentId = uniqid();
 }
 
-// If note_id is 0, we need to create a new note
-$is_new_note = ($note_id === 0);
-if ($note_id === 0) {
-    $quotaError = poznoteCheckNoteQuota($con)
-        ?? poznoteCheckStorageQuota(strlen((string)$diagram_data));
-    if ($quotaError !== null) {
-        http_response_code(403);
-        echo json_encode(['success' => false, 'message' => $quotaError]);
-        exit;
-    }
+// A note its owner locked keeps its drawing, like it keeps its text
+// (lib/note-lock.php)
+require_once __DIR__ . '/../lib/note-lock.php';
+if (poznoteNoteIsLocked($con, (int)$note_id)) {
+    http_response_code(403);
+    echo json_encode([
+        'success' => false,
+        'error' => poznoteNoteLockedMessage(),
+        'code' => POZNOTE_NOTE_LOCKED_CODE,
+        'locked' => true,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
-    // Get folder from POST or use default
-    $folder_id = isset($_POST['folder_id']) ? intval($_POST['folder_id']) : null;
-    // If folder_id is 0, treat it as null
-    if ($folder_id === 0) {
-        $folder_id = null;
-    }
-    $folder = isset($_POST['folder']) ? trim($_POST['folder']) : null;
-    
-    // If folder_id is provided, get folder name
-    if ($folder_id !== null && $folder === null) {
-        $fStmt = $con->prepare("SELECT name FROM folders WHERE id = ? AND workspace = ?");
-        $fStmt->execute([$folder_id, $workspace]);
-        $folderData = $fStmt->fetch(PDO::FETCH_ASSOC);
-        if ($folderData) {
-            $folder = $folderData['name'];
-        } else {
-            $folder = null;
-            $folder_id = null;
-        }
-    } elseif ($folder !== null && $folder_id === null) {
-        // If folder name is provided, get folder_id
-        $fStmt = $con->prepare("SELECT id FROM folders WHERE name = ? AND workspace = ?");
-        $fStmt->execute([$folder, $workspace]);
-        $folderData = $fStmt->fetch(PDO::FETCH_ASSOC);
-        if ($folderData) {
-            $folder_id = (int)$folderData['id'];
-        }
-    }
-    
-    // Generate unique title (folder-aware)
-    $uniqueTitle = generateUniqueTitle($heading, null, $workspace, $folder_id);
-    
-    // Create new note - store diagram data in entry column for backward compatibility
-    $created_date = date("Y-m-d H:i:s");
-    $query = "INSERT INTO entries (heading, entry, folder, folder_id, workspace, type, created, updated, created_by_user_id, updated_by_user_id) VALUES (?, ?, ?, ?, ?, 'excalidraw', ?, ?, ?, ?)";
-    $stmt = $con->prepare($query);
-    
-    if ($stmt->execute([$uniqueTitle, $diagram_data, $folder, $folder_id, $workspace, $created_date, $created_date, $actor_user_id, $actor_user_id])) {
-        $note_id = $con->lastInsertId();
-    } else {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'message' => 'Error creating note']);
-        exit;
-    }
-} else {
-    // A note its owner locked keeps its drawing, like it keeps its text
-    // (lib/note-lock.php)
-    require_once __DIR__ . '/../lib/note-lock.php';
-    if (poznoteNoteIsLocked($con, (int)$note_id)) {
-        http_response_code(403);
-        echo json_encode([
-            'success' => false,
-            'error' => poznoteNoteLockedMessage(),
-            'code' => POZNOTE_NOTE_LOCKED_CODE,
-            'locked' => true,
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
-    // Update existing note. The heading is deliberately left untouched: the
-    // editor has no title field, and the posted heading is only meaningful
-    // when creating the note (it may also have been de-duplicated by
-    // generateUniqueTitle at creation time). The entry column is written
-    // further down, once the note's HTML is known.
-    $stmt = $con->prepare('UPDATE entries SET updated = datetime("now"), updated_by_user_id = ? WHERE id = ? AND workspace = ? AND trash = 0');
-    if (!$stmt->execute([$actor_user_id, $note_id, $workspace])) {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'message' => 'Error updating note']);
-        exit;
-    }
+// The heading is left untouched: the editor has no title field. The entry
+// column is written further down, once the note's HTML is known.
+$stmt = $con->prepare('UPDATE entries SET updated = datetime("now"), updated_by_user_id = ? WHERE id = ? AND workspace = ? AND trash = 0');
+if (!$stmt->execute([$actor_user_id, $note_id, $workspace])) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Error updating note']);
+    exit;
 }
 
 // Save HTML content to file (Excalidraw notes always use HTML files due to embedded diagrams)
@@ -345,12 +291,8 @@ if ($note_id > 0) {
     }
     
     // The drawing before this save: its automatic revision, at most one
-    // every ten minutes. A note created by this save has no "before": its
-    // revision used to hold the bare diagram JSON of the entry column, and
-    // restoring it turned the note into that JSON.
-    if (!$is_new_note) {
-        poznoteCreateAutomaticSnapshot($con, $note_id);
-    }
+    // every ten minutes
+    poznoteCreateAutomaticSnapshot($con, $note_id);
 
     // Write HTML content to file
     if (file_put_contents($noteFilename, $html_content) === false) {

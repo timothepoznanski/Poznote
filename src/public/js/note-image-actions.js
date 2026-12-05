@@ -469,9 +469,8 @@ function enableImageResize(img) {
  * away and drawn again).
  *
  * The handle and the wrapper it needs are editor furniture, never part of the
- * note: stripSearchHighlights() (js/notes.js) takes them out of the copy that
- * is saved, compared and drafted, so an autosave in the middle of all this
- * writes the picture exactly as it was.
+ * note: they live in what the page renders from the note's Markdown source,
+ * which is what gets saved.
  *
  * @param {Document|HTMLElement} [root]
  */

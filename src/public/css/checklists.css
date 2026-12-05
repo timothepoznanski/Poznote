@@ -66,7 +66,7 @@
 
 /* Add spacing to bullet list items as well (not task list items). The
    :not() chain also sets the weight this rule competes with. */
-.noteentry ul:not(.checklist):not(.task-list)>li:not(.checklist-item):not(.task-list-item) {
+.noteentry ul:not(.task-list)>li:not(.task-list-item) {
     margin-top: 4px;
     margin-bottom: 4px;
 }

@@ -13,6 +13,13 @@ $note_id = isset($_GET['note_id']) ? intval($_GET['note_id']) : 0;
 $diagram_id = isset($_GET['diagram_id']) ? $_GET['diagram_id'] : null;
 $workspace = isset($_GET['workspace']) ? $_GET['workspace'] : getFirstWorkspaceName();
 
+// The editor only opens an existing note: a drawing note has not been created
+// since version 1.9.0 (October 2025), and a diagram is drawn inside a note
+if ($note_id <= 0) {
+    header('Location: index.php?workspace=' . rawurlencode((string)$workspace));
+    exit;
+}
+
 // Enable debug logging only when explicitly requested
 $excalidraw_debug = !empty($_GET['debug']) || (defined('EXCALIDRAW_DEBUG') && EXCALIDRAW_DEBUG);
 $themeAssetVersion = rawurlencode(poznoteGetThemeAssetVersion());
@@ -123,8 +130,6 @@ if ($note_id > 0) {
     } else {
         if ($excalidraw_debug) error_log("Note $note_id not found");
     }
-} else {
-    if ($excalidraw_debug) error_log("Creating new note (note_id = 0)");
 }
 ?>
 <!DOCTYPE html>

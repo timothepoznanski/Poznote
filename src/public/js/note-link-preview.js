@@ -650,8 +650,8 @@
 
     // The browser's own tooltip (a note link carries "Go to: Title") would
     // show beside the preview: the title is parked in an attribute for as
-    // long as the pointer is on the link. The copy saved with the note puts
-    // it back (stripSearchHighlights() of js/notes.js).
+    // long as the pointer is on the link. The link is part of what the page
+    // renders from the note's Markdown source, never of what gets saved.
     var TITLE_PARK = 'data-pz-preview-title';
 
     function parkTitle(link) {

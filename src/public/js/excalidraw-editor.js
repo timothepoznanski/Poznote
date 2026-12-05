@@ -73,7 +73,6 @@
     }
 
     var noteId = config.noteId || 0;
-    var noteTitle = config.noteTitle || '';
     var workspace = config.workspace || '';
     var diagramId = config.diagramId || null;
     var isEmbeddedDiagram = config.isEmbeddedDiagram || false;
@@ -484,34 +483,15 @@
     async function saveFullNote(data, elements, appState, files) {
         var previewSvg = await exportPreviewSvg(elements, appState, files);
 
-        // Send to server. The heading is only used when creating the note:
-        // the toolbar <h3> shows "Poznote - <title>", so its textContent must
-        // never be echoed back as the note title (it used to grow one
-        // "Poznote - " prefix per save).
         var formData = new FormData();
         formData.append('note_id', noteId);
         formData.append('workspace', workspace);
-        formData.append('heading', noteTitle);
         formData.append('diagram_data', JSON.stringify(data));
         formData.append('preview_svg', previewSvg);
 
         var result = await postSave(formData);
 
-        if (result.success) {
-            // Update the note ID if it was a new note
-            if (result.note_id && noteId === 0) {
-                noteId = result.note_id;
-
-                // Update URL to include note_id for future reloads
-                var url = new URL(window.location);
-                url.searchParams.set('note_id', noteId);
-                window.history.replaceState({}, '', url);
-                // Let the Excalidraw bundle refresh the browse-libraries
-                // return URL so a later library round trip comes back to
-                // this note instead of a blank note_id=0 editor
-                window.dispatchEvent(new Event('poznote-note-url-changed'));
-            }
-        } else {
+        if (!result.success) {
             throw new Error(result.message || TXT_SAVE_FAILED);
         }
     }

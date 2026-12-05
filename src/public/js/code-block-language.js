@@ -8,8 +8,8 @@
  * The badge itself is a CSS ::before pseudo-element and cannot receive clicks,
  * so a transparent button is overlaid on it, hosted in the same
  * .code-block-actions-host wrapper as the copy/delete buttons
- * (js/copy-code-on-focus.js). Like those buttons it is pure decoration and is
- * stripped before the note is stored (stripSearchHighlights in js/notes.js).
+ * (js/copy-code-on-focus.js). Like those buttons it is pure decoration, drawn
+ * in what the page renders from the note's Markdown source.
  *
  * The block is generated from the ``` fence in the Markdown source, so the
  * fence line is rewritten and the preview re-rendered from it (same approach
