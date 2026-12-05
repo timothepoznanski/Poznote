@@ -3331,8 +3331,11 @@
       "text_via_folder_disabled": "Cette note est actuellement inaccessible. Vous pouvez la rendre à nouveau accessible via le partage de son dossier.",
       "text_via_folder_parent_disabled": "Cette note est inaccessible car le partage de son dossier a été rendu inaccessible. Rendez le partage du dossier à nouveau accessible pour restaurer l'accès.",
       "delete": "Révoquer",
+      "delete_help": "Seul le lien public est supprimé, pas le contenu : votre note ou votre dossier reste tel quel. Le lien cesse définitivement de fonctionner et ses réglages (jeton, mot de passe, permissions) sont perdus. Partager à nouveau plus tard crée un nouveau lien.",
       "disable": "Rendre inaccessible",
-      "enable": "Rendre à nouveau accessible"
+      "disable_help": "Le lien public cesse de fonctionner pour l'instant. Votre note ou votre dossier n'est pas touché, et le lien garde son adresse et ses réglages : vous pourrez le rendre à nouveau accessible plus tard.",
+      "enable": "Rendre à nouveau accessible",
+      "enable_help": "Le lien public fonctionne à nouveau, à la même adresse et avec les mêmes réglages."
     },
     "password_modal": {
       "title": "Mot de passe",

@@ -3327,8 +3327,11 @@
       "text_via_folder_disabled": "Esta nota está atualmente inacessível. Você pode torná-la acessível novamente através do compartilhamento da pasta.",
       "text_via_folder_parent_disabled": "Esta nota está inacessível porque o compartilhamento da pasta foi tornado inacessível. Torne o compartilhamento da pasta acessível novamente para restaurar o acesso.",
       "delete": "Revogar",
+      "delete_help": "Só o link público é eliminado, não o conteúdo: a sua nota ou pasta fica como está. O link deixa de funcionar definitivamente e as suas definições (token, palavra-passe, permissões) são perdidas. Partilhar novamente mais tarde cria um novo link.",
       "disable": "Tornar inacessível",
-      "enable": "Tornar acessível novamente"
+      "disable_help": "O link público deixa de funcionar por agora. A sua nota ou pasta não é alterada, e o link mantém o endereço e as definições: pode torná-lo acessível novamente mais tarde.",
+      "enable": "Tornar acessível novamente",
+      "enable_help": "O link público volta a funcionar, no mesmo endereço e com as mesmas definições."
     },
     "password_modal": {
       "title": "Senha",

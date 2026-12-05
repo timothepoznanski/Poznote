@@ -3326,8 +3326,11 @@
       "text_via_folder_disabled": "Diese Notiz ist derzeit unzugänglich. Sie können sie über die Ordnerfreigabe wieder zugänglich machen.",
       "text_via_folder_parent_disabled": "Diese Notiz ist unzugänglich, weil die Ordnerfreigabe unzugänglich gemacht wurde. Machen Sie die Ordnerfreigabe wieder zugänglich, um den Zugriff wiederherzustellen.",
       "delete": "Widerrufen",
+      "delete_help": "Nur der öffentliche Link wird gelöscht, nicht der Inhalt: Ihre Notiz oder Ihr Ordner bleibt, wie er ist. Der Link funktioniert endgültig nicht mehr und seine Einstellungen (Token, Passwort, Berechtigungen) gehen verloren. Eine spätere neue Freigabe erstellt einen neuen Link.",
       "disable": "Unzugänglich machen",
-      "enable": "Wieder zugänglich machen"
+      "disable_help": "Der öffentliche Link funktioniert vorerst nicht mehr. Ihre Notiz oder Ihr Ordner bleibt unverändert, und der Link behält seine Adresse und Einstellungen, sodass Sie ihn später wieder zugänglich machen können.",
+      "enable": "Wieder zugänglich machen",
+      "enable_help": "Der öffentliche Link funktioniert wieder, unter derselben Adresse und mit denselben Einstellungen."
     },
     "password_modal": {
       "title": "Passwort",

@@ -2905,8 +2905,11 @@
       "text_via_folder_disabled": "Deze notitie is momenteel ontoegankelijk. Je kunt haar via de gedeelde map weer toegankelijk maken.",
       "text_via_folder_parent_disabled": "Deze notitie is ontoegankelijk omdat de gedeelde map ontoegankelijk is gemaakt. Maak de gedeelde map weer toegankelijk om de toegang te herstellen.",
       "delete": "Intrekken",
+      "delete_help": "Alleen de openbare link wordt verwijderd, niet de inhoud: je notitie of map blijft zoals hij is. De link werkt definitief niet meer en de instellingen (token, wachtwoord, rechten) gaan verloren. Later opnieuw delen maakt een nieuwe link.",
       "disable": "Ontoegankelijk maken",
-      "enable": "Weer toegankelijk maken"
+      "disable_help": "De openbare link werkt voorlopig niet meer. Je notitie of map blijft onaangeroerd en de link behoudt zijn adres en instellingen, zodat je hem later weer toegankelijk kunt maken.",
+      "enable": "Weer toegankelijk maken",
+      "enable_help": "De openbare link werkt weer, op hetzelfde adres en met dezelfde instellingen."
     },
     "password_modal": {
       "title": "Wachtwoord",

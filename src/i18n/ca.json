@@ -2905,8 +2905,11 @@
       "text_via_folder_disabled": "Aquesta nota és inaccessible actualment. La podeu tornar a fer accessible a través de la compartició de la carpeta.",
       "text_via_folder_parent_disabled": "Aquesta nota és inaccessible perquè la compartició de la carpeta s'ha fet inaccessible. Torneu a fer accessible la compartició de la carpeta per restablir-ne l'accés.",
       "delete": "Revoca",
+      "delete_help": "Només s'elimina l'enllaç públic, no el contingut: la vostra nota o carpeta es queda tal com és. L'enllaç deixa de funcionar definitivament i se'n perd la configuració (token, contrasenya, permisos). Tornar a compartir més endavant crea un enllaç nou.",
       "disable": "Fes-la inaccessible",
-      "enable": "Torna-la a fer accessible"
+      "disable_help": "L'enllaç públic deixa de funcionar de moment. La vostra nota o carpeta no es toca, i l'enllaç conserva la seva adreça i configuració: podreu tornar-lo accessible més endavant.",
+      "enable": "Torna-la a fer accessible",
+      "enable_help": "L'enllaç públic torna a funcionar, a la mateixa adreça i amb la mateixa configuració."
     },
     "password_modal": {
       "title": "Contrasenya",

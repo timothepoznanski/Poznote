@@ -3327,8 +3327,11 @@
       "text_via_folder_disabled": "Esta nota está actualmente inaccesible. Puede volver a hacerla accesible a través del recurso compartido de su carpeta.",
       "text_via_folder_parent_disabled": "Esta nota está inaccesible porque el recurso compartido de su carpeta se ha hecho inaccesible. Vuelva a hacer accesible el recurso compartido de la carpeta para restaurar el acceso.",
       "delete": "Revocar",
+      "delete_help": "Solo se elimina el enlace público, no el contenido: su nota o carpeta se queda como está. El enlace deja de funcionar definitivamente y se pierden sus ajustes (token, contraseña, permisos). Compartir de nuevo más tarde crea un enlace nuevo.",
       "disable": "Hacer inaccesible",
-      "enable": "Hacer accesible de nuevo"
+      "disable_help": "El enlace público deja de funcionar por ahora. Su nota o carpeta no se toca, y el enlace conserva su dirección y sus ajustes: podrá volver a hacerlo accesible más tarde.",
+      "enable": "Hacer accesible de nuevo",
+      "enable_help": "El enlace público vuelve a funcionar, en la misma dirección y con los mismos ajustes."
     },
     "password_modal": {
       "title": "Contraseña",

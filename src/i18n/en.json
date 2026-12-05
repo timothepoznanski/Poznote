@@ -2905,8 +2905,11 @@
       "text_via_folder_disabled": "This note is currently inaccessible. You can make it accessible again through its folder share.",
       "text_via_folder_parent_disabled": "This note is inaccessible because its folder share has been made inaccessible. Make the folder share accessible again to restore access.",
       "delete": "Revoke",
+      "delete_help": "Only the public link is deleted, not the content: your note or folder stays as it is. The link stops working for good and its settings (token, password, permissions) are lost. Sharing again later creates a new link.",
       "disable": "Make inaccessible",
-      "enable": "Make accessible again"
+      "disable_help": "The public link stops working for now. Your note or folder is not touched, and the link keeps its address and settings, so you can make it accessible again later.",
+      "enable": "Make accessible again",
+      "enable_help": "The public link works again, at the same address and with the same settings."
     },
     "password_modal": {
       "title": "Password",
