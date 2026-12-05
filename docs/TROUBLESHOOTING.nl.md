@@ -124,7 +124,7 @@ Vervang daarna in `docker-compose.yml` (of `docker-compose.rootless.yml`) de sec
 
 ```yaml
   mcp-server:
-    image: ghcr.io/timothepoznanski/poznote-mcp:6
+    image: ghcr.io/timothepoznanski/poznote-mcp:7
     restart: always
     network_mode: host
     command: ["sh", "-c", "poznote-mcp serve --host=127.0.0.1 --port=$${MCP_PORT}"]
