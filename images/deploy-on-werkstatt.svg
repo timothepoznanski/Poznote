@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="40" viewBox="0 0 212 40" role="img" aria-label="Deploy on Werkstatt">
+<title>Deploy on Werkstatt</title>
+<rect width="212" height="40" rx="10" fill="#2f5bd3"/>
+<rect x="9" y="9" width="22" height="22" rx="7" fill="#fff"/>
+<rect x="16.5" y="16.5" width="7" height="7" rx="1.3" fill="#2f5bd3" transform="rotate(45 20 20)"/>
+<text x="42" y="25.5" textLength="157" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600">Deploy on Werkstatt</text>
+</svg>
