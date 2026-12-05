@@ -452,7 +452,9 @@
             window.restoreCodeBlockCollapsed(root);
         }
 
-        root.querySelectorAll('.noteentry pre > code').forEach(function(codeEl) {
+        // A public share (public_note.php) numbers its blocks too, when the
+        // owner's setting is on: there is no per-block button there.
+        root.querySelectorAll('.noteentry pre > code, .public-note .content pre > code').forEach(function(codeEl) {
             if (shouldNumberCodeBlock(codeEl)) {
                 applyCodeLineNumbersToElement(codeEl);
             } else if (codeEl.classList.contains('code-line-numbers') ||

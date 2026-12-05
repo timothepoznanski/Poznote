@@ -100,15 +100,16 @@ body[data-code-collapsed-lines="0"] pre[data-collapsed="1"] {
     z-index: 10;
 }
 
-/* A public share shows a copy button alone, in the very corner */
+/* A public share: copy in the very corner, then line numbers and word wrap
+   (css/public_note.css), then the chevron */
 .public-note .content .code-block-collapse-btn,
 .public-folder .code-block-collapse-btn {
     top: 8px;
-    right: 44px;
+    right: 108px;
 }
 
 .public-note .content .code-block-collapsed-summary,
 .public-folder .code-block-collapsed-summary {
     top: 8px;
-    right: 76px;
+    right: 140px;
 }
