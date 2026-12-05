@@ -4899,6 +4899,13 @@
             return;
         }
 
+        // A quote or a callout under the pointer: the menu of the Quote
+        // button, to change its type (js/toolbar-format.js)
+        if (typeof window.openQuoteMenuFromContextMenu === 'function' && window.openQuoteMenuFromContextMenu(e)) {
+            e.preventDefault();
+            return;
+        }
+
         const pointer = { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 };
         if (showSlashMenuForSelection(e.target, pointer)) {
             e.preventDefault();

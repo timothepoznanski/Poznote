@@ -3875,6 +3875,45 @@ function leaveCodeBlockOnArrowDown(view) {
   return true
 }
 
+// The outermost quote (or callout) whose last line is `line`, else null. A
+// lazy continuation line (text glued under a "> line") belongs to the quote
+// for Markdown, so the syntax tree says where the quote ends, not the ">".
+function quoteEndingAt(state, line) {
+  if (!line.length) return null
+  const indent = /^\s*/.exec(line.text)[0].length
+  let quote = null
+  for (let node = syntaxTree(state).resolveInner(line.from + indent, 1); node; node = node.parent) {
+    if (node.name === 'Blockquote') quote = node
+  }
+  if (!quote || state.doc.lineAt(quote.to).number !== line.number) return null
+  return quote
+}
+
+// Live preview and Rich text: arrow down on the last line of a quote that
+// ends the note leaves the quote, on a new line under it, as a code block or
+// a table does. Two line breaks: a line of text glued under a quote is one
+// more line of it for Markdown (lazy continuation). Elsewhere the line under
+// the quote is already there and the arrow goes to it as usual
+// (quoteNeighbourInsert keeps what is typed there out of the quote).
+function leaveQuoteOnArrowDown(view) {
+  if (view.state.readOnly) return false
+  const { state } = view
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  if (line.number !== state.doc.lines || !quoteEndingAt(state, line)) return false
+  // On the last row of a wrapped line only: above it the arrow goes down a row
+  if (view.moveToLineBoundary(main, true, true).head < line.to) return false
+
+  view.dispatch({
+    changes: { from: line.to, insert: '\n\n' },
+    selection: { anchor: line.to + 2 },
+    userEvent: 'input',
+    scrollIntoView: true
+  })
+  return true
+}
+
 // Rich text: the markers of bold, italic, strikethrough and highlight only
 // count when they touch their text. A space typed at the very end of a bold
 // word would give "**word **", which Markdown reads as plain text between
@@ -4966,6 +5005,22 @@ function tableNeighbourInsert(state, pos, text) {
   return null
 }
 
+// The same for the empty line under a quote or a callout: text typed there
+// is one more line of the quote for Markdown (lazy continuation), though the
+// caret was put under it (arrow down, a click). It goes behind an empty line,
+// with one on its other side too when text follows. A ">" typed there is
+// meant for the quote and stays.
+function quoteNeighbourInsert(state, pos, text) {
+  if (!text || /^[\s>]/.test(text) || text.indexOf('\n') !== -1) return null
+  const doc = state.doc
+  const line = doc.lineAt(pos)
+  if (line.length || line.number === 1) return null
+  if (!quoteEndingAt(state, doc.line(line.number - 1))) return null
+  const below = line.number < doc.lines ? doc.line(line.number + 1) : null
+  const after = below && below.text.trim() ? '\n' : ''
+  return { insert: '\n' + text + after, caret: pos + 1 + text.length }
+}
+
 const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction => {
   if (!transaction.docChanged || !transaction.isUserEvent('input.type')) return transaction
   let change = null
@@ -4975,7 +5030,8 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
     change = { from: fromA, to: toA, text: inserted.toString() }
   })
   if (count !== 1 || !change || change.from !== change.to) return transaction
-  const placed = tableNeighbourInsert(transaction.startState, change.from, change.text)
+  const placed = tableNeighbourInsert(transaction.startState, change.from, change.text) ||
+    quoteNeighbourInsert(transaction.startState, change.from, change.text)
   if (!placed) return transaction
   return {
     changes: { from: change.from, insert: placed.insert },
@@ -5716,7 +5772,8 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Enter', run: leaveEmptyItemOnEnter },
   { key: 'Enter', run: leaveMarksOnEnter },
   { key: 'Enter', run: leaveCodeBlockOnEnter },
-  { key: 'ArrowDown', run: leaveCodeBlockOnArrowDown }
+  { key: 'ArrowDown', run: leaveCodeBlockOnArrowDown },
+  { key: 'ArrowDown', run: leaveQuoteOnArrowDown }
 ]))
 
 // The caret can sit in front of a line's hidden marker ("## " of a heading

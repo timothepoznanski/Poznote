@@ -279,12 +279,16 @@ function changeAlignment(triggerButton) {
 // become a blockquote or one of the callouts (Note, Tip, Important, Warning,
 // Caution), the choices of the selection menu's Quote submenu (QUOTE_CHOICES
 // in js/slash-command.js), with the same look as the alignment picker above
-function changeQuote(triggerButton) {
+// options.anchorPoint ({x, y}): the menu opens there instead of under the
+// button, for a right-click on a quote (openQuoteMenuFromContextMenu)
+function changeQuote(triggerButton, options) {
+  const anchorPoint = options && options.anchorPoint ? options.anchorPoint : null;
+  // Close an open one (a right-click reopens it where it is)
   const existingPopup = document.querySelector('.quote-popup');
   if (existingPopup) {
     if (existingPopup._close) existingPopup._close();
     else existingPopup.remove();
-    return;
+    if (!anchorPoint) return;
   }
 
   const types = window.POZNOTE_QUOTE_CHOICES;
@@ -295,7 +299,7 @@ function changeQuote(triggerButton) {
   const editor = savedRange ? getEditorFromRange(savedRange) : null;
   const button = (triggerButton && triggerButton.closest ? triggerButton.closest('.btn-quote') : null)
     || document.querySelector('.btn-quote');
-  if (!editor || !button) return;
+  if (!editor || (!button && !anchorPoint)) return;
   if (typeof isInMarkdownEditor !== 'function' || !isInMarkdownEditor()) return;
 
   const t = window.t || ((key, params, fallback) => fallback);
@@ -327,12 +331,20 @@ function changeQuote(triggerButton) {
   // Fixed, under the button (or the menu listing it): the toolbar clips
   document.body.appendChild(popup);
   popup.style.position = 'fixed';
-  const btnRect = typeof window.getToolbarButtonRect === 'function' ? window.getToolbarButtonRect(button) : button.getBoundingClientRect();
-  popup.style.left = Math.max(8, btnRect.right - (popup.offsetWidth || 180)) + 'px';
-  popup.style.top = (btnRect.bottom + 8) + 'px';
-  clampToViewport(popup, 8);
-  if (typeof window.placePopupAboveMobileEditorBar === 'function') {
-    window.placePopupAboveMobileEditorBar(popup, button);
+  if (anchorPoint) {
+    // (the stylesheet's right: 0 would stretch it from the pointer to the edge)
+    popup.style.right = 'auto';
+    popup.style.left = (anchorPoint.x + 2) + 'px';
+    popup.style.top = (anchorPoint.y + 2) + 'px';
+    clampToViewport(popup, 8);
+  } else {
+    const btnRect = typeof window.getToolbarButtonRect === 'function' ? window.getToolbarButtonRect(button) : button.getBoundingClientRect();
+    popup.style.left = Math.max(8, btnRect.right - (popup.offsetWidth || 180)) + 'px';
+    popup.style.top = (btnRect.bottom + 8) + 'px';
+    clampToViewport(popup, 8);
+    if (typeof window.placePopupAboveMobileEditorBar === 'function') {
+      window.placePopupAboveMobileEditorBar(popup, button);
+    }
   }
   setTimeout(() => popup.classList.add('show'), 10);
 
@@ -352,6 +364,85 @@ function changeQuote(triggerButton) {
     close();
   });
 }
+
+// Whether `pos` is inside a fenced code block of `source` (a "> line" there is
+// code, not a quote)
+function isInsideMarkdownFence(source, pos) {
+  const lines = source.slice(0, source.lastIndexOf('\n', pos - 1) + 1).split('\n');
+  let fence = null;
+  for (const line of lines) {
+    const match = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line);
+    if (!match) continue;
+    if (!fence) fence = match[1];
+    else if (match[1].charAt(0) === fence.charAt(0) && match[1].length >= fence.length) fence = null;
+  }
+  return !!fence;
+}
+
+// Right-click on a quote or a callout of a note: the Quote button's menu, at
+// the pointer, to change its type or take it back to normal text, in the
+// three editor views of a Markdown note. The caret goes to the click unless a
+// selection inside the quote is already there; a selection reaching past the
+// quote keeps the selection menu. Returns true when the menu opened.
+function openQuoteMenuFromContextMenu(event) {
+  const target = event && event.target;
+  if (!target || !target.closest) return false;
+  if (!Array.isArray(window.POZNOTE_QUOTE_CHOICES) || typeof window.applyQuoteToSelection !== 'function') return false;
+  const point = { x: event.clientX, y: event.clientY };
+
+  const cmApi = window.PoznoteMarkdownCodeMirror;
+  const markdownEditor = target.closest('.markdown-editor');
+  if (!markdownEditor) return false;
+  if (!cmApi || typeof cmApi.isCodeMirrorEditor !== 'function' || !cmApi.isCodeMirrorEditor(markdownEditor)) return false;
+  if (typeof cmApi.getPosAtCoords !== 'function' || typeof cmApi.getValue !== 'function' ||
+      typeof cmApi.getSelectionOffsets !== 'function' || typeof cmApi.setSelection !== 'function') return false;
+  if (markdownEditor.classList.contains('markdown-editor-readonly')) return false;
+  const notecard = markdownEditor.closest('.notecard');
+  if (notecard && notecard.getAttribute('data-note-locked') === '1') return false;
+  // The text of a line only: a widget drawn in place of a line has its own
+  // menu or none (the nearest editing host decides, as for links)
+  const line = target.closest('.cm-line');
+  const host = target.closest('[contenteditable]');
+  if (!line || !host || host.getAttribute('contenteditable') !== 'true') return false;
+
+  const pos = cmApi.getPosAtCoords(markdownEditor, point.x, point.y);
+  if (typeof pos !== 'number') return false;
+  const source = cmApi.getValue(markdownEditor) || '';
+  const QUOTE_LINE = /^[ \t]{0,3}>/;
+  const lineStart = source.lastIndexOf('\n', pos - 1) + 1;
+  let lineEnd = source.indexOf('\n', lineStart);
+  if (lineEnd === -1) lineEnd = source.length;
+  if (!QUOTE_LINE.test(source.slice(lineStart, lineEnd))) return false;
+  if (isInsideMarkdownFence(source, pos)) return false;
+
+  // The whole quote: the "> lines" that follow one another around the click
+  let quoteStart = lineStart;
+  while (quoteStart > 0) {
+    const previousStart = source.lastIndexOf('\n', quoteStart - 2) + 1;
+    if (!QUOTE_LINE.test(source.slice(previousStart, quoteStart - 1))) break;
+    quoteStart = previousStart;
+  }
+  let quoteEnd = lineEnd;
+  while (quoteEnd < source.length) {
+    let nextEnd = source.indexOf('\n', quoteEnd + 1);
+    if (nextEnd === -1) nextEnd = source.length;
+    if (!QUOTE_LINE.test(source.slice(quoteEnd + 1, nextEnd))) break;
+    quoteEnd = nextEnd;
+  }
+
+  const offsets = cmApi.getSelectionOffsets(markdownEditor);
+  const from = offsets ? Math.min(offsets.start, offsets.end) : -1;
+  const to = offsets ? Math.max(offsets.start, offsets.end) : -1;
+  if (offsets && from !== to && (from < quoteStart || to > quoteEnd)) {
+    // A selection over the quote and more: the selection menu's
+    if (pos >= from && pos <= to) return false;
+  }
+  if (!offsets || from < quoteStart || to > quoteEnd) cmApi.setSelection(markdownEditor, pos, pos);
+  if (typeof cmApi.focus === 'function') cmApi.focus(markdownEditor);
+  changeQuote(null, { anchorPoint: point });
+  return !!document.querySelector('.quote-popup');
+}
+window.openQuoteMenuFromContextMenu = openQuoteMenuFromContextMenu;
 
 function toggleCodeBlock() {
   if (typeof isInMarkdownEditor === 'function' && isInMarkdownEditor()) {
