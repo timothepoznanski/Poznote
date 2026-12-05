@@ -82,9 +82,78 @@ components:
       required: true
       schema:
         type: integer
-      description: User profile ID to access. Required for account-password Basic Auth and internal service-token data requests. OIDC Bearer JWT and app-password requests default to their own profile when omitted. Account-access grants from the web UI do not allow non-admin API credentials to target another profile; use admin credentials or the internal service token for cross-profile API access. Use GET /users/profiles to list available profiles.
+      description: User profile ID to access. Required for account-password Basic Auth and internal service-token data requests. OIDC Bearer JWT and app-password requests default to their own profile when omitted. Account-access grants from the web UI do not allow non-admin API credentials to target another profile; use admin credentials or the internal service token for cross-profile API access. The exception is a workspace shared with the caller, opened with X-User-ID set to its owner and the X-Poznote-Shared-Workspace header. Use GET /users/profiles to list available profiles.
+    SharedWorkspaceHeader:
+      name: X-Poznote-Shared-Workspace
+      in: header
+      required: false
+      schema:
+        type: string
+      description: >
+        Name of a workspace another user shares with the caller (percent-encoded
+        UTF-8), with X-User-ID set to its owner. The request then acts inside that
+        workspace with the caller's own credentials, with the permission of the
+        share, exactly as the web interface does when the workspace is opened
+        from its menu. Accepted on every data endpoint; /users/*, /system/* and
+        /shared/* ignore it. 403 when the workspace is not shared with the caller.
 
   schemas:
+    WorkspaceShares:
+      type: object
+      properties:
+        success: { type: boolean }
+        workspace: { type: string }
+        shared: { type: boolean }
+        allowed_users:
+          type: array
+          items: { type: integer }
+        read_only_users:
+          type: array
+          items: { type: integer }
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              username: { type: string }
+              display_name: { type: string, nullable: true }
+              read_only: { type: boolean }
+    SharedWithMeNote:
+      type: object
+      properties:
+        success: { type: boolean }
+        owner_id: { type: integer }
+        owner_name: { type: string }
+        token: { type: string }
+        access_mode: { type: string }
+        note:
+          type: object
+          properties:
+            id: { type: integer }
+            heading: { type: string }
+            type: { type: string, enum: [markdown, tasklist, excalidraw, linked] }
+            workspace: { type: string }
+            folder_id: { type: integer, nullable: true }
+            linked_note_id: { type: integer, nullable: true }
+            icon: { type: string, nullable: true }
+            icon_color: { type: string, nullable: true }
+            title_color: { type: string, nullable: true }
+            title_size: { type: integer, nullable: true }
+            created: { type: string }
+            updated: { type: string }
+            content: { type: string }
+            attachments:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  original_filename: { type: string, nullable: true }
+                  file_size: { type: integer, nullable: true }
+                  file_type: { type: string, nullable: true }
+                  uploaded_at: { type: string, nullable: true }
+                  url: { type: string }
     StatisticsTokenStatus:
       type: object
       properties:
@@ -239,6 +308,17 @@ components:
         favorite:
           type: integer
           enum: [0, 1]
+        pinned:
+          type: integer
+          enum: [0, 1]
+        kanban_completed:
+          type: boolean
+          description: True when the note is marked completed on its folder's Kanban board.
+        kanban_completed_at:
+          type: string
+          nullable: true
+          example: "2026-12-05 10:30:00"
+          description: When the note was marked completed on the Kanban board, null otherwise.
         type:
           type: string
           enum: [markdown, tasklist, excalidraw, linked]
@@ -3510,10 +3590,10 @@ paths:
       summary: List items shared with the current user by others
       description: >
         Does not require the X-User-ID header. Notes and folders come in
-        `items`; workspaces shared with the current user come in
-        `shared_workspaces`, for discovery only, since API credentials act on
-        their own profile and a shared workspace's notes are reached from the
-        web interface.
+        `items` (read their content with GET /shared/with-me/notes/{token}
+        and /shared/with-me/folders/{token}); workspaces shared with the
+        current user come in `shared_workspaces`, opened with X-User-ID set to
+        owner_id and the X-Poznote-Shared-Workspace header.
       responses:
         '200':
           description: Notes, folders and workspaces shared with the current user
@@ -3554,6 +3634,123 @@ paths:
                         read_only:
                           type: boolean
                           description: The owner lets this user read the workspace but not change it
+
+  /shared/with-me/notes/{token}:
+    get:
+      tags: [Share]
+      summary: Read a note another user shares with the caller
+      description: >
+        A public link the owner restricted to named users, the caller among
+        them. Same checks as the shared page. 404 for an unknown token or a
+        share restricted to other users; 403 share_password_required when the
+        note share also has a password. Does not require the X-User-ID header.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The note, its content and its attachments with download URLs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedWithMeNote'
+        '403':
+          description: The note share also has a password (share_password_required)
+        '404':
+          description: Shared item not found
+
+  /shared/with-me/folders/{token}:
+    get:
+      tags: [Share]
+      summary: Read a folder another user shares with the caller
+      description: >
+        The shared folder, its subfolders at any depth and the notes they hold
+        (metadata only). Does not require the X-User-ID header.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The folder, its subfolders and notes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  owner_id: { type: integer }
+                  owner_name: { type: string }
+                  token: { type: string }
+                  access_mode: { type: string }
+                  folder:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      name: { type: string }
+                      workspace: { type: string }
+                      icon: { type: string, nullable: true }
+                      icon_color: { type: string, nullable: true }
+                      color: { type: string, nullable: true }
+                  folders:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        parent_id: { type: integer, nullable: true }
+                        icon: { type: string, nullable: true }
+                        icon_color: { type: string, nullable: true }
+                        color: { type: string, nullable: true }
+                        display_order: { type: integer }
+                  notes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        heading: { type: string }
+                        type: { type: string }
+                        folder_id: { type: integer }
+                        linked_note_id: { type: integer, nullable: true }
+                        icon: { type: string, nullable: true }
+                        icon_color: { type: string, nullable: true }
+                        created: { type: string }
+                        updated: { type: string }
+                        display_order: { type: integer }
+        '404':
+          description: Shared item not found
+
+  /shared/with-me/folders/{token}/notes/{noteId}:
+    get:
+      tags: [Share]
+      summary: Read one note of a folder another user shares with the caller
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The note, its content and its attachments (URLs carry folder_token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedWithMeNote'
+        '404':
+          description: Shared item not found, or the note is not in that folder
 
   /folders/{id}/share:
     get:
@@ -4656,6 +4853,76 @@ paths:
       responses:
         '200':
           description: Workspace deleted
+
+  /workspaces/{name}/shares:
+    parameters:
+      - $ref: '#/components/parameters/UserIdHeader'
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Workspaces]
+      summary: Accounts a workspace is shared with
+      description: Owner of the account only (403 for an account opened through Note access or inside a shared workspace).
+      responses:
+        '200':
+          description: Share state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceShares'
+        '404':
+          description: Workspace not found
+    put:
+      tags: [Workspaces]
+      summary: Replace the accounts a workspace is shared with
+      description: >
+        allowed_users lists user ids; those also in read_only_users can read but
+        not change the workspace. Without read_only_users, accounts already
+        shared with keep their permission and new ones can edit. An empty
+        allowed_users stops sharing. Unknown or disabled accounts, and the
+        owner, are left out of what is recorded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [allowed_users]
+              properties:
+                allowed_users:
+                  type: array
+                  items: { type: integer }
+                read_only_users:
+                  type: array
+                  items: { type: integer }
+      responses:
+        '200':
+          description: Stored share state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceShares'
+        '400':
+          description: The lists hold something other than user ids
+        '403':
+          description: Not the account owner, or sharing is closed by tenant isolation
+        '404':
+          description: Workspace not found
+    delete:
+      tags: [Workspaces]
+      summary: Stop sharing a workspace
+      responses:
+        '200':
+          description: Stored share state (no longer shared)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceShares'
+        '404':
+          description: Workspace not found
 
   # ==================
   # Tags Endpoints
@@ -5850,7 +6117,7 @@ paths:
                       type: object
                       properties:
                         id: { type: integer }
-                        client_name: { type: string, description: Name the app registered with, or the host it redirects to }
+                        client_name: { type: string, description: "Name the app registered with, or the host it redirects to" }
                         access_level: { type: string, enum: [read, write, admin] }
                         created_at: { type: string }
                         last_used_at: { type: string, nullable: true }

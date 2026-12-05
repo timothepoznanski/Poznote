@@ -148,6 +148,12 @@ function routeTable(): array
         'DELETE /folders/{id}/share' => [OWNED],
         'GET /shared' => [SCOPED],
         'GET /shared/with-me' => [SCOPED],
+        // Another account's share, served only when it is restricted to the
+        // caller (allowed_users). The fixture shares are not restricted, so
+        // the owner's control would be refused too: covered by hand instead.
+        'GET /shared/with-me/notes/{token}' => [EXCLUDED, 'reason' => 'restricted shares only, no owner control'],
+        'GET /shared/with-me/folders/{token}' => [EXCLUDED, 'reason' => 'restricted shares only, no owner control'],
+        'GET /shared/with-me/folders/{token}/notes/{noteId}' => [EXCLUDED, 'reason' => 'restricted shares only, no owner control'],
 
         // --- Folders -----------------------------------------------------
         'GET /folders' => [SCOPED],
@@ -189,6 +195,9 @@ function routeTable(): array
         'POST /workspaces' => [SCOPED, 'body' => ['name' => 'replay-probe-ws']],
         'PATCH /workspaces/{name}' => [OWNED, 'body' => ['new_name' => 'renamed-by-stranger']],
         'DELETE /workspaces/{name}' => [OWNED],
+        'GET /workspaces/{name}/shares' => [OWNED],
+        'PUT /workspaces/{name}/shares' => [OWNED, 'body' => ['allowed_users' => []]],
+        'DELETE /workspaces/{name}/shares' => [OWNED],
         'GET /tags' => [SCOPED],
         'PATCH /tags/{tag}' => [OWNED, 'body' => ['new_name' => 'renamed-by-stranger']],
         'DELETE /tags/{tag}' => [OWNED],
