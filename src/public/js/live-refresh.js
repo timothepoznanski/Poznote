@@ -134,6 +134,22 @@
             '}',
             'body.dark-mode .note-external-change-banner button:hover {',
             '    background: rgba(37, 99, 235, 0.35);',
+            '}',
+            // Phone: the buttons stack under the text, full width, since their
+            // labels are too long to sit side by side (flex-shrink: 0 above
+            // pushed the second one past the edge of the screen).
+            '@media (max-width: 800px) {',
+            '    .note-external-change-actions {',
+            '        display: flex;',
+            '        flex-direction: column;',
+            '        flex-shrink: 1;',
+            '        width: 100%;',
+            '    }',
+            '    .note-external-change-banner button {',
+            '        width: 100%;',
+            '        padding: 8px 12px;',
+            '        white-space: normal;',
+            '    }',
             '}'
         ].join('\n');
         document.head.appendChild(style);
