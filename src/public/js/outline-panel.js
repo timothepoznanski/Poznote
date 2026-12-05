@@ -180,19 +180,48 @@ function markdownHeadingFromLine(line) {
     if (!match) return null;
 
     const level = toggleMatch ? Number(match[1]) : match[1].length;
-    const rawText = toggleMatch
-        ? match[2].replace(/<[^>]*>/g, '').trim()
-        : match[2].trim();
-    const text = rawText
+    const text = plainMarkdownHeadingText(match[2]);
+
+    return text ? { level: level, text: text } : null;
+}
+
+// The text a heading's source shows once rendered, the textContent of the
+// heading in the preview: the outline matches preview headings by it, the
+// section links (#1758) slug it, and the public page slugs the rendered text.
+// Underline, colours and highlights are inline HTML in a Markdown note (the
+// 7.0 conversion writes <u> and <span style>), and the converter escapes the
+// punctuation Markdown would read (\[, \*, \$), so all of it comes off here.
+const MD_ESCAPE_PLACEHOLDER_BASE = 0xE000;
+const MD_CODE_PLACEHOLDER_BASE = 0xE100;
+
+function plainMarkdownHeadingText(source) {
+    // A code span is literal (`<u>` shows its tag, `\*` its backslash), so its
+    // content is set aside first and put back at the end.
+    const codeSpans = [];
+    const withoutCode = String(source || '').replace(/`([^`]+)`/g, (_m, code) => {
+        codeSpans.push(code);
+        return String.fromCharCode(MD_CODE_PLACEHOLDER_BASE + codeSpans.length - 1);
+    });
+
+    // An escaped character is text: hidden from the formatting passes below,
+    // so \*not italic\* keeps its asterisks, then given back without its \.
+    const protectedText = withoutCode
+        .replace(/\\([!-\/:-@\[-`{-~])/g, (_m, ch) => String.fromCharCode(MD_ESCAPE_PLACEHOLDER_BASE + ch.charCodeAt(0)));
+
+    const text = protectedText
+        .replace(/<[^>]*>/g, '')                   // inline HTML: <u>, <span style>, <mark>…
+        .replace(/==(.+?)==/g, '$1')               // highlight ==text==
         .replace(/\*\*(.+?)\*\*/g, '$1')          // bold **text**
         .replace(/__(.+?)__/g, '$1')               // bold __text__
         .replace(/\*(.+?)\*/g, '$1')               // italic *text*
         .replace(/_(.+?)_/g, '$1')                 // italic _text_
         .replace(/~~(.+?)~~/g, '$1')               // strikethrough ~~text~~
-        .replace(/`(.+?)`/g, '$1')                 // inline code `text`
-        .replace(/\[((?!\])[^\[\]]*(?:\[[^\[\]]*\](?!\()[^\[\]]*)*)\]\((?:[^\s()]|\([^\s()]*\)|\s+"[^"]*")*\)/g, '$1'); // links [text](url), brackets in text and parentheses in url balanced
+        .replace(/\[((?!\])[^\[\]]*(?:\[[^\[\]]*\](?!\()[^\[\]]*)*)\]\((?:[^\s()]|\([^\s()]*\)|\s+"[^"]*")*\)/g, '$1') // links [text](url), brackets in text and parentheses in url balanced
+        .replace(/[\uE021-\uE07E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - MD_ESCAPE_PLACEHOLDER_BASE));
 
-    return text ? { level: level, text: text } : null;
+    return text
+        .replace(/[\uE100-\uEFFF]/g, (ch) => codeSpans[ch.charCodeAt(0) - MD_CODE_PLACEHOLDER_BASE] || '')
+        .trim();
 }
 
 function isMarkdownFence(line) {

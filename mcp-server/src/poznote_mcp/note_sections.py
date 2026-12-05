@@ -24,6 +24,47 @@ _MD_FENCE = re.compile(r"^\s*```")
 _MAX_LISTED = 30
 
 
+# What a heading shows once rendered, the rule of markdownHeadingFromLine()
+# in src/public/js/outline-panel.js: code spans are literal, an escaped
+# punctuation mark is text, inline HTML (underline and colours are <u> and
+# <span style> in a note, issue #1857) and Markdown emphasis come off.
+_CODE_SPAN = re.compile(r"`([^`]+)`")
+_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+_ESCAPE_BASE = 0xE000
+_CODE_BASE = 0xE100
+_INLINE_PASSES = (
+    (re.compile(r"<[^>]*>"), ""),
+    (re.compile(r"==(.+?)=="), r"\1"),
+    (re.compile(r"\*\*(.+?)\*\*"), r"\1"),
+    (re.compile(r"__(.+?)__"), r"\1"),
+    (re.compile(r"\*(.+?)\*"), r"\1"),
+    (re.compile(r"_(.+?)_"), r"\1"),
+    (re.compile(r"~~(.+?)~~"), r"\1"),
+    (re.compile(r"\[([^\[\]]*)\]\([^)\s]*(?:\s+\"[^\"]*\")?\)"), r"\1"),
+)
+
+
+def plain_heading(text: str) -> str:
+    """The text a heading's source shows in the note."""
+    codes: list[str] = []
+
+    def keep_code(match: re.Match[str]) -> str:
+        codes.append(match.group(1))
+        return chr(_CODE_BASE + len(codes) - 1)
+
+    plain = _CODE_SPAN.sub(keep_code, text or "")
+    plain = _ESCAPE.sub(lambda m: chr(_ESCAPE_BASE + ord(m.group(1))), plain)
+    for pattern, replacement in _INLINE_PASSES:
+        plain = pattern.sub(replacement, plain)
+    plain = re.sub("[\uE021-\uE07E]", lambda m: chr(ord(m.group(0)) - _ESCAPE_BASE), plain)
+    plain = re.sub(
+        "[\uE100-\uEFFF]",
+        lambda m: codes[ord(m.group(0)) - _CODE_BASE] if ord(m.group(0)) - _CODE_BASE < len(codes) else "",
+        plain,
+    )
+    return plain.strip()
+
+
 def normalize_heading(text: str) -> str:
     """The form two headings are compared in: case and spacing do not count."""
     return re.sub(r"\s+", " ", (text or "").strip()).casefold()
@@ -44,12 +85,17 @@ def _outline_markdown(content: str) -> list[dict[str, Any]]:
                 title = match.group(2).strip()
                 # A closing run of hashes is decoration, not part of the title.
                 title = re.sub(r"\s*#+$", "", title).strip()
-                sections.append({
+                section = {
                     "level": len(match.group(1)),
-                    "heading": title,
+                    "heading": plain_heading(title) or title,
                     "offset": offset,
                     "body_offset": offset + len(line),
-                })
+                }
+                # The source line, when formatting makes it differ from the
+                # text the note shows: what replace_in_note has to match.
+                if section["heading"] != title:
+                    section["heading_source"] = title
+                sections.append(section)
         offset += len(line)
 
     return sections
@@ -121,7 +167,11 @@ def locate_section(
             "message": "heading must be the text of a heading in the note.",
         }
 
-    matches = [s for s in sections if normalize_heading(s["heading"]) == wanted]
+    # The text the note shows or the source line: an agent may pass either.
+    matches = [
+        s for s in sections
+        if wanted in (normalize_heading(s["heading"]), normalize_heading(s.get("heading_source", "")))
+    ]
 
     if not matches:
         return None, {

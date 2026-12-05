@@ -1744,8 +1744,9 @@ def get_note_outline(
     without the content, and each entry carries the offsets to read or edit
     just that section (issue #1736).
 
-    Each heading has its `level` (1 to 6), its text, the `offset` where its
-    line starts, the `body_offset` where its body starts, and the `end` where
+    Each heading has its `level` (1 to 6), its text as the note shows it
+    (underline, colour and emphasis taken off; `heading_source` gives the
+    source line when it differs), the `offset` where its line starts, the `body_offset` where its body starts, and the `end` where
     its section stops, which is the next heading of the same level or higher.
     Read one section with get_note(offset=body_offset, max_chars=…) and
     rewrite it with replace_section.
