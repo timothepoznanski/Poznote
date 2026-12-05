@@ -1582,7 +1582,8 @@
         "sidebar": "侧边栏",
         "task_lists": "任务列表",
         "code_blocks": "代码块",
-        "kanban": "看板"
+        "kanban": "看板",
+        "note_embeds": "嵌入的笔记"
       },
       "check_all": "全选",
       "uncheck_all": "取消全选",
@@ -1629,7 +1630,14 @@
       "tasklist_menu": "任务选项菜单（移动端）",
       "tasklist_frame_color": "任务边框的优先级颜色",
       "note_id": "显示笔记 ID",
-      "backlinks_mentions": "每个反向链接周围的文字"
+      "backlinks_mentions": "每个反向链接周围的文字",
+      "note_embed_border": "边框",
+      "note_embed_header": "标题栏背景",
+      "note_embed_icon": "笔记图标",
+      "note_embed_title": "笔记标题",
+      "note_embed_delete": "移除按钮",
+      "note_embed_visibility": "元素可见性按钮",
+      "note_embed_open": "打开笔记按钮"
     },
     "icon_sidebar_order": {
       "title": "图标侧边栏布局",
@@ -2421,6 +2429,7 @@
     "separator": "分隔符",
     "link_to_note": "链接到笔记",
     "link_to_folder": "链接到文件夹",
+    "note_embed": "嵌入笔记",
     "link_to_attachment": "链接到附件",
     "link": "链接",
     "cancel": "取消",
@@ -6366,5 +6375,21 @@
     "backup": "服务器上保存了你的账户在转换前的完整备份。如需回到 6 版本，请在 Poznote 6 实例中恢复它。",
     "download": "下载备份",
     "close": "知道了"
+  },
+  "note_embed": {
+    "modal_title": "嵌入笔记",
+    "embed_section": "嵌入章节",
+    "open": "打开笔记",
+    "not_found": "此笔记不存在，或已被删除",
+    "forbidden": "你无权访问此笔记",
+    "ambiguous": "有多个笔记使用此名称。请通过斜杠菜单嵌入，它按 ID 指定笔记",
+    "error": "无法加载此笔记",
+    "empty": "此笔记为空",
+    "unsupported": "此类型的笔记无法嵌入。请打开查看",
+    "section_not_found": "此章节已不在笔记中。其标题已被重命名或删除",
+    "circular": "此笔记已在上方显示，因此不再重复嵌入",
+    "public_unavailable": "此页面上不可用的嵌入内容",
+    "delete": "从笔记中移除此嵌入",
+    "visibility": "元素可见性"
   }
 }

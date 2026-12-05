@@ -1540,6 +1540,7 @@
         'template': true,
         'journal-link': true,
         'tasklist-embed': true,
+        'note-embed': true,
         'link-to-attachment': true,
         'mp4-video': true,
         'audio-file': true,
@@ -2424,6 +2425,34 @@
                     },
                     common.noteReference,
                     common.folderReference,
+                    {
+                        // Another note, or one section of it, shown inside
+                        // this one (discussion 1853, js/note-embed.js): a
+                        // marker line naming the note by its id
+                        id: 'note-embed',
+                        icon: 'lucide lucide-file-text',
+                        label: t('slash_menu.note_embed', null, 'Embed note'),
+                        action: function () {
+                            if (typeof window.openNoteEmbedModal !== 'function') return;
+
+                            // Capture the insertion point before the slash
+                            // globals are cleared while the modal is open
+                            const insertionContext = captureEditorInsertionContext();
+
+                            window.openNoteEmbedModal(function (target) {
+                                const label = target.section && target.section.text
+                                    ? target.heading + ' › ' + target.section.text
+                                    : target.heading;
+                                const safeLabel = (typeof escapeHtml === 'function') ? escapeHtml(label) : label;
+                                const slug = target.section && target.section.slug ? target.section.slug : '';
+                                const sectionAttr = slug ? ' data-section="' + slug + '"' : '';
+                                const marker = '<div class="note-embed" data-note-embed="' + target.id + '"' + sectionAttr
+                                    + '><a class="note-embed-link" href="index.php?note=' + target.id
+                                    + (slug ? '#section-' + slug : '') + '">' + safeLabel + '</a></div>';
+                                insertMarkdownAtContext(insertionContext, '\n' + marker + '\n', 0);
+                            });
+                        }
+                    },
                     {
                         id: 'link-to-attachment',
                         icon: 'lucide lucide-paperclip',

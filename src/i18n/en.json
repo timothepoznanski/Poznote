@@ -1047,7 +1047,8 @@
         "sidebar": "Sidebar",
         "task_lists": "Task lists",
         "code_blocks": "Code blocks",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Embedded notes"
       },
       "badge_all_visible": "All visible",
       "badge_hidden_count_admin": "{{count}} hidden ({{admin}} by the administrator)",
@@ -1094,7 +1095,14 @@
       "tasklist_menu": "Task options menu (mobile)",
       "tasklist_frame_color": "Priority colour of the task frame",
       "note_id": "Show the note id",
-      "backlinks_mentions": "Text around each backlink"
+      "backlinks_mentions": "Text around each backlink",
+      "note_embed_border": "Frame",
+      "note_embed_header": "Header background",
+      "note_embed_icon": "Note icon",
+      "note_embed_title": "Note title",
+      "note_embed_delete": "Remove button",
+      "note_embed_visibility": "Element visibility button",
+      "note_embed_open": "Open the note button"
     },
     "icon_sidebar_order": {
       "title": "Icon sidebar layout",
@@ -1888,6 +1896,7 @@
     "separator": "Separator",
     "link_to_note": "Link to note",
     "link_to_folder": "Link to folder",
+    "note_embed": "Embed note",
     "link_to_attachment": "Link to attachment",
     "link": "Link",
     "cancel": "Cancel",
@@ -6114,5 +6123,21 @@
     "backup": "A complete backup of your account, taken just before the conversion, is kept on the server. To go back to version 6, restore it in a Poznote 6 instance.",
     "download": "Download the backup",
     "close": "Got it"
+  },
+  "note_embed": {
+    "modal_title": "Embed a note",
+    "embed_section": "Embed a section",
+    "open": "Open the note",
+    "not_found": "This note does not exist, or it was deleted",
+    "forbidden": "You do not have access to this note",
+    "ambiguous": "Several notes have this name. Embed it from the slash menu, which names the note by its id",
+    "error": "This note could not be loaded",
+    "empty": "This note is empty",
+    "unsupported": "This kind of note cannot be embedded. Open it to see it",
+    "section_not_found": "This section is no longer in the note. Its heading was renamed or removed",
+    "circular": "This note is already shown above, so it is not embedded again",
+    "public_unavailable": "Embedded content that is not available on this page",
+    "delete": "Remove this embed from the note",
+    "visibility": "Element visibility"
   }
 }

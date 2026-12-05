@@ -114,7 +114,10 @@
         if (!preview) return -1;
 
         var blocks = Array.prototype.slice.call(
-            preview.querySelectorAll('pre:not(.indented-pre):not(.mermaid)'));
+            preview.querySelectorAll('pre:not(.indented-pre):not(.mermaid)')).filter(function (block) {
+                // Not the blocks of an embedded note (js/note-embed.js)
+                return !block.closest('.note-embed');
+            });
         var target = blocks.indexOf(pre);
         if (target === -1) return -1;
 

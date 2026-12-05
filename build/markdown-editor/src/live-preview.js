@@ -213,6 +213,12 @@ const MEDIA_LINE_REGEX = /^\s*<(iframe|audio|video)\b[^>]*>\s*<\/\1>\s*$/i
 // A task list embedded from the List menu (js/tasklist-embed.js writes the
 // line, and fills the block the preview's parser makes of it)
 const TASKLIST_EMBED_LINE_REGEX = /^\s*<div\s+class="tasklist-embed"[^>]*>.*<\/div>\s*$/i
+// A note embedded in this one (discussion 1853): the marker the slash menu
+// writes, or the Obsidian form ![[Title#Section]] (js/note-embed.js fills
+// the block the preview's parser makes of either)
+const NOTE_EMBED_LINE_REGEX = /^\s*<div\s+class="note-embed"[^>]*>.*<\/div>\s*$/i
+const NOTE_EMBED_WIKI_LINE_REGEX = /^ {0,3}!\[\[[^\]\n|#]+(?:#[^\]\n|]*)?(?:\|[^\]\n]*)?\]\][ \t]*$/
+const isNoteEmbedLine = text => NOTE_EMBED_LINE_REGEX.test(text) || NOTE_EMBED_WIKI_LINE_REGEX.test(text)
 // An attachment card ("Attachment links as cards", js/attachments.js): the
 // parser rebuilds it, or leaves the line as text when it is not one
 const ATTACHMENT_CARD_LINE_REGEX = /^\s*<a\s+class="attachment-card[^"]*"\s+href="[^"]*"\s*>[^<]*<\/a>\s*$/i
@@ -229,7 +235,7 @@ function renderMediaLine(text) {
     template.innerHTML = window.parseMarkdown(text)
     // A card drawn as a plain link, "Attachment links as cards" off: the link
     // alone, the paragraph around it is the preview's
-    return template.content.querySelector('iframe, audio, video, .tasklist-embed, .embed-blocked, .attachment-card-line, .attachment-card-line-off > a')
+    return template.content.querySelector('iframe, audio, video, .tasklist-embed, .note-embed, .embed-blocked, .attachment-card-line, .attachment-card-line-off > a')
   } catch (error) {
     return null
   }
@@ -259,6 +265,16 @@ class MediaWidget extends WidgetType {
         this.resizeObserver.observe(wrapper)
       }
       if (typeof window.initializeTaskListEmbeds === 'function') window.initializeTaskListEmbeds(wrapper)
+    } else if (media && media.classList.contains('note-embed')) {
+      // The embedded note arrives later (js/note-embed.js), and its height
+      // with it
+      wrapper.classList.add('cm-live-note-embed')
+      wrapper.appendChild(media)
+      if (typeof ResizeObserver === 'function') {
+        this.resizeObserver = new ResizeObserver(() => view.requestMeasure())
+        this.resizeObserver.observe(wrapper)
+      }
+      if (typeof window.poznoteHydrateNoteEmbeds === 'function') window.poznoteHydrateNoteEmbeds(wrapper)
     } else if (media && media.matches('.attachment-card-line, a')) {
       // An attachment card, or the link it becomes with the setting off: a
       // line of text for the editor (ignoreEvent), so a click places the caret
@@ -1513,8 +1529,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
   function decorateMedia(line) {
     const attachmentLink = attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(line.text)
-    if (!attachmentLink && line.text.indexOf('<') === -1) return
-    if (!attachmentLink && !MEDIA_LINE_REGEX.test(line.text) && !TASKLIST_EMBED_LINE_REGEX.test(line.text) &&
+    const noteEmbed = isNoteEmbedLine(line.text)
+    if (!attachmentLink && !noteEmbed && line.text.indexOf('<') === -1) return
+    if (!attachmentLink && !noteEmbed && !MEDIA_LINE_REGEX.test(line.text) && !TASKLIST_EMBED_LINE_REGEX.test(line.text) &&
       !ATTACHMENT_CARD_LINE_REGEX.test(line.text)) return
     if (isInsideCodeBlock(line.from) || touchesLines(line.from, line.to)) return
     if (!renderMediaLine(line.text)) return
@@ -1668,7 +1685,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         // with text on the next line (each card of a run is one)
         if (kind === 'p' && ((attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(line.text)) ||
             MEDIA_LINE_REGEX.test(line.text) || TASKLIST_EMBED_LINE_REGEX.test(line.text) ||
-            ATTACHMENT_CARD_LINE_REGEX.test(line.text))) {
+            ATTACHMENT_CARD_LINE_REGEX.test(line.text) || isNoteEmbedLine(line.text))) {
           info = { kind: 'card', from: line.from, to: line.to }
         }
         if (kind === 'list') info.task = TASK_ITEM_LINE_REGEX.test(line.text)

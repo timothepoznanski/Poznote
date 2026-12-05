@@ -636,6 +636,80 @@ function _mdSanitizeTaskListEmbedHtml(html) {
         + '<a class="tasklist-embed-link" href="index.php?note=' + embedNoteId + '">' + _mdEscapeHtml(label) + '</a></div>';
 }
 
+// A note embedded in this one (discussion 1853), on a line of its own, in
+// one of two forms:
+// - the marker the "Embed note" entry of the slash menu writes, which names
+//   the note by its id, so it survives a rename or a move:
+//   <div class="note-embed" data-note-embed="12" data-section="setup"><a class="note-embed-link" href="index.php?note=12#section-setup">Title</a></div>
+// - the Obsidian form typed by hand, ![[Title]], ![[Folder/Title#Section]]
+//   (an alias after | is ignored), resolved by its path when it is drawn.
+// Both are rebuilt here into the same block, from the id, the path, the
+// section and the label alone. js/note-embed.js fills it with the note;
+// public pages (lib/note-embed.php) and exports keep the fallback link.
+var _MD_NOTE_EMBED_LINE = /^[ \t]*<div\s+class="note-embed"[^>\n]*>[^\n]*<\/div>[ \t]*$/gm;
+var _MD_NOTE_EMBED_WIKI_LINE = /^[ \t]{0,3}!\[\[([^\]\n|#]+)(?:#([^\]\n|]*))?(?:\|[^\]\n]*)?\]\][ \t]*$/gm;
+// ![[photo.png]] is a file of an Obsidian vault, not a note
+var _MD_NOTE_EMBED_FILE_TARGET = /\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico|pdf|mp3|wav|m4a|ogg|oga|flac|aac|mp4|webm|mov|m4v|zip|excalidraw|canvas)$/i;
+var _MD_SECTION_SLUG_MAX_LENGTH = 80;
+
+// The slug a heading's text gives (poznoteSectionSlug() of js/outline-panel.js,
+// which is not on every page that parses Markdown)
+function _mdSectionSlug(text) {
+    var plain = String(text || '');
+    try {
+        plain = plain.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    } catch (e) {
+        // no NFD: the pass below still gives a usable slug
+    }
+    return plain.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, _MD_SECTION_SLUG_MAX_LENGTH)
+        .replace(/-+$/, '');
+}
+
+function _mdNoteEmbedHtml(target) {
+    var section = String(target.section || '').trim();
+    var sectionAttr = section ? ' data-section="' + _mdEscapeHtml(section) + '"' : '';
+    var label = String(target.label || '').trim();
+    if (target.id) {
+        var slug = _mdSectionSlug(section);
+        var hash = slug ? '#section-' + slug : '';
+        return '<div class="note-embed" data-note-embed="' + target.id + '"' + sectionAttr + ' contenteditable="false">'
+            + '<a class="note-embed-link" href="index.php?note=' + target.id + hash + '">' + _mdEscapeHtml(label) + '</a></div>';
+    }
+    return '<div class="note-embed" data-note-embed-path="' + _mdEscapeHtml(target.path) + '"' + sectionAttr + ' contenteditable="false">'
+        + '<span class="note-embed-link">' + _mdEscapeHtml(label || target.path) + '</span></div>';
+}
+
+// The marker line, or null when it is not one (it then stays as text)
+function _mdSanitizeNoteEmbedHtml(html) {
+    var template = document.createElement('template');
+    template.innerHTML = String(html || '').trim();
+    var container = template.content.firstElementChild;
+    var noteId = container ? (container.getAttribute('data-note-embed') || '') : '';
+    if (!container || container.tagName !== 'DIV' || !/^\d+$/.test(noteId)) return null;
+    var link = container.querySelector('a');
+    return _mdNoteEmbedHtml({
+        id: noteId,
+        section: container.getAttribute('data-section') || '',
+        label: link ? (link.textContent || '') : ''
+    });
+}
+
+// The Obsidian form, or null for a file of the vault
+function _mdNoteEmbedFromWikiLine(path, section) {
+    var target = String(path || '').trim();
+    if (!target || _MD_NOTE_EMBED_FILE_TARGET.test(target)) return null;
+    var name = target.split('/').pop();
+    var heading = String(section || '').trim();
+    return _mdNoteEmbedHtml({
+        path: target,
+        section: heading,
+        label: heading ? name + ' › ' + heading : name
+    });
+}
+
 // <p align="…">text</p> on a line of its own, once HTML-escaped
 var _MD_ALIGNED_LINE_REGEX = /^ {0,3}&lt;p\s+align\s*=\s*(?:"|'|&quot;|&#0?39;)?(left|center|right|justify)(?:"|'|&quot;|&#0?39;)?\s*&gt;(.*?)&lt;\/p&gt;\s*$/i;
 
@@ -1392,6 +1466,22 @@ function parseMarkdown(text) {
         return blockPlaceholder(placeholder, match);
     });
 
+    // Embedded notes (discussion 1853), a block of their own like a card;
+    // a line that is not one stays where it is, and is escaped as text
+    function protectNoteEmbed(match, html) {
+        if (!html) return match;
+        let placeholder = '\x00PNOTEEMBED' + protectedIndex + '\x00';
+        protectedElements[protectedIndex] = html;
+        protectedIndex++;
+        return blockPlaceholder(placeholder, match);
+    }
+    text = text.replace(_MD_NOTE_EMBED_LINE, function (match) {
+        return protectNoteEmbed(match, _mdSanitizeNoteEmbedHtml(match));
+    });
+    text = text.replace(_MD_NOTE_EMBED_WIKI_LINE, function (match, path, section) {
+        return protectNoteEmbed(match, _mdNoteEmbedFromWikiLine(path, section));
+    });
+
     // Attachment cards, block HTML of their own (_mdSanitizeAttachmentCard());
     // a line that is not one stays where it is, and is escaped as text
     text = text.replace(_MD_ATTACHMENT_CARD_LINE, function (match, kind, href, label) {
@@ -1999,6 +2089,14 @@ function parseMarkdown(text) {
             continue;
         }
 
+        let noteEmbedMatch = line.match(/^\s*\x00PNOTEEMBED(\d+)\x00\s*$/);
+        if (noteEmbedMatch) {
+            flushParagraph();
+            let embedHtml = protectedElements[parseInt(noteEmbedMatch[1], 10)] || line;
+            result.push(embedHtml.replace(/^<div\b/, '<div data-line="' + sourceLineOf(i) + '"'));
+            continue;
+        }
+
         let attachmentCardMatch = line.match(/^\s*\x00PATTCARD(\d+)\x00\s*$/);
         if (attachmentCardMatch) {
             flushParagraph();
@@ -2068,8 +2166,9 @@ function parseMarkdown(text) {
             // newline on each side, but it keeps the authored blank line: the
             // card is spaced like a paragraph (its line carries the margin),
             // so only the synthetic newline is swallowed.
-            let isPreviousAttachmentCard = /^<(?:div|p)\b[^>]*\bclass="attachment-card-line(?:-off)?"/.test(previousResult);
-            let isNextAttachmentCard = (i + 1 < lines.length) && /^\s*\x00PATTCARD\d+\x00\s*$/.test(lines[i + 1]);
+            let isPreviousAttachmentCard = /^<(?:div|p)\b[^>]*\bclass="attachment-card-line(?:-off)?"/.test(previousResult)
+                || /^<div\b[^>]*\bclass="note-embed"/.test(previousResult);
+            let isNextAttachmentCard = (i + 1 < lines.length) && /^\s*\x00P(?:ATTCARD|NOTEEMBED)\d+\x00\s*$/.test(lines[i + 1]);
 
             // The first blank line is the block separator itself: the paragraph,
             // heading, list, ... on either side already carries the margin that

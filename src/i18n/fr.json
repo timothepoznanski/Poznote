@@ -1584,7 +1584,8 @@
         "sidebar": "Barre latérale",
         "task_lists": "Listes de tâches",
         "code_blocks": "Blocs de code",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notes intégrées"
       },
       "badge_all_visible": "Tout visible",
       "badge_hidden_count_admin": "{{count}} masqué(s), dont {{admin}} par l'administrateur",
@@ -1631,7 +1632,14 @@
       "tasklist_menu": "Menu des options de tâche (mobile)",
       "tasklist_frame_color": "Couleur de priorité du cadre des tâches",
       "note_id": "Afficher l'identifiant de la note",
-      "backlinks_mentions": "Texte autour de chaque backlink"
+      "backlinks_mentions": "Texte autour de chaque backlink",
+      "note_embed_border": "Cadre",
+      "note_embed_header": "Fond de l'en-tête",
+      "note_embed_icon": "Icône de la note",
+      "note_embed_title": "Titre de la note",
+      "note_embed_delete": "Bouton Retirer",
+      "note_embed_visibility": "Bouton Visibilité des éléments",
+      "note_embed_open": "Bouton Ouvrir la note"
     },
     "icon_sidebar_order": {
       "title": "Disposition de la barre d'icônes",
@@ -2430,6 +2438,7 @@
     "separator": "Séparateur",
     "link_to_note": "Lien vers une note",
     "link_to_folder": "Lien vers un dossier",
+    "note_embed": "Intégrer une note",
     "link_to_attachment": "Lien vers une pièce jointe",
     "link": "Lien",
     "cancel": "Annuler",
@@ -6374,5 +6383,21 @@
     "backup": "Une sauvegarde complète de votre compte, faite juste avant la conversion, est conservée sur le serveur. Pour revenir à la version 6, restaurez-la dans une instance Poznote 6.",
     "download": "Télécharger la sauvegarde",
     "close": "Compris"
+  },
+  "note_embed": {
+    "modal_title": "Intégrer une note",
+    "embed_section": "Intégrer une section",
+    "open": "Ouvrir la note",
+    "not_found": "Cette note n'existe pas, ou elle a été supprimée",
+    "forbidden": "Vous n'avez pas accès à cette note",
+    "ambiguous": "Plusieurs notes portent ce nom. Intégrez-la depuis le menu /, qui désigne la note par son identifiant",
+    "error": "Cette note n'a pas pu être chargée",
+    "empty": "Cette note est vide",
+    "unsupported": "Ce type de note ne peut pas être intégré. Ouvrez-la pour la voir",
+    "section_not_found": "Cette section n'est plus dans la note. Son titre a été renommé ou supprimé",
+    "circular": "Cette note est déjà affichée plus haut, elle n'est donc pas intégrée une nouvelle fois",
+    "public_unavailable": "Contenu intégré non disponible sur cette page",
+    "delete": "Retirer cette note intégrée de la note",
+    "visibility": "Visibilité des éléments"
   }
 }

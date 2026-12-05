@@ -110,7 +110,11 @@
 
     /** Every toggle of a note, in the order they are written in it. */
     function noteToggles(noteEntry) {
-        return Array.prototype.slice.call(noteEntry.querySelectorAll(BLOCK));
+        // Not the toggles of an embedded note (js/note-embed.js): they are
+        // not the note's, and they would shift every rank after them
+        return Array.prototype.filter.call(noteEntry.querySelectorAll(BLOCK), function (block) {
+            return !block.closest('.note-embed');
+        });
     }
 
     function noteIdOf(noteEntry) {

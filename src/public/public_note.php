@@ -11,6 +11,7 @@ require_once __DIR__ . '/../note_loader.php';
 require_once __DIR__ . '/../markdown_parser.php';
 require_once __DIR__ . '/../public_helpers.php';
 require_once __DIR__ . '/../lib/audio-player.php';
+require_once __DIR__ . '/../lib/note-embed.php';
 require_once __DIR__ . '/../share_passwords.php';
 require_once __DIR__ . '/../version_helper.php';
 
@@ -744,6 +745,25 @@ $content = preg_replace_callback('#(src|href)=(["\']?)(/?api/v1/notes/\d+/attach
     
     return $attr . '=' . $quote . $url . $quote;
 }, $content);
+
+// Embedded notes (discussion 1853, lib/note-embed.php): filled with the
+// note only when the visitor could open it through a share anyway, after the
+// note's own addresses are rewritten (an embedded note's files are addressed
+// through the share that lets the visitor read it)
+if ($noteType === 'markdown' && strpos($content, 'note-embed') !== false) {
+    $embedWorkspaceStmt = $con->prepare('SELECT workspace FROM entries WHERE id = ?');
+    $embedWorkspaceStmt->execute([$note_id]);
+    $content = poznotePublicRenderNoteEmbeds($con, $content, [
+        'lang' => $currentLang,
+        'host_note_id' => (int)$note_id,
+        'workspace' => (string)($embedWorkspaceStmt->fetchColumn() ?: ''),
+        'folder_token' => $isFolderShared ? (string)$folderToken : '',
+        'root_folder_id' => $isFolderShared && isset($rootFolderId) ? (int)$rootFolderId : 0,
+        'age_cutoff' => getNoteAgeFilterCutoff(getNoteAgeFilterDays($con)),
+        'base_url' => $baseUrl,
+        'attachment_cards' => $publicAttachmentCards,
+    ]);
+}
 
 $publicAttachments = [];
 $attachmentsData = !empty($note['attachments']) ? json_decode($note['attachments'], true) : [];

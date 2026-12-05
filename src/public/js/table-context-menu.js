@@ -326,6 +326,8 @@
         const table = cell && cell.closest ? cell.closest('table') : null;
         const noteEntry = table ? table.closest('.noteentry') : null;
         if (!noteEntry || isMdNoteReadOnly(noteEntry)) return null;
+        // A table of an embedded note (js/note-embed.js) is not the note's
+        if (table.closest('.note-embed')) return null;
 
         const row = cell.parentElement;
         const rows = Array.from(table.querySelectorAll('tr'));

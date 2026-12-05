@@ -488,7 +488,7 @@ function refreshImageResizeHandles(root) {
         // the page, so asking for it here would be asking too early, and the
         // handle would be missing exactly on the first paint.
         // Not the pictures the editor draws for itself.
-        if (img.closest('.excalidraw-container, .tasklist-embed, .image-uploading-placeholder')) continue;
+        if (img.closest('.excalidraw-container, .tasklist-embed, .note-embed, .image-uploading-placeholder')) continue;
         if (img.classList.contains('image-uploading-placeholder')) continue;
 
         enableImageResize(img);

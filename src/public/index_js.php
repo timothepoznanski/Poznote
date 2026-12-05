@@ -168,6 +168,7 @@ function poznoteGetIndexJsGroups(): array {
         'js/tasklist-order-drag.js',
         'js/tasklist-undo.js',
         'js/tasklist-embed.js',
+        'js/note-embed.js',
         'js/excalidraw.js',
         'js/copy-code-on-focus.js',
         'js/embeds.js',

@@ -1584,7 +1584,8 @@
         "sidebar": "Seitenleiste",
         "task_lists": "Aufgabenlisten",
         "code_blocks": "Codeblöcke",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Eingebettete Notizen"
       },
       "check_all": "Alle auswählen",
       "uncheck_all": "Alle abwählen",
@@ -1631,7 +1632,14 @@
       "tasklist_menu": "Menü der Aufgabenoptionen (Mobil)",
       "tasklist_frame_color": "Prioritätsfarbe des Aufgabenrahmens",
       "note_id": "Notiz-ID anzeigen",
-      "backlinks_mentions": "Text um jeden Backlink"
+      "backlinks_mentions": "Text um jeden Backlink",
+      "note_embed_border": "Rahmen",
+      "note_embed_header": "Hintergrund der Kopfleiste",
+      "note_embed_icon": "Notizsymbol",
+      "note_embed_title": "Notiztitel",
+      "note_embed_delete": "Schaltfläche Entfernen",
+      "note_embed_visibility": "Schaltfläche Sichtbarkeit der Elemente",
+      "note_embed_open": "Schaltfläche Notiz öffnen"
     },
     "icon_sidebar_order": {
       "title": "Layout der Icon-Seitenleiste",
@@ -2424,6 +2432,7 @@
     "separator": "Trennlinie",
     "link_to_note": "Link zur Notiz",
     "link_to_folder": "Link zum Ordner",
+    "note_embed": "Notiz einbetten",
     "link_to_attachment": "Link zum Anhang",
     "link": "Link",
     "cancel": "Abbrechen",
@@ -6269,5 +6278,21 @@
     "backup": "Eine vollständige Sicherung deines Kontos, kurz vor der Umwandlung erstellt, liegt auf dem Server. Um zu Version 6 zurückzukehren, stelle sie in einer Poznote-6-Instanz wieder her.",
     "download": "Sicherung herunterladen",
     "close": "Verstanden"
+  },
+  "note_embed": {
+    "modal_title": "Notiz einbetten",
+    "embed_section": "Abschnitt einbetten",
+    "open": "Notiz öffnen",
+    "not_found": "Diese Notiz existiert nicht oder wurde gelöscht",
+    "forbidden": "Du hast keinen Zugriff auf diese Notiz",
+    "ambiguous": "Mehrere Notizen haben diesen Namen. Bette sie über das Slash-Menü ein, das die Notiz über ihre ID benennt",
+    "error": "Diese Notiz konnte nicht geladen werden",
+    "empty": "Diese Notiz ist leer",
+    "unsupported": "Diese Art von Notiz kann nicht eingebettet werden. Öffne sie, um sie zu sehen",
+    "section_not_found": "Dieser Abschnitt ist nicht mehr in der Notiz. Seine Überschrift wurde umbenannt oder entfernt",
+    "circular": "Diese Notiz wird bereits weiter oben angezeigt und daher nicht erneut eingebettet",
+    "public_unavailable": "Eingebetteter Inhalt, der auf dieser Seite nicht verfügbar ist",
+    "delete": "Diese eingebettete Notiz aus der Notiz entfernen",
+    "visibility": "Sichtbarkeit der Elemente"
   }
 }

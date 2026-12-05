@@ -27,9 +27,12 @@
     // The note whose sections the modal is showing, while it is on its second
     // step (discussion 1758)
     let sectionPickerNote = null;
-    // 'note' ("Link to note") or 'folder' ("Link to folder"): the same
-    // window lists one or the other
+    // 'note' ("Link to note"), 'folder' ("Link to folder") or 'embed'
+    // ("Embed note", discussion 1853): the same window lists notes or folders
     let referenceMode = 'note';
+    // "Embed note": what to do with the note (and section) picked, the
+    // marker line being written by the slash menu (js/slash-command.js)
+    let embedCallback = null;
 
     // ============================================================================
     // HELPER FUNCTIONS
@@ -240,7 +243,18 @@
      * Open the note reference modal
      */
     window.openNoteReferenceModal = function() {
+        embedCallback = null;
         openReferenceModal('note');
+    };
+
+    /**
+     * Open the same window to pick a note, or one of its sections, to embed
+     * in this one (discussion 1853). `onPick` receives {id, heading,
+     * section: {slug, text} | null}.
+     */
+    window.openNoteEmbedModal = function(onPick) {
+        embedCallback = typeof onPick === 'function' ? onPick : null;
+        openReferenceModal('embed');
     };
 
     /**
@@ -250,13 +264,17 @@
      * folder (Folders, Shares, Offline).
      */
     window.openFolderReferenceModal = function() {
+        embedCallback = null;
         openReferenceModal('folder');
     };
 
     function applyReferenceMode() {
         const isFolder = referenceMode === 'folder';
         const content = document.querySelector('#noteReferenceModal .note-reference-modal-content');
-        if (content) content.classList.toggle('is-folder-mode', isFolder);
+        if (content) {
+            content.classList.toggle('is-folder-mode', isFolder);
+            content.classList.toggle('is-embed-mode', referenceMode === 'embed');
+        }
 
         const searchInput = document.getElementById('noteReferenceSearch');
         if (searchInput) {
@@ -264,9 +282,10 @@
             if (placeholder) searchInput.placeholder = placeholder;
         }
 
-        // A folder is never created from here: "Create & link" makes a note
+        // A folder is never created from here: "Create & link" makes a note,
+        // and an embedded note would be an empty one
         const createBtn = document.getElementById('noteReferenceCreateBtn');
-        if (createBtn) createBtn.hidden = isFolder;
+        if (createBtn) createBtn.hidden = isFolder || referenceMode === 'embed';
     }
 
     function loadReferenceList(searchQuery = '') {
@@ -282,7 +301,7 @@
             return;
         }
 
-        referenceMode = mode === 'folder' ? 'folder' : 'note';
+        referenceMode = mode === 'folder' || mode === 'embed' ? mode : 'note';
         applyReferenceMode();
         
         modal.style.display = 'flex';
@@ -393,7 +412,9 @@
             const sectionsBtn = document.createElement('button');
             sectionsBtn.type = 'button';
             sectionsBtn.className = 'note-reference-item-sections';
-            const sectionsLabel = tr('note_reference.modal.link_to_section', {}, 'Link to a section');
+            const sectionsLabel = referenceMode === 'embed'
+                ? tr('note_embed.embed_section', {}, 'Embed a section')
+                : tr('note_reference.modal.link_to_section', {}, 'Link to a section');
             sectionsBtn.title = sectionsLabel;
             sectionsBtn.setAttribute('aria-label', sectionsLabel);
             sectionsBtn.innerHTML = '<i class="lucide lucide-hash" aria-hidden="true"></i>';
@@ -905,6 +926,15 @@
      * Insert a note reference at the cursor position
      */
     function insertNoteReference(noteId, heading, section) {
+        // "Embed note": the slash menu writes the marker line
+        if (referenceMode === 'embed') {
+            const onPick = embedCallback;
+            embedCallback = null;
+            closeNoteReferenceModal();
+            if (onPick) onPick({ id: noteId, heading: heading, section: section && section.slug ? section : null });
+            return;
+        }
+
         closeNoteReferenceModal();
         
         // Restore selection first
@@ -1326,8 +1356,9 @@
         container.querySelectorAll('a[href], a[data-note-id]').forEach(link => {
             if (link.classList.contains('note-link-broken')) return;
             // Embedded task-list fallback links have their own unavailable state
-            // rendered by tasklist-embed.js
-            if (link.closest('.tasklist-embed')) return;
+            // rendered by tasklist-embed.js, and so do embedded notes
+            // (js/note-embed.js)
+            if (link.closest('.tasklist-embed, .note-embed')) return;
             const id = extractInternalNoteId(link);
             if (!id) return;
             if (!byId.has(id)) byId.set(id, []);

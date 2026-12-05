@@ -1047,7 +1047,8 @@
         "sidebar": "Barra lateral",
         "task_lists": "Llistes de tasques",
         "code_blocks": "Blocs de codi",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notes incrustades"
       },
       "badge_all_visible": "Tot visible",
       "badge_hidden_count_admin": "{{count}} amagats ({{admin}} per l'administrador)",
@@ -1094,7 +1095,14 @@
       "tasklist_menu": "Menú d'opcions de la tasca (mòbil)",
       "tasklist_frame_color": "Color de prioritat del marc de les tasques",
       "note_id": "Mostra l'identificador de la nota",
-      "backlinks_mentions": "Text al voltant de cada retroenllaç"
+      "backlinks_mentions": "Text al voltant de cada retroenllaç",
+      "note_embed_border": "Marc",
+      "note_embed_header": "Fons de la capçalera",
+      "note_embed_icon": "Icona de la nota",
+      "note_embed_title": "Títol de la nota",
+      "note_embed_delete": "Botó Treu",
+      "note_embed_visibility": "Botó Visibilitat dels elements",
+      "note_embed_open": "Botó Obre la nota"
     },
     "icon_sidebar_order": {
       "title": "Disposició de la barra lateral d'icones",
@@ -1888,6 +1896,7 @@
     "separator": "Separador",
     "link_to_note": "Enllaç a una nota",
     "link_to_folder": "Enllaç a una carpeta",
+    "note_embed": "Incrusta una nota",
     "link_to_attachment": "Enllaç a fitxer adjunt",
     "link": "Enllaç",
     "cancel": "Cancel·la",
@@ -6114,5 +6123,21 @@
     "backup": "Al servidor es conserva una còpia de seguretat completa del vostre compte, feta just abans de la conversió. Per tornar a la versió 6, restaureu-la en una instància de Poznote 6.",
     "download": "Baixeu la còpia de seguretat",
     "close": "Entesos"
+  },
+  "note_embed": {
+    "modal_title": "Incrusta una nota",
+    "embed_section": "Incrusta una secció",
+    "open": "Obre la nota",
+    "not_found": "Aquesta nota no existeix, o s'ha suprimit",
+    "forbidden": "No teniu accés a aquesta nota",
+    "ambiguous": "Diverses notes tenen aquest nom. Incrusteu-la des del menú /, que designa la nota pel seu identificador",
+    "error": "No s'ha pogut carregar aquesta nota",
+    "empty": "Aquesta nota és buida",
+    "unsupported": "Aquest tipus de nota no es pot incrustar. Obriu-la per veure-la",
+    "section_not_found": "Aquesta secció ja no és a la nota. El seu títol s'ha canviat o suprimit",
+    "circular": "Aquesta nota ja es mostra més amunt, per tant no s'incrusta de nou",
+    "public_unavailable": "Contingut incrustat no disponible en aquesta pàgina",
+    "delete": "Treu aquesta nota incrustada de la nota",
+    "visibility": "Visibilitat dels elements"
   }
 }

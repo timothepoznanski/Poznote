@@ -1047,7 +1047,8 @@
         "sidebar": "サイドバー",
         "task_lists": "タスクリスト",
         "code_blocks": "コードブロック",
-        "kanban": "かんばん"
+        "kanban": "かんばん",
+        "note_embeds": "埋め込みノート"
       },
       "badge_all_visible": "すべて表示",
       "badge_hidden_count_admin": "{{count}}件を非表示（うち管理者による非表示{{admin}}件）",
@@ -1094,7 +1095,14 @@
       "tasklist_menu": "タスクのオプションメニュー（モバイル）",
       "tasklist_frame_color": "タスクの枠の優先度の色",
       "note_id": "ノート ID を表示",
-      "backlinks_mentions": "各バックリンクの前後のテキスト"
+      "backlinks_mentions": "各バックリンクの前後のテキスト",
+      "note_embed_border": "枠",
+      "note_embed_header": "ヘッダーの背景",
+      "note_embed_icon": "ノートのアイコン",
+      "note_embed_title": "ノートのタイトル",
+      "note_embed_delete": "削除ボタン",
+      "note_embed_visibility": "要素の表示ボタン",
+      "note_embed_open": "ノートを開くボタン"
     },
     "icon_sidebar_order": {
       "title": "アイコンサイドバーのレイアウト",
@@ -1888,6 +1896,7 @@
     "separator": "区切り線",
     "link_to_note": "ノートへのリンク",
     "link_to_folder": "フォルダーへのリンク",
+    "note_embed": "ノートを埋め込む",
     "link_to_attachment": "添付ファイルへのリンク",
     "link": "リンク",
     "cancel": "キャンセル",
@@ -6114,5 +6123,21 @@
     "backup": "変換の直前に作成したアカウントの完全なバックアップがサーバーに保存されています。バージョン 6 に戻すには、Poznote 6 のインスタンスで復元してください。",
     "download": "バックアップをダウンロード",
     "close": "了解"
+  },
+  "note_embed": {
+    "modal_title": "ノートを埋め込む",
+    "embed_section": "セクションを埋め込む",
+    "open": "ノートを開く",
+    "not_found": "このノートは存在しないか、削除されました",
+    "forbidden": "このノートへのアクセス権がありません",
+    "ambiguous": "この名前のノートが複数あります。ノートを ID で指定するスラッシュメニューから埋め込んでください",
+    "error": "このノートを読み込めませんでした",
+    "empty": "このノートは空です",
+    "unsupported": "この種類のノートは埋め込めません。開いて確認してください",
+    "section_not_found": "このセクションはもうノートにありません。見出しが変更または削除されました",
+    "circular": "このノートはすでに上に表示されているため、再度埋め込まれません",
+    "public_unavailable": "このページでは利用できない埋め込みコンテンツ",
+    "delete": "この埋め込みをノートから削除",
+    "visibility": "要素の表示"
   }
 }

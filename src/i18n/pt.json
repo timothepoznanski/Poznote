@@ -1584,7 +1584,8 @@
         "sidebar": "Barra lateral",
         "task_lists": "Listas de tarefas",
         "code_blocks": "Blocos de código",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notas incorporadas"
       },
       "check_all": "Marcar todos",
       "uncheck_all": "Desmarcar todos",
@@ -1631,7 +1632,14 @@
       "tasklist_menu": "Menu de opções da tarefa (celular)",
       "tasklist_frame_color": "Cor de prioridade da moldura das tarefas",
       "note_id": "Mostrar o identificador da nota",
-      "backlinks_mentions": "Texto à volta de cada backlink"
+      "backlinks_mentions": "Texto à volta de cada backlink",
+      "note_embed_border": "Moldura",
+      "note_embed_header": "Fundo do cabeçalho",
+      "note_embed_icon": "Ícone da nota",
+      "note_embed_title": "Título da nota",
+      "note_embed_delete": "Botão Remover",
+      "note_embed_visibility": "Botão Visibilidade dos elementos",
+      "note_embed_open": "Botão Abrir a nota"
     },
     "icon_sidebar_order": {
       "title": "Layout da barra de ícones",
@@ -2423,6 +2431,7 @@
     "separator": "Separador",
     "link_to_note": "Link para nota",
     "link_to_folder": "Link para uma pasta",
+    "note_embed": "Incorporar nota",
     "link_to_attachment": "Link para anexo",
     "link": "Link",
     "cancel": "Cancelar",
@@ -6270,5 +6279,21 @@
     "backup": "Uma cópia de segurança completa da sua conta, feita mesmo antes da conversão, é guardada no servidor. Para voltar à versão 6, restaure-a numa instância do Poznote 6.",
     "download": "Transferir a cópia de segurança",
     "close": "Entendido"
+  },
+  "note_embed": {
+    "modal_title": "Incorporar uma nota",
+    "embed_section": "Incorporar uma secção",
+    "open": "Abrir a nota",
+    "not_found": "Esta nota não existe, ou foi eliminada",
+    "forbidden": "Não tem acesso a esta nota",
+    "ambiguous": "Várias notas têm este nome. Incorpore-a a partir do menu /, que identifica a nota pelo seu id",
+    "error": "Não foi possível carregar esta nota",
+    "empty": "Esta nota está vazia",
+    "unsupported": "Este tipo de nota não pode ser incorporado. Abra-a para a ver",
+    "section_not_found": "Esta secção já não está na nota. O seu título foi renomeado ou removido",
+    "circular": "Esta nota já é mostrada acima, por isso não é incorporada novamente",
+    "public_unavailable": "Conteúdo incorporado não disponível nesta página",
+    "delete": "Remover esta nota incorporada da nota",
+    "visibility": "Visibilidade dos elementos"
   }
 }

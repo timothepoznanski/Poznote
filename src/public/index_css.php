@@ -47,6 +47,7 @@ function poznoteGetIndexCssGroups(): array {
             // every toggle body, and that rule cost a whole-page restyle on
             // every DOM insertion here (see the file).
             'css/components/attachment-card.css',
+            'css/components/note-embed.css',
             'css/utilities.css',
             'css/layout.css',
             'css/icon-sidebar.css',

@@ -24,6 +24,12 @@ const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6, ' + TOGGLE_HEADING_SELECTOR;
 // What a toggle title looks like in the source of a Markdown note
 const TOGGLE_HEADING_LINE = /^\s*<summary\b[^>]*\bclass\s*=\s*"[^"]*\btoggle-h([1-6])\b[^"]*"[^>]*>([\s\S]*?)<\/summary>\s*$/i;
 
+// A heading of another note shown in this one (discussion 1853,
+// js/note-embed.js) is not one of this note's sections
+function isNoteOwnHeading(element) {
+    return !(element && element.closest && element.closest('.note-embed'));
+}
+
 function outlineHeadingLevel(element) {
     if (/^H[1-6]$/.test(element.tagName)) return parseInt(element.tagName.substring(1), 10);
     var match = /\btoggle-h([1-6])\b/.exec(element.className || '');
@@ -661,7 +667,7 @@ function extractHeadings(noteElement) {
     let hasVisiblePreview = false;
     if (markdownContent && markdownPreview) {
         hasVisiblePreview = markdownPreview.offsetParent !== null;
-        previewHeadingElements = Array.from(markdownPreview.querySelectorAll(HEADING_SELECTOR));
+        previewHeadingElements = Array.from(markdownPreview.querySelectorAll(HEADING_SELECTOR)).filter(isNoteOwnHeading);
     }
 
     // One edit refreshes the outline several times (typing, then the preview
@@ -753,7 +759,7 @@ function extractHeadings(noteElement) {
 
     // Default: extract from the rendered heading elements (a page that only
     // shows a note, such as a public share, has no Markdown source to read)
-    const headingElements = noteElement.querySelectorAll(HEADING_SELECTOR);
+    const headingElements = Array.from(noteElement.querySelectorAll(HEADING_SELECTOR)).filter(isNoteOwnHeading);
     headingElements.forEach((heading, index) => {
         const level = outlineHeadingLevel(heading);
         const text = getHeadingTextContent(heading);
@@ -986,7 +992,7 @@ function scrollToHeading(heading) {
         if (markdownPreview && markdownPreview.offsetParent !== null) {
             // Try to find the heading element in preview if not already set
             if (!heading.element) {
-                const previewHeadings = markdownPreview.querySelectorAll(HEADING_SELECTOR);
+                const previewHeadings = Array.from(markdownPreview.querySelectorAll(HEADING_SELECTOR)).filter(isNoteOwnHeading);
                 for (const h of previewHeadings) {
                     if (h.textContent.trim() === heading.text) {
                         heading.element = h;

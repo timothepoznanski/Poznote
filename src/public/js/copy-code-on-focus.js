@@ -159,10 +159,16 @@
         }
     }
 
+    // A block of another note shown in this one (discussion 1853,
+    // js/note-embed.js): read only, and not counted with the note's blocks
+    function isInNoteEmbed(element) {
+        return !!(element && element.closest && element.closest('.note-embed'));
+    }
+
     // The code blocks of a store root, in the order their rank counts them
     function codeBlockStoreBlocks(root) {
         return Array.prototype.filter.call(root.querySelectorAll('pre'), function (pre) {
-            return !!pre.querySelector('code');
+            return !!pre.querySelector('code') && !isInNoteEmbed(pre);
         });
     }
 
@@ -336,7 +342,9 @@
             applyStoredCollapsed(root);
             return;
         }
-        Array.prototype.forEach.call(root.querySelectorAll('pre'), applyStoredCollapsed);
+        Array.prototype.forEach.call(root.querySelectorAll('pre'), function (pre) {
+            if (!isInNoteEmbed(pre)) applyStoredCollapsed(pre);
+        });
     };
 
     // Called before the gutters are drawn (js/syntax-highlight.js)
@@ -579,6 +587,8 @@
         var root = container || document;
 
         root.querySelectorAll('pre:not(.indented-pre)').forEach(function(candidate) {
+            // An embedded note's code is read only, and not the note's
+            if (isInNoteEmbed(candidate)) return;
             var block = getCodeBlockElement(candidate);
             if (block && blocks.indexOf(block) === -1) {
                 blocks.push(block);
@@ -690,7 +700,9 @@
         var editorDiv = noteEntry.querySelector('.markdown-editor');
         if (!editorDiv) return false;
 
-        var allPres = Array.from(markdownPreview.querySelectorAll('pre:not(.indented-pre)'));
+        var allPres = Array.from(markdownPreview.querySelectorAll('pre:not(.indented-pre)')).filter(function (pre) {
+            return !isInNoteEmbed(pre);
+        });
         var preIndex = allPres.indexOf(targetPre);
         if (preIndex === -1) return false;
 
@@ -953,6 +965,8 @@
             if (block.tagName.toLowerCase() === 'code' && block.parentElement.tagName.toLowerCase() !== 'pre') {
                 return;
             }
+            // An embedded note's code is read only (js/note-embed.js)
+            if (isInNoteEmbed(block)) return;
 
             applyStoredCollapsed(block);
 
@@ -1224,7 +1238,7 @@
 
             function addBlock(candidate) {
                 var block = getCodeBlockElement(candidate);
-                if (block && block.isConnected && addedBlocks.indexOf(block) === -1) {
+                if (block && block.isConnected && !isInNoteEmbed(block) && addedBlocks.indexOf(block) === -1) {
                     addedBlocks.push(block);
                 }
             }

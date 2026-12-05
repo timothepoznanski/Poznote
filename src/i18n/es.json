@@ -1584,7 +1584,8 @@
         "sidebar": "Barra lateral",
         "task_lists": "Listas de tareas",
         "code_blocks": "Bloques de código",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Notas incrustadas"
       },
       "check_all": "Marcar todo",
       "uncheck_all": "Desmarcar todo",
@@ -1631,7 +1632,14 @@
       "tasklist_menu": "Menú de opciones de la tarea (móvil)",
       "tasklist_frame_color": "Color de prioridad del marco de las tareas",
       "note_id": "Mostrar el identificador de la nota",
-      "backlinks_mentions": "Texto alrededor de cada retroenlace"
+      "backlinks_mentions": "Texto alrededor de cada retroenlace",
+      "note_embed_border": "Marco",
+      "note_embed_header": "Fondo del encabezado",
+      "note_embed_icon": "Icono de la nota",
+      "note_embed_title": "Título de la nota",
+      "note_embed_delete": "Botón Quitar",
+      "note_embed_visibility": "Botón Visibilidad de elementos",
+      "note_embed_open": "Botón Abrir la nota"
     },
     "icon_sidebar_order": {
       "title": "Diseño de la barra de iconos",
@@ -2423,6 +2431,7 @@
     "separator": "Separador",
     "link_to_note": "Enlace a nota",
     "link_to_folder": "Enlace a una carpeta",
+    "note_embed": "Insertar nota",
     "link_to_attachment": "Enlace a adjunto",
     "link": "Enlace",
     "cancel": "Cancelar",
@@ -6270,5 +6279,21 @@
     "backup": "En el servidor se guarda una copia de seguridad completa de tu cuenta, hecha justo antes de la conversión. Para volver a la versión 6, restáurala en una instancia de Poznote 6.",
     "download": "Descargar la copia de seguridad",
     "close": "Entendido"
+  },
+  "note_embed": {
+    "modal_title": "Insertar una nota",
+    "embed_section": "Insertar una sección",
+    "open": "Abrir la nota",
+    "not_found": "Esta nota no existe, o fue eliminada",
+    "forbidden": "No tienes acceso a esta nota",
+    "ambiguous": "Varias notas tienen este nombre. Insértala desde el menú /, que identifica la nota por su id",
+    "error": "No se pudo cargar esta nota",
+    "empty": "Esta nota está vacía",
+    "unsupported": "Este tipo de nota no se puede insertar. Ábrela para verla",
+    "section_not_found": "Esta sección ya no está en la nota. Su título se renombró o se eliminó",
+    "circular": "Esta nota ya se muestra más arriba, así que no se vuelve a insertar",
+    "public_unavailable": "Contenido insertado no disponible en esta página",
+    "delete": "Quitar esta nota incrustada de la nota",
+    "visibility": "Visibilidad de elementos"
   }
 }

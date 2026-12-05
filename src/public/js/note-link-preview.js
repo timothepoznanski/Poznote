@@ -92,6 +92,9 @@
         if (!element || !element.closest) return null;
         if (!element.closest('.noteentry')) return null;
         var link = element.closest('a[href], a[data-note-id], [data-live-href]');
+        // The header of an embedded note (its title, the open arrow, the
+        // fallback link): the note is already shown right below it
+        if (link && link.closest('.note-embed-header, .note-embed > .note-embed-link')) return null;
         return link && linkedNoteId(link) ? link : null;
     }
 
@@ -480,6 +483,8 @@
 
         var content = document.createElement('div');
         content.className = 'note-link-preview-content is-' + type;
+        // An embedded note in it never shows this one again (js/note-embed.js)
+        content.setAttribute('data-note-embed-host', String(noteId));
         var source = String(note.content || '');
         var done = Promise.resolve();
 

@@ -838,6 +838,96 @@ function sanitizeMarkdownTaskListEmbed($html) {
         . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></div>';
 }
 
+// A note embedded in this one (discussion 1853), on a line of its own: the
+// marker the "Embed note" entry of the slash menu writes (by note id), or the
+// Obsidian form typed by hand, ![[Title]], ![[Folder/Title#Section]]. Same
+// rules and same output as js/markdown-parser.js (_mdNoteEmbedHtml()).
+const POZNOTE_MARKDOWN_NOTE_EMBED_LINE = '/^[ \t]*<div\s+class="note-embed"[^>\n]*>[^\n]*<\/div>[ \t]*$/m';
+const POZNOTE_MARKDOWN_NOTE_EMBED_WIKI_LINE = '/^[ \t]{0,3}!\[\[([^\]\n|#]+)(?:#([^\]\n|]*))?(?:\|[^\]\n]*)?\]\][ \t]*$/m';
+const POZNOTE_MARKDOWN_NOTE_EMBED_FILE_TARGET = '/\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico|pdf|mp3|wav|m4a|ogg|oga|flac|aac|mp4|webm|mov|m4v|zip|excalidraw|canvas)$/i';
+
+/**
+ * The slug a heading's text gives, as poznoteSectionSlug() of
+ * js/outline-panel.js does it. PHP has no Normalizer in the image, so the
+ * accents of the Latin letters are folded by hand: a letter outside the
+ * table is dropped, where the browser would keep its base letter.
+ */
+function poznoteSectionSlug(string $text): string {
+    static $fold = null;
+    if ($fold === null) {
+        $fold = [];
+        $groups = [
+            'a' => 'àáâãäåāăą', 'c' => 'çćĉċč', 'd' => 'ď', 'e' => 'èéêëēĕėęě',
+            'g' => 'ĝğġģ', 'h' => 'ĥ', 'i' => 'ìíîïĩīĭįı', 'j' => 'ĵ', 'k' => 'ķ',
+            'l' => 'ĺļľ', 'n' => 'ñńņňǹ', 'o' => 'òóôõöōŏő', 'r' => 'ŕŗř',
+            's' => 'śŝşšș', 't' => 'ţťț', 'u' => 'ùúûüũūŭůűų', 'w' => 'ŵẁẃẅ',
+            'y' => 'ýÿŷỳ', 'z' => 'źżž',
+        ];
+        foreach ($groups as $base => $letters) {
+            foreach (preg_split('//u', $letters, -1, PREG_SPLIT_NO_EMPTY) as $letter) {
+                $fold[$letter] = $base;
+                $fold[mb_strtoupper($letter, 'UTF-8')] = $base;
+            }
+        }
+    }
+    $plain = mb_strtolower(strtr($text, $fold), 'UTF-8');
+    $slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', $plain), '-');
+    return rtrim(substr($slug, 0, 80), '-');
+}
+
+/**
+ * The block an embedded note becomes: from its id (the marker) or its path
+ * (the Obsidian form), its section and its label, nothing else.
+ */
+function markdownNoteEmbedHtml(array $target): string {
+    $section = trim((string)($target['section'] ?? ''));
+    $sectionAttr = $section !== '' ? ' data-section="' . htmlspecialchars($section, ENT_QUOTES, 'UTF-8') . '"' : '';
+    $label = trim((string)($target['label'] ?? ''));
+    if (!empty($target['id'])) {
+        $noteId = (int)$target['id'];
+        $slug = poznoteSectionSlug($section);
+        $hash = $slug !== '' ? '#section-' . $slug : '';
+        return '<div class="note-embed" data-note-embed="' . $noteId . '"' . $sectionAttr . ' contenteditable="false">'
+            . '<a class="note-embed-link" href="index.php?note=' . $noteId . $hash . '">'
+            . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a></div>';
+    }
+    $path = (string)($target['path'] ?? '');
+    return '<div class="note-embed" data-note-embed-path="' . htmlspecialchars($path, ENT_QUOTES, 'UTF-8') . '"' . $sectionAttr . ' contenteditable="false">'
+        . '<span class="note-embed-link">' . htmlspecialchars($label !== '' ? $label : $path, ENT_QUOTES, 'UTF-8') . '</span></div>';
+}
+
+/** The marker line, or null when it is not one (it then stays as text). */
+function sanitizeMarkdownNoteEmbed(string $html): ?string {
+    if (!preg_match('/^\s*<div\b[^>]*\bdata-note-embed\s*=\s*(["\'])(\d+)\1/i', $html, $idMatch)) {
+        return null;
+    }
+    $section = '';
+    if (preg_match('/\bdata-section\s*=\s*"([^"]*)"/i', $html, $sectionMatch)) {
+        $section = html_entity_decode($sectionMatch[1], ENT_QUOTES, 'UTF-8');
+    }
+    $label = '';
+    if (preg_match('/<a\b[^>]*>(.*?)<\/a>/is', $html, $linkMatch)) {
+        $label = html_entity_decode(strip_tags($linkMatch[1]), ENT_QUOTES, 'UTF-8');
+    }
+    return markdownNoteEmbedHtml(['id' => (int)$idMatch[2], 'section' => $section, 'label' => $label]);
+}
+
+/** The Obsidian form, or null for a file of the vault. */
+function markdownNoteEmbedFromWikiLine(string $path, string $section): ?string {
+    $target = trim($path);
+    if ($target === '' || preg_match(POZNOTE_MARKDOWN_NOTE_EMBED_FILE_TARGET, $target)) {
+        return null;
+    }
+    $parts = explode('/', $target);
+    $name = (string)end($parts);
+    $heading = trim($section);
+    return markdownNoteEmbedHtml([
+        'path' => $target,
+        'section' => $heading,
+        'label' => $heading !== '' ? $name . ' › ' . $heading : $name,
+    ]);
+}
+
 // An attachment card ("Attachment links as cards", js/attachments.js): a line
 // that is only <a class="attachment-card attachment-card-KIND"
 // href="/api/v1/notes/N/attachments/ID">name</a>. Rebuilt from the address,
@@ -1139,6 +1229,24 @@ function parseMarkdown($text, array $options = []) {
         $protectedElements[$protectedIndex] = sanitizeMarkdownTaskListEmbed($matches[0]);
         $protectedIndex++;
         return "\n" . $placeholder . "\n";
+    }, $text);
+
+    // Embedded notes (discussion 1853), a block of their own like a card; a
+    // line that is not one stays where it is, and is escaped as text
+    $protectNoteEmbed = function (string $match, ?string $html) use (&$protectedElements, &$protectedIndex): string {
+        if ($html === null) {
+            return $match;
+        }
+        $placeholder = "\x00PNOTEEMBED" . $protectedIndex . "\x00";
+        $protectedElements[$protectedIndex] = $html;
+        $protectedIndex++;
+        return "\n" . $placeholder . "\n";
+    };
+    $text = preg_replace_callback(POZNOTE_MARKDOWN_NOTE_EMBED_LINE, function ($matches) use ($protectNoteEmbed) {
+        return $protectNoteEmbed($matches[0], sanitizeMarkdownNoteEmbed($matches[0]));
+    }, $text);
+    $text = preg_replace_callback(POZNOTE_MARKDOWN_NOTE_EMBED_WIKI_LINE, function ($matches) use ($protectNoteEmbed) {
+        return $protectNoteEmbed($matches[0], markdownNoteEmbedFromWikiLine($matches[1], $matches[2] ?? ''));
     }, $text);
 
     // Attachment cards, block HTML of their own (sanitizeMarkdownAttachmentCard())
@@ -1567,7 +1675,7 @@ function parseMarkdown($text, array $options = []) {
             continue;
         }
 
-        if (preg_match('/^\s*\x00P(?:TASKEMBED|ATTCARD)(\d+)\x00\s*$/', $line, $matches)) {
+        if (preg_match('/^\s*\x00P(?:TASKEMBED|ATTCARD|NOTEEMBED)(\d+)\x00\s*$/', $line, $matches)) {
             $flushParagraph();
             $index = (int)$matches[1];
             $result[] = isset($protectedElements[$index]) ? $protectedElements[$index] : $line;
@@ -1639,8 +1747,9 @@ function parseMarkdown($text, array $options = []) {
             // newline on each side, but it keeps the authored blank line: the
             // card is spaced like a paragraph (its line carries the margin),
             // so only the synthetic newline is swallowed.
-            $isPreviousAttachmentCard = preg_match('/^<(?:div|p)\b[^>]*\bclass="attachment-card-line(?:-off)?"/', $previousResult) === 1;
-            $isNextAttachmentCard = ($i + 1 < count($lines)) && preg_match('/^\s*\x00PATTCARD\d+\x00\s*$/', $lines[$i + 1]) === 1;
+            $isPreviousAttachmentCard = preg_match('/^<(?:div|p)\b[^>]*\bclass="attachment-card-line(?:-off)?"/', $previousResult) === 1
+                || preg_match('/^<div\b[^>]*\bclass="note-embed"/', $previousResult) === 1;
+            $isNextAttachmentCard = ($i + 1 < count($lines)) && preg_match('/^\s*\x00P(?:ATTCARD|NOTEEMBED)\d+\x00\s*$/', $lines[$i + 1]) === 1;
 
             // The first blank line is the block separator itself: the paragraph,
             // heading, list, ... on either side already carries the margin that

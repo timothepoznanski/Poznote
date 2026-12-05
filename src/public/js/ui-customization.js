@@ -470,6 +470,14 @@
         // The text around each backlink (js/backlinks.js): the passages the
         // row unfolds and the chevron that unfolds them, never the row.
         'backlinks-mentions': '.backlinks-mentions, .backlinks-mentions-toggle',
+        // An embedded note (discussion 1853, js/note-embed.js): the note's
+        // title (and section) in its header, and the header's three buttons.
+        // The header's ground, the icon and the frame are handled in
+        // applyHiddenKeys().
+        'note-embed-title': '.note-embed .note-embed-title, .note-embed .note-embed-section',
+        'note-embed-delete': '.note-embed .note-embed-delete',
+        'note-embed-visibility': '.note-embed .note-embed-visibility',
+        'note-embed-open': '.note-embed .note-embed-open',
         'speed-dial-workspace': '.speed-dial-container .poznote-page-title-workspace',
         'dashboard-scope': 'body.dashboard-page .poznote-page-title-workspace',
         'speed-dial-edit': '.speed-dial-edit',
@@ -595,6 +603,14 @@
                     // Issue #1663; see lib/ui-customization.php.
                     rules.push('.note-scroll-edge-controls { display: none !important; }');
                     rules.push('.pz-edge-stack { bottom: 10px !important; }');
+                } else if (id === 'note-embed-icon') {
+                    // A pseudo-element: no selector the Hide menu could match
+                    rules.push('.note-embed .note-embed-header::before, .note-embed > .note-embed-link::before { display: none !important; }');
+                } else if (id === 'note-embed-border') {
+                    rules.push('.note-embed { border-color: transparent !important; }');
+                } else if (id === 'note-embed-header') {
+                    // The ground of the header only: its title and buttons stay
+                    rules.push('.note-embed .note-embed-header { background: transparent !important; border-bottom-color: transparent !important; }');
                 } else if (id === 'speed-dial-group-rules') {
                     rules.push('.speed-dial-group-rule { visibility: hidden !important; }');
                 } else if (id === 'speed-dial-frame') {

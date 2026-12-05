@@ -43,6 +43,7 @@ function poznoteCssGroups(): array
             'css/components/embed-blocked.css',
             'css/components/audio-player.css',
             'css/components/attachment-card.css',
+            'css/components/note-embed.css',
             'css/components/resize-handle.css',
             'css/components/toggle-block.css',
             'css/components/toggle-block-unwrapped.css',

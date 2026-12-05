@@ -1047,7 +1047,8 @@
         "sidebar": "Zijbalk",
         "task_lists": "Takenlijsten",
         "code_blocks": "Codeblokken",
-        "kanban": "Kanban"
+        "kanban": "Kanban",
+        "note_embeds": "Ingesloten notities"
       },
       "badge_all_visible": "Alles zichtbaar",
       "badge_hidden_count_admin": "{{count}} verborgen ({{admin}} door de beheerder)",
@@ -1094,7 +1095,14 @@
       "tasklist_menu": "Menu met taakopties (mobiel)",
       "tasklist_frame_color": "Prioriteitskleur van het taakkader",
       "note_id": "Notitie-id tonen",
-      "backlinks_mentions": "Tekst rond elke backlink"
+      "backlinks_mentions": "Tekst rond elke backlink",
+      "note_embed_border": "Kader",
+      "note_embed_header": "Achtergrond van de kopbalk",
+      "note_embed_icon": "Notitiepictogram",
+      "note_embed_title": "Notitietitel",
+      "note_embed_delete": "Knop Verwijderen",
+      "note_embed_visibility": "Knop Zichtbaarheid van elementen",
+      "note_embed_open": "Knop Notitie openen"
     },
     "icon_sidebar_order": {
       "title": "Indeling van de pictogrammenbalk",
@@ -1888,6 +1896,7 @@
     "separator": "Scheidingslijn",
     "link_to_note": "Link naar notitie",
     "link_to_folder": "Link naar map",
+    "note_embed": "Notitie insluiten",
     "link_to_attachment": "Link naar bijlage",
     "link": "Link",
     "cancel": "Annuleren",
@@ -6114,5 +6123,21 @@
     "backup": "Op de server staat een volledige back-up van je account, gemaakt vlak voor de omzetting. Om terug te gaan naar versie 6, zet je hem terug in een Poznote 6-instantie.",
     "download": "Back-up downloaden",
     "close": "Begrepen"
+  },
+  "note_embed": {
+    "modal_title": "Een notitie insluiten",
+    "embed_section": "Een sectie insluiten",
+    "open": "Notitie openen",
+    "not_found": "Deze notitie bestaat niet, of is verwijderd",
+    "forbidden": "Je hebt geen toegang tot deze notitie",
+    "ambiguous": "Meerdere notities hebben deze naam. Sluit hem in via het slash-menu, dat de notitie bij haar id noemt",
+    "error": "Deze notitie kon niet worden geladen",
+    "empty": "Deze notitie is leeg",
+    "unsupported": "Dit soort notitie kan niet worden ingesloten. Open hem om hem te bekijken",
+    "section_not_found": "Deze sectie staat niet meer in de notitie. De kop is hernoemd of verwijderd",
+    "circular": "Deze notitie staat al hierboven en wordt daarom niet opnieuw ingesloten",
+    "public_unavailable": "Ingesloten inhoud die op deze pagina niet beschikbaar is",
+    "delete": "Deze ingesloten notitie uit de notitie verwijderen",
+    "visibility": "Zichtbaarheid van elementen"
   }
 }
