@@ -855,6 +855,17 @@ $publicBodyClasses = 'public-note-page';
 if (in_array(getSetting('markdown_heading_underline', '1'), ['0', 'false'], true)) {
     $publicBodyClasses .= ' markdown-no-heading-underline';
 }
+// Line numbers and word wrap of the code blocks: the owner's global settings
+// (code_block_line_numbers, code_block_word_wrap) are the default, and the
+// visitor can switch them with the buttons of a block, a choice kept in the
+// visitor's browser like the theme (js/copy-code-on-focus.js, applied before
+// the first paint by the script right after <body>).
+if (in_array((string)getSetting('code_block_line_numbers', '0'), ['1', 'true'], true)) {
+    $publicBodyClasses .= ' code-block-line-numbers';
+}
+if (in_array((string)getSetting('code_block_word_wrap', '1'), ['0', 'false'], true)) {
+    $publicBodyClasses .= ' code-block-no-wrap';
+}
 $publicBodyStyle = '';
 $markdownColoredTheme = getSetting('markdown_colored', '0');
 if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
@@ -926,6 +937,10 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
                     'common.outline.unavailable_tasklist' => t('common.outline.unavailable_tasklist', [], 'Outline is not available for task lists'),
                     'common.outline.no_headings' => t('common.outline.no_headings', [], 'No headings in this note'),
                     'common.link_copied' => t('common.link_copied', [], 'Link copied'),
+                    'editor.code_block_line_numbers.show' => t('editor.code_block_line_numbers.show', [], 'Show line numbers'),
+                    'editor.code_block_line_numbers.hide' => t('editor.code_block_line_numbers.hide', [], 'Hide line numbers'),
+                    'editor.code_block_wrap.enable' => t('editor.code_block_wrap.enable', [], 'Wrap long lines'),
+                    'editor.code_block_wrap.disable' => t('editor.code_block_wrap.disable', [], 'Do not wrap long lines'),
                     'mermaid_zoom.open' => t('mermaid_zoom.open', [], 'Enlarge diagram'),
                     'mermaid_zoom.dialog' => t('mermaid_zoom.dialog', [], 'Diagram'),
                     'mermaid_zoom.zoom_in' => t('mermaid_zoom.zoom_in', [], 'Zoom in'),
@@ -982,6 +997,20 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
     <script src="<?php echo poznoteAsset('js/syntax-highlight.js'); ?>"></script>
 </head>
 <body class="<?php echo htmlspecialchars($publicBodyClasses, ENT_QUOTES); ?>"<?php echo $publicBodyStyle !== '' ? ' style="' . htmlspecialchars($publicBodyStyle, ENT_QUOTES) . '"' : ''; ?> data-task-access-mode="<?php echo htmlspecialchars($taskAccessMode, ENT_QUOTES); ?>">
+    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+        // The visitor's own choice for the code blocks wins over the owner's
+        // default, like the theme (js/copy-code-on-focus.js writes it)
+        (function () {
+            try {
+                var lines = localStorage.getItem('poznote-public-code-line-numbers');
+                if (lines === '1' || lines === '0') document.body.classList.toggle('code-block-line-numbers', lines === '1');
+                var wrap = localStorage.getItem('poznote-public-code-wrap');
+                if (wrap === '1' || wrap === '0') document.body.classList.toggle('code-block-no-wrap', wrap === '0');
+            } catch (e) {
+                // (storage refused: the owner's default stays)
+            }
+        })();
+    </script>
     <div class="public-note-layout">
         <div class="public-note-main" id="publicNoteMain">
             <div class="public-note">

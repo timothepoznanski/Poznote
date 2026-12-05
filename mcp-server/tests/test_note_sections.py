@@ -279,3 +279,27 @@ def test_replace_section_is_classified_as_a_write_that_overwrites():
     assert server.TOOL_SCOPES["get_note_outline"] == "read"
     assert "replace_section" in server.DESTRUCTIVE_TOOLS
     assert "get_note_outline" not in server.DESTRUCTIVE_TOOLS
+
+
+def test_a_formatted_heading_reads_as_the_note_shows_it():
+    # Issue #1857: the 7.0 conversion writes underline and colours as inline
+    # HTML, and the outline must not show the tags.
+    content = (
+        "# <u>Intro</u>\n\ntext\n\n"
+        '## <span style="color: red;">Ref</span> \\[1\\] `<b>` ==hi==\n\nbody\n\n'
+        "## Plain\n"
+    )
+    sections = note_sections.outline(content)
+
+    assert [s["heading"] for s in sections] == ["Intro", "Ref [1] <b> hi", "Plain"]
+    assert sections[0]["heading_source"] == "<u>Intro</u>"
+    assert "heading_source" not in sections[2]
+
+
+def test_a_formatted_heading_is_found_by_its_text_or_its_source():
+    sections = note_sections.outline("# <u>Intro</u>\n\ntext\n")
+
+    for wanted in ("intro", "<u>Intro</u>"):
+        section, failure = note_sections.locate_section(sections, wanted)
+        assert failure is None
+        assert section["offset"] == 0

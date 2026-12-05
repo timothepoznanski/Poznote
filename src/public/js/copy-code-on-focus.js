@@ -274,6 +274,59 @@
         pre.setAttribute('data-collapsed', stored ? '1' : '0');
     }
 
+    // ---- Public share: the visitor's own choice -------------------------
+    //
+    // On a public share (public_note.php) the two buttons work like the theme
+    // button of that page: the owner's settings give the default (body classes
+    // code-block-line-numbers / code-block-no-wrap set by the server), the
+    // visitor's click switches every block of the page and is kept in the
+    // visitor's browser for every public note (localStorage, read again
+    // before the first paint by the inline script after <body>). Nothing is
+    // written to the note or to the owner's settings.
+    var PUBLIC_CODE_PREFS = {
+        lineNumbers: { key: 'poznote-public-code-line-numbers', bodyClass: 'code-block-line-numbers', onMeansClass: true },
+        wrap: { key: 'poznote-public-code-wrap', bodyClass: 'code-block-no-wrap', onMeansClass: false }
+    };
+
+    function isPublicNoteCodeBlock(element) {
+        return !!(element && element.closest && !element.closest('.noteentry') &&
+            element.closest('.public-note .content'));
+    }
+
+    function isPublicCodePreferenceOn(name) {
+        var pref = PUBLIC_CODE_PREFS[name];
+        var hasClass = !!(document.body && document.body.classList.contains(pref.bodyClass));
+        return pref.onMeansClass ? hasClass : !hasClass;
+    }
+
+    function togglePublicCodePreference(name) {
+        var pref = PUBLIC_CODE_PREFS[name];
+        var next = !isPublicCodePreferenceOn(name);
+        document.body.classList.toggle(pref.bodyClass, pref.onMeansClass ? next : !next);
+        try {
+            localStorage.setItem(pref.key, next ? '1' : '0');
+        } catch (e) {
+            // (private mode, full storage: the choice lasts the visit)
+        }
+
+        var root = document.querySelector('.public-note .content') || document;
+        if (name === 'lineNumbers') {
+            if (typeof window.applyCodeLineNumbers === 'function') {
+                window.applyCodeLineNumbers(root);
+            }
+            root.querySelectorAll('.code-block-line-numbers-btn').forEach(function (btn) {
+                setLineNumbersButtonState(btn, next);
+            });
+        } else {
+            // (the blocks gain or lose their sideways scroll)
+            updateCodeBlockOverflow(getCodeBlockElements(root));
+            root.querySelectorAll('.code-block-wrap-btn').forEach(function (btn) {
+                setWrapButtonState(btn, next);
+            });
+        }
+        return next;
+    }
+
     // ---- Wrapping the long lines of one block ---------------------------
     //
     // The account's "Code block word wrap" setting (<body
@@ -323,6 +376,10 @@
      * keeps what they chose when the account's setting changes under it.
      */
     function toggleCodeBlockWrap(block) {
+        if (isPublicNoteCodeBlock(getCodeBlockElement(block))) {
+            return togglePublicCodePreference('wrap');
+        }
+
         var host = codeWrapHost(block);
         if (!host) return isCodeBlockWrapped(block);
 
@@ -373,6 +430,11 @@
     function toggleLineNumbers(block) {
         var pre = getPreForBlock(block);
         if (!pre) return;
+
+        if (isPublicNoteCodeBlock(pre)) {
+            togglePublicCodePreference('lineNumbers');
+            return;
+        }
 
         var next = !areLineNumbersVisible(pre);
         pre.setAttribute('data-line-numbers', next ? '1' : '0');
@@ -844,18 +906,17 @@
     }
 
     // The gutter itself is drawn by applyCodeLineNumbers() in
-    // js/syntax-highlight.js and styled by css/code-blocks.css, and both only
-    // match inside .noteentry. On a page that loads this script without one,
-    // such as public_note.php, the toggle would write data-line-numbers and
-    // change nothing on screen, so it is not offered there.
+    // js/syntax-highlight.js, inside a note and on a public share. Another
+    // page that loads this script would get a toggle that changes nothing on
+    // screen, so it is not offered there.
     function canToggleLineNumbers(block) {
-        return !!(block && block.closest('.noteentry'));
+        return !!(block && (block.closest('.noteentry') || isPublicNoteCodeBlock(block)));
     }
 
-    // Same reach as the gutter toggle: the rules that wrap or unwrap one
-    // block (css/code-blocks.css) only match inside .noteentry.
+    // Same reach as the gutter toggle (css/code-blocks.css inside a note,
+    // css/public_note.css on a public share)
     function canToggleWrap(block) {
-        return !!(block && block.closest('.noteentry'));
+        return !!(block && (block.closest('.noteentry') || isPublicNoteCodeBlock(block)));
     }
 
     /**
@@ -980,7 +1041,7 @@
             var allowDelete = canDeleteCodeBlock(block);
             var allowLineNumbers = canToggleLineNumbers(block);
             var allowWrap = canToggleWrap(block);
-            if (allowWrap) applyStoredWrap(block);
+            if (allowWrap && !isPublicNoteCodeBlock(block)) applyStoredWrap(block);
             syncCollapseButton(block, actionHost, true);
 
             var existingBtn = findActionButton(block, actionHost, 'code-block-copy-btn');

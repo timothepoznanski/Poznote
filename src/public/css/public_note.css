@@ -194,6 +194,54 @@ body.public-note-page {
     white-space: inherit !important;
 }
 
+/* "Code block word wrap" off in the owner's settings (<body
+   class="code-block-no-wrap">, set by public_note.php): long lines run and
+   the block scrolls sideways, as in the app (css/code-blocks.css). Heavier
+   than the pre-wrap rule above, which it undoes. */
+body.code-block-no-wrap .public-note .content pre,
+body.code-block-no-wrap .public-note .content pre code {
+    white-space: pre !important;
+    word-wrap: normal !important;
+    overflow-wrap: normal !important;
+}
+
+body.code-block-no-wrap .public-note .content pre {
+    overflow-x: auto !important;
+}
+
+/* Line numbers (code_block_line_numbers setting of the owner), the rules of
+   css/code-blocks.css, which this page does not load: the .code-line spans
+   are added by applyCodeLineNumbers() in js/syntax-highlight.js. */
+.public-note .content pre code.code-line-numbers {
+    display: block;
+    counter-reset: poznote-code-line;
+}
+
+.public-note .content pre code.code-line-numbers .code-line {
+    display: block;
+    position: relative;
+    counter-increment: poznote-code-line;
+    padding-left: calc(var(--code-line-number-digits, 2ch) + 1.4em);
+}
+
+.public-note .content pre code.code-line-numbers .code-line::before {
+    content: counter(poznote-code-line);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--code-line-number-digits, 2ch);
+    text-align: right;
+    color: var(--pz-text-subtle);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* css/dark-mode/editor.css */
+html[data-theme='dark'] .public-note .content pre code.code-line-numbers .code-line::before {
+    color: var(--pz-text-muted);
+    opacity: 0.55;
+}
+
 /* css/dark-mode/editor.css: the dark themes paint every element of a note in
    the text colour (inline colours, links, highlighted code and Mermaid labels
    apart), links in the lighter accent, and code in the editor's colours */
@@ -536,6 +584,53 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
     display: block;
     stroke: currentColor;
     fill: none;
+}
+
+/* Line numbers and word wrap buttons, left of the copy button: the visitor's
+   own choice for every block of the page (js/copy-code-on-focus.js). The
+   values of css/code-blocks.css, which this page does not load; the offsets
+   of the chevron and its line count follow in css/components/code-block-fold.css. */
+.public-note .content .code-block-line-numbers-btn,
+.public-note .content .code-block-wrap-btn {
+    position: absolute;
+    top: 8px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-subtle);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.2s ease, color 0.1s ease;
+    z-index: 10;
+}
+
+.public-note .content .code-block-line-numbers-btn {
+    right: 44px;
+}
+
+.public-note .content .code-block-wrap-btn {
+    right: 76px;
+}
+
+.public-note .content .code-block-line-numbers-btn:hover,
+.public-note .content .code-block-line-numbers-btn:focus-visible,
+.public-note .content .code-block-wrap-btn:hover,
+.public-note .content .code-block-wrap-btn:focus-visible {
+    opacity: 1;
+    color: var(--pz-text-strong);
+}
+
+.public-note .content .code-block-line-numbers-btn svg,
+.public-note .content .code-block-wrap-btn svg {
+    width: 16px;
+    height: 16px;
+    display: block;
 }
 
 /* Tasklist note styles (JSON-based tasklists) */
