@@ -121,6 +121,65 @@ function resizeMarkdownImage(img, width) {
     return true;
 }
 
+// The note an image of the preview or of the live views is written in, with
+// what the link functions below need to read and rewrite its source
+function _mdImageSourceContext(img) {
+    if (!img) return null;
+
+    var noteEntry = img.closest('.noteentry');
+    if (!noteEntry) return null;
+
+    var noteId = noteEntry.id ? noteEntry.id.replace('entry', '') : null;
+    var imageIndex = parseInt(img.getAttribute('data-markdown-image-index'), 10);
+    if (!noteId || isNaN(imageIndex)) return null;
+
+    var editorDiv = noteEntry.querySelector('.markdown-editor');
+    if (!editorDiv) return null;
+
+    var content = typeof getMarkdownContentForNote === 'function'
+        ? getMarkdownContentForNote(noteId)
+        : normalizeContentEditableText(editorDiv);
+
+    return {
+        noteEntry: noteEntry,
+        noteId: noteId,
+        imageIndex: imageIndex,
+        editorDiv: editorDiv,
+        previewDiv: noteEntry.querySelector('.markdown-preview'),
+        content: content
+    };
+}
+
+// The link of an image as its source writes it: { url } (url null when it
+// has none), or null when the source does not have the image as the whole
+// text of a link of its own, which the image menu can then not edit
+function getMarkdownImageLink(img) {
+    var context = _mdImageSourceContext(img);
+    if (!context) return null;
+    var link = _mdGetMarkdownImageLinkAtIndex(context.content, context.imageIndex);
+    if (!link) return null;
+    // A link drawn around the image that is not its own ([text ![img](x)](url))
+    if (!link.url && img.closest('a[href], [data-live-href]')) return null;
+    return link;
+}
+
+// Wraps an image in a link to destination (made safe for Markdown already),
+// or takes it out of its link when destination is empty
+function setMarkdownImageLink(img, destination) {
+    var context = _mdImageSourceContext(img);
+    if (!context) return false;
+
+    var newContent = _mdSetMarkdownImageLinkAtIndex(context.content, context.imageIndex, destination || '');
+    if (newContent === null) {
+        console.warn('Could not find the markdown source image to link.');
+        return false;
+    }
+    if (newContent === context.content) return true;
+
+    persistMarkdownImageSourceChange(context.noteEntry, context.editorDiv, context.previewDiv, context.noteId, newContent);
+    return true;
+}
+
 function deleteMarkdownImage(img) {
     if (!img) return false;
 
@@ -652,6 +711,8 @@ window.deleteMarkdownExcalidrawImage = deleteMarkdownExcalidrawImage;
 window.toggleMarkdownImageBorder = toggleMarkdownImageBorder;
 window.resizeMarkdownImage = resizeMarkdownImage;
 window.deleteMarkdownImage = deleteMarkdownImage;
+window.getMarkdownImageLink = getMarkdownImageLink;
+window.setMarkdownImageLink = setMarkdownImageLink;
 window.toggleMarkdownCheckbox = toggleMarkdownCheckbox;
 window.navigateToEditorLine = navigateToEditorLine;
 window.setupPreviewInteractivity = setupPreviewInteractivity;

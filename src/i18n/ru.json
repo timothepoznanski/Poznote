@@ -2326,12 +2326,19 @@
     "remove_border": "Удалить рамку",
     "add_border_no_padding": "Добавить рамку без отступа",
     "remove_border_no_padding": "Удалить рамку без отступа",
+    "add_link": "Добавить ссылку",
+    "edit_link": "Изменить ссылку",
+    "remove_link": "Удалить ссылку",
     "delete_image": "Удалить изображение",
     "image_copied": "Изображение скопировано",
     "copy_failed": "Не удалось скопировать изображение.",
     "copy_blocked": "Браузер позволяет Poznote копировать изображения только по HTTPS.",
     "link_modal": {
-      "url_label": "Введите URL:"
+      "title_add": "Добавить ссылку на изображение",
+      "title_edit": "Изменить ссылку на изображение",
+      "url_label": "Введите URL:",
+      "url_placeholder": "https://www.example.com",
+      "description": "Щелчок по изображению открывает эту ссылку в новой вкладке."
     }
   },
   "backup_export": {

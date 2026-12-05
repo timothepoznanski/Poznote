@@ -2740,12 +2740,19 @@
     "remove_border": "移除边框",
     "add_border_no_padding": "添加边框（无内边距）",
     "remove_border_no_padding": "移除边框（无内边距）",
+    "add_link": "添加链接",
+    "edit_link": "编辑链接",
+    "remove_link": "移除链接",
     "delete_image": "删除图片",
     "image_copied": "图片已复制",
     "copy_failed": "无法复制图片。",
     "copy_blocked": "浏览器仅允许 Poznote 通过 HTTPS 复制图片。",
     "link_modal": {
-      "url_label": "输入 URL:"
+      "title_add": "向图片添加链接",
+      "title_edit": "编辑图片链接",
+      "url_label": "输入 URL:",
+      "url_placeholder": "https://www.example.com",
+      "description": "点击图片会在新标签页中打开此链接。"
     }
   },
   "backup_export": {

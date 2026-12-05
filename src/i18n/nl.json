@@ -2324,12 +2324,19 @@
     "remove_border": "Rand verwijderen",
     "add_border_no_padding": "Rand zonder opvulling toevoegen",
     "remove_border_no_padding": "Rand zonder opvulling verwijderen",
+    "add_link": "Link toevoegen",
+    "edit_link": "Link bewerken",
+    "remove_link": "Link verwijderen",
     "delete_image": "Afbeelding verwijderen",
     "image_copied": "Afbeelding gekopieerd",
     "copy_failed": "De afbeelding kon niet worden gekopieerd.",
     "copy_blocked": "De browser laat Poznote alleen afbeeldingen kopiëren via HTTPS.",
     "link_modal": {
-      "url_label": "Voer URL in:"
+      "title_add": "Link aan afbeelding toevoegen",
+      "title_edit": "Link van afbeelding bewerken",
+      "url_label": "Voer URL in:",
+      "url_placeholder": "https://www.example.com",
+      "description": "Een klik op de afbeelding opent deze link in een nieuw tabblad."
     }
   },
   "backup_export": {

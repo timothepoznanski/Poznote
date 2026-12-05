@@ -43,6 +43,28 @@
     flex: 0 0 auto;
 }
 
+/* Image link modal (js/note-image-actions.js): the address of an image's
+   link, the image menu's Add link / Edit link */
+#imageLinkModal .image-link-modal-label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+#imageLinkModal #imageLinkModalInput {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#imageLinkModal .image-link-modal-help {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--pz-text-muted);
+}
+
+#imageLinkModal .modal-buttons {
+    margin-top: 20px;
+}
+
 /* Link modal - wider for longer button texts */
 #linkModal .modal-content {
     max-width: 520px;

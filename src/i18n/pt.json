@@ -2745,12 +2745,19 @@
     "remove_border": "Remover Borda",
     "add_border_no_padding": "Adicionar Borda sem preenchimento",
     "remove_border_no_padding": "Remover Borda sem preenchimento",
+    "add_link": "Adicionar link",
+    "edit_link": "Editar link",
+    "remove_link": "Remover link",
     "delete_image": "Excluir Imagem",
     "image_copied": "Imagem copiada",
     "copy_failed": "Não foi possível copiar a imagem.",
     "copy_blocked": "O navegador só permite que o Poznote copie imagens via HTTPS.",
     "link_modal": {
-      "url_label": "Digite a URL:"
+      "title_add": "Adicionar link à imagem",
+      "title_edit": "Editar link da imagem",
+      "url_label": "Digite a URL:",
+      "url_placeholder": "https://www.exemplo.com",
+      "description": "Um clique na imagem abre este link numa nova aba."
     }
   },
   "backup_export": {

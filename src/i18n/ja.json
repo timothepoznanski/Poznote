@@ -2324,12 +2324,19 @@
     "remove_border": "枠線を外す",
     "add_border_no_padding": "余白なしの枠線を追加",
     "remove_border_no_padding": "余白なしの枠線を外す",
+    "add_link": "リンクを追加",
+    "edit_link": "リンクを編集",
+    "remove_link": "リンクを解除",
     "delete_image": "画像を削除",
     "image_copied": "画像をコピーしました",
     "copy_failed": "画像をコピーできませんでした。",
     "copy_blocked": "ブラウザーの制限により、Poznoteが画像をコピーできるのはHTTPS接続のときだけです。",
     "link_modal": {
-      "url_label": "URLを入力："
+      "title_add": "画像にリンクを追加",
+      "title_edit": "画像のリンクを編集",
+      "url_label": "URLを入力：",
+      "url_placeholder": "https://www.example.com",
+      "description": "画像をクリックすると、このリンクが新しいタブで開きます。"
     }
   },
   "backup_export": {

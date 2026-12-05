@@ -2324,12 +2324,19 @@
     "remove_border": "Elimina la vora",
     "add_border_no_padding": "Afegeix una vora sense farciment",
     "remove_border_no_padding": "Elimina la vora sense farciment",
+    "add_link": "Afegeix un enllaç",
+    "edit_link": "Edita l'enllaç",
+    "remove_link": "Elimina l'enllaç",
     "delete_image": "Suprimeix la imatge",
     "image_copied": "S'ha copiat la imatge",
     "copy_failed": "No s'ha pogut copiar la imatge.",
     "copy_blocked": "El navegador només permet que el Poznote copiï imatges amb HTTPS.",
     "link_modal": {
-      "url_label": "Introduïu l'URL:"
+      "title_add": "Afegiment d'un enllaç a la imatge",
+      "title_edit": "Edició de l'enllaç de la imatge",
+      "url_label": "Introduïu l'URL:",
+      "url_placeholder": "https://www.exemple.cat",
+      "description": "Un clic a la imatge obre aquest enllaç en una pestanya nova."
     }
   },
   "backup_export": {

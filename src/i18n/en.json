@@ -2324,12 +2324,19 @@
     "remove_border": "Remove border",
     "add_border_no_padding": "Add border without padding",
     "remove_border_no_padding": "Remove border without padding",
+    "add_link": "Add link",
+    "edit_link": "Edit link",
+    "remove_link": "Remove link",
     "delete_image": "Delete image",
     "image_copied": "Image copied",
     "copy_failed": "The image could not be copied.",
     "copy_blocked": "The browser only lets Poznote copy images over HTTPS.",
     "link_modal": {
-      "url_label": "Enter URL:"
+      "title_add": "Add link to image",
+      "title_edit": "Edit image link",
+      "url_label": "Enter URL:",
+      "url_placeholder": "https://www.example.com",
+      "description": "A click on the image opens this link in a new tab."
     }
   },
   "backup_export": {
