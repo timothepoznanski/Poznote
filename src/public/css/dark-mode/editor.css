@@ -8,20 +8,27 @@ html[data-theme='dark'] .notecard {
 }
 
 html[data-theme='dark'] .innernote {
-    background-color: var(--pz-bg);
     color: var(--pz-text);
 }
 
-/* Note header and toolbar - apply dark background immediately */
-html[data-theme='dark'] .note-header {
-    background-color: var(--pz-bg) !important;
-}
-
-html[data-theme='dark'] .note-edit-toolbar {
+/* No own background under a workspace background image, as in the light
+   theme: .innernote is positioned, so an opaque background paints over the
+   image layer (js/background-settings.js, z-index 0) and hid it, and the
+   sticky header sits above that layer too. */
+html[data-theme='dark'] body:not(.has-background-image) .innernote {
     background-color: var(--pz-bg);
 }
 
-html[data-theme='dark'] .note-header-spacer {
+/* Note header and toolbar - apply dark background immediately */
+html[data-theme='dark'] body:not(.has-background-image) .note-header {
+    background-color: var(--pz-bg) !important;
+}
+
+html[data-theme='dark'] body:not(.has-background-image) .note-edit-toolbar {
+    background-color: var(--pz-bg);
+}
+
+html[data-theme='dark'] body:not(.has-background-image) .note-header-spacer {
     background-color: var(--pz-bg);
 }
 
@@ -33,8 +40,13 @@ html[data-theme='dark'] .css-title {
 
 /* Note entry content */
 html[data-theme='dark'] .noteentry {
-    background-color: var(--pz-bg);
     color: var(--pz-text) !important;
+}
+
+/* Inside the positioned .innernote, so it would cover the workspace
+   background image too (transparent in the light theme). */
+html[data-theme='dark'] body:not(.has-background-image) .noteentry {
+    background-color: var(--pz-bg);
 }
 
 html[data-theme='dark'] .note-scroll-edge-btn,

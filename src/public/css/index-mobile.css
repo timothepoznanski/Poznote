@@ -513,7 +513,9 @@ body.mobile-formatting-toolbar-active .color-palette-popup .color-swatch-none {
 
 body.mobile-formatting-toolbar-active.has-background-image #right_col .note-header,
 body.mobile-keyboard-open.has-background-image #right_col .note-header {
-    background: rgba(var(--pz-highlight-rgb), 0.96);
+    /* The page colour, so a dark theme gets a dark header (the highlight
+       channel is white there, or green in Terminal). */
+    background: color-mix(in srgb, var(--pz-bg) 96%, transparent);
 }
 
 .save-indicator {
