@@ -242,7 +242,6 @@
     "note_changed": "Diese Notiz wurde ausserhalb dieses Tabs geändert.",
     "note_changed_unsaved": "Diese Notiz wurde ausserhalb dieses Tabs geändert, während hier nicht gespeicherte Änderungen vorliegen.",
     "note_removed": "Diese Notiz wurde ausserhalb dieses Tabs gelöscht oder in den Papierkorb verschoben.",
-    "note_refreshed": "Mit den ausserhalb dieses Tabs vorgenommenen Änderungen aktualisiert.",
     "note_merged": "Mit den ausserhalb dieses Tabs vorgenommenen Änderungen zusammengeführt.",
     "note_changed_conflict": "Diese Notiz wurde ausserhalb dieses Tabs geändert, während Sie hier ungespeicherte Änderungen haben. Die beiden Änderungen überschneiden sich und konnten nicht automatisch zusammengeführt werden."
   },

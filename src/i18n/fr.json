@@ -5038,7 +5038,7 @@
     "keep_mine": "Garder ma version",
     "discard_confirm": "Recharger va abandonner les modifications faites ici. Continuer ?",
     "discard_title": "Abandonner les modifications non enregistrées ?",
-    "note_refreshed": "Actualisée avec les modifications faites en dehors de cet onglet.",
+    "note_refreshed": "Actualisation en cours car la note a été modifiée ailleurs...",
     "note_merged": "Fusionnée avec les modifications faites en dehors de cet onglet.",
     "note_changed_conflict": "Cette note a été modifiée en dehors de cet onglet alors que vous avez des modifications non enregistrées ici. Les deux séries de modifications se chevauchent, elles n'ont pas pu être fusionnées automatiquement."
   },

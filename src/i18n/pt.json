@@ -4934,7 +4934,7 @@
     "keep_mine": "Manter a minha versão",
     "discard_confirm": "Recarregar vai descartar as alterações que você fez aqui. Continuar?",
     "discard_title": "Descartar alterações não salvas?",
-    "note_refreshed": "Atualizada com as alterações feitas fora desta aba.",
+    "note_refreshed": "Atualizando porque a nota foi alterada em outro lugar...",
     "note_merged": "Fundida com as alterações feitas fora deste separador.",
     "note_changed_conflict": "Esta nota foi modificada fora deste separador enquanto tem alterações por guardar aqui. Os dois conjuntos de alterações sobrepõem-se, pelo que não puderam ser fundidos automaticamente."
   },

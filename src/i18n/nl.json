@@ -4554,7 +4554,7 @@
     "keep_mine": "Mijn versie behouden",
     "discard_confirm": "Opnieuw laden verwijdert de wijzigingen die je hier hebt gemaakt. Doorgaan?",
     "discard_title": "Niet-opgeslagen wijzigingen verwerpen?",
-    "note_refreshed": "Vernieuwd met wijzigingen die buiten dit tabblad zijn gemaakt.",
+    "note_refreshed": "Bezig met vernieuwen omdat de notitie elders is gewijzigd...",
     "note_merged": "Samengevoegd met wijzigingen die buiten dit tabblad zijn gemaakt.",
     "note_changed_conflict": "Deze notitie is buiten dit tabblad gewijzigd terwijl je hier niet-opgeslagen wijzigingen hebt. De twee sets wijzigingen overlappen, dus ze konden niet automatisch worden samengevoegd."
   },

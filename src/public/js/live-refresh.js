@@ -32,6 +32,9 @@
     var MIN_POLL_GAP_MS = 800;
     var LOCAL_WRITE_REBASE_DELAY_MS = 300;
     var NOTICE_DURATION_MS = 4000;
+    // The plain "refreshed" notice goes sooner than the notices that explain
+    // something (merge, lock, save).
+    var REFRESHED_NOTICE_DURATION_MS = 1500;
 
     var treeBaseline = null;
     var treeWorkspace = null;
@@ -1042,7 +1045,7 @@
         var notice = document.createElement('div');
         notice.className = 'note-external-change-banner is-notice';
         notice.setAttribute('role', 'status');
-        notice.textContent = text || t('live_refresh.note_refreshed', {}, 'Refreshed with changes made outside this tab.');
+        notice.textContent = text || t('live_refresh.note_refreshed', {}, 'Refreshing because the note was changed elsewhere...');
         insertBanner(card, notice);
         window.setTimeout(function () {
             notice.style.opacity = '0';
@@ -1051,7 +1054,7 @@
                     notice.parentNode.removeChild(notice);
                 }
             }, 450);
-        }, NOTICE_DURATION_MS);
+        }, text ? NOTICE_DURATION_MS : REFRESHED_NOTICE_DURATION_MS);
     }
 
     function onNoteLoaded(event) {

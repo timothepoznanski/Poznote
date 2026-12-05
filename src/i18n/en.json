@@ -4554,7 +4554,7 @@
     "keep_mine": "Keep my version",
     "discard_confirm": "Reloading will discard the changes you made here. Continue?",
     "discard_title": "Discard unsaved changes?",
-    "note_refreshed": "Refreshed with changes made outside this tab.",
+    "note_refreshed": "Refreshing because the note was changed elsewhere...",
     "note_merged": "Merged with changes made outside this tab.",
     "note_changed_conflict": "This note was modified outside this tab while you have unsaved changes here. The two sets of changes overlap, so they could not be merged automatically."
   },

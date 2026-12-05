@@ -4934,7 +4934,7 @@
     "keep_mine": "Conservar mi versión",
     "discard_confirm": "Al recargar se descartarán los cambios que hiciste aquí. ¿Continuar?",
     "discard_title": "¿Descartar los cambios sin guardar?",
-    "note_refreshed": "Actualizada con los cambios hechos fuera de esta pestaña.",
+    "note_refreshed": "Actualizando porque la nota se modificó en otro lugar...",
     "note_merged": "Fusionada con los cambios hechos fuera de esta pestaña.",
     "note_changed_conflict": "Esta nota se modificó fuera de esta pestaña mientras tienes cambios sin guardar aquí. Los dos conjuntos de cambios se solapan, por lo que no se pudieron fusionar automáticamente."
   },

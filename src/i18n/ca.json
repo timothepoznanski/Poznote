@@ -4554,7 +4554,7 @@
     "keep_mine": "Conserva la meva versió",
     "discard_confirm": "Si torneu a carregar, es descartaran els canvis que heu fet aquí. Voleu continuar?",
     "discard_title": "Voleu descartar els canvis no desats?",
-    "note_refreshed": "S'ha actualitzat amb els canvis fets fora d'aquesta pestanya.",
+    "note_refreshed": "S'està actualitzant perquè la nota s'ha modificat en un altre lloc...",
     "note_merged": "S'ha combinat amb els canvis fets fora d'aquesta pestanya.",
     "note_changed_conflict": "Aquesta nota s'ha modificat fora d'aquesta pestanya mentre teníeu canvis no desats aquí. Els dos conjunts de canvis se superposen i no s'han pogut combinar automàticament."
   },

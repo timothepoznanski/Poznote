@@ -5030,7 +5030,7 @@
     "keep_mine": "保留我的版本",
     "discard_confirm": "重新加载将丢弃你在这里所做的更改。是否继续？",
     "discard_title": "放弃未保存的更改？",
-    "note_refreshed": "已更新为本标签页之外所做的更改。",
+    "note_refreshed": "笔记已在其他地方修改，正在更新...",
     "note_merged": "已与此标签页之外所做的更改合并。",
     "note_changed_conflict": "此笔记在此标签页之外被修改，而您在此处有未保存的更改。两组更改相互重叠，无法自动合并。"
   },
