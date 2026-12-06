@@ -2512,6 +2512,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "S'han importat {{count}} notes del ZIP a l'espai de treball «{{workspace}}», carpeta «{{folder}}».",
       "notes_imported_with_folders": "S'han importat {{count}} notes i s'han creat {{folders}} carpetes a l'espai de treball «{{workspace}}».",
+      "zip_attachments_imported": "{{count}} fitxer(s) adjunt(s) importat(s).",
       "pdf_notes_created": "S'han importat {{count}} fitxers PDF com a notes, cadascun adjunt a una nota amb el nom del fitxer."
     },
     "skipped_attachments": {

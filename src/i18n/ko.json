@@ -2512,6 +2512,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "노트 {{count}}개를 ZIP에서 작업 공간 \"{{workspace}}\", 폴더 \"{{folder}}\"로 가져왔습니다.",
       "notes_imported_with_folders": "노트 {{count}}개를 가져오고 작업 공간 \"{{workspace}}\"에 폴더 {{folders}}개를 생성했습니다.",
+      "zip_attachments_imported": "첨부 파일 {{count}}개를 가져왔습니다.",
       "pdf_notes_created": "PDF 파일 {{count}}개를 노트로 가져왔습니다. 각 파일은 해당 파일명을 제목으로 하는 노트에 첨부되었습니다."
     },
     "skipped_attachments": {

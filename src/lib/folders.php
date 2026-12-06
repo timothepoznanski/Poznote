@@ -6,6 +6,47 @@
  */
 
 /**
+ * What is wrong with a folder name, or null: the rule every way of creating
+ * a folder applies (the folder API, a note created with a folder path, the
+ * assistant). An error text in English, as the API returns it.
+ */
+function poznoteFolderNameError(string $segment): ?string {
+    $segment = trim($segment);
+    if ($segment === '') return 'Folder name is required';
+    if (strlen($segment) > 255) return 'Folder name too long (max 255 characters)';
+    foreach (['/', '\\', ':', '*', '?', '"', '<', '>', '|'] as $char) {
+        if (strpos($segment, $char) !== false) {
+            return "Folder name contains forbidden character: $char";
+        }
+    }
+    if (in_array($segment, ['Favorites', 'Tags', 'Trash', 'Public'], true)) {
+        return 'Cannot create folder with reserved name: ' . $segment;
+    }
+    if ($segment === '.' || $segment === '..') {
+        return 'Invalid folder name';
+    }
+    return null;
+}
+
+/**
+ * The error of the first folder name of a path that is refused, or null.
+ * Only for the folders a path would create: one that already exists was
+ * accepted when it was made.
+ */
+function poznoteFolderPathError(string $folderPath): ?string {
+    foreach (explode('/', $folderPath) as $segment) {
+        if (trim($segment) === '') {
+            continue;
+        }
+        $error = poznoteFolderNameError($segment);
+        if ($error !== null) {
+            return $error;
+        }
+    }
+    return null;
+}
+
+/**
  * Get the complete folder path including parent folders
  * @param int $folder_id The folder ID
  * @param PDO $con Database connection
@@ -205,7 +246,8 @@ function resolveFolderPathToId($workspace, $folderPath, $createIfMissing = false
     }
     
     $parentId = null;
-    foreach ($segments as $seg) {
+    $validatedRest = false;
+    foreach ($segments as $index => $seg) {
         $sql = "SELECT id FROM folders WHERE name = ? AND workspace = ?";
         $params = [$seg, $workspace];
         if ($parentId === null) {
@@ -222,6 +264,16 @@ function resolveFolderPathToId($workspace, $folderPath, $createIfMissing = false
         if ($row) {
             $parentId = (int)$row['id'];
         } elseif ($createIfMissing) {
+            // Everything from here on is created: refuse before creating any
+            // of it if one of the names would be refused by the folder API
+            if (!$validatedRest) {
+                foreach (array_slice($segments, $index) as $restSegment) {
+                    if (poznoteFolderNameError($restSegment) !== null) {
+                        return null;
+                    }
+                }
+                $validatedRest = true;
+            }
             // Create the folder segment
             $stmt = $con->prepare("INSERT INTO folders (name, workspace, parent_id, created) VALUES (?, ?, ?, datetime('now'))");
             $stmt->execute([$seg, $workspace, $parentId]);

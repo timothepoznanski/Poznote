@@ -2512,6 +2512,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "ZIPから{{count}}件のノートを、ワークスペース「{{workspace}}」のフォルダー「{{folder}}」にインポートしました。",
       "notes_imported_with_folders": "ワークスペース「{{workspace}}」に{{count}}件のノートをインポートし、{{folders}}件のフォルダーを作成しました。",
+      "zip_attachments_imported": "{{count}} 件の添付ファイルをインポートしました。",
       "pdf_notes_created": "{{count}}件のPDFファイルをノートとしてインポートしました。各ファイルは、ファイル名を付けたノートに添付されています。"
     },
     "skipped_attachments": {

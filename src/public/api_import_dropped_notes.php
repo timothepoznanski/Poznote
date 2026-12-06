@@ -66,6 +66,11 @@ if ($folder !== null && in_array($folder, $systemFolders, true)) {
     exit;
 }
 
+// The folder is passed by id from here on: two folders can share a name
+if ($folder !== null) {
+    $folder = 'id:' . $folderId;
+}
+
 try {
     $isZip = count($_FILES['files']['name']) === 1
         && preg_match('/\.zip$/i', (string)$_FILES['files']['name'][0]);

@@ -2514,6 +2514,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "Импортировано {{count}} заметок из ZIP в рабочее пространство \"{{workspace}}\", папку \"{{folder}}\".",
       "notes_imported_with_folders": "Импортировано заметок: {{count}}, создано папок: {{folders}} в рабочем пространстве «{{workspace}}».",
+      "zip_attachments_imported": "Импортировано вложений: {{count}}.",
       "pdf_notes_created": "PDF-файлов импортировано как заметки: {{count}}. Каждый прикреплён к заметке с именем файла."
     },
     "skipped_attachments": {
