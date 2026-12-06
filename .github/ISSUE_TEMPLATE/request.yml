@@ -1,32 +1,29 @@
 
-name: 📝 Issue / Feature request
-description: Report a bug or suggest an improvement
+name: Issue
+description: Report a bug
 body:
   - type: markdown
     attributes:
       value: |
-        ### 👋 A little note before posting
-
+      
         Hi! I'm Tim, the developer behind Poznote. 😊
-
         Just a friendly reminder that **there's a real human being behind this project**, working on it in his free time.
-
-        I love receiving suggestions and improving Poznote, but sometimes requests come without even a "Hello" or a "Thanks", and after implementing them, I never hear back.
 
         I'm not asking for much:
 
-        - 🔄 **Make sure you're on the latest version** before posting (you can check it in Settings > About). What you're about to report may already be fixed or added.
-        - 👋 **Say hello and be polite.** I'm a person, not a support bot.
-        - 💬 **Please follow up.** If I've fixed something or implemented your suggestion, let me know if it works for you. A simple "Thank you" means a lot!
-        - ✅ **Close your own issues** once you're happy with the solution.
+        - **Make sure you're on the latest version** before posting (you can check it in Settings > About). What you're about to report may already be fixed.
+        - **Say hello, thanks and be polite.** I'm a person, not a support bot.
+        - **Please follow up.** If I've fixed something, let me know if it works for you. A simple "Thank you" means a lot!
+        - **Close your own issues** once you're happy with the solution.
+        - **Open only issues here.** Use Github discussions for requests and suggestions.
 
-        Thanks for understanding and being part of Poznote!
+        Thanks!
 
   - type: textarea
     id: request
     attributes:
-      label: 📝 Your request
-      description: Describe your bug, question, or suggestion.
-      placeholder: "Hello! I'd like to suggest..."
+      label: The issue
+      description: Describe your bug.
+      placeholder: "Hello! I would like to report an issue with..."
     validations:
       required: true
