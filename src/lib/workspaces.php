@@ -593,3 +593,233 @@ function poznoteResolveWorkspaceScope(PDO $con, array $params, string $fallbackW
 
     return $scope;
 }
+
+/**
+ * The settings named after a workspace, among $keys: background_opacity_<name>,
+ * speed_dial_boards_<name> and speed_dial_background_opacity_<name>, the last
+ * one also followed by "_" and a speed dial board. The name sits in the key
+ * with no separator of its own, so "Team" must not take the keys of a
+ * remaining "Team_B": a key goes to the longest workspace name it fits.
+ *
+ * @param string[] $keys
+ * @param string[] $otherWorkspaces The workspaces that remain.
+ * @return string[]
+ */
+function poznoteWorkspaceSettingKeys(array $keys, string $name, array $otherWorkspaces): array {
+    $exact = ['background_opacity_', 'speed_dial_boards_'];
+    $boards = 'speed_dial_background_opacity_';
+    $owned = [];
+    foreach ($keys as $key) {
+        foreach ($exact as $prefix) {
+            if ($key === $prefix . $name) {
+                $owned[] = $key;
+                continue 2;
+            }
+        }
+        if (strncmp($key, $boards, strlen($boards)) !== 0) {
+            continue;
+        }
+        $rest = substr($key, strlen($boards));
+        $fits = function (string $workspace) use ($rest): bool {
+            return $rest === $workspace || strncmp($rest, $workspace . '_', strlen($workspace) + 1) === 0;
+        };
+        if (!$fits($name)) {
+            continue;
+        }
+        foreach ($otherWorkspaces as $other) {
+            if (strlen($other) > strlen($name) && $fits($other)) {
+                continue 2;
+            }
+        }
+        $owned[] = $key;
+    }
+    return $owned;
+}
+
+/**
+ * What a deleted workspace leaves behind in the account, removed by both
+ * ways of deleting one (Settings > Workspaces, DELETE /api/v1/workspaces):
+ * the settings named after it (poznoteWorkspaceSettingKeys()), its entry in diary_templates
+ * and its background pictures. Call it once the workspaces row is gone.
+ *
+ * The background folder name is derived from the workspace name and two
+ * names can give the same folder ("a b" and "a_b"): it is kept while a
+ * remaining workspace still uses it.
+ */
+function poznoteForgetDeletedWorkspace(PDO $con, int $userId, string $name, ?int $workspaceId): void {
+    try {
+        $keys = $con->query("SELECT key FROM settings WHERE key LIKE 'background\\_opacity\\_%' ESCAPE '\\'
+                             OR key LIKE 'speed\\_dial\\_%' ESCAPE '\\'")->fetchAll(PDO::FETCH_COLUMN);
+        $remaining = $con->query('SELECT name FROM workspaces')->fetchAll(PDO::FETCH_COLUMN);
+        $owned = poznoteWorkspaceSettingKeys(array_map('strval', $keys), $name, array_map('strval', $remaining));
+        if ($owned !== []) {
+            $delete = $con->prepare('DELETE FROM settings WHERE key = ?');
+            foreach ($owned as $key) {
+                $delete->execute([$key]);
+            }
+        }
+    } catch (Exception $e) {
+        error_log('poznoteForgetDeletedWorkspace: settings: ' . $e->getMessage());
+    }
+
+    if ($workspaceId !== null && function_exists('parseDiaryTemplates')) {
+        try {
+            $stmt = $con->prepare('SELECT value FROM settings WHERE key = ?');
+            $stmt->execute(['diary_templates']);
+            $templates = parseDiaryTemplates((string)$stmt->fetchColumn());
+            if (isset($templates[$workspaceId])) {
+                unset($templates[$workspaceId]);
+                $con->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+                    ->execute(['diary_templates', $templates ? json_encode((object)$templates) : '']);
+            }
+        } catch (Exception $e) {
+            error_log('poznoteForgetDeletedWorkspace: diary template: ' . $e->getMessage());
+        }
+    }
+
+    if ($userId <= 0) {
+        return;
+    }
+    $segment = getWorkspaceBackgroundSegment($name);
+    try {
+        foreach ($con->query('SELECT name FROM workspaces')->fetchAll(PDO::FETCH_COLUMN) as $remaining) {
+            if (getWorkspaceBackgroundSegment((string)$remaining) === $segment) {
+                return;
+            }
+        }
+    } catch (Exception $e) {
+        return;
+    }
+    $dir = dirname(__DIR__) . '/data/users/' . $userId . '/backgrounds/' . $segment;
+    if (is_dir($dir)) {
+        foreach (glob($dir . '/*') ?: [] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+        @rmdir($dir);
+    }
+}
+
+/**
+ * Deletes a workspace for good, with everything it holds: its notes (trashed
+ * ones included) with their files, attachments and snapshots, its folders
+ * and the pictures of their Kanban boards, the public links of both, the
+ * shares of the workspace with other accounts, the settings named after it,
+ * its diary template and its background. The one way of deleting a
+ * workspace, used by Settings > Workspaces and DELETE /api/v1/workspaces.
+ * The caller checks that the workspace exists and is not the last one.
+ *
+ * @param int $dataUserId Account whose data folder holds the pictures.
+ * @param int $ownerUserId Account the workspace shares are recorded under.
+ * @return array{notes_deleted:int, next_workspace:string}
+ */
+function poznoteDeleteWorkspaceForGood(PDO $con, string $name, int $dataUserId, int $ownerUserId): array {
+    require_once __DIR__ . '/../users/db_master.php';
+    require_once __DIR__ . '/kanban-background.php';
+
+    $settings = ['default_workspace' => null, 'last_opened_workspace' => null];
+    try {
+        $settingsStmt = $con->prepare('SELECT key, value FROM settings WHERE key IN (?, ?)');
+        $settingsStmt->execute(['default_workspace', 'last_opened_workspace']);
+        while ($row = $settingsStmt->fetch(PDO::FETCH_ASSOC)) {
+            $settings[$row['key']] = $row['value'];
+        }
+    } catch (Exception $e) {
+        error_log('poznoteDeleteWorkspaceForGood: settings: ' . $e->getMessage());
+    }
+
+    $otherWs = $con->prepare('SELECT name FROM workspaces WHERE name != ? ORDER BY name LIMIT 1');
+    $otherWs->execute([$name]);
+    $nextWorkspace = (string)$otherWs->fetchColumn();
+
+    // Files, attachments and snapshots of every note, trashed ones included
+    $selectEntries = $con->prepare('SELECT id, attachments, type FROM entries WHERE workspace = ?');
+    $selectEntries->execute([$name]);
+    $entries = $selectEntries->fetchAll(PDO::FETCH_ASSOC);
+    $entriesPath = rtrim((string)getEntriesPath(), DIRECTORY_SEPARATOR);
+    foreach ($entries as $entry) {
+        $id = (int)($entry['id'] ?? 0);
+        if ($id <= 0) {
+            continue;
+        }
+        deleteNoteFilesForGood($id, $entry['attachments'] ?? '');
+        // Both extensions, in case the type changed
+        foreach (['.md', '.html'] as $extension) {
+            $file = $entriesPath . DIRECTORY_SEPARATOR . $id . $extension;
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+    }
+
+    // Free the note and folder share tokens in the master registry before the
+    // rows go (ON DELETE CASCADE only removes the shared_notes / shared_folders rows)
+    try {
+        $tokStmt = $con->prepare('SELECT sn.note_id FROM shared_notes sn JOIN entries e ON e.id = sn.note_id WHERE e.workspace = ?');
+        $tokStmt->execute([$name]);
+        unregisterSharedLinksForNotes($con, $tokStmt->fetchAll(PDO::FETCH_COLUMN));
+        $tokStmt = $con->prepare('SELECT sf.folder_id FROM shared_folders sf JOIN folders f ON f.id = sf.folder_id WHERE f.workspace = ?');
+        $tokStmt->execute([$name]);
+        unregisterSharedLinksForFolders($con, $tokStmt->fetchAll(PDO::FETCH_COLUMN));
+    } catch (Exception $e) {
+        error_log('poznoteDeleteWorkspaceForGood: share links: ' . $e->getMessage());
+    }
+
+    $con->prepare('DELETE FROM entries WHERE workspace = ?')->execute([$name]);
+
+    // Files left in the entries folder by a missing or inconsistent row:
+    // <id>.md / <id>.html with no note of that id any more
+    try {
+        if ($entriesPath !== '' && is_dir($entriesPath)) {
+            $checkStmt = $con->prepare('SELECT COUNT(*) FROM entries WHERE id = ?');
+            foreach (scandir($entriesPath) ?: [] as $file) {
+                if (!is_string($file) || !preg_match('/^(\d+)\.(?:md|html)$/', $file, $m)) {
+                    continue;
+                }
+                $checkStmt->execute([$m[1]]);
+                if ((int)$checkStmt->fetchColumn() === 0) {
+                    @unlink($entriesPath . DIRECTORY_SEPARATOR . $file);
+                }
+            }
+        }
+    } catch (Exception $e) {
+        error_log('poznoteDeleteWorkspaceForGood: orphan files: ' . $e->getMessage());
+    }
+
+    // Folders, and the pictures of their Kanban boards
+    try {
+        $folderIdsStmt = $con->prepare('SELECT id FROM folders WHERE workspace = ?');
+        $folderIdsStmt->execute([$name]);
+        $folderIds = $folderIdsStmt->fetchAll(PDO::FETCH_COLUMN);
+        $con->prepare('DELETE FROM folders WHERE workspace = ?')->execute([$name]);
+        poznoteForgetKanbanBackgrounds($con, $dataUserId, $folderIds);
+    } catch (Exception $e) {
+        error_log('poznoteDeleteWorkspaceForGood: folders: ' . $e->getMessage());
+    }
+
+    // The accounts it was shared with lose it (master.db workspace_shares)
+    deleteWorkspaceShares($ownerUserId, $name);
+
+    try {
+        if ($settings['default_workspace'] === $name) {
+            // Back to "never chose", which opens each browser's own last
+            // workspace (issue #1825)
+            $con->prepare('DELETE FROM settings WHERE key = ?')->execute(['default_workspace']);
+        }
+        if ($settings['last_opened_workspace'] === $name && $nextWorkspace !== '') {
+            $con->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')->execute(['last_opened_workspace', $nextWorkspace]);
+        }
+    } catch (Exception $e) {
+        error_log('poznoteDeleteWorkspaceForGood: workspace settings: ' . $e->getMessage());
+    }
+
+    $idStmt = $con->prepare('SELECT id FROM workspaces WHERE name = ?');
+    $idStmt->execute([$name]);
+    $workspaceId = $idStmt->fetchColumn();
+    $con->prepare('DELETE FROM workspaces WHERE name = ?')->execute([$name]);
+
+    poznoteForgetDeletedWorkspace($con, $dataUserId, $name, $workspaceId !== false ? (int)$workspaceId : null);
+
+    return ['notes_deleted' => count($entries), 'next_workspace' => $nextWorkspace];
+}

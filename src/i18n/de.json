@@ -872,10 +872,6 @@
       "renamed": "Arbeitsbereich in allen Notizen und Labels umbenannt",
       "notes_moved_to": "Notizen verschoben nach {{target}}"
     },
-    "confirm_delete": {
-      "title": "Arbeitsbereich löschen bestätigen",
-      "message": "Arbeitsbereich \"{{workspace}}\" löschen? Notizen werden in den Startup-Arbeitsbereich verschoben."
-    },
     "share": {
       "actions": {
         "enable": "Teilen",

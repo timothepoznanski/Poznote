@@ -518,10 +518,6 @@
       "error_prefix": "Error: {{error}}",
       "unknown_error": "Error desconegut"
     },
-    "confirm_delete": {
-      "message": "Voleu suprimir l'espai de treball «{{workspace}}»? Les notes es mouran a l'espai de treball per defecte.",
-      "title": "Confirmeu la supressió de l'espai de treball"
-    },
     "default": {
       "description_1": "Trieu quin espai de treball s'obre quan inicieu el Poznote.",
       "last_opened": "Últim espai de treball obert (tots els dispositius)",

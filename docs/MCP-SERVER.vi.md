@@ -118,7 +118,7 @@ Một tab Poznote đang mở trong trình duyệt sẽ nhận biết các thay �
 - `delete_folder`: Xóa một thư mục và chuyển các ghi chú bên trong vào thùng rác
 - `create_workspace`: Tạo một workspace mới
 - `rename_workspace`: Đổi tên một workspace hiện có
-- `delete_workspace`: Xóa một workspace (không thể xóa workspace cuối cùng)
+- `delete_workspace`: Xóa vĩnh viễn một workspace cùng ghi chú và thư mục của nó (không thể xóa workspace cuối cùng)
 - `get_git_sync_status`: Lấy trạng thái hiện tại của đồng bộ Git (GitHub/GitLab/Forgejo)
 - `git_push`: Buộc đẩy (force push) các ghi chú cục bộ lên kho lưu trữ Git đã cấu hình
 - `git_pull`: Buộc kéo (force pull) các ghi chú từ kho lưu trữ Git đã cấu hình

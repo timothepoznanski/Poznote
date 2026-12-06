@@ -872,10 +872,6 @@
       "renamed": "Espace de travail renommé pour les notes et libellés",
       "notes_moved_to": "Notes déplacées vers {{target}}"
     },
-    "confirm_delete": {
-      "title": "Confirmer la suppression de l’espace de travail",
-      "message": "Supprimer l'espace de travail \"{{workspace}}\" ? Les notes seront déplacées vers le workspace de démarrage."
-    },
     "share": {
       "actions": {
         "enable": "Partager",

@@ -872,10 +872,6 @@
       "renamed": "Espacio de trabajo renombrado en notas y etiquetas",
       "notes_moved_to": "Notas movidas a {{target}}"
     },
-    "confirm_delete": {
-      "title": "Confirmar eliminación de espacio de trabajo",
-      "message": "Eliminar espacio de trabajo \"{{workspace}}\"? Las notas serán movidas al espacio de trabajo de inicio."
-    },
     "share": {
       "actions": {
         "enable": "Compartir",

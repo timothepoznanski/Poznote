@@ -118,7 +118,7 @@ MCPサーバーは、AIアシスタントとPoznoteインスタンスのあい�
 - `delete_folder`：フォルダーを削除し、中のノートをゴミ箱に移動
 - `create_workspace`：新しいワークスペースを作成
 - `rename_workspace`：既存のワークスペースの名前を変更
-- `delete_workspace`：ワークスペースを削除（最後の1つは削除できない）
+- `delete_workspace`：ワークスペースをノートとフォルダーごと完全に削除（最後の1つは削除できない）
 - `get_git_sync_status`：Git同期（GitHub/GitLab/Forgejo）の現在の状態を取得
 - `git_push`：ローカルのノートを、設定したGitリポジトリに強制的にプッシュ
 - `git_pull`：設定したGitリポジトリから、ノートを強制的にプル

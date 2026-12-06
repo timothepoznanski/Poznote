@@ -118,7 +118,7 @@ Un onglet Poznote ouvert dans le navigateur prend en compte les modifications fa
 - `delete_folder` : supprimer un dossier et mettre ses notes à la corbeille
 - `create_workspace` : créer un espace de travail
 - `rename_workspace` : renommer un espace de travail existant
-- `delete_workspace` : supprimer un espace de travail (impossible de supprimer le dernier)
+- `delete_workspace` : supprimer définitivement un espace de travail avec ses notes et ses dossiers (impossible de supprimer le dernier)
 - `get_git_sync_status` : obtenir l'état actuel de la synchronisation Git (GitHub/GitLab/Forgejo)
 - `git_push` : forcer l'envoi des notes locales vers le dépôt Git configuré
 - `git_pull` : forcer la récupération des notes depuis le dépôt Git configuré

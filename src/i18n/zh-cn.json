@@ -871,10 +871,6 @@
       "renamed": "笔记和标签中的工作区已重命名",
       "notes_moved_to": "笔记已移动到 {{target}}"
     },
-    "confirm_delete": {
-      "title": "确认删除工作区",
-      "message": "删除工作区 \"{{workspace}}\"？笔记将被移动到启动工作区。"
-    },
     "share": {
       "actions": {
         "enable": "共享",

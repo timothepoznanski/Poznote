@@ -57,3 +57,34 @@ function poznoteKanbanBackgroundEditable(): bool {
     }
     return !function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser();
 }
+
+/**
+ * Removes the pictures and opacities of boards whose folders were deleted
+ * for good (the folders of a workspace deleted from Settings). A folder
+ * deleted on its own keeps them, since that can be undone; a folder id is
+ * never handed out again, so nothing else would ever show them.
+ *
+ * @param int[] $folderIds
+ */
+function poznoteForgetKanbanBackgrounds(PDO $con, int $userId, array $folderIds): void {
+    $delete = $con->prepare('DELETE FROM settings WHERE key = ?');
+    $dir = $userId > 0 ? poznoteKanbanBackgroundDir($userId) : null;
+    foreach ($folderIds as $folderId) {
+        $folderId = (int)$folderId;
+        if ($folderId <= 0) {
+            continue;
+        }
+        try {
+            $delete->execute(['kanban_background_opacity_' . $folderId]);
+        } catch (Exception $e) {
+            error_log('poznoteForgetKanbanBackgrounds: ' . $e->getMessage());
+        }
+        if ($dir !== null) {
+            foreach (glob($dir . '/' . poznoteKanbanBackgroundPrefix($folderId) . '.*') ?: [] as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        }
+    }
+}

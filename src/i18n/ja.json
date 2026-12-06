@@ -518,10 +518,6 @@
       "error_prefix": "エラー：{{error}}",
       "unknown_error": "不明なエラー"
     },
-    "confirm_delete": {
-      "message": "ワークスペース「{{workspace}}」を削除しますか？ノートは既定のワークスペースに移動されます。",
-      "title": "ワークスペースの削除の確認"
-    },
     "default": {
       "description_1": "Poznoteを起動したときに開くワークスペースを選択します。",
       "last_opened": "最後に開いたワークスペース（すべての端末）",

@@ -4650,8 +4650,13 @@ def rename_workspace(current_name: str, new_name: str, user_id: Optional[int] = 
 
 @_tool()
 def delete_workspace(name: str, user_id: Optional[int] = None) -> str:
-    """Delete a workspace (cannot delete the last remaining workspace)
-    
+    """Delete a workspace for good (cannot delete the last remaining workspace).
+
+    Everything it holds is erased and cannot be restored: its notes (trashed
+    ones included) with their attachments and snapshots, its folders, their
+    public links, and its shares with other accounts. Ask the user before
+    calling this. The result counts the notes deleted (notes_deleted).
+
     Args:
         name: Name of the workspace to delete
         user_id: User profile ID to access (optional, overrides default)
@@ -4660,13 +4665,16 @@ def delete_workspace(name: str, user_id: Optional[int] = None) -> str:
     if err:
         return err
     try:
-        success = client.delete_workspace(name, user_id=user_id)
+        result = client.delete_workspace(name, user_id=user_id)
     except Exception as exc:
         return _api_error_json(exc)
     # The set of workspaces changed, so a remembered default may be stale.
     _forget_default_workspace()
-    if success:
-        return json.dumps({"success": True, "message": f"Workspace '{name}' deleted"}, indent=2, ensure_ascii=False)
+    if result.get("success"):
+        answer = {"success": True, "message": f"Workspace '{name}' deleted"}
+        if "notes_deleted" in result:
+            answer["notes_deleted"] = result["notes_deleted"]
+        return json.dumps(answer, indent=2, ensure_ascii=False)
     else:
         return json.dumps({"error": f"Failed to delete workspace '{name}'"}, ensure_ascii=False)
 

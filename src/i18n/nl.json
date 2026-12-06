@@ -518,10 +518,6 @@
       "error_prefix": "Fout: {{error}}",
       "unknown_error": "Onbekende fout"
     },
-    "confirm_delete": {
-      "message": "Werkruimte \"{{workspace}}\" verwijderen? De notities worden naar de standaardwerkruimte verplaatst.",
-      "title": "Verwijderen van werkruimte bevestigen"
-    },
     "default": {
       "description_1": "Kies welke werkruimte opent als je Poznote start.",
       "last_opened": "Laatst geopende werkruimte (alle apparaten)",

@@ -118,7 +118,7 @@ Uma aba do Poznote aberta no navegador recebe as alterações feitas via MCP em 
 - `delete_folder`: exclui uma pasta e move as notas dela para a lixeira
 - `create_workspace`: cria um novo espaço de trabalho
 - `rename_workspace`: renomeia um espaço de trabalho existente
-- `delete_workspace`: exclui um espaço de trabalho (não é possível excluir o último)
+- `delete_workspace`: exclui definitivamente um espaço de trabalho com as suas notas e pastas (não é possível excluir o último)
 - `get_git_sync_status`: obtém o status atual da sincronização Git (GitHub/GitLab/Forgejo)
 - `git_push`: força o envio das notas locais para o repositório Git configurado
 - `git_pull`: força o recebimento das notas do repositório Git configurado
