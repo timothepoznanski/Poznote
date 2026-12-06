@@ -4843,6 +4843,7 @@ paths:
     delete:
       tags: [Workspaces]
       summary: Delete a workspace
+      description: "Deletes the workspace for good, as Settings > Workspaces does: its notes (trashed ones included) with their files, attachments and snapshots, its folders, their public links, its shares with other accounts and the settings named after it. Nothing can be restored."
       parameters:
         - $ref: '#/components/parameters/UserIdHeader'
         - name: name
@@ -4852,7 +4853,18 @@ paths:
             type: string
       responses:
         '200':
-          description: Workspace deleted
+          description: Workspace and its contents deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  notes_deleted: { type: integer, description: Notes deleted, trashed ones included }
+        '400':
+          description: Last workspace
+        '404':
+          description: Workspace not found
 
   /workspaces/{name}/shares:
     parameters:

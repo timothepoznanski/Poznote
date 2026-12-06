@@ -137,27 +137,7 @@ class FoldersController {
      * Validate folder segment name
      */
     private function validateFolderSegment(string $segment): ?string {
-        $segment = trim($segment);
-        if ($segment === '') return 'Folder name is required';
-        if (strlen($segment) > 255) return 'Folder name too long (max 255 characters)';
-        
-        $forbidden = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
-        foreach ($forbidden as $char) {
-            if (strpos($segment, $char) !== false) {
-                return "Folder name contains forbidden character: $char";
-            }
-        }
-        
-        $reserved = ['Favorites', 'Tags', 'Trash', 'Public'];
-        if (in_array($segment, $reserved, true)) {
-            return 'Cannot create folder with reserved name: ' . $segment;
-        }
-        
-        if ($segment === '.' || $segment === '..') {
-            return 'Invalid folder name';
-        }
-        
-        return null;
+        return poznoteFolderNameError($segment);
     }
     
     /**

@@ -118,7 +118,7 @@ Una pestaña de Poznote abierta en el navegador recoge en pocos segundos los cam
 - `delete_folder`: elimina una carpeta y mueve sus notas a la papelera
 - `create_workspace`: crea un espacio de trabajo nuevo
 - `rename_workspace`: renombra un espacio de trabajo existente
-- `delete_workspace`: elimina un espacio de trabajo (no se puede eliminar el último)
+- `delete_workspace`: elimina definitivamente un espacio de trabajo con sus notas y carpetas (no se puede eliminar el último)
 - `get_git_sync_status`: obtiene el estado actual de la sincronización Git (GitHub/GitLab/Forgejo)
 - `git_push`: fuerza el envío de las notas locales al repositorio Git configurado
 - `git_pull`: fuerza la recuperación de las notas desde el repositorio Git configurado

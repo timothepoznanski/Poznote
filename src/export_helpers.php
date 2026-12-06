@@ -4,6 +4,8 @@
  * Used by api_export_folder.php, api_export_structured.php, api_export_entries.php, api_export_note.php
  */
 
+require_once __DIR__ . '/lib/structured-export.php';
+
 /**
  * Build folder hierarchy to understand the structure
  */
@@ -33,12 +35,7 @@ function buildFolderTree($con, $workspace = null) {
  * Sanitize folder/file name for filesystem
  */
 function sanitizeFilename($name) {
-    $name = str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '_', $name);
-    $name = trim($name, '. ');
-    if (empty($name)) {
-        $name = 'Untitled';
-    }
-    return $name;
+    return poznoteExportFileName((string)$name);
 }
 
 /**
@@ -92,57 +89,77 @@ function getChildFolderIds($folder_id, $folders) {
 }
 
 /**
- * Add YAML front matter to Markdown content
+ * Add YAML front matter to Markdown content.
+ *
+ * Dates are ISO 8601 in the user's time zone with their offset, so the
+ * import gets back the same instant wherever it runs. $extra may give
+ * 'workspace' (written when the archive holds several) and 'attachments'
+ * (lines "[original name](relative path)", every file of the note, so the
+ * import attaches them all under their real names, including those the
+ * text does not show).
  */
-function addFrontMatterToMarkdown($content, $metadata, $con) {
+function addFrontMatterToMarkdown($content, $metadata, $con, array $extra = []) {
     $title = $metadata['heading'] ?? 'New note';
     $tags = $metadata['tags'] ?? '';
     $favorite = !empty($metadata['favorite']) ? 'true' : 'false';
-    $created = convertUtcToUserTimezone($metadata['created'] ?? '');
-    $updated = convertUtcToUserTimezone($metadata['updated'] ?? '');
+    $timezone = function_exists('getUserTimezone') ? (string)getUserTimezone() : 'UTC';
+    $created = poznoteExportDateWithOffset((string)($metadata['created'] ?? ''), $timezone);
+    $updated = poznoteExportDateWithOffset((string)($metadata['updated'] ?? ''), $timezone);
     $folder_id = $metadata['folder_id'] ?? null;
     $noteType = $metadata['type'] ?? 'markdown';
-    
+    $json = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+
     $tagsList = [];
     if (!empty($tags)) {
         $tagsList = array_filter(array_map('trim', explode(',', $tags)));
     }
-    
+
     $folderPath = '';
     if ($folder_id) {
         $folderPath = getFolderPath($folder_id, $con);
     }
-    
+
     $frontMatter = "---\n";
-    $frontMatter .= "title: " . json_encode($title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
-    
+    $frontMatter .= "title: " . json_encode($title, $json) . "\n";
+
     if (!empty($tagsList)) {
         $frontMatter .= "tags:\n";
         foreach ($tagsList as $tag) {
-            $frontMatter .= "  - " . json_encode($tag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            $frontMatter .= "  - " . json_encode($tag, $json) . "\n";
         }
     }
-    
+
+    if (!empty($extra['workspace'])) {
+        $frontMatter .= "workspace: " . json_encode((string)$extra['workspace'], $json) . "\n";
+    }
+
     if (!empty($folderPath)) {
-        $frontMatter .= "folder: " . json_encode($folderPath, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        $frontMatter .= "folder: " . json_encode($folderPath, $json) . "\n";
     }
 
     if ($noteType === 'tasklist') {
         $frontMatter .= "type: tasklist\n";
     }
-    
+
     $frontMatter .= "favorite: " . $favorite . "\n";
-    
+
     if (!empty($created)) {
-        $frontMatter .= "created: " . json_encode($created, JSON_UNESCAPED_UNICODE) . "\n";
+        $frontMatter .= "created: " . json_encode($created, $json) . "\n";
     }
-    
+
     if (!empty($updated)) {
-        $frontMatter .= "updated: " . json_encode($updated, JSON_UNESCAPED_UNICODE) . "\n";
+        $frontMatter .= "updated: " . json_encode($updated, $json) . "\n";
     }
-    
+
+    if (!empty($extra['attachments'])) {
+        $frontMatter .= "attachments:\n";
+        foreach ($extra['attachments'] as $line) {
+            $frontMatter .= "  - " . json_encode((string)$line, $json) . "\n";
+        }
+    }
+
     $frontMatter .= "---\n\n";
-    
+
     return $frontMatter . $content;
 }
 
@@ -293,4 +310,196 @@ function convertTasklistToMarkdown($jsonContent) {
     }
 
     return $markdown;
+}
+
+/**
+ * Writes a structured export into $zip: one file per note named after its
+ * title, a directory per folder, the attachments in attachments/, and the
+ * README given. Shared by the export of a workspace (or of all of them) and
+ * the export of a folder.
+ *
+ * - $workspace null and $rootFolderId null: every workspace, each in a
+ *   directory of its own, so notes of two workspaces never share a path.
+ * - $rootFolderId: that folder (a directory at the root) and what it holds.
+ *
+ * Two notes that would get the same path (same title once the characters
+ * file systems refuse are replaced, or differing only in case) are both
+ * kept, the later one as "Title (1)". Links to notes, folders and
+ * attachments of the archive become relative paths, which the import turns
+ * back into links (poznoteImportRewriteLinks()).
+ *
+ * @return array{notes:int, s3_failed:bool}
+ */
+function poznoteWriteStructuredExport(PDO $con, ZipArchive $zip, ?string $stagingDir, ?string $workspace, ?int $rootFolderId, bool $skipS3Attachments, string $readme): array {
+    $taken = [];
+    $zip->addFromString(POZNOTE_STRUCTURED_EXPORT_README, $readme);
+    $taken[mb_strtolower(POZNOTE_STRUCTURED_EXPORT_README, 'UTF-8')] = true;
+    $taken['attachments/'] = true;
+
+    // Directory of each workspace when the archive holds all of them
+    $allWorkspaces = ($workspace === null && $rootFolderId === null);
+    $workspaceDirs = [];
+    if ($allWorkspaces) {
+        $names = $con->query('SELECT name FROM workspaces ORDER BY name COLLATE NOCASE')->fetchAll(PDO::FETCH_COLUMN);
+        $used = $con->query("SELECT DISTINCT workspace FROM entries WHERE trash = 0 UNION SELECT DISTINCT workspace FROM folders")->fetchAll(PDO::FETCH_COLUMN);
+        foreach (array_unique(array_merge($names, $used)) as $name) {
+            if (is_string($name) && $name !== '') {
+                $workspaceDirs[$name] = poznoteExportClaimPath($taken, '', poznoteExportFileName($name), '/');
+            }
+        }
+    }
+
+    // Directory of each folder
+    $folderDirs = [];
+    if ($allWorkspaces) {
+        foreach ($workspaceDirs as $name => $prefix) {
+            $tree = buildFolderTree($con, $name);
+            $folderDirs += poznoteExportFolderDirs($tree['folders'], $prefix, null, $taken);
+        }
+    } else {
+        $tree = buildFolderTree($con, $workspace);
+        $folderDirs = poznoteExportFolderDirs($tree['folders'], '', $rootFolderId, $taken);
+    }
+
+    // Notes (shortcuts point at a note that is exported in its own right)
+    $query = "SELECT id, heading, type, folder_id, workspace, tags, favorite, created, updated, attachments
+              FROM entries WHERE trash = 0 AND (type IS NULL OR type != 'linked')";
+    $params = [];
+    if ($rootFolderId !== null) {
+        $ids = array_keys($folderDirs);
+        if ($ids === []) {
+            $ids = [0];
+        }
+        $query .= ' AND folder_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+        $params = $ids;
+    } elseif ($workspace !== null) {
+        $query .= ' AND workspace = ?';
+        $params[] = $workspace;
+    }
+    $query .= ' ORDER BY workspace, folder_id, heading COLLATE NOCASE, id';
+    $stmt = $con->prepare($query);
+    $stmt->execute($params);
+    $notes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // First pass: every path, so that a link can point at a note written later
+    $notePaths = [];
+    $attachmentPaths = [];   // attachment id => path in the archive
+    $attachmentFiles = [];   // attachment id => stored filename
+    $attachmentNames = [];   // basename in the archive => original filename
+    $dirsWithNotes = [];
+    foreach ($notes as $i => $row) {
+        $type = $row['type'] ?: 'markdown';
+        $folderId = $row['folder_id'] !== null ? (int)$row['folder_id'] : null;
+        if ($folderId !== null && isset($folderDirs[$folderId])) {
+            $dir = $folderDirs[$folderId];
+        } elseif ($allWorkspaces) {
+            $name = (string)$row['workspace'];
+            if (!isset($workspaceDirs[$name])) {
+                $workspaceDirs[$name] = poznoteExportClaimPath($taken, '', poznoteExportFileName($name), '/');
+            }
+            $dir = $workspaceDirs[$name];
+        } else {
+            $dir = '';
+        }
+        $extension = ($type === 'markdown' || $type === 'tasklist') ? '.md' : '.html';
+        $notePaths[(int)$row['id']] = poznoteExportClaimPath($taken, $dir, poznoteExportFileName((string)($row['heading'] ?: 'New note')), $extension);
+        $notes[$i]['_dir'] = $dir;
+        $dirsWithNotes[$dir] = true;
+
+        $attachments = json_decode((string)($row['attachments'] ?? ''), true);
+        $notes[$i]['_attachments'] = [];
+        if (is_array($attachments)) {
+            foreach ($attachments as $attachment) {
+                if (!isset($attachment['id'], $attachment['filename']) || !is_string($attachment['filename'])) {
+                    continue;
+                }
+                $id = (string)$attachment['id'];
+                $ext = pathinfo($attachment['filename'], PATHINFO_EXTENSION);
+                $base = $id . ($ext !== '' ? '.' . $ext : '');
+                $attachmentPaths[$id] = 'attachments/' . $base;
+                $attachmentFiles[$id] = $attachment['filename'];
+                $attachmentNames[$base] = (string)($attachment['original_filename'] ?? $attachment['filename']);
+                $notes[$i]['_attachments'][] = $id;
+            }
+        }
+    }
+
+    $map = ['notes' => $notePaths, 'folders' => $folderDirs, 'attachments' => $attachmentPaths];
+
+    // Second pass: the files
+    $written = 0;
+    $entryStmt = $con->prepare('SELECT entry FROM entries WHERE id = ?');
+    foreach ($notes as $row) {
+        $noteId = (int)$row['id'];
+        $type = $row['type'] ?: 'markdown';
+        $path = $notePaths[$noteId];
+        $fromDir = $row['_dir'];
+
+        $file = getEntryFilename($noteId, $type);
+        $content = (is_file($file) && is_readable($file)) ? file_get_contents($file) : false;
+        if ($content === false) {
+            // A note created by the API without content has no file yet
+            $entryStmt->execute([$noteId]);
+            $content = (string)($entryStmt->fetchColumn() ?: '');
+        }
+
+        if (substr($path, -3) === '.md') {
+            if ($type === 'tasklist') {
+                $content = convertTasklistToMarkdown($content);
+            }
+            $content = poznoteExportRewriteContent($content, $fromDir, $map);
+            $listed = [];
+            foreach ($row['_attachments'] as $attachmentId) {
+                $base = basename($attachmentPaths[$attachmentId]);
+                $listed[] = '[' . $attachmentNames[$base] . '](' . poznoteExportRelativePath($fromDir, $attachmentPaths[$attachmentId]) . ')';
+            }
+            $content = addFrontMatterToMarkdown($content, $row, $con, [
+                'workspace' => $allWorkspaces ? (string)$row['workspace'] : '',
+                'attachments' => $listed,
+            ]);
+        } else {
+            $content = removeCopyButtonsFromHtml($content);
+            $content = poznoteExportRewriteContent($content, $fromDir, $map);
+            $content = addDownloadAttributesToAttachmentLinks($content, $attachmentNames);
+        }
+
+        poznoteExportAddRewrittenFile($zip, $stagingDir, $path, $content);
+        $written++;
+    }
+
+    // Attachments, read from the disk or fetched from the bucket (unless the
+    // lighter-zip option was checked)
+    foreach ($attachmentFiles as $attachmentId => $filename) {
+        $local = $skipS3Attachments
+            ? poznoteAttachmentLocalOnlyFile($filename)
+            : poznoteAttachmentLocalFile($filename);
+        if ($local !== null) {
+            $zip->addFile($local, $attachmentPaths[$attachmentId]);
+        }
+    }
+    // A bucket error means the fetches after it were skipped, so the archive
+    // may silently miss attachments: the caller refuses to ship it.
+    $s3Failed = $attachmentFiles !== [] && !$skipS3Attachments
+        && class_exists('AttachmentStorage') && AttachmentStorage::remoteFailedThisRequest();
+
+    // Empty folders (and empty workspaces) survive as a .gitkeep, which the
+    // import reads back as a folder
+    $dirs = array_merge(array_values($folderDirs), array_values($workspaceDirs));
+    foreach ($dirs as $dir) {
+        if (isset($dirsWithNotes[$dir])) {
+            continue;
+        }
+        $hasChild = false;
+        foreach ($dirs as $other) {
+            if ($other !== $dir && strpos($other, $dir) === 0) {
+                $hasChild = true;
+                break;
+            }
+        }
+        if (!$hasChild) {
+            $zip->addFromString($dir . '.gitkeep', '');
+        }
+    }
+
+    return ['notes' => $written, 's3_failed' => $s3Failed];
 }

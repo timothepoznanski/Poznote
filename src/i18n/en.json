@@ -518,10 +518,6 @@
       "error_prefix": "Error: {{error}}",
       "unknown_error": "Unknown error"
     },
-    "confirm_delete": {
-      "message": "Delete workspace \"{{workspace}}\"? Notes will be moved to the default workspace.",
-      "title": "Confirm delete workspace"
-    },
     "default": {
       "description_1": "Choose which workspace opens when you start Poznote.",
       "last_opened": "Last workspace opened (all devices)",
@@ -2512,6 +2508,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "Imported {{count}} note(s) from ZIP into workspace \"{{workspace}}\", folder \"{{folder}}\".",
       "notes_imported_with_folders": "Imported {{count}} note(s) and created {{folders}} folder(s) in workspace \"{{workspace}}\".",
+      "zip_attachments_imported": "{{count}} attachment(s) imported.",
       "pdf_notes_created": "{{count}} PDF file(s) imported as notes, each one attached to a note named after the file."
     },
     "skipped_attachments": {

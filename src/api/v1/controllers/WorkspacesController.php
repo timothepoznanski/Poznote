@@ -381,83 +381,21 @@ class WorkspacesController {
                 return;
             }
             
-            // Check if this workspace is set as the default workspace
-            $currentDefaultWorkspace = null;
-            try {
-                $stmt = $this->con->prepare('SELECT value FROM settings WHERE key = ?');
-                $stmt->execute(['default_workspace']);
-                $currentDefaultWorkspace = $stmt->fetchColumn();
-            } catch (Exception $e) {
-                // Settings table may not exist - ignore
-                error_log('WorkspacesController: destroy() failed: ' . $e->getMessage());
-            }
-            
-            // Check if this workspace is set as the last opened workspace
-            $currentLastOpened = null;
-            try {
-                $stmt = $this->con->prepare('SELECT value FROM settings WHERE key = ?');
-                $stmt->execute(['last_opened_workspace']);
-                $currentLastOpened = $stmt->fetchColumn();
-            } catch (Exception $e) {
-                // Settings table may not exist - ignore
-                error_log('WorkspacesController: destroy() failed: ' . $e->getMessage());
-            }
-            
-            // Find another workspace to move notes to
-            $otherWs = $this->con->prepare("SELECT name FROM workspaces WHERE name != ? ORDER BY name LIMIT 1");
-            $otherWs->execute([$name]);
-            $targetWorkspace = $otherWs->fetchColumn();
-            
-            // Move notes from this workspace to another before deleting
-            $stmt = $this->con->prepare("UPDATE entries SET workspace = ? WHERE workspace = ?");
-            $stmt->execute([$targetWorkspace, $name]);
-            $movedNotes = $stmt->rowCount();
-            
-            // If the deleted workspace was the default workspace, go back to
-            // "never chose", which opens each browser's own last workspace
-            // (issue #1825)
-            if ($currentDefaultWorkspace === $name) {
-                try {
-                    $resetStmt = $this->con->prepare('DELETE FROM settings WHERE key = ?');
-                    $resetStmt->execute(['default_workspace']);
-                } catch (Exception $e) {
-                    // If settings update fails, continue - it's not critical for workspace deletion
-                    error_log('WorkspacesController: destroy() failed: ' . $e->getMessage());
-                }
-            }
-            
-            // If the deleted workspace was the last opened workspace, update to target workspace
-            if ($currentLastOpened === $name) {
-                try {
-                    $resetStmt = $this->con->prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
-                    $resetStmt->execute(['last_opened_workspace', $targetWorkspace]);
-                } catch (Exception $e) {
-                    // If settings update fails, continue - it's not critical for workspace deletion
-                    error_log('WorkspacesController: destroy() failed: ' . $e->getMessage());
-                }
-            }
-            
-            $stmt = $this->con->prepare("DELETE FROM workspaces WHERE name = ?");
-            if ($stmt->execute([$name])) {
-                // The accounts it was shared with lose it, as on
-                // workspaces.php (master.db workspace_shares)
-                require_once dirname(__DIR__, 3) . '/users/db_master.php';
-                deleteWorkspaceShares((int)(getCurrentUserId() ?? 0), $name);
+            // Deleted for good, with its notes, files, folders, public links,
+            // shares and settings: the same function as Settings > Workspaces
+            require_once dirname(__DIR__, 3) . '/functions.php';
+            $deleted = poznoteDeleteWorkspaceForGood($this->con, $name, (int)(getCurrentUser()['id'] ?? 0), (int)(getCurrentUserId() ?? 0));
 
-                // notes_moved, not notes_deleted: this endpoint reassigns the
-                // notes to $targetWorkspace instead of destroying them.
-                require_once dirname(__DIR__, 3) . '/ActivityLog.php';
-                logActivity(ACTIVITY_WORKSPACE_DELETED, [
-                    'workspace' => $name,
-                    'notes_moved' => $movedNotes,
-                    'moved_to' => $targetWorkspace,
-                ], 'api');
+            require_once dirname(__DIR__, 3) . '/ActivityLog.php';
+            logActivity(ACTIVITY_WORKSPACE_DELETED, [
+                'workspace' => $name,
+                'notes_deleted' => $deleted['notes_deleted'],
+            ], 'api');
 
-                echo json_encode(['success' => true]);
-            } else {
-                http_response_code(500);
-                echo json_encode(['success' => false, 'message' => 'Error deleting workspace']);
-            }
+            echo json_encode([
+                'success' => true,
+                'notes_deleted' => $deleted['notes_deleted'],
+            ]);
         } catch (Exception $e) {
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => 'Error deleting workspace: ' . $e->getMessage()]);

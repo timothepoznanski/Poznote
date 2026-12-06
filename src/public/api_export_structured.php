@@ -58,216 +58,35 @@ if ($result !== TRUE) {
 // instead, so the peak is one note rather than the whole export.
 $stagingDir = poznoteExportOpenStagingDir('poznote_export_structured');
 
-// Build folder tree
-$folderTree = buildFolderTree($con, $workspace);
-$folderMap = $folderTree['folderMap'];
-$allFolders = $folderTree['folders'];
-
-// Create README in the root explaining the structure
 $readmeContent = "# Poznote Structured Export\n\n";
 $readmeContent .= "This archive contains your Poznote notes organized in folders matching your Poznote folder structure.\n\n";
-
-// Add workspace name
 $readmeContent .= "**Workspace:** " . $workspaceName . "\n\n";
-
-// Add export date
 $readmeContent .= "**Export date:** " . date('Y-m-d H:i:s') . "\n\n";
-
 $readmeContent .= "## Structure\n\n";
+if ($workspace === null) {
+    $readmeContent .= "- Each workspace is a directory at the root of this archive\n";
+}
 $readmeContent .= "- Each folder from Poznote is represented as a directory in this archive\n";
 $readmeContent .= "- Notes and task lists are saved as .md files, drawings as .html\n";
-$readmeContent .= "- Markdown files include YAML front matter with metadata (title, tags, etc.)\n";
-$readmeContent .= "- Notes without a folder are placed in the 'Uncategorized' directory\n\n";
+$readmeContent .= "- Markdown files include YAML front matter with metadata (title, tags, dates, attachments)\n";
+$readmeContent .= "- Links between notes and to attachments are relative paths inside this archive\n";
+$readmeContent .= "- Two notes whose file names would be the same are both kept, the second one as \"Title (1)\"\n";
+$readmeContent .= "- Attachments are in the attachments/ directory\n\n";
+$readmeContent .= "Importing this archive in Poznote (Settings > Import) recreates the folders, the notes, their attachments and the links between them.\n";
 
-$zip->addFromString('README.md', $readmeContent);
+$result = poznoteWriteStructuredExport($con, $zip, $stagingDir, $workspace, null, $skipS3Attachments, $readmeContent);
+$fileCount = $result['notes'];
 
-// Build a mapping of note IDs to their attachment extensions for URL conversion
-$noteAttachments = [];
-// Map exported attachment basenames (id + extension) to original filenames for download attributes
-$attachmentDownloadNames = [];
-$query_attachments = 'SELECT id, attachments FROM entries WHERE trash = 0 AND attachments IS NOT NULL AND attachments != \'\' AND attachments != \'[]\'';
-$att_params = [];
-if ($workspace !== null) {
-    $query_attachments .= ' AND workspace = ?';
-    $att_params[] = $workspace;
-}
-$stmt_att = $con->prepare($query_attachments);
-$stmt_att->execute($att_params);
-
-while ($row_att = $stmt_att->fetch(PDO::FETCH_ASSOC)) {
-    $attachments = json_decode($row_att['attachments'], true);
-    if (is_array($attachments)) {
-        $attachmentExtensions = [];
-        foreach ($attachments as $attachment) {
-            if (isset($attachment['id']) && isset($attachment['filename'])) {
-                $ext = pathinfo($attachment['filename'], PATHINFO_EXTENSION);
-                $attachmentExtensions[$attachment['id']] = $ext ? '.' . $ext : '';
-                $attachmentDownloadNames[$attachment['id'] . ($ext ? '.' . $ext : '')] = $attachment['original_filename'] ?? $attachment['filename'];
-            }
-        }
-        $noteAttachments[$row_att['id']] = $attachmentExtensions;
-    }
-}
-
-// Query all notes (excluding trash)
-$query_notes = 'SELECT * FROM entries WHERE trash = 0';
-$notes_params = [];
-if ($workspace !== null) {
-    $query_notes .= ' AND workspace = ?';
-    $notes_params[] = $workspace;
-}
-$query_notes .= ' ORDER BY folder_id, heading';
-$stmt_notes = $con->prepare($query_notes);
-$stmt_notes->execute($notes_params);
-$res_notes = $stmt_notes;
-
-// Track folders that have been created in the ZIP to avoid duplicates
-$createdFolders = [];
-$allNoteAttachments = []; // Collect all attachments to add to ZIP later
-
-// Process each note
-while ($row = $res_notes->fetch(PDO::FETCH_ASSOC)) {
-    $noteId = $row['id'];
-    $heading = $row['heading'] ?: 'New note';
-    $folder_id = $row['folder_id'] ?? null;
-    $noteType = $row['type'] ?? 'markdown';
-    
-    // Determine file extension
-    $fileExtension = ($noteType === 'markdown' || $noteType === 'tasklist') ? 'md' : 'html';
-    
-    // Get the folder path in the ZIP
-    $zipFolderPath = getFolderZipPath($folder_id, $folderMap);
-    
-    // If no folder, use "Uncategorized"
-    if (empty($zipFolderPath)) {
-        $zipFolderPath = 'Uncategorized/';
-    }
-    
-    // Mark folder as created
-    if (!isset($createdFolders[$zipFolderPath])) {
-        $createdFolders[$zipFolderPath] = true;
-    }
-    
-    // Create a safe filename from the heading
-    $safeHeading = sanitizeFilename($heading);
-    
-    // Set the filename
-    $noteFileName = $zipFolderPath . $safeHeading . '.' . $fileExtension;
-    
-    // Get the note content from the file
-    $entryFilePath = getEntryFilename($noteId, $noteType);
-
-    // Relative path from the note's location back to the attachments/ folder at the ZIP root
-    $attachmentsPrefix = str_repeat('../', substr_count($zipFolderPath, '/')) . 'attachments/';
-
-    if (file_exists($entryFilePath) && is_readable($entryFilePath)) {
-        $content = file_get_contents($entryFilePath);
-        
-        // For Markdown files, add front matter with metadata
-        if ($fileExtension === 'md') {
-            // Convert tasklist JSON to Markdown checkbox format before adding front matter
-            if ($noteType === 'tasklist') {
-                $content = convertTasklistToMarkdown($content);
-            }
-            $content = addFrontMatterToMarkdown($content, $row, $con);
-            
-            // Convert Markdown image URLs if this note has attachments
-            if (isset($noteAttachments[$noteId])) {
-                $content = preg_replace_callback(
-                    '#\!\[([^\]]*)\]\(/api/v1/notes/' . preg_quote($noteId, '#') . '/attachments/([a-zA-Z0-9._-]+)\)#',
-                    function($matches) use ($noteAttachments, $noteId, $attachmentsPrefix) {
-                        $altText = $matches[1];
-                        $attachmentId = resolveAttachmentReferenceId($matches[2], $noteAttachments[$noteId]);
-                        $extension = $noteAttachments[$noteId][$attachmentId] ?? '';
-                        return '![' . $altText . '](' . $attachmentsPrefix . $attachmentId . $extension . ')';
-                    },
-                    $content
-                );
-            }
-        } else {
-            $content = removeCopyButtonsFromHtml($content);
-            
-            // Convert HTML image URLs if this note has attachments
-            if (isset($noteAttachments[$noteId])) {
-                $content = preg_replace_callback(
-                    '#/api/v1/notes/' . preg_quote($noteId, '#') . '/attachments/([a-zA-Z0-9._-]+)#',
-                    function($matches) use ($noteAttachments, $noteId, $attachmentsPrefix) {
-                        $attachmentId = resolveAttachmentReferenceId($matches[1], $noteAttachments[$noteId]);
-                        $extension = $noteAttachments[$noteId][$attachmentId] ?? '';
-                        return $attachmentsPrefix . $attachmentId . $extension;
-                    },
-                    $content
-                );
-                $content = addDownloadAttributesToAttachmentLinks($content, $attachmentDownloadNames);
-            }
-        }
-
-        poznoteExportAddRewrittenFile($zip, $stagingDir, $noteFileName, $content);
-        $fileCount++;
-        
-        // Collect attachments for this note
-        if (isset($noteAttachments[$noteId])) {
-            $attachmentsData = json_decode($row['attachments'], true);
-            if (is_array($attachmentsData)) {
-                foreach ($attachmentsData as $attachment) {
-                    if (isset($attachment['id']) && isset($attachment['filename'])) {
-                        $allNoteAttachments[$attachment['id']] = $attachment['filename'];
-                    }
-                }
-            }
-        }
-    }
-}
-
-// Add attachments to ZIP in the attachments/ folder
-if (!empty($allNoteAttachments)) {
-    foreach ($allNoteAttachments as $attachmentId => $filename) {
-        // Readable local path (fetched from the bucket in S3 mode, unless the
-        // lighter-zip option was checked)
-        $attachmentFile = $skipS3Attachments
-            ? poznoteAttachmentLocalOnlyFile($filename)
-            : poznoteAttachmentLocalFile($filename);
-
-        if ($attachmentFile !== null) {
-            $ext = pathinfo($filename, PATHINFO_EXTENSION);
-            $zipAttachmentName = 'attachments/' . $attachmentId . ($ext ? '.' . $ext : '');
-            $zip->addFile($attachmentFile, $zipAttachmentName);
-        }
-    }
-
-    // A bucket error means the fetches after it were skipped, so the archive
-    // may silently miss attachments. Refuse rather than ship it (same rule
-    // as the complete backup in backup_zip.php). Only relevant when bucket
-    // fetches were attempted at all.
-    if (!$skipS3Attachments && class_exists('AttachmentStorage')
-        && AttachmentStorage::remoteFailedThisRequest()) {
-        $zip->close();
-        @unlink($zipFileName);
-        ob_end_clean();
-        http_response_code(502);
-        die(t('backup_export.errors.s3_unreachable', [],
-            'The S3 bucket could not be read while building the archive, so some attachments would be missing from it. Nothing was saved. Check the bucket and try again.'));
-    }
-}
-
-// Add empty .gitkeep files to empty folders to ensure they're preserved
-foreach ($allFolders as $folder) {
-    $zipPath = getFolderZipPath($folder['id'], $folderMap);
-    if (!empty($zipPath) && !isset($createdFolders[$zipPath])) {
-        // Check if this folder has any child folders with notes
-        $hasContent = false;
-        foreach ($createdFolders as $path => $val) {
-            if (strpos($path, $zipPath) === 0 && $path !== $zipPath) {
-                $hasContent = true;
-                break;
-            }
-        }
-        
-        // Add .gitkeep to preserve empty folders
-        if (!$hasContent) {
-            $zip->addFromString($zipPath . '.gitkeep', '');
-        }
-    }
+// A bucket error means the fetches after it were skipped, so the archive
+// may silently miss attachments. Refuse rather than ship it (same rule
+// as the complete backup in backup_zip.php).
+if ($result['s3_failed']) {
+    $zip->close();
+    @unlink($zipFileName);
+    ob_end_clean();
+    http_response_code(502);
+    die(t('backup_export.errors.s3_unreachable', [],
+        'The S3 bucket could not be read while building the archive, so some attachments would be missing from it. Nothing was saved. Check the bucket and try again.'));
 }
 
 $zip->close();

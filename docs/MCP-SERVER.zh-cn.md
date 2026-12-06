@@ -118,7 +118,7 @@ MCP 服务器充当 AI 助手与您的 Poznote 实例之间的桥梁。
 - `delete_folder`：删除文件夹并将其中的笔记移到回收站
 - `create_workspace`：创建新工作区
 - `rename_workspace`：重命名现有工作区
-- `delete_workspace`：删除工作区（不能删除最后一个）
+- `delete_workspace`：永久删除工作区及其笔记和文件夹（不能删除最后一个）
 - `get_git_sync_status`：获取 Git 同步的当前状态（GitHub/GitLab/Forgejo）
 - `git_push`：将本地笔记强制推送到已配置的 Git 仓库
 - `git_pull`：从已配置的 Git 仓库强制拉取笔记

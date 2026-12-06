@@ -872,10 +872,6 @@
       "renamed": "Espace de travail renommé pour les notes et libellés",
       "notes_moved_to": "Notes déplacées vers {{target}}"
     },
-    "confirm_delete": {
-      "title": "Confirmer la suppression de l’espace de travail",
-      "message": "Supprimer l'espace de travail \"{{workspace}}\" ? Les notes seront déplacées vers le workspace de démarrage."
-    },
     "share": {
       "actions": {
         "enable": "Partager",
@@ -2938,6 +2934,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "Importé {{count}} note(s) depuis le ZIP dans l'espace de travail \"{{workspace}}\", dossier \"{{folder}}\".",
       "notes_imported_with_folders": "{{count}} note(s) importée(s) et {{folders}} dossier(s) créé(s) dans l'espace de travail « {{workspace}} ».",
+      "zip_attachments_imported": "{{count}} pièce(s) jointe(s) importée(s).",
       "pdf_notes_created": "{{count}} fichier(s) PDF importé(s) en tant que notes, chacun en pièce jointe d'une note portant le nom du fichier."
     },
     "skipped_attachments": {

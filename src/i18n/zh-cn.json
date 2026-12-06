@@ -871,10 +871,6 @@
       "renamed": "笔记和标签中的工作区已重命名",
       "notes_moved_to": "笔记已移动到 {{target}}"
     },
-    "confirm_delete": {
-      "title": "确认删除工作区",
-      "message": "删除工作区 \"{{workspace}}\"？笔记将被移动到启动工作区。"
-    },
     "share": {
       "actions": {
         "enable": "共享",
@@ -2931,6 +2927,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "已从 ZIP 导入 {{count}} 篇笔记到工作区 \"{{workspace}}\" 的文件夹 \"{{folder}}\" 中。",
       "notes_imported_with_folders": "已在工作区“{{workspace}}”中导入 {{count}} 条笔记并创建 {{folders}} 个文件夹。",
+      "zip_attachments_imported": "已导入 {{count}} 个附件。",
       "pdf_notes_created": "已将 {{count}} 个 PDF 文件导入为笔记，每个文件都作为附件添加到以文件名命名的笔记中。"
     },
     "skipped_attachments": {

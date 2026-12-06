@@ -1087,12 +1087,13 @@ class PoznoteClient:
             return data
         return None
 
-    def delete_workspace(self, name: str, user_id: str | int | None = None) -> bool:
-        """Delete a workspace (cannot delete the last one)"""
+    def delete_workspace(self, name: str, user_id: str | int | None = None) -> dict:
+        """Delete a workspace for good, with its notes and folders (cannot
+        delete the last one). The answer counts the notes (notes_deleted)."""
         response = self.client.delete(f"/workspaces/{_path_segment(name)}", headers=self._headers_for_user(user_id))
         response.raise_for_status()
         data = response.json()
-        return data.get("success", False)
+        return data if isinstance(data, dict) else {}
 
     def delete_backup(self, filename: str) -> bool:
         """Delete a backup file"""

@@ -118,7 +118,7 @@ Een Poznote-tabblad dat open staat in de browser neemt wijzigingen via MCP binne
 - `delete_folder`: een map verwijderen en haar notities naar de prullenbak verplaatsen
 - `create_workspace`: een nieuwe werkruimte maken
 - `rename_workspace`: een bestaande werkruimte hernoemen
-- `delete_workspace`: een werkruimte verwijderen (de laatste kan niet worden verwijderd)
+- `delete_workspace`: een werkruimte definitief verwijderen, met de notities en mappen (de laatste kan niet worden verwijderd)
 - `get_git_sync_status`: de huidige status van de Git-synchronisatie ophalen (GitHub/GitLab/Forgejo)
 - `git_push`: lokale notities geforceerd naar de ingestelde Git-repository pushen
 - `git_pull`: notities geforceerd uit de ingestelde Git-repository pullen

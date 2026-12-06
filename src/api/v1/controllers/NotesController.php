@@ -1137,6 +1137,12 @@ class NotesController {
                 }
                 // Robust path resolution and automatic creation of missing subfolders
                 $resolvedId = resolveFolderPathToId($workspace, $folder, true, $this->con);
+                if (!$resolvedId && strtolower($folder) !== 'default') {
+                    // A name the folder API refuses (":" and the like): said,
+                    // rather than a note left pointing at a folder that does not exist
+                    $this->sendError(400, poznoteFolderPathError($folder) ?? t('api.errors.folder_not_found', [], 'Folder not found'));
+                    return;
+                }
                 if ($resolvedId) {
                     $folder_id = $resolvedId;
                     
@@ -1448,7 +1454,8 @@ class NotesController {
                     }
                     $resolvedId = resolveFolderPathToId($workspace, $folderNameInput, true, $this->con);
                     if (!$resolvedId) {
-                        $this->sendError(404, t('api.errors.folder_not_found', [], 'Folder not found'));
+                        $pathError = poznoteFolderPathError($folderNameInput);
+                        $this->sendError($pathError !== null ? 400 : 404, $pathError ?? t('api.errors.folder_not_found', [], 'Folder not found'));
                         return;
                     }
                     $folder_id = (int)$resolvedId;

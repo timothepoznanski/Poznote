@@ -118,7 +118,7 @@ A Poznote tab open in the browser picks up the changes made through MCP within a
 - `delete_folder` — Delete a folder and move its notes to trash
 - `create_workspace` — Create a new workspace
 - `rename_workspace` — Rename an existing workspace
-- `delete_workspace` — Delete a workspace (cannot delete the last one)
+- `delete_workspace` — Delete a workspace for good, with its notes and folders (cannot delete the last one)
 - `get_git_sync_status` — Get the current status of Git synchronization (GitHub/GitLab/Forgejo)
 - `git_push` — Force push local notes to the configured Git repository
 - `git_pull` — Force pull notes from the configured Git repository

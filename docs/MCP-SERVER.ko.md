@@ -118,7 +118,7 @@ MCP 서버는 AI 어시스턴트와 Poznote 인스턴스를 연결합니다.
 - `delete_folder`: 폴더 삭제 및 포함된 노트를 휴지통으로 이동
 - `create_workspace`: 새 작업 공간 생성
 - `rename_workspace`: 기존 작업 공간 이름 변경
-- `delete_workspace`: 작업 공간 삭제(마지막 작업 공간은 삭제 불가)
+- `delete_workspace`: 작업 공간을 노트와 폴더와 함께 영구 삭제(마지막 작업 공간은 삭제 불가)
 - `get_git_sync_status`: 현재 Git 동기화 상태 조회(GitHub/GitLab/Forgejo)
 - `git_push`: 설정한 Git 저장소로 로컬 노트 강제 푸시
 - `git_pull`: 설정한 Git 저장소에서 노트 강제 가져오기

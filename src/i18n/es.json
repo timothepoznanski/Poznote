@@ -872,10 +872,6 @@
       "renamed": "Espacio de trabajo renombrado en notas y etiquetas",
       "notes_moved_to": "Notas movidas a {{target}}"
     },
-    "confirm_delete": {
-      "title": "Confirmar eliminación de espacio de trabajo",
-      "message": "Eliminar espacio de trabajo \"{{workspace}}\"? Las notas serán movidas al espacio de trabajo de inicio."
-    },
     "share": {
       "actions": {
         "enable": "Compartir",
@@ -2933,6 +2929,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "Importadas {{count}} nota(s) del ZIP en espacio de trabajo \"{{workspace}}\", carpeta \"{{folder}}\".",
       "notes_imported_with_folders": "Se importaron {{count}} nota(s) y se crearon {{folders}} carpeta(s) en el espacio de trabajo «{{workspace}}».",
+      "zip_attachments_imported": "{{count}} archivo(s) adjunto(s) importado(s).",
       "pdf_notes_created": "{{count}} archivo(s) PDF importado(s) como notas, cada uno adjunto a una nota con el nombre del archivo."
     },
     "skipped_attachments": {

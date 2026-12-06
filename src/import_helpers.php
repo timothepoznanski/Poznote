@@ -10,6 +10,7 @@
 if (!defined('POZNOTE_IMPORT_HELPERS_LOADED')) {
     define('POZNOTE_IMPORT_HELPERS_LOADED', true);
     require_once __DIR__ . '/lib/html-note-migration.php';
+    require_once __DIR__ . '/lib/structured-export.php';
 
 function extractTaskListFromHTML($htmlContent) {
     $tasks = [];
@@ -111,10 +112,7 @@ function parseFrontMatter($content) {
             // Check for array item (starts with - after optional spaces)
             if (preg_match('/^\s*-\s+(.+)$/', $line, $arrayMatch)) {
                 if ($currentArray !== null) {
-                    // Remove quotes from value if present
-                    $value = trim($arrayMatch[1]);
-                    $value = trim($value, '"\'');
-                    $metadata[$currentArray][] = $value;
+                    $metadata[$currentArray][] = poznoteFrontMatterScalar($arrayMatch[1]);
                 }
                 continue;
             }
@@ -140,7 +138,7 @@ function parseFrontMatter($content) {
                     
                     // If value is not empty but next line is array, treat value as scalar
                     if (!empty($value) && !$nextLineIsArray) {
-                        $value = trim($value, '"\'');
+                        $value = poznoteFrontMatterScalar($value);
                         if ($value === 'true') {
                             $value = true;
                         } elseif ($value === 'false') {
@@ -160,15 +158,17 @@ function parseFrontMatter($content) {
                             return trim(trim($item), '"\'');
                         }, $items);
                     } else {
-                        $value = trim($value, '"\'');
-                        
-                        // Convert boolean strings to actual booleans
-                        if ($value === 'true') {
+                        $isQuoted = $value !== '' && ($value[0] === '"' || $value[0] === "'");
+                        $value = poznoteFrontMatterScalar($value);
+
+                        // Convert boolean strings to actual booleans (a quoted
+                        // "true" is a string, a title can be that word)
+                        if (!$isQuoted && $value === 'true') {
                             $value = true;
-                        } elseif ($value === 'false') {
+                        } elseif (!$isQuoted && $value === 'false') {
                             $value = false;
                         }
-                        
+
                         $metadata[$key] = $value;
                     }
                 }
@@ -437,12 +437,14 @@ function extractNoteMetadata($content, $noteType, $fileName, $frontMatterData = 
         $favorite = ($frontMatterData['favorite'] === true || $frontMatterData['favorite'] === 1) ? 1 : 0;
     }
 
-    // Extract dates
+    // Extract dates: stored in UTC, read with their offset or, without one,
+    // as the user's local time (poznoteImportDateToUtc())
+    $timezone = function_exists('getUserTimezone') ? (string)getUserTimezone() : 'UTC';
     if ($frontMatterData && isset($frontMatterData['created'])) {
-        $created = $frontMatterData['created'];
+        $created = poznoteImportDateToUtc($frontMatterData['created'], $timezone);
     }
     if ($frontMatterData && isset($frontMatterData['updated'])) {
-        $updated = $frontMatterData['updated'];
+        $updated = poznoteImportDateToUtc($frontMatterData['updated'], $timezone);
     }
 
     // Validate title
@@ -624,22 +626,28 @@ function writeNoteToFile($entriesPath, $noteId, $noteType, $title, $content) {
 }
 
 /**
- * Create folder hierarchy from a path string.
- * Returns the leaf folder ID, or null if path is empty.
+ * Create folder hierarchy from a path string, from the workspace root or,
+ * with $baseParentId, inside that folder (the folder chosen for an import).
+ * Returns the leaf folder ID, or $baseParentId if path is empty.
+ * $folderMap keys are paths relative to the base: keep one map per base.
  */
-function createFolderHierarchyFromPath($con, $workspace, $folderPath, &$folderMap, &$createdFolders) {
-    $folderPath = trim($folderPath, '/');
+function createFolderHierarchyFromPath($con, $workspace, $folderPath, &$folderMap, &$createdFolders, $baseParentId = null) {
+    $folderPath = trim((string)$folderPath, '/');
+    $baseParentId = $baseParentId !== null ? (int)$baseParentId : null;
 
-    if (empty($folderPath)) {
-        return null;
+    if ($folderPath === '') {
+        return $baseParentId;
     }
 
     if (isset($folderMap[$folderPath])) {
         return $folderMap[$folderPath];
     }
 
-    $segments = explode('/', $folderPath);
-    $parentId = null;
+    $segments = array_values(array_filter(explode('/', $folderPath), fn($segment) => $segment !== '' && $segment !== '.' && $segment !== '..'));
+    if ($segments === []) {
+        return $baseParentId;
+    }
+    $parentId = $baseParentId;
     $currentPath = '';
 
     foreach ($segments as $segment) {
@@ -716,7 +724,13 @@ function processNoteFileContent($content, $fileExtension, $noteType) {
  * @param bool $writeFile If false, skips file writing (caller handles it, e.g. for post-insert image processing)
  * @return array Keys: success, error, noteId, noteType, content, title
  */
-function importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $folderName, $folderId, $entriesPath, $writeFile = true) {
+function importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $folderName, $folderId, $entriesPath, $writeFile = true, array $options = []) {
+    // 'front_matter_folder' => false: the caller placed the note from where
+    // the file sits in an archive, and that wins over the folder written in
+    // its front matter. 'base_folder_id': the folder a front matter path is
+    // read from (the folder chosen for the import), the workspace root by default.
+    $useFrontMatterFolder = $options['front_matter_folder'] ?? true;
+    $baseFolderId = isset($options['base_folder_id']) ? (int)$options['base_folder_id'] : null;
     $quotaError = poznoteCheckNoteQuota($con)
         ?? poznoteCheckStorageQuota(strlen((string)$content));
     if ($quotaError !== null) {
@@ -793,23 +807,29 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
     $content = poznoteSanitizeImportedNoteContent($content, $noteType);
 
     // Override folder from front matter if present
-    if ($frontMatterData && isset($frontMatterData['folder']) && !empty($frontMatterData['folder'])) {
-        $frontMatterFolder = $frontMatterData['folder'];
+    $frontMatterFolder = $frontMatterData['folder'] ?? null;
+    if ($useFrontMatterFolder && is_string($frontMatterFolder) && trim($frontMatterFolder, " /") !== '' && $frontMatterFolder !== 'Default') {
+        $frontMatterFolder = trim($frontMatterFolder, " /");
+        $resolvedFolderId = null;
 
-        if (strpos($frontMatterFolder, '/') !== false) {
-            // Path-format value (e.g., "1 personal/etsy shop") — resolve the full hierarchy
+        if (strpos($frontMatterFolder, '/') === false && $baseFolderId === null) {
+            // Simple folder name: an existing folder of that name, wherever it is
+            $fStmt = $con->prepare("SELECT id FROM folders WHERE name = ? AND workspace = ? ORDER BY parent_id IS NOT NULL, id LIMIT 1");
+            $fStmt->execute([$frontMatterFolder, $workspace]);
+            $found = $fStmt->fetchColumn();
+            $resolvedFolderId = $found !== false ? (int)$found : null;
+        }
+        if ($resolvedFolderId === null) {
+            // A path ("1 personal/etsy shop"), or a name no folder has yet:
+            // created, so the note never points at a folder that does not exist
             $tempFolderMap = [];
             $tempCreated = 0;
-            $folderId = createFolderHierarchyFromPath($con, $workspace, $frontMatterFolder, $tempFolderMap, $tempCreated);
+            $resolvedFolderId = createFolderHierarchyFromPath($con, $workspace, $frontMatterFolder, $tempFolderMap, $tempCreated, $baseFolderId);
+        }
+        if ($resolvedFolderId !== null) {
+            $folderId = $resolvedFolderId;
             $segments = explode('/', $frontMatterFolder);
             $folderName = end($segments);
-        } else {
-            // Simple folder name — look up by name
-            $folderName = $frontMatterFolder;
-            $fStmt = $con->prepare("SELECT id FROM folders WHERE name = ? AND workspace = ?");
-            $fStmt->execute([$folderName, $workspace]);
-            $folderData = $fStmt->fetch(PDO::FETCH_ASSOC);
-            $folderId = $folderData ? (int)$folderData['id'] : null;
         }
     }
 
@@ -837,7 +857,30 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
         }
     }
 
-    return ['success' => true, 'noteId' => (int)$noteId, 'noteType' => $noteType, 'content' => $content, 'title' => $title];
+    return ['success' => true, 'noteId' => (int)$noteId, 'noteType' => $noteType, 'content' => $content, 'title' => $title, 'frontMatter' => is_array($frontMatterData) ? $frontMatterData : []];
+}
+
+/**
+ * The folder an import goes to: "id:12", what the Import page and the
+ * sidebar drop send, or a folder name, the older form, which takes the
+ * first folder of that name (two folders can share it at different places).
+ *
+ * @return array{0:?int, 1:?string} [folder id, folder name], [null, null] for the workspace root.
+ */
+function poznoteImportTargetFolder($con, $workspace, $folder): array {
+    $folder = trim((string)$folder);
+    if ($folder === '') {
+        return [null, null];
+    }
+    if (preg_match('/^id:(\d+)$/', $folder, $m)) {
+        $stmt = $con->prepare('SELECT id, name FROM folders WHERE id = ? AND workspace = ?');
+        $stmt->execute([(int)$m[1], $workspace]);
+    } else {
+        $stmt = $con->prepare('SELECT id, name FROM folders WHERE name = ? AND workspace = ? ORDER BY parent_id IS NOT NULL, id LIMIT 1');
+        $stmt->execute([$folder, $workspace]);
+    }
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ? [(int)$row['id'], (string)$row['name']] : [null, null];
 }
 
 /**
@@ -1306,7 +1349,7 @@ function poznoteAnalyzeImportZipStructure(ZipArchive $zip): array
         $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
     
         // Only consider valid note files
-        if (!in_array($fileExtension, ['html', 'md', 'markdown', 'txt'])) {
+        if (!in_array($fileExtension, ['html', 'md', 'markdown', 'txt']) || poznoteIsExportedAttachmentPath($fileName)) {
             continue;
         }
     
@@ -1393,9 +1436,24 @@ function poznoteCountImportableZipEntries(ZipArchive $zip): int
  *
  * @return string The content with every reference rewritten.
  */
-function poznoteResolveImportedImageReferences($con, string $content, $noteId, string $noteType, array $importedImages, array $attachmentIdMap, array $importedDocuments = [], ?array &$usedAttachmentFiles = null): string
+function poznoteResolveImportedImageReferences($con, string $content, $noteId, string $noteType, array $importedImages, array $attachmentIdMap, array $importedDocuments = [], ?array &$usedAttachmentFiles = null, array $declaredAttachments = []): string
 {
         $noteAttachments = [];
+
+        // Every file of the note, as its front matter lists them in a Poznote
+        // structured export ("[real name.pdf](../attachments/<id>.pdf)"):
+        // attached first and under their real names, including the ones the
+        // text does not show. The passes below find them already attached.
+        foreach ($declaredAttachments as $declared) {
+            if (!is_string($declared) || !preg_match('/^\[(.*)\]\((.+)\)$/s', trim($declared), $declaredMatch)) {
+                continue;
+            }
+            $declaredId = resolveImportedPoznoteAttachmentId($declaredMatch[2], $attachmentIdMap);
+            if (isset($attachmentIdMap[$declaredId])) {
+                addImportedPoznoteAttachmentToNote($noteAttachments, $attachmentIdMap[$declaredId], $declaredMatch[1]);
+            }
+        }
+
         if ($noteType === 'markdown' && (!empty($importedImages) || !empty($attachmentIdMap) || !empty($importedDocuments))) {
             // PDFs of an Obsidian vault: ![[doc.pdf]], [[doc.pdf]] and
             // [label](doc.pdf) all become a link to the attached file. Runs
@@ -1599,17 +1657,19 @@ function poznoteResolveImportedImageReferences($con, string $content, $noteId, s
                 }, $content);
             }
         
-            // Update the note's attachments in the database if any were added
-            // (after the pictures an HTML file kept inline, already stored)
-            if (!empty($noteAttachments)) {
-                $existingStmt = $con->prepare("SELECT attachments FROM entries WHERE id = ?");
-                $existingStmt->execute([$noteId]);
-                $existingAttachments = json_decode((string)$existingStmt->fetchColumn(), true);
-                $existingAttachments = is_array($existingAttachments) ? $existingAttachments : [];
-                $attachmentsJson = json_encode(array_merge($existingAttachments, $noteAttachments));
-                $updateStmt = $con->prepare("UPDATE entries SET attachments = ? WHERE id = ?");
-                $updateStmt->execute([$attachmentsJson, $noteId]);
-            }
+        }
+
+        // Update the note's attachments in the database if any were added
+        // (after the pictures an HTML file kept inline, already stored). Any
+        // note type: a task list carries its files in its front matter.
+        if (!empty($noteAttachments)) {
+            $existingStmt = $con->prepare("SELECT attachments FROM entries WHERE id = ?");
+            $existingStmt->execute([$noteId]);
+            $existingAttachments = json_decode((string)$existingStmt->fetchColumn(), true);
+            $existingAttachments = is_array($existingAttachments) ? $existingAttachments : [];
+            $attachmentsJson = json_encode(array_merge($existingAttachments, $noteAttachments));
+            $updateStmt = $con->prepare("UPDATE entries SET attachments = ? WHERE id = ?");
+            $updateStmt->execute([$attachmentsJson, $noteId]);
         }
 
         if ($usedAttachmentFiles !== null) {
@@ -1660,6 +1720,10 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         return ['success' => false, 'error' => t('restore_import.individual_notes.errors.workspace_not_found')];
     }
     
+    // The folder chosen for the import: the archive's folders are created
+    // inside it, and its notes without a folder land in it
+    [$baseFolderId, $baseFolderName] = poznoteImportTargetFolder($con, $workspace, $folder);
+
     $entriesPath = getEntriesPath();
     if (!$entriesPath || !is_dir($entriesPath)) {
         unlink($tempFile);
@@ -1703,7 +1767,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
         
         // Only count HTML, MD, Markdown and TXT files
-        if (in_array($fileExtension, ['html', 'md', 'markdown', 'txt'])) {
+        if (in_array($fileExtension, ['html', 'md', 'markdown', 'txt']) && !poznoteIsExportedAttachmentPath($fileName)) {
             $validFileCount++;
         }
     }
@@ -1733,13 +1797,13 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
     // This handles Obsidian-style image references like ![[image.png]]
     $imageExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico'];
     $importedImages = []; // Maps original filename (lowercase) to stored attachment info
-    $importedImagesCount = 0;
     $attachmentIdMap = []; // Maps attachment IDs from exported notes to stored attachment info
     // PDFs are picked up wherever they sit in the archive: an Obsidian vault
     // keeps them next to the notes or in its attachments folder
     $importedPdfs = []; // Every stored PDF, in archive order
     $importedDocuments = []; // Maps original filename (lowercase) to stored PDF info
     $usedAttachmentFiles = []; // Stored filenames that ended up attached to a note
+    $storedAttachmentFiles = []; // Every file this pass stored; those no note took are removed at the end
 
     // Enforce the storage quota over the whole attachments pass BEFORE storing
     // anything: the per-note check in importSingleNoteFile() never sees these
@@ -1856,13 +1920,13 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
 
             // Save the attachment (local disk or S3 bucket)
             if (poznoteStoreAttachmentContent($imageContent, $uniqueFilename, $mimeType)) {
+                $storedAttachmentFiles[$uniqueFilename] = true;
                 // Store mapping by attachment ID for Poznote exports
                 $attachmentIdMap[$attachmentId] = [
                     'unique_filename' => $uniqueFilename,
                     'file_size' => strlen($imageContent),
                     'file_type' => $mimeType
                 ];
-                $importedImagesCount++;
                 $bumpAttachmentUsage(strlen($imageContent));
 
                 // A Poznote export names its files after the attachment id
@@ -1900,6 +1964,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
             }
 
             if (poznoteStoreAttachmentContent($imageContent, $uniqueFilename, $mimeType)) {
+                $storedAttachmentFiles[$uniqueFilename] = true;
                 $pdfInfo = [
                     'unique_filename' => $uniqueFilename,
                     'original_filename' => basename($fileName),
@@ -1921,6 +1986,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
 
             // Save the image (local disk or S3 bucket)
             if (poznoteStoreAttachmentContent($imageContent, $uniqueFilename, 'image/' . ($fileExtension === 'jpg' ? 'jpeg' : $fileExtension))) {
+                $storedAttachmentFiles[$uniqueFilename] = true;
                 // Store mapping using lowercase key for case-insensitive matching
                 $importedImages[strtolower($originalFilename)] = [
                     'unique_filename' => $uniqueFilename,
@@ -1928,7 +1994,6 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
                     'file_size' => strlen($imageContent),
                     'file_type' => 'image/' . ($fileExtension === 'jpg' ? 'jpeg' : $fileExtension)
                 ];
-                $importedImagesCount++;
                 $bumpAttachmentUsage(strlen($imageContent));
             }
         }
@@ -1938,9 +2003,10 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
     $errorCount = 0;
     $errors = [];
     
-    // Use shared helper wrapped in closure for local use
-    $createFolderHierarchy = function($folderPath) use ($con, $workspace, &$folderMap, &$createdFolders) {
-        return createFolderHierarchyFromPath($con, $workspace, $folderPath, $folderMap, $createdFolders);
+    // Use shared helper wrapped in closure for local use. Paths of the
+    // archive are created inside the folder chosen for the import.
+    $createFolderHierarchy = function($folderPath) use ($con, $workspace, &$folderMap, &$createdFolders, $baseFolderId) {
+        return createFolderHierarchyFromPath($con, $workspace, $folderPath, $folderMap, $createdFolders, $baseFolderId);
     };
     
     // Configure SQLite for better performance and reduce locking
@@ -1962,44 +2028,59 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         return ['success' => false, 'error' => 'Cannot start database transaction: ' . $e->getMessage()];
     }
     
-    // Folder a file of the archive lands in: [folder id, legacy folder name].
-    // $ownSubfolder keeps the file's own directory even when no note sits in a
-    // subfolder (a PDF in attachments/ next to root-level notes).
-    $resolveTargetFolder = function ($fileName, $ownSubfolder = false) use ($con, $workspace, $folder, $hasSubfolders, $rootFolderName, $createFolderHierarchy) {
-        $targetFolderId = null;
-        $targetFolderName = $folder; // Use provided folder as default
+    // A directory of the archive as a folder path: without the folder that
+    // wraps the whole archive, and without the "Uncategorized" directory
+    // older structured exports put the notes without a folder in.
+    $stripZipDir = function (string $dirPath) use ($rootFolderName): string {
+        $dirPath = trim($dirPath === '.' ? '' : $dirPath, '/');
+        if ($rootFolderName && ($dirPath === $rootFolderName || strpos($dirPath, $rootFolderName . '/') === 0)) {
+            $dirPath = trim(substr($dirPath, strlen($rootFolderName)), '/');
+        }
+        return $dirPath === 'Uncategorized' ? '' : $dirPath;
+    };
 
+    // Folder a file of the archive lands in: [folder id, legacy folder name,
+    // whether the file sits at the root of the archive]. Only a file at the
+    // root takes the folder its front matter names: elsewhere, where the file
+    // sits is the folder. $ownSubfolder keeps the file's own directory even
+    // when no note sits in a subfolder (a PDF in attachments/ next to
+    // root-level notes).
+    $resolveTargetFolder = function ($fileName, $ownSubfolder = false) use ($hasSubfolders, $baseFolderId, $baseFolderName, $createFolderHierarchy, $stripZipDir) {
         $dirPath = dirname($fileName);
         $inSubfolder = ($dirPath !== '.' && $dirPath !== '');
 
         if ($hasSubfolders || ($ownSubfolder && $inSubfolder)) {
-            // Remove root folder if all files are in a single root folder
-            if ($rootFolderName && ($dirPath === $rootFolderName || strpos($dirPath, $rootFolderName . '/') === 0)) {
-                $dirPath = substr($dirPath, strlen($rootFolderName));
-                $dirPath = trim($dirPath, '/');
-            }
-
-            // Create folder hierarchy if path is not empty
-            // Skip 'Uncategorized' — it is a placeholder used by structured exports for unfoldered notes
-            if (!empty($dirPath) && $dirPath !== '.' && $dirPath !== 'Uncategorized') {
-                $targetFolderId = $createFolderHierarchy($dirPath);
-                // Get the leaf folder name for legacy support
-                $segments = explode('/', $dirPath);
-                $targetFolderName = end($segments);
-            }
-        } else if ($folder !== null && $folder !== '') {
-            // Use the provided folder parameter if no subfolders in ZIP
-            $fStmt = $con->prepare("SELECT id FROM folders WHERE name = ? AND workspace = ?");
-            $fStmt->execute([$folder, $workspace]);
-            $folderData = $fStmt->fetch(PDO::FETCH_ASSOC);
-            if ($folderData) {
-                $targetFolderId = (int)$folderData['id'];
-                $targetFolderName = $folder;
+            $relative = $stripZipDir($dirPath);
+            if ($relative !== '') {
+                $targetFolderId = $createFolderHierarchy($relative);
+                if ($targetFolderId !== null) {
+                    $segments = explode('/', $relative);
+                    return [$targetFolderId, end($segments), false];
+                }
             }
         }
 
-        return [$targetFolderId, $targetFolderName];
+        return [$baseFolderId, $baseFolderName, true];
     };
+
+    // Empty folders: a Poznote export keeps them as a .gitkeep file
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $keepName = (string)$zip->getNameIndex($i);
+        if (basename($keepName) !== '.gitkeep') {
+            continue;
+        }
+        $keepDir = dirname($keepName);
+        if ($keepDir === '.' || $keepDir === '' || preg_match('#(?:^|/)\.#', $keepDir)) {
+            continue;
+        }
+        $relative = $stripZipDir($keepDir);
+        if ($relative !== '') {
+            $createFolderHierarchy($relative);
+        }
+    }
+
+    $notesByPath = [];      // lowercased archive path => [id, title], for the links between notes
+    $importedNoteFiles = []; // [id, path, type] of every note created
 
     // Second pass: actually import the files
     $processedNotes = 0;
@@ -2016,7 +2097,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
         // Only process HTML, MD, Markdown and TXT files
-        if (!in_array($fileExtension, ['html', 'md', 'markdown', 'txt'])) {
+        if (!in_array($fileExtension, ['html', 'md', 'markdown', 'txt']) || poznoteIsExportedAttachmentPath($fileName)) {
             continue;
         }
 
@@ -2032,12 +2113,25 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
             continue;
         }
         
+        // The README a Poznote export writes is no note of the user's
+        if ($fileName === POZNOTE_STRUCTURED_EXPORT_README) {
+            $readmeStart = ltrim(preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? '');
+            foreach (POZNOTE_STRUCTURED_EXPORT_README_HEADINGS as $readmeHeading) {
+                if (strpos($readmeStart, $readmeHeading) === 0) {
+                    continue 2;
+                }
+            }
+        }
+
         // Determine folder from ZIP structure (if hasSubfolders is true)
-        [$targetFolderId, $targetFolderName] = $resolveTargetFolder($fileName);
+        [$targetFolderId, $targetFolderName, $atArchiveRoot] = $resolveTargetFolder($fileName);
 
         try {
             // Import note using shared helper (skip file write - image processing may modify content)
-            $result = importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $targetFolderName, $targetFolderId, $entriesPath, false);
+            $result = importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $targetFolderName, $targetFolderId, $entriesPath, false, [
+                'front_matter_folder' => $atArchiveRoot,
+                'base_folder_id' => $baseFolderId,
+            ]);
             if (!$result['success']) {
                 $errorCount++;
                 $errors[] = basename($fileName) . ': ' . $result['error'];
@@ -2050,7 +2144,8 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
             
             // Process Obsidian-style image references ![[image.png]] and convert to standard markdown
             // Also build the attachments array for this note
-            $resolvedContent = poznoteResolveImportedImageReferences($con, $content, $noteId, $noteType, $importedImages, $attachmentIdMap, $importedDocuments, $usedAttachmentFiles);
+            $declaredAttachments = $result['frontMatter']['attachments'] ?? [];
+            $resolvedContent = poznoteResolveImportedImageReferences($con, $content, $noteId, $noteType, $importedImages, $attachmentIdMap, $importedDocuments, $usedAttachmentFiles, is_array($declaredAttachments) ? $declaredAttachments : []);
 
             // The entries.entry column was filled before the rewrite: keep it
             // in step with the file, or the attachments row (which reads the
@@ -2065,6 +2160,8 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
             // Save content to file
             if (writeNoteToFile($entriesPath, $noteId, $noteType, $title, $content)) {
                 $importedCount++;
+                $notesByPath[mb_strtolower($fileName, 'UTF-8')] = ['id' => (int)$noteId, 'title' => (string)$title];
+                $importedNoteFiles[] = ['id' => (int)$noteId, 'path' => $fileName, 'type' => $noteType];
             } else {
                 $errorCount++;
                 $errors[] = basename($fileName) . ': Cannot write file';
@@ -2126,6 +2223,64 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         }
     }
 
+    // Links between the notes of the archive ([text](../Plan.md), ![[Plan]],
+    // [text](../Folder/)) now point at the notes and folders just created
+    if ($importedNoteFiles !== []) {
+        $foldersByDir = [];
+        $rootPrefix = $rootFolderName ? $rootFolderName . '/' : '';
+        foreach ($folderMap as $relativePath => $mappedFolderId) {
+            if ($mappedFolderId !== null) {
+                $foldersByDir[mb_strtolower($rootPrefix . $relativePath . '/', 'UTF-8')] = (int)$mappedFolderId;
+            }
+        }
+        $sectionSlug = function_exists('poznoteSectionSlug') ? 'poznoteSectionSlug' : null;
+        $readStmt = $con->prepare('SELECT heading, entry FROM entries WHERE id = ?');
+        $writeStmt = $con->prepare('UPDATE entries SET entry = ? WHERE id = ?');
+        foreach ($importedNoteFiles as $importedNote) {
+            if ($importedNote['type'] !== 'markdown' && $importedNote['type'] !== 'tasklist') {
+                continue;
+            }
+            $readStmt->execute([$importedNote['id']]);
+            $stored = $readStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$stored) {
+                continue;
+            }
+            $noteDir = dirname($importedNote['path']);
+            $noteDir = ($noteDir === '.' || $noteDir === '') ? '' : $noteDir . '/';
+            $before = (string)$stored['entry'];
+            if ($importedNote['type'] === 'tasklist') {
+                $tasks = json_decode($before, true);
+                if (!is_array($tasks)) {
+                    continue;
+                }
+                foreach ($tasks as &$task) {
+                    if (isset($task['text']) && is_string($task['text'])) {
+                        $task['text'] = poznoteImportRewriteLinks($task['text'], $noteDir, $notesByPath, $foldersByDir, $sectionSlug);
+                    }
+                    if (isset($task['subtasks']) && is_array($task['subtasks'])) {
+                        foreach ($task['subtasks'] as &$subtask) {
+                            if (isset($subtask['text']) && is_string($subtask['text'])) {
+                                $subtask['text'] = poznoteImportRewriteLinks($subtask['text'], $noteDir, $notesByPath, $foldersByDir, $sectionSlug);
+                            }
+                        }
+                        unset($subtask);
+                    }
+                }
+                unset($task);
+                $after = json_encode($tasks, JSON_UNESCAPED_UNICODE);
+                if ($after === false || json_decode($after, true) == json_decode($before, true)) {
+                    continue;
+                }
+            } else {
+                $after = poznoteImportRewriteLinks($before, $noteDir, $notesByPath, $foldersByDir, $sectionSlug);
+            }
+            if ($after !== $before) {
+                $writeStmt->execute([$after, $importedNote['id']]);
+                writeNoteToFile($entriesPath, $importedNote['id'], $importedNote['type'], (string)$stored['heading'], $after);
+            }
+        }
+    }
+
     // Commit the transaction
     try {
         if ($transactionStarted) {
@@ -2142,20 +2297,31 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
     
     $zip->close();
     unlink($tempFile);
-    
+
+    // Files of the archive no note took (an attachment of a note the import
+    // skipped, an image nothing shows) would only take up space
+    foreach ($storedAttachmentFiles as $storedFile => $_stored) {
+        if (!isset($usedAttachmentFiles[$storedFile])) {
+            poznoteDeleteAttachmentFile($storedFile);
+        }
+    }
+    $attachedCount = count(array_intersect_key($usedAttachmentFiles, $storedAttachmentFiles));
+
     // Build result message
     $messageParts = [];
     
     if ($hasSubfolders && $createdFolders > 0) {
         $messageParts[] = t('restore_import.messages.notes_imported_with_folders', ['count' => $importedCount, 'folders' => $createdFolders, 'workspace' => $workspace], 'Imported {{count}} note(s) and created {{folders}} folder(s) in workspace "{{workspace}}".');
     } else {
-        $folderDisplay = empty($folder) ? t('restore_import.sections.individual_notes.no_folder', [], 'No folder (root level)') : $folder;
+        $folderDisplay = $baseFolderName === null ? t('restore_import.sections.individual_notes.no_folder', [], 'No folder (root level)') : $baseFolderName;
         $messageParts[] = t('restore_import.messages.notes_imported_zip', ['count' => $importedCount, 'workspace' => $workspace, 'folder' => $folderDisplay], 'Imported {{count}} note(s) from ZIP into workspace "{{workspace}}", folder "{{folder}}".');
     }
     
-    // Add info about imported images
-    if ($importedImagesCount > 0) {
-        $messageParts[] = $importedImagesCount . ' image(s) imported as attachments';
+    // Add info about imported attachments (the PDFs that became notes of
+    // their own are said below)
+    $attachedCount -= $pdfNotesCount;
+    if ($attachedCount > 0) {
+        $messageParts[] = t('restore_import.messages.zip_attachments_imported', ['count' => $attachedCount], '{{count}} attachment(s) imported.');
     }
 
     if ($pdfNotesCount > 0) {
@@ -2206,6 +2372,8 @@ function importIndividualNotes($uploadedFiles, $workspace = null, $folder = null
         return ['success' => false, 'error' => t('restore_import.individual_notes.errors.entries_dir_not_found')];
     }
     
+    [$targetFolderId, $targetFolderName] = poznoteImportTargetFolder($con, $workspace, $folder);
+
     $importedCount = 0;
     $errorCount = 0;
     $errors = [];
@@ -2240,19 +2408,10 @@ function importIndividualNotes($uploadedFiles, $workspace = null, $folder = null
             continue;
         }
         
-        // Resolve folder_id if folder is provided
-        $folder_id = null;
-        if ($folder !== null && $folder !== '') {
-            $fStmt = $con->prepare("SELECT id FROM folders WHERE name = ? AND workspace = ?");
-            $fStmt->execute([$folder, $workspace]);
-            $folderData = $fStmt->fetch(PDO::FETCH_ASSOC);
-            if ($folderData) {
-                $folder_id = (int)$folderData['id'];
-            }
-        }
-        
         try {
-            $result = importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $folder, $folder_id, $entriesPath);
+            $result = importSingleNoteFile($con, $content, $fileName, $fileExtension, $workspace, $targetFolderName, $targetFolderId, $entriesPath, true, [
+                'base_folder_id' => $targetFolderId,
+            ]);
             if ($result['success']) {
                 $importedCount++;
             } else {
@@ -2265,7 +2424,7 @@ function importIndividualNotes($uploadedFiles, $workspace = null, $folder = null
         }
     }
     
-    $folderDisplay = empty($folder) ? t('restore_import.sections.individual_notes.no_folder', [], 'No folder (root level)') : $folder;
+    $folderDisplay = $targetFolderName === null ? t('restore_import.sections.individual_notes.no_folder', [], 'No folder (root level)') : $targetFolderName;
     $message = t('restore_import.messages.notes_imported', ['count' => $importedCount, 'workspace' => $workspace, 'folder' => $folderDisplay], 'Imported {{count}} note(s) into workspace "{{workspace}}", folder "{{folder}}".');
     if ($errorCount > 0) {
         $message .= " {$errorCount} error(s): " . implode('; ', $errors);

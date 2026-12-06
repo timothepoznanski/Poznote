@@ -118,7 +118,7 @@ Ein im Browser geöffneter Poznote-Tab übernimmt die über MCP vorgenommenen Ä
 - `delete_folder`: Einen Ordner löschen und seine Notizen in den Papierkorb verschieben
 - `create_workspace`: Einen neuen Arbeitsbereich erstellen
 - `rename_workspace`: Einen bestehenden Arbeitsbereich umbenennen
-- `delete_workspace`: Einen Arbeitsbereich löschen (der letzte kann nicht gelöscht werden)
+- `delete_workspace`: Einen Arbeitsbereich mit seinen Notizen und Ordnern endgültig löschen (der letzte kann nicht gelöscht werden)
 - `get_git_sync_status`: Den aktuellen Status der Git-Synchronisierung abrufen (GitHub/GitLab/Forgejo)
 - `git_push`: Lokale Notizen per Force-Push in das konfigurierte Git-Repository übertragen
 - `git_pull`: Notizen per Force-Pull aus dem konfigurierten Git-Repository abrufen

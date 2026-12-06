@@ -518,10 +518,6 @@
       "error_prefix": "Fout: {{error}}",
       "unknown_error": "Onbekende fout"
     },
-    "confirm_delete": {
-      "message": "Werkruimte \"{{workspace}}\" verwijderen? De notities worden naar de standaardwerkruimte verplaatst.",
-      "title": "Verwijderen van werkruimte bevestigen"
-    },
     "default": {
       "description_1": "Kies welke werkruimte opent als je Poznote start.",
       "last_opened": "Laatst geopende werkruimte (alle apparaten)",
@@ -2512,6 +2508,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "{{count}} notitie(s) uit ZIP geïmporteerd in werkruimte \"{{workspace}}\", map \"{{folder}}\".",
       "notes_imported_with_folders": "{{count}} notitie(s) geïmporteerd en {{folders}} map(pen) aangemaakt in werkruimte \"{{workspace}}\".",
+      "zip_attachments_imported": "{{count}} bijlage(n) geïmporteerd.",
       "pdf_notes_created": "{{count}} pdf-bestand(en) als notities geïmporteerd, elk als bijlage bij een notitie met de naam van het bestand."
     },
     "skipped_attachments": {

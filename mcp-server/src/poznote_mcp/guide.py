@@ -88,7 +88,8 @@ before retrying, or the same change may be written twice.
 ## Safety net
 
 delete_note moves a note to the trash (restore_note brings it back). \
-delete_trash_note and empty_trash erase for good: ask before using them. \
+delete_trash_note, empty_trash and delete_workspace erase for good: ask before \
+using them. \
 Before this server rewrites a note, Poznote saves a snapshot; after a bad \
 edit, list_snapshots and restore_snapshot (origin "mcp") recover the earlier \
 content. Snapshots expire, so this is a safety net, not a history.

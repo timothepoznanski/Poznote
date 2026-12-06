@@ -143,7 +143,6 @@ window.revealFolderInTree = revealFolderInTree;
 window.restoreFolderStates = restoreFolderStates;
 window.persistFolderStatesFromDOM = persistFolderStatesFromDOM;
 window.showNewWorkspacePrompt = showNewWorkspacePrompt;
-window.deleteCurrentWorkspace = deleteCurrentWorkspace;
 window.startDownload = startDownload;
 window.toggleSettingsMenu = toggleSettingsMenu;
 window.checkForUpdates = checkForUpdates;

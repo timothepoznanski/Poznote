@@ -3072,11 +3072,20 @@ curl -X PATCH -u 'username:password' -H "X-User-ID: 1" \
 DELETE /workspaces/{name}
 ```
 
-Delete a workspace and all its contents.
+Delete a workspace for good, as Settings > Workspaces does. Everything it holds is erased and cannot be restored: its notes, trashed ones included, with their files, attachments and snapshots, its folders and the pictures of their Kanban boards, the public links of its notes and folders, its shares with other accounts, the settings named after it, its diary template and its background picture. The last workspace cannot be deleted (`400`).
 
 ```bash
 curl -X DELETE -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/workspaces/OldWorkspace
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "notes_deleted": 17
+}
 ```
 
 ### Workspace Shares

@@ -1739,6 +1739,11 @@ function loadFoldersForImport(workspace) {
         return;
     }
 
+    // A later call (the user picked another workspace before this answer
+    // arrived) wins: an older answer would add another workspace's folders
+    const request = (loadFoldersForImport.lastRequest || 0) + 1;
+    loadFoldersForImport.lastRequest = request;
+
     // Fetch folders for the selected workspace
     fetch('/api/v1/folders?workspace=' + encodeURIComponent(workspace) + '&hierarchical=true', {
         method: 'GET',
@@ -1749,6 +1754,9 @@ function loadFoldersForImport(workspace) {
     })
         .then(response => response.json())
         .then(data => {
+            if (request !== loadFoldersForImport.lastRequest) {
+                return;
+            }
 
             if (data.success && data.folders) {
                 // Flatten the hierarchical structure for simple display
@@ -1756,7 +1764,7 @@ function loadFoldersForImport(workspace) {
                     let result = [];
                     folders.forEach(folder => {
                         const displayName = prefix + folder.name;
-                        result.push({ name: folder.name, displayName: displayName });
+                        result.push({ id: folder.id, name: folder.name, displayName: displayName });
 
                         if (folder.children && folder.children.length > 0) {
                             result = result.concat(flattenFolders(folder.children, displayName + ' / '));
@@ -1769,7 +1777,8 @@ function loadFoldersForImport(workspace) {
 
                 flatFolders.forEach(folder => {
                     const option = document.createElement('option');
-                    option.value = folder.name;
+                    // By id: two folders can share a name at different places
+                    option.value = 'id:' + folder.id;
                     option.textContent = folder.displayName;
                     folderSelect.appendChild(option);
                 });

@@ -872,10 +872,6 @@
       "renamed": "Arbeitsbereich in allen Notizen und Labels umbenannt",
       "notes_moved_to": "Notizen verschoben nach {{target}}"
     },
-    "confirm_delete": {
-      "title": "Arbeitsbereich löschen bestätigen",
-      "message": "Arbeitsbereich \"{{workspace}}\" löschen? Notizen werden in den Startup-Arbeitsbereich verschoben."
-    },
     "share": {
       "actions": {
         "enable": "Teilen",
@@ -2933,6 +2929,7 @@
       "attachments_imported": "{{message}}",
       "notes_imported_zip": "{{count}} Notiz(en) aus ZIP in Arbeitsbereich \"{{workspace}}\", Ordner \"{{folder}}\" importiert.",
       "notes_imported_with_folders": "{{count}} Notiz(en) importiert und {{folders}} Ordner im Arbeitsbereich „{{workspace}}“ erstellt.",
+      "zip_attachments_imported": "{{count}} Anhang/Anhänge importiert.",
       "pdf_notes_created": "{{count}} PDF-Datei(en) als Notizen importiert, jeweils als Anhang einer nach der Datei benannten Notiz."
     },
     "skipped_attachments": {
