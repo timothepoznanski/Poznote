@@ -3,15 +3,21 @@
 // After an update, shows once the release notes of every version installed
 // since the user last looked. index.php sets <body data-whats-new="1"> when
 // the user's last seen version is not the installed one; the server decides
-// what to show (GET /api/v1/system/whats-new) and closing the popup records
-// the installed version as seen.
+// what to show (GET /api/v1/system/whats-new). The installed version is
+// recorded as seen as soon as the popup shows, not when it is closed: a tab
+// left open or closed, or a second tab, would otherwise show it again.
 
 (function () {
     'use strict';
 
     var RELEASES_URL = 'https://github.com/timothepoznanski/poznote/releases';
     var shownReleases = [];
-    var markSeenOnClose = false;
+    // Version of the popup this tab opened by itself after the update (not
+    // one reopened from Settings): the one closed together with other tabs
+    var autoOpenedVersion = '';
+    // Written when the popup is closed; the storage event closes it in the
+    // other tabs of the same account
+    var CLOSED_KEY = 'poznote_whats_new_closed' + (window.__poznoteUserId ? '::u' + window.__poznoteUserId : '');
     // End of the scroll started by a version button, see markCurrentVersion()
     var jumpingUntil = 0;
 
@@ -143,7 +149,7 @@
         var modal = getModal();
         if (!modal) return;
         shownReleases = data.releases;
-        markSeenOnClose = markSeen;
+        autoOpenedVersion = markSeen ? String(data.current_version || '') : '';
         render(data);
 
         var never = document.getElementById('whatsNewNever');
@@ -160,6 +166,22 @@
         // before any click), and Escape is handled at document level anyway
         var content = modal.querySelector('.whats-new-content');
         if (content) content.focus({ preventScroll: true });
+
+        if (markSeen) markSeenNow();
+    }
+
+    // keepalive: the request still goes out when the page is left or
+    // reloaded right after
+    function markSeenNow() {
+        document.body.removeAttribute('data-whats-new');
+        fetch('/api/v1/system/whats-new/seen', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            keepalive: true
+        }).catch(function (e) {
+            console.debug('whats-new: marking as seen failed:', e);
+        });
     }
 
     function putSetting(key, value) {
@@ -167,14 +189,25 @@
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             credentials: 'same-origin',
+            keepalive: true,
             body: JSON.stringify({ value: value })
         });
     }
 
-    function close() {
+    function isOpen() {
         var modal = getModal();
-        if (!modal || modal.style.display === 'none' || !modal.style.display) return;
+        return !!modal && modal.style.display === 'flex';
+    }
+
+    // fromOtherTab: closed because the user closed it in another tab, whose
+    // own checkbox decided the setting
+    function close(fromOtherTab) {
+        var modal = getModal();
+        if (!isOpen()) return;
         modal.style.display = 'none';
+        var version = autoOpenedVersion;
+        autoOpenedVersion = '';
+        if (fromOtherTab === true) return;
 
         var never = document.getElementById('whatsNewNever');
         if (never && never.checked) {
@@ -182,16 +215,12 @@
                 console.debug('whats-new: saving the setting failed:', e);
             });
         }
-        if (markSeenOnClose) {
-            markSeenOnClose = false;
-            document.body.removeAttribute('data-whats-new');
-            fetch('/api/v1/system/whats-new/seen', {
-                method: 'POST',
-                headers: { 'Accept': 'application/json' },
-                credentials: 'same-origin'
-            }).catch(function (e) {
-                console.debug('whats-new: marking as seen failed:', e);
-            });
+        if (version) {
+            try {
+                localStorage.setItem(CLOSED_KEY, JSON.stringify({ version: version, at: Date.now() }));
+            } catch (e) {
+                console.debug('whats-new: localStorage unavailable:', e);
+            }
         }
     }
 
@@ -265,7 +294,7 @@
         if (!modal) return;
 
         var closeBtn = document.getElementById('whatsNewClose');
-        if (closeBtn) closeBtn.addEventListener('click', close);
+        if (closeBtn) closeBtn.addEventListener('click', function () { close(); });
         var saveBtn = document.getElementById('whatsNewSaveNote');
         if (saveBtn) saveBtn.addEventListener('click', saveAsNote);
         var body = document.getElementById('whatsNewBody');
@@ -279,10 +308,15 @@
             }
         }, true);
 
-        // Computer only: on a phone the popup would take the whole screen.
-        // Nothing is recorded there, so it shows at the next visit from a
-        // computer.
-        if (window.matchMedia('(max-width: 800px)').matches) return;
+        // Closed in another tab: the same popup goes away here too
+        window.addEventListener('storage', function (e) {
+            if (e.key !== CLOSED_KEY || !e.newValue || !autoOpenedVersion) return;
+            try {
+                if (JSON.parse(e.newValue).version === autoOpenedVersion) close(true);
+            } catch (err) {
+                console.debug('whats-new: unreadable close signal:', err);
+            }
+        });
 
         // Preview (data/whats_new_preview, see index.php): at every load
         if (document.body.getAttribute('data-whats-new') === 'preview') {
