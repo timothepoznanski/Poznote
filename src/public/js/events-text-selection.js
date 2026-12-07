@@ -54,40 +54,13 @@ function initTextSelectionHandlers() {
         return editor.innerText || editor.textContent || '';
     }
 
-    function isPlainCodeBlockLanguage(language) {
-        var normalizedLanguage = String(language || '').trim().toLowerCase();
-        return normalizedLanguage === 'code' || normalizedLanguage === 'normal';
-    }
-
-    function isSyntaxHighlightLanguage(language) {
-        var normalizedLanguage = String(language || '').trim().toLowerCase();
-        if (!normalizedLanguage) return false;
-        if (normalizedLanguage === 'mermaid') return true;
-
-        if (typeof hljs !== 'undefined' && hljs && typeof hljs.getLanguage === 'function') {
-            return !!hljs.getLanguage(normalizedLanguage);
-        }
-
-        var fallbackLanguages = {
-            bash: true, sh: true, c: true, cpp: true, 'c++': true, csharp: true, cs: true, 'c#': true,
-            css: true, diff: true, patch: true, go: true, graphql: true, gql: true, ini: true,
-            java: true, javascript: true, js: true, jsx: true, mjs: true, cjs: true, json: true,
-            kotlin: true, less: true, lua: true, makefile: true, markdown: true, md: true,
-            objectivec: true, objc: true, perl: true, php: true, 'php-template': true,
-            plaintext: true, text: true, txt: true, python: true, py: true, gyp: true, ipython: true,
-            'python-repl': true, pycon: true, r: true, ruby: true, rb: true, rust: true, rs: true,
-            scss: true, shell: true, console: true, shellsession: true, sql: true, swift: true,
-            typescript: true, ts: true, tsx: true, mts: true, cts: true, vbnet: true, wasm: true,
-            xml: true, html: true, xhtml: true, svg: true, yaml: true, yml: true,
-            toml: true, terraform: true, hcl: true, tf: true, tfvars: true, hcl2: true
-        };
-
-        return !!fallbackLanguages[normalizedLanguage];
-    }
-
+    // A code block whose text takes formatting: a bare ``` or ```code /
+    // ```normal, the blocks the editor's views draw formatted
+    // (plainCodeBlockOfLine of build/markdown-editor/src/live-preview.js).
+    // Any other language is code, which takes none.
     function isPlainFormattingCodeBlockLanguage(language) {
         var normalizedLanguage = String(language || '').trim().toLowerCase();
-        return isPlainCodeBlockLanguage(normalizedLanguage) || !isSyntaxHighlightLanguage(normalizedLanguage);
+        return normalizedLanguage === '' || normalizedLanguage === 'code' || normalizedLanguage === 'normal';
     }
 
     function rangesOverlap(startA, endA, startB, endB) {
@@ -121,8 +94,8 @@ function initTextSelectionHandlers() {
                     var language = (fenceMatch[1] || '').trim();
                     inFence = true;
                     blockStart = lineStart;
-                    blockHasLanguage = language !== '' && isSyntaxHighlightLanguage(language);
-                    blockIsPlainCode = isPlainFormattingCodeBlockLanguage(language);
+                    blockIsPlainCode = isPlainFormattingCodeBlockLanguage(language.split(/\s+/)[0]);
+                    blockHasLanguage = !blockIsPlainCode;
                 } else {
                     if (rangesOverlap(selectionStart, selectionEnd, blockStart, lineEnd)) {
                         if (blockHasLanguage) return 'language';

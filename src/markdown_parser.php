@@ -1194,8 +1194,13 @@ function parseMarkdown($text, array $options = []) {
         } else {
             if (markdownUsesPlainFormattingCodeBlockLanguage($lang)) {
                 $escapedCode = renderMarkdownPlainCodeBlockContent($code);
-                $escapedPlainLang = htmlspecialchars(markdownGetPlainCodeBlockDisplayLanguage($lang), ENT_QUOTES, 'UTF-8');
-                $protectedCodeBlocks[$codeBlockIndex] = '<pre data-language="' . $escapedPlainLang . '"><code data-language="' . $escapedPlainLang . '">' . $escapedCode . '</code></pre>';
+                if ($lang === '') {
+                    // A bare ``` has no badge and no line numbers, as in the app
+                    $protectedCodeBlocks[$codeBlockIndex] = '<pre><code>' . $escapedCode . '</code></pre>';
+                } else {
+                    $escapedPlainLang = htmlspecialchars(markdownGetPlainCodeBlockDisplayLanguage($lang), ENT_QUOTES, 'UTF-8');
+                    $protectedCodeBlocks[$codeBlockIndex] = '<pre data-language="' . $escapedPlainLang . '"><code data-language="' . $escapedPlainLang . '">' . $escapedCode . '</code></pre>';
+                }
             } elseif ($lang !== '' && markdownUsesSyntaxHighlightLanguage($lang)) {
                 // Escape HTML in code blocks so it displays as text
                 $escapedCode = htmlspecialchars($code, ENT_QUOTES, 'UTF-8');

@@ -646,6 +646,14 @@ class GitRefreshWidget extends WidgetType {
 }
 
 const underlineDecoration = Decoration.mark({ class: 'cm-live-underline' })
+// The formats of a plain code block line, with the classes the grammar's
+// emphasis gets everywhere else
+const PLAIN_CODE_DECORATIONS = {
+  strong: Decoration.mark({ class: 'poznote-cm-strong' }),
+  em: Decoration.mark({ class: 'poznote-cm-emphasis' }),
+  del: Decoration.mark({ class: 'poznote-cm-strikethrough' }),
+  mark: highlightDecoration
+}
 
 // A <br> written in a line (a line break inside a list item, as the 7.0
 // conversion writes Shift+Enter of a rich-text list): its tag is squeezed
@@ -1320,6 +1328,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   function decorateInlineHtml(line, keepSource) {
     const text = line.text
     if (text.indexOf('<') === -1 && text.indexOf('==') === -1) return
+    // A line of a plain code block: its <u> and <span style> are formatting,
+    // its highlights are drawn with its other markers (decoratePlainCode)
+    const plainCode = !keepSource && !!plainCodeBlockOfLine(state, line)
 
     if (!keepSource && text.indexOf('<') !== -1) {
       const breakRegex = /<br\s*\/?>/gi
@@ -1341,7 +1352,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         const from = line.from + match.index
         const to = from + match[0].length
         const name = match[2].toLowerCase()
-        if (isInsideCode(from)) continue
+        if (!plainCode && isInsideCode(from)) continue
 
         if (!match[1]) {
           open.push({ name, from, to, attrs: match[3] })
@@ -1374,7 +1385,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       }
     }
 
-    if (text.indexOf('==') !== -1) {
+    if (!plainCode && text.indexOf('==') !== -1) {
       const highlightRegex = /==(?=\S)([^\n]*?\S)==/g
       let match
       while ((match = highlightRegex.exec(text))) {
@@ -1386,6 +1397,25 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           hide(from, from + 2)
           hide(to - 2, to)
         }
+      }
+    }
+  }
+
+  // Bold, italic, strikethrough and highlight in a line of a plain code
+  // block (plainCodeMarkerPieces), drawn as in a paragraph: the markers go
+  // out of sight, and in Live preview come back under the caret
+  function decoratePlainCode(line) {
+    if (!/[*~=]/.test(line.text) || !plainCodeBlockOfLine(state, line)) return
+    for (const piece of plainCodeMarkerPieces(line.text)) {
+      const from = line.from + piece.from
+      const to = line.from + piece.to
+      const openTo = line.from + piece.openTo
+      const closeFrom = line.from + piece.closeFrom
+      if (closeFrom > openTo) decorations.push(PLAIN_CODE_DECORATIONS[piece.kind].range(openTo, closeFrom))
+      if (emptyPair && from === emptyPair.from) continue
+      if (!touches(from, to)) {
+        hide(from, openTo)
+        hide(closeFrom, to)
       }
     }
   }
@@ -1998,6 +2028,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           decorateMedia(line)
           decorateMath(line)
           decorateInlineHtml(line, false)
+          decoratePlainCode(line)
           decorateBareUrls(line)
           decorateNoteReferences(line, false)
         }
@@ -4425,8 +4456,137 @@ function leaveEmptyItemOnEnter(view) {
 // The inline pieces of a line that hide their syntax: bold, italic,
 // strikethrough, inline code, links, highlights, <u> and <span style>. Each
 // with where it starts and ends and where its text does (openTo..closeFrom).
+// --- Formatting in plain code blocks (start) ---
+// A fenced block with no language, or "code" / "normal" (the toolbar's Code
+// block button writes ```code), holds text that can be formatted: bold,
+// italic, strikethrough, highlight, underline and colour, as the preview
+// draws them (_mdApplyPlainCodeInlineStyles of js/markdown-parser.js). The
+// grammar sees no emphasis in a code block, so the pieces are found here, one
+// line at a time. A block with a language is code: its stars are code.
+export function isPlainCodeLanguage(language) {
+  const normalized = String(language || '').trim().toLowerCase()
+  return normalized === '' || normalized === 'code' || normalized === 'normal'
+}
+
+// The fenced block a line belongs to when the block is a plain one and the
+// line one of its code lines (not a fence line), null otherwise
+export function plainCodeBlockOfLine(state, line) {
+  let block = null
+  for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
+    if (node.name === 'FencedCode') {
+      block = node
+      break
+    }
+  }
+  if (!block) return null
+  const doc = state.doc
+  if (line.number <= doc.lineAt(block.from).number) return null
+  const marks = block.getChildren('CodeMark')
+  const closing = marks.length > 1 ? marks[marks.length - 1] : null
+  const lastLine = doc.lineAt(block.to)
+  if (closing && closing.from >= lastLine.from && line.number >= lastLine.number) return null
+  const info = block.getChild('CodeInfo')
+  const language = info ? doc.sliceString(info.from, info.to).trim().split(/\s+/)[0] : ''
+  return isPlainCodeLanguage(language) ? block : null
+}
+
+// The marker pieces of one line of a plain code block, offsets in its text,
+// with the preview's rules and in its order: ***both***, **bold**, *italic*,
+// ~~strikethrough~~, ==highlight==. A piece's markers are taken out of the
+// running before the next rule looks, as the preview's replacements do, so
+// "**a *b* c**" is bold with an italic word. ***both*** is two pieces, bold
+// around italic, so that either format can be taken off it.
+// (<u> and <span style> are paired with the tags of any other line.)
+const PLAIN_CODE_MARKER_RULES = [
+  { regex: /\*\*\*(?=\S)(.*?\S)\*\*\*/g, width: 3 },
+  { regex: /\*\*(?=\S)(.*?\S)\*\*/g, width: 2, kind: 'strong' },
+  { regex: /(?<!\*)\*(?!\*)(?=\S)(.*?\S)(?<!\*)\*(?!\*)/g, width: 1, kind: 'em' },
+  { regex: /~~(?=\S)(.*?\S)~~/g, width: 2, kind: 'del' },
+  { regex: /==(?=\S)(.*?\S)==/g, width: 2, kind: 'mark' }
+]
+
+export function plainCodeMarkerPieces(text) {
+  const pieces = []
+  let work = String(text || '')
+  if (!/[*~=]/.test(work)) return pieces
+  const mask = (from, width) => {
+    work = work.slice(0, from) + '\u0001'.repeat(width) + work.slice(from + width)
+  }
+  for (const rule of PLAIN_CODE_MARKER_RULES) {
+    rule.regex.lastIndex = 0
+    const found = []
+    let match
+    while ((match = rule.regex.exec(work))) found.push({ from: match.index, to: match.index + match[0].length })
+    for (const { from, to } of found) {
+      mask(from, rule.width)
+      mask(to - rule.width, rule.width)
+      if (rule.width === 3) {
+        pieces.push({ from, to, openTo: from + 2, closeFrom: to - 2, kind: 'strong' })
+        pieces.push({ from: from + 2, to: to - 2, openTo: from + 3, closeFrom: to - 3, kind: 'em' })
+      } else {
+        pieces.push({ from, to, openTo: from + rule.width, closeFrom: to - rule.width, kind: rule.kind })
+      }
+    }
+  }
+  return pieces
+}
+
+// The code of a plain block as it reads, its formatting markers out
+// (the copy button: the preview's copies the text it draws)
+export function stripPlainCodeFormatting(code) {
+  return String(code || '').split('\n').map(line => {
+    const cut = []
+    plainCodeMarkerPieces(line).forEach(piece => {
+      cut.push([piece.from, piece.openTo], [piece.closeFrom, piece.to])
+    })
+    const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
+    let match
+    while ((match = tagRegex.exec(line))) cut.push([match.index, match.index + match[0].length])
+    if (!cut.length) return line
+    cut.sort((a, b) => b[0] - a[0])
+    let out = line
+    for (const [from, to] of cut) out = out.slice(0, from) + out.slice(to)
+    return out
+  }).join('\n')
+}
+
+// <u> and <span style> pairs of a line, as format pieces
+function pushInlineTagConstructs(line, constructs) {
+  if (line.text.indexOf('<') === -1) return
+  const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
+  const open = []
+  let match
+  while ((match = tagRegex.exec(line.text))) {
+    const name = match[2].toLowerCase()
+    const from = line.from + match.index
+    if (!match[1]) {
+      open.push({ name, from, to: from + match[0].length })
+      continue
+    }
+    let index = open.length - 1
+    while (index >= 0 && open[index].name !== name) index--
+    if (index < 0) continue
+    constructs.push({ from: open[index].from, to: from + match[0].length, openTo: open[index].to, closeFrom: from, kind: 'mark' })
+    open.length = index
+  }
+}
+// --- Formatting in plain code blocks (end) ---
+
 function findInlineConstructs(state, line) {
   const constructs = []
+  if (plainCodeBlockOfLine(state, line)) {
+    plainCodeMarkerPieces(line.text).forEach(piece => {
+      constructs.push({
+        from: line.from + piece.from,
+        to: line.from + piece.to,
+        openTo: line.from + piece.openTo,
+        closeFrom: line.from + piece.closeFrom,
+        kind: 'mark'
+      })
+    })
+    pushInlineTagConstructs(line, constructs)
+    return constructs
+  }
   syntaxTree(state).iterate({
     from: line.from,
     to: line.to,
@@ -4456,24 +4616,7 @@ function findInlineConstructs(state, line) {
   findHighlightEdges(state, line.from).forEach(highlight => {
     constructs.push({ from: highlight.from, to: highlight.to, openTo: highlight.from + 2, closeFrom: highlight.to - 2, kind: 'mark' })
   })
-  if (line.text.indexOf('<') !== -1) {
-    const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
-    const open = []
-    let match
-    while ((match = tagRegex.exec(line.text))) {
-      const name = match[2].toLowerCase()
-      const from = line.from + match.index
-      if (!match[1]) {
-        open.push({ name, from, to: from + match[0].length })
-        continue
-      }
-      let index = open.length - 1
-      while (index >= 0 && open[index].name !== name) index--
-      if (index < 0) continue
-      constructs.push({ from: open[index].from, to: from + match[0].length, openTo: open[index].to, closeFrom: from, kind: 'mark' })
-      open.length = index
-    }
-  }
+  pushInlineTagConstructs(line, constructs)
   return constructs
 }
 
@@ -4843,14 +4986,19 @@ function wrapSelectionLines(state, from, to, prefix, suffix, onOnly) {
     // A table row is formatted cell by cell, around the text of each cell the
     // selection covers: wrapped whole, the row would lose its pipes (#1781)
     const cells = tableCellRanges(state, line)
-    if (!cells && UNWRAPPABLE_LINE_REGEX.test(line.text)) continue
-    let inCode = false
-    for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
-      if (node.name === 'FencedCode' || node.name === 'CodeBlock') inCode = true
+    // A line of a plain code block takes formatting around its text, whatever
+    // it looks like ("- item" or "| a |" there are code, not syntax)
+    const plainCode = !cells && !!plainCodeBlockOfLine(state, line)
+    if (!cells && !plainCode && UNWRAPPABLE_LINE_REGEX.test(line.text)) continue
+    if (!plainCode) {
+      let inCode = false
+      for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
+        if (node.name === 'FencedCode' || node.name === 'CodeBlock') inCode = true
+      }
+      if (inCode) continue
     }
-    if (inCode) continue
 
-    let segments = cells
+    let segments = cells || (plainCode ? [{ from: line.from, to: line.to }] : null)
     if (!segments) {
       let contentFrom = line.from + LINE_BLOCK_PREFIX_REGEX.exec(line.text)[0].length
       const lettered = listItemOfLine(state, line)
@@ -6457,7 +6605,12 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         // A line of code starting with ``` carries a zero-width space that
         // keeps it from closing the block (html_to_markdown.php): the copy
         // gets the code as it was written
-        const code = text ? view.state.doc.sliceString(text.from, text.to).replace(/^(\s*)​(?=```)/gm, '$1') : ''
+        let code = text ? view.state.doc.sliceString(text.from, text.to).replace(/^(\s*)​(?=```)/gm, '$1') : ''
+        // A plain block copies its text, not its formatting markers
+        const info = block ? block.getChild('CodeInfo') : null
+        if (block && isPlainCodeLanguage(info ? view.state.doc.sliceString(info.from, info.to).trim().split(/\s+/)[0] : '')) {
+          code = stripPlainCodeFormatting(code)
+        }
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(code).then(() => {
             const copyIcons = window.poznoteCodeBlockCopyIcons

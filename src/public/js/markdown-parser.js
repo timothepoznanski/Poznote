@@ -469,9 +469,12 @@ function _mdIsSyntaxHighlightLanguage(language) {
     return !!fallbackLanguages[normalizedLanguage];
 }
 
+// A block whose text takes formatting (bold, italic, highlight, colour...):
+// no language, "code" / "normal", or a language nothing colours. A bare ```
+// counts, as in markdown_parser.php and in the editor's views.
 function _mdIsPlainFormattingCodeBlockLanguage(language) {
     const normalizedLanguage = language ? language.trim().toLowerCase() : '';
-    return normalizedLanguage !== '' && (_mdIsPlainCodeBlockLanguage(normalizedLanguage) || !_mdIsSyntaxHighlightLanguage(normalizedLanguage));
+    return normalizedLanguage === '' || _mdIsPlainCodeBlockLanguage(normalizedLanguage) || !_mdIsSyntaxHighlightLanguage(normalizedLanguage);
 }
 
 function _mdGetPlainCodeBlockDisplayLanguage(language) {
@@ -830,6 +833,10 @@ function _mdRenderFencedCodeBlockHtml(codeContent, codeBlockLang, codeBlockStart
     var codeLineAttr = ' data-line="' + codeBlockStartLine + '"';
 
     if (_mdIsPlainFormattingCodeBlockLanguage(codeBlockLang)) {
+        // (a bare ``` has no badge and no line numbers: no data-language)
+        if (!codeBlockLang || !codeBlockLang.trim()) {
+            return '<pre' + codeLineAttr + '><code>' + _mdRenderPlainCodeBlockContent(codeContent) + '</code></pre>';
+        }
         var plainCodeBlockLang = _mdEscapeHtml(_mdGetPlainCodeBlockDisplayLanguage(codeBlockLang));
         return '<pre' + codeLineAttr + ' data-language="' + plainCodeBlockLang + '"><code data-language="' + plainCodeBlockLang + '">' + _mdRenderPlainCodeBlockContent(codeContent) + '</code></pre>';
     }
