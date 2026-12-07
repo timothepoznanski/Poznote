@@ -2593,6 +2593,7 @@
       "insert_column_left": "在左侧插入列",
       "insert_column_right": "在右侧插入列",
       "reset_column_widths": "重置列宽",
+      "fit_to_content": "表格适应内容",
       "align_column": "列对齐",
       "align_row": "行对齐",
       "align_cell": "单元格对齐",

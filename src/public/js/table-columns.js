@@ -4,8 +4,9 @@
  *   (js/table-context-menu.js): the alignment button of the current column
  *   is highlighted when the whole column shares it;
  * - resizes a column: hovering the right border of a column shows a guide,
- *   dragging it gives the column a width in px, double-clicking it takes the
- *   width away. The width is written in the note, on a comment above the
+ *   dragging it gives the column a width in px, double-clicking it fits the
+ *   column to its text (its longest line, unwrapped); the table menu does it
+ *   for every column at once ("Fit table to content"). The width is written in the note, on a comment above the
  *   table (<!-- col-widths: 120,auto -->, js/markdown-source.js), through
  *   the table menu's own path (action 'columnWidth'). Mouse only, in the
  *   preview and in the tables the editor draws (rich text, live preview).
@@ -202,6 +203,30 @@
         if (allSized) table.style.width = 'auto';
     }
 
+    var MAX_COLUMN_WIDTH = 2000; // px, MD_COLUMN_WIDTH_MAX of js/markdown-source.js
+
+    /**
+     * Width (px) the text of a column asks for: its longest line, without
+     * wrapping. Each cell's content is copied into a probe laid out at
+     * max-content inside the cell itself, so that the page's rules for what
+     * a cell holds (bold header, code, links, images) still apply.
+     */
+    function naturalColumnWidth(table, column) {
+        var widest = 0;
+        columnCellsOf(table, column).forEach(function (cell) {
+            var probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;'
+                + 'width:max-content;max-width:none;min-width:0;margin:0;padding:0;border:0;';
+            Array.prototype.forEach.call(cell.childNodes, function (node) {
+                probe.appendChild(node.cloneNode(true));
+            });
+            cell.appendChild(probe);
+            widest = Math.max(widest, probe.getBoundingClientRect().width);
+            probe.remove();
+        });
+        return Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, Math.ceil(widest)));
+    }
+
     /** Writes a column's width (null: none) in the note. */
     function writeColumnWidth(table, column, width) {
         var cell = table.rows[0] && table.rows[0].cells[column];
@@ -284,7 +309,7 @@
         e.stopPropagation();
     }, true);
 
-    // Double-click on a border: the column goes back to the width its content asks for
+    // Double-click on a border: the column takes the width of its text
     document.addEventListener('dblclick', function (e) {
         if (fromTouch()) return;
         var info = resizableTable(e.target);
@@ -293,8 +318,7 @@
         e.preventDefault();
         e.stopPropagation();
         setHover(null);
-        var cell = info.table.rows[0] && info.table.rows[0].cells[column];
-        if (cell && cell.style.minWidth) writeColumnWidth(info.table, column, null);
+        writeColumnWidth(info.table, column, naturalColumnWidth(info.table, column));
     }, true);
 
     // The guide is placed in the viewport: dropped when the note moves
@@ -302,7 +326,17 @@
         if (hover && !drag) setHover(null);
     }, true);
 
+    /** The width of the text of every column (the table menu's "Fit table to content"). */
+    function naturalWidths(table) {
+        var header = table && table.rows[0];
+        if (!header) return [];
+        return Array.prototype.map.call(header.cells, function (cell, column) {
+            return naturalColumnWidth(table, column);
+        });
+    }
+
     window.pzTableColumns = {
-        readLineAlignment: readLineAlignment
+        readLineAlignment: readLineAlignment,
+        naturalWidths: naturalWidths
     };
 })();

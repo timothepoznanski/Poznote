@@ -2595,6 +2595,7 @@
       "insert_column_left": "Spalte links einfügen",
       "insert_column_right": "Spalte rechts einfügen",
       "reset_column_widths": "Spaltenbreiten zurücksetzen",
+      "fit_to_content": "Tabelle an Inhalt anpassen",
       "align_column": "Spalte ausrichten",
       "align_row": "Zeile ausrichten",
       "align_cell": "Zelle ausrichten",

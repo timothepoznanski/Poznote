@@ -2601,6 +2601,7 @@
       "insert_column_left": "Insérer une colonne à gauche",
       "insert_column_right": "Insérer une colonne à droite",
       "reset_column_widths": "Réinitialiser la largeur des colonnes",
+      "fit_to_content": "Ajuster le tableau au contenu",
       "align_column": "Aligner la colonne",
       "align_row": "Aligner la ligne",
       "align_cell": "Aligner la cellule",

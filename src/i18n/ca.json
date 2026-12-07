@@ -2049,6 +2049,7 @@
       "insert_column_left": "Insereix una columna a l'esquerra",
       "insert_column_right": "Insereix una columna a la dreta",
       "reset_column_widths": "Restableix l'amplada de les columnes",
+      "fit_to_content": "Ajusta la taula al contingut",
       "align_column": "Alinea la columna",
       "align_row": "Alinea la fila",
       "align_cell": "Alinea la cel·la",

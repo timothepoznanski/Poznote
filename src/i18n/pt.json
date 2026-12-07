@@ -2595,6 +2595,7 @@
       "insert_column_left": "Inserir coluna à esquerda",
       "insert_column_right": "Inserir coluna à direita",
       "reset_column_widths": "Redefinir a largura das colunas",
+      "fit_to_content": "Ajustar a tabela ao conteúdo",
       "align_column": "Alinhar coluna",
       "align_row": "Alinhar linha",
       "align_cell": "Alinhar célula",

@@ -2049,6 +2049,7 @@
       "insert_column_left": "Insert column left",
       "insert_column_right": "Insert column right",
       "reset_column_widths": "Reset column widths",
+      "fit_to_content": "Fit table to content",
       "align_column": "Align column",
       "align_row": "Align row",
       "align_cell": "Align cell",

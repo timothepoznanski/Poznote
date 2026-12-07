@@ -342,6 +342,8 @@
             cellText: cell.textContent.trim(),
             // Column widths set on the table (<!-- col-widths -->), offered to reset
             hasColumnWidths: table.hasAttribute('data-col-widths'),
+            // The drawn table, measured by "Fit table to content"
+            table: table,
             editor: null
         };
 
@@ -442,6 +444,7 @@
         menuItems.push({ separator: true });
         menuItems.push({ label: tr('table.context_menu.insert_column_left', 'Insert column left'), action: 'insertColLeft', icon: '←' });
         menuItems.push({ label: tr('table.context_menu.insert_column_right', 'Insert column right'), action: 'insertColRight', icon: '→' });
+        menuItems.push({ label: tr('table.context_menu.fit_to_content', 'Fit table to content'), action: 'fitTable', icon: '<i class="lucide lucide-chevrons-right-left"></i>', item: 'fitTable' });
         menuItems.push({ label: tr('table.context_menu.reset_column_widths', 'Reset column widths'), action: 'resetColumnWidths', icon: '↔', item: 'resetColumnWidths' });
         menuItems.push({ separator: true });
         // Markdown only knows column alignment (the separator row), not rows
@@ -506,6 +509,10 @@
         refreshFormulaItem(menu, target.formula || null, !isHeader && target.cellText !== undefined);
         menu.querySelectorAll('[data-item="copy"]').forEach(el => {
             el.style.display = mdCopyText ? '' : 'none';
+        });
+        // (measured on the drawn table: not for a table shown as source)
+        menu.querySelectorAll('[data-item="fitTable"]').forEach(el => {
+            el.style.display = target.table && window.pzTableColumns && window.pzTableColumns.naturalWidths ? '' : 'none';
         });
         menu.querySelectorAll('[data-item="resetColumnWidths"]').forEach(el => {
             el.style.display = target.hasColumnWidths ? '' : 'none';
@@ -759,6 +766,12 @@
             if (copyText) copyMdText(copyText);
             return;
         }
+        // Every column takes the width of its text, measured on the drawn table
+        if (action === 'fitTable') {
+            if (!target.table || !window.pzTableColumns || !window.pzTableColumns.naturalWidths) return;
+            runMdTableActionOn(target, 'columnWidths', window.pzTableColumns.naturalWidths(target.table));
+            return;
+        }
         runMdTableActionOn(target, action, value);
     }
 
@@ -970,6 +983,15 @@
                 focus = null;
                 break;
             }
+            case 'columnWidths': {
+                // value: a width in px per column
+                if (!Array.isArray(value)) return null;
+                widths = value.slice(0, numCols).map(width => width && typeof window.normalizeMarkdownColumnWidth === 'function'
+                    ? window.normalizeMarkdownColumnWidth(width)
+                    : null);
+                focus = null;
+                break;
+            }
             case 'resetColumnWidths': {
                 widths = [];
                 focus = null;
@@ -1013,7 +1035,7 @@
                 tableStart++;
                 tableEnd++;
             }
-        } else if (action === 'columnWidth' || action === 'resetColumnWidths') {
+        } else if (action === 'columnWidth' || action === 'columnWidths' || action === 'resetColumnWidths') {
             return null;
         }
 

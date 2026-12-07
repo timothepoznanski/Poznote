@@ -2049,6 +2049,7 @@
       "insert_column_left": "左に列を挿入",
       "insert_column_right": "右に列を挿入",
       "reset_column_widths": "列幅をリセット",
+      "fit_to_content": "表を内容に合わせる",
       "align_column": "列の配置",
       "align_row": "行の配置",
       "align_cell": "セルの配置",
