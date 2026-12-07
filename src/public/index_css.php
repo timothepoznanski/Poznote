@@ -73,6 +73,8 @@ function poznoteGetIndexCssGroups(): array {
             'css/notes/toolbar.css',
             'css/notes/checkboxes.css',
             'css/code-blocks.css',
+            // The "..." menu of a code block (js/row-actions-menu.js)
+            'css/components/row-actions-menu.css',
             'css/checklists.css',
             'css/folders/headers-toggles.css',
             'css/folders/actions-menu.css',

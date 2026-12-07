@@ -70,6 +70,7 @@ final class PoznoteHtmlToMarkdown
     private const SKIPPED_CLASSES = [
         'code-block-copy-btn', 'code-block-collapse-btn', 'code-block-collapsed-summary',
         'code-block-wrap-btn', 'code-block-line-numbers-btn', 'code-block-delete-btn',
+        'code-block-more-btn', 'code-block-label-btn',
         'image-resize-handle', 'image-resize-grip', 'embed-resize-grip', 'embed-blocked',
         'attachment-card-preview', 'callout-icon', 'callout-fold-icon', 'att-cut-mark',
     ];

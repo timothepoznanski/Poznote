@@ -159,6 +159,51 @@
         margin-bottom: 0 !important;
     }
 
+    /* What's new (js/whats-new.js), also shown on a phone after an update:
+       Save as note and Close side by side, so the release notes keep the
+       height, and a tighter frame around them */
+    #whatsNewModal .whats-new-content {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 16px;
+    }
+
+    #whatsNewModal .whats-new-header h3 {
+        font-size: 18px;
+    }
+
+    #whatsNewModal .whats-new-body {
+        margin: 10px 0;
+        padding: 2px 12px 10px;
+    }
+
+    #whatsNewModal .whats-new-footer {
+        margin-top: 10px;
+    }
+
+    /* The version buttons are buttons right inside a div: the stacked rule
+       above would make each one a full-width row */
+    #whatsNewModal .whats-new-versions .whats-new-version {
+        display: inline-block !important;
+        width: auto !important;
+        height: auto !important;
+        margin-bottom: 0 !important;
+    }
+
+    #whatsNewModal .whats-new-footer .modal-buttons {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 10px !important;
+        width: 100% !important;
+        margin-bottom: 0 !important;
+    }
+
+    #whatsNewModal .whats-new-footer .modal-buttons button {
+        width: auto !important;
+        flex: 1 !important;
+        margin-bottom: 0 !important;
+    }
+
     /* Modal footers: stacked */
     .modal-footer {
         flex-direction: column-reverse !important;

@@ -331,6 +331,58 @@ function isMarkdownTableStart($line, $nextLine) {
     return count(getMarkdownTableCells($line)) === count(getMarkdownTableCells($nextLine));
 }
 
+// Column widths of a table: a comment on the line right above it,
+// <!-- col-widths: 120,240,auto -->, one value per column, in px ("auto": no
+// width of its own). Same rules as js/markdown-source.js.
+const MARKDOWN_COLUMN_WIDTH_MIN = 40;
+const MARKDOWN_COLUMN_WIDTH_MAX = 2000;
+
+/**
+ * The widths a col-widths line gives (null for "auto"), or null when the line
+ * is not one. Read on the raw source and on the parser's escaped lines alike.
+ *
+ * @return array<int, int|null>|null
+ */
+function parseMarkdownColumnWidthsLine($line): ?array {
+    if (!preg_match('/^ {0,3}(?:<|&lt;)!--[ \t]*col-widths:[ \t]*([0-9a-zA-Z, \t]*?)[ \t]*--(?:>|&gt;)[ \t]*$/i', (string) $line, $match)) {
+        return null;
+    }
+    if (trim($match[1]) === '') {
+        return [];
+    }
+    return array_map(function ($value) {
+        $value = trim($value);
+        if (!preg_match('/^\d+$/', $value) || (int) $value <= 0) {
+            return null;
+        }
+        return min(MARKDOWN_COLUMN_WIDTH_MAX, max(MARKDOWN_COLUMN_WIDTH_MIN, (int) $value));
+    }, explode(',', $match[1]));
+}
+
+/**
+ * A column given a width has exactly that width, its text wrapping inside
+ * (_mdTableColumnWidthStyle() in js/markdown-parser.js).
+ */
+function markdownTableColumnWidthStyle(int $width): string {
+    return 'width: ' . $width . 'px; min-width: ' . $width . 'px; overflow-wrap: anywhere;';
+}
+
+/**
+ * A table whose every column has a width takes their sum, not the note's
+ * width (_mdTableWidthAttr() in js/markdown-parser.js).
+ */
+function markdownTableWidthAttr(array $widths, int $columnCount): string {
+    if ($columnCount === 0) {
+        return '';
+    }
+    for ($c = 0; $c < $columnCount; $c++) {
+        if (empty($widths[$c])) {
+            return '';
+        }
+    }
+    return ' style="width: auto;"';
+}
+
 function getMarkdownTableAlignments($line) {
     return array_map(function($cell) {
         $marker = trimMarkdownTableWhitespace($cell);
@@ -729,7 +781,7 @@ function renderMarkdownLinkText($linkText) {
     }
     $html .= htmlspecialchars(substr($linkText, $last), ENT_QUOTES, 'UTF-8');
 
-    $html = preg_replace_callback('/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use ($protect) {
+    $html = preg_replace_callback('/((?:^|[\s(])[*_~]*)(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use ($protect) {
         [$url, $trailing] = splitMarkdownAutolinkTrailing($matches[2]);
         if ($url === '') {
             return $matches[0];
@@ -1142,8 +1194,13 @@ function parseMarkdown($text, array $options = []) {
         } else {
             if (markdownUsesPlainFormattingCodeBlockLanguage($lang)) {
                 $escapedCode = renderMarkdownPlainCodeBlockContent($code);
-                $escapedPlainLang = htmlspecialchars(markdownGetPlainCodeBlockDisplayLanguage($lang), ENT_QUOTES, 'UTF-8');
-                $protectedCodeBlocks[$codeBlockIndex] = '<pre data-language="' . $escapedPlainLang . '"><code data-language="' . $escapedPlainLang . '">' . $escapedCode . '</code></pre>';
+                if ($lang === '') {
+                    // A bare ``` has no badge and no line numbers, as in the app
+                    $protectedCodeBlocks[$codeBlockIndex] = '<pre><code>' . $escapedCode . '</code></pre>';
+                } else {
+                    $escapedPlainLang = htmlspecialchars(markdownGetPlainCodeBlockDisplayLanguage($lang), ENT_QUOTES, 'UTF-8');
+                    $protectedCodeBlocks[$codeBlockIndex] = '<pre data-language="' . $escapedPlainLang . '"><code data-language="' . $escapedPlainLang . '">' . $escapedCode . '</code></pre>';
+                }
             } elseif ($lang !== '' && markdownUsesSyntaxHighlightLanguage($lang)) {
                 // Escape HTML in code blocks so it displays as text
                 $escapedCode = htmlspecialchars($code, ENT_QUOTES, 'UTF-8');
@@ -1523,7 +1580,7 @@ function parseMarkdown($text, array $options = []) {
         // (an address stops at a placeholder and at an escaped < or >:
         // swallowing a protected span put its tag inside href="…", whose
         // quote then let the span's style write attributes of the link)
-        $text = preg_replace_callback('/(^|[\s(])((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use (&$protectedUrls) {
+        $text = preg_replace_callback('/((?:^|[\s(])[*_~]*)((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use (&$protectedUrls) {
             $prefix = $matches[1];
             $url = $matches[2];
             // (the emphasis markers closing a format right behind the address
@@ -1725,6 +1782,8 @@ function parseMarkdown($text, array $options = []) {
     // STEP 7: Process block-level elements (headers, lists, tables, etc.)
     $lines = explode("\n", $html);
     $result = [];
+    // Widths read on the line above the table being rendered
+    $pendingColumnWidths = null;
     $currentParagraph = [];
     $paragraphStartLine = -1;
     
@@ -1873,6 +1932,15 @@ function parseMarkdown($text, array $options = []) {
             continue;
         }
         
+        // The column widths of the table right below: not shown, they go to
+        // the table. Above anything else, it is text.
+        $columnWidthsMatch = parseMarkdownColumnWidthsLine($line);
+        if ($columnWidthsMatch !== null && isMarkdownTableStart($lines[$i + 1] ?? '', $lines[$i + 2] ?? '')) {
+            $flushParagraph();
+            $pendingColumnWidths = $columnWidthsMatch;
+            continue;
+        }
+
         // A line aligned the GitHub README way, <p align="center">text</p>
         // (js/markdown-formatting.js applyMarkdownAlignment), the text inside
         // still Markdown. The tag is escaped here. Consecutive lines with the
@@ -2374,7 +2442,12 @@ function parseMarkdown($text, array $options = []) {
             if (count($tableRows) > 0) {
                 // =SUM(col), =AVG(row)... cells show their value
                 $tableRows = resolveMarkdownTableFormulas($tableRows);
-                $tableHTML = '<table>';
+                $columnWidths = $pendingColumnWidths ?? [];
+                $columnCount = 0;
+                foreach ($tableRows as $tableRow) {
+                    $columnCount = max($columnCount, count($tableRow['cells']));
+                }
+                $tableHTML = '<table' . markdownTableWidthAttr($columnWidths, $columnCount) . '>';
                 
                 // Process rows
                 for ($r = 0; $r < count($tableRows); $r++) {
@@ -2386,7 +2459,9 @@ function parseMarkdown($text, array $options = []) {
                     for ($c = 0; $c < count($row); $c++) {
                         $cellContent = $applyInlineStyles($row[$c]);
                         $alignment = isset($tableAlignments[$c]) ? $tableAlignments[$c] : '';
-                        $alignAttr = $alignment !== '' ? ' style="text-align: ' . $alignment . ';"' : '';
+                        $cellStyle = ($alignment !== '' ? 'text-align: ' . $alignment . ';' : '') .
+                            (!empty($columnWidths[$c]) ? ($alignment !== '' ? ' ' : '') . markdownTableColumnWidthStyle($columnWidths[$c]) : '');
+                        $alignAttr = $cellStyle !== '' ? ' style="' . $cellStyle . '"' : '';
                         // The computed cell: css/table-picker.css marks it on
                         // the trash page, which shows this output
                         $formulaAttr = isset($tableRows[$r]['formulas'][$c]) ? ' data-formula="' . $tableRows[$r]['formulas'][$c] . '"' : '';
@@ -2398,6 +2473,7 @@ function parseMarkdown($text, array $options = []) {
                 $tableHTML .= '</table>';
                 $result[] = $tableHTML;
             }
+            $pendingColumnWidths = null;
             continue;
         }
         

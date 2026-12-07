@@ -1016,6 +1016,8 @@
       "index_search_bar": "Zoekbalk",
       "tasklist_progress_bar": "Voortgangsbalk van de takenlijst",
       "preview_code_block_delete": "Verwijderknop op codeblokken, in het Markdown-voorbeeld",
+      "code_block_menu": "Menuknop (…) van een codeblok",
+      "code_block_label": "Menu-item \"Tag wijzigen\" van een codeblok",
       "code_block_collapse": "Knop om een codeblok in te klappen",
       "code_block_wrap": "Knop voor regelafbreking van een codeblok",
       "code_block_line_numbers": "Knop voor regelnummers van een codeblok",
@@ -2046,6 +2048,8 @@
       "insert_row_below": "Rij eronder invoegen",
       "insert_column_left": "Kolom links invoegen",
       "insert_column_right": "Kolom rechts invoegen",
+      "reset_column_widths": "Kolombreedtes herstellen",
+      "fit_to_content": "Tabel aan inhoud aanpassen",
       "align_column": "Kolom uitlijnen",
       "align_row": "Rij uitlijnen",
       "align_cell": "Cel uitlijnen",
@@ -2198,7 +2202,9 @@
       "remove_tag": "Tag verwijderen",
       "button": "De taal van dit codeblok wijzigen",
       "plain_code": "Code (geen markering)",
-      "no_match": "Geen overeenkomende taal"
+      "no_match": "Geen overeenkomende taal",
+      "change": "Tag wijzigen",
+      "add": "Tag toevoegen"
     },
     "markdown_placeholder": "Schrijf je Markdown, gebruik / of klik met de rechtermuisknop voor het opdrachtmenu, plak afbeeldingen of sleep een afbeelding naar de cursor.",
     "markdown_placeholder_mobile": "Schrijf je Markdown of plak hier afbeeldingen...",
@@ -2308,6 +2314,14 @@
       "expand": "Het codeblok uitvouwen",
       "one_line": "1 regel",
       "lines": "{{count}} regels"
+    },
+    "code_block_menu": "Acties van het codeblok",
+    "code_block_copied": "Code gekopieerd",
+    "code_block_copy": "Code kopiëren",
+    "code_block_pin": {
+      "pin": "Ook buiten het menu tonen",
+      "unpin": "Alleen in het menu tonen",
+      "failed": "De wijziging kon niet worden opgeslagen"
     }
   },
   "image_menu": {

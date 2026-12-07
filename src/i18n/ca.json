@@ -1016,6 +1016,8 @@
       "index_search_bar": "Barra de cerca",
       "tasklist_progress_bar": "Barra de progrés de les llistes de tasques",
       "preview_code_block_delete": "Botó de suprimir als blocs de codi, a la previsualització Markdown",
+      "code_block_menu": "Botó de menú (…) dels blocs de codi",
+      "code_block_label": "Opció «Canvia l'etiqueta» dels blocs de codi",
       "code_block_collapse": "Botó de plegat dels blocs de codi",
       "code_block_wrap": "Botó d'ajust de línia dels blocs de codi",
       "code_block_line_numbers": "Botó de números de línia dels blocs de codi",
@@ -2046,6 +2048,8 @@
       "insert_row_below": "Insereix una fila a sota",
       "insert_column_left": "Insereix una columna a l'esquerra",
       "insert_column_right": "Insereix una columna a la dreta",
+      "reset_column_widths": "Restableix l'amplada de les columnes",
+      "fit_to_content": "Ajusta la taula al contingut",
       "align_column": "Alinea la columna",
       "align_row": "Alinea la fila",
       "align_cell": "Alinea la cel·la",
@@ -2198,7 +2202,9 @@
       "remove_tag": "Elimina l'etiqueta",
       "button": "Canvia el llenguatge d'aquest bloc de codi",
       "plain_code": "Codi (sense ressaltat)",
-      "no_match": "No hi ha cap llenguatge coincident"
+      "no_match": "No hi ha cap llenguatge coincident",
+      "change": "Canvia l'etiqueta",
+      "add": "Afegeix una etiqueta"
     },
     "markdown_placeholder": "Escriviu en Markdown, feu servir / o el botó dret per obrir el menú d'ordres, enganxeu imatges o deixeu anar una imatge al cursor.",
     "markdown_placeholder_mobile": "Escriviu en Markdown o enganxeu imatges aquí...",
@@ -2308,6 +2314,14 @@
       "expand": "Desplega el bloc de codi",
       "one_line": "1 línia",
       "lines": "{{count}} línies"
+    },
+    "code_block_menu": "Accions del bloc de codi",
+    "code_block_copied": "Codi copiat",
+    "code_block_copy": "Copia el codi",
+    "code_block_pin": {
+      "pin": "Mostra també fora del menú",
+      "unpin": "Mostra només al menú",
+      "failed": "No s'ha pogut desar el canvi"
     }
   },
   "image_menu": {

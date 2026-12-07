@@ -1288,7 +1288,9 @@
       "remove_tag": "Remover etiqueta",
       "button": "Alterar a linguagem deste bloco de código",
       "plain_code": "Código (sem realce)",
-      "no_match": "Nenhuma linguagem correspondente"
+      "no_match": "Nenhuma linguagem correspondente",
+      "change": "Alterar a etiqueta",
+      "add": "Adicionar uma etiqueta"
     },
     "markdown_placeholder": "Escreva seu markdown, use / ou o clique com o botão direito para abrir o menu de comandos, cole imagens ou arraste e solte uma imagem no cursor.",
     "markdown_placeholder_mobile": "Escreva seu markdown ou cole imagens aqui...",
@@ -1398,6 +1400,14 @@
       "expand": "Expandir o bloco de código",
       "one_line": "1 linha",
       "lines": "{{count}} linhas"
+    },
+    "code_block_menu": "Ações do bloco de código",
+    "code_block_copied": "Código copiado",
+    "code_block_copy": "Copiar o código",
+    "code_block_pin": {
+      "pin": "Mostrar também fora do menu",
+      "unpin": "Mostrar apenas no menu",
+      "failed": "Não foi possível guardar a alteração"
     }
   },
   "info": {
@@ -1553,6 +1563,8 @@
       "index_search_bar": "Barra de pesquisa",
       "tasklist_progress_bar": "Barra de progresso das listas de tarefas",
       "preview_code_block_delete": "Botão de eliminar nos blocos de código, na pré-visualização markdown",
+      "code_block_menu": "Botão de menu (…) dos blocos de código",
+      "code_block_label": "Opção \"Alterar a etiqueta\" dos blocos de código",
       "code_block_collapse": "Botão de recolher dos blocos de código",
       "code_block_wrap": "Botão de quebra de linha dos blocos de código",
       "code_block_line_numbers": "Botão de números de linha dos blocos de código",
@@ -2582,6 +2594,8 @@
       "insert_row_below": "Inserir linha abaixo",
       "insert_column_left": "Inserir coluna à esquerda",
       "insert_column_right": "Inserir coluna à direita",
+      "reset_column_widths": "Redefinir a largura das colunas",
+      "fit_to_content": "Ajustar a tabela ao conteúdo",
       "align_column": "Alinhar coluna",
       "align_row": "Alinhar linha",
       "align_cell": "Alinhar célula",

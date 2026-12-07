@@ -366,8 +366,9 @@ html[data-theme='light'] .public-folder-body {
     --hover-bg: rgba(var(--pz-shadow-rgb), 0.04);
 }
 
-/* A long folder name is not wrapped: it keeps one line and scrolls sideways
-   under the finger, without showing a scrollbar. */
+/* A long folder name is not wrapped: it keeps one line and ends with "…" (the
+   full name is in the heading's tooltip), and still scrolls sideways under
+   the finger, without a scrollbar. */
 .public-folder-body h1 {
     display: flex;
     align-items: center;
@@ -378,14 +379,30 @@ html[data-theme='light'] .public-folder-body {
     padding-bottom: 16px;
     border-bottom: 2px solid var(--border-color);
     white-space: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
+    overflow: hidden;
+}
+
+.public-folder-body h1 .public-title-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
 
-.public-folder-body h1::-webkit-scrollbar {
+/* js/public-title-scroll.js: scrollable, without the ellipsis while scrolled
+   (Chrome paints nothing past it once the box is scrolled) */
+.public-folder-body h1 .public-title-text.is-scrollable {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.public-folder-body h1 .public-title-text.is-scrolled {
+    text-overflow: clip;
+}
+
+.public-folder-body h1 .public-title-text::-webkit-scrollbar {
     width: 0;
     height: 0;
 }

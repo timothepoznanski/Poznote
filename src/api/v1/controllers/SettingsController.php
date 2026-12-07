@@ -419,6 +419,22 @@ class SettingsController {
             return filter_var($value, FILTER_VALIDATE_BOOL) ? '1' : '0';
         }
 
+        // The controls of a code block's "..." menu shown outside it too: a
+        // JSON list of their ids, written back in the menu's order
+        if ($key === 'code_block_pinned_actions') {
+            require_once dirname(__DIR__, 3) . '/lib/code-block-fold.php';
+            $decoded = is_array($value) ? $value : json_decode((string) $value, true);
+            if (!is_array($decoded) || !array_is_list($decoded)) {
+                throw new InvalidArgumentException('code_block_pinned_actions must be a JSON list', 400);
+            }
+            foreach ($decoded as $id) {
+                if (!is_string($id) || !in_array($id, POZNOTE_CODE_BLOCK_PINNABLE_ACTIONS, true)) {
+                    throw new InvalidArgumentException('unknown code block action: ' . (is_string($id) ? $id : gettype($id)), 400);
+                }
+            }
+            return json_encode(poznoteCodeBlockPinnedActions(json_encode($decoded)));
+        }
+
         if ($key === 'attachment_previews_in_note' || $key === 'attachments_show_inserted_images' || $key === 'attachments_single_line' || $key === 'attachment_links_as_cards') {
             return filter_var($value, FILTER_VALIDATE_BOOL) ? '1' : '0';
         }

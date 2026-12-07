@@ -340,6 +340,10 @@
             align: window.pzTableColumns ? window.pzTableColumns.readLineAlignment(table, cell, 'column') : null,
             formula: cell.getAttribute('data-md-formula'),
             cellText: cell.textContent.trim(),
+            // Column widths set on the table (<!-- col-widths -->), offered to reset
+            hasColumnWidths: table.hasAttribute('data-col-widths'),
+            // The drawn table, measured by "Fit table to content"
+            table: table,
             editor: null
         };
 
@@ -440,6 +444,8 @@
         menuItems.push({ separator: true });
         menuItems.push({ label: tr('table.context_menu.insert_column_left', 'Insert column left'), action: 'insertColLeft', icon: '←' });
         menuItems.push({ label: tr('table.context_menu.insert_column_right', 'Insert column right'), action: 'insertColRight', icon: '→' });
+        menuItems.push({ label: tr('table.context_menu.fit_to_content', 'Fit table to content'), action: 'fitTable', icon: '<i class="lucide lucide-chevrons-right-left"></i>', item: 'fitTable' });
+        menuItems.push({ label: tr('table.context_menu.reset_column_widths', 'Reset column widths'), action: 'resetColumnWidths', icon: '↔', item: 'resetColumnWidths' });
         menuItems.push({ separator: true });
         // Markdown only knows column alignment (the separator row), not rows
         menuItems.push({ align: true });
@@ -503,6 +509,13 @@
         refreshFormulaItem(menu, target.formula || null, !isHeader && target.cellText !== undefined);
         menu.querySelectorAll('[data-item="copy"]').forEach(el => {
             el.style.display = mdCopyText ? '' : 'none';
+        });
+        // (measured on the drawn table: not for a table shown as source)
+        menu.querySelectorAll('[data-item="fitTable"]').forEach(el => {
+            el.style.display = target.table && window.pzTableColumns && window.pzTableColumns.naturalWidths ? '' : 'none';
+        });
+        menu.querySelectorAll('[data-item="resetColumnWidths"]').forEach(el => {
+            el.style.display = target.hasColumnWidths ? '' : 'none';
         });
         menu.style.display = 'block';
 
@@ -753,6 +766,12 @@
             if (copyText) copyMdText(copyText);
             return;
         }
+        // Every column takes the width of its text, measured on the drawn table
+        if (action === 'fitTable') {
+            if (!target.table || !window.pzTableColumns || !window.pzTableColumns.naturalWidths) return;
+            runMdTableActionOn(target, 'columnWidths', window.pzTableColumns.naturalWidths(target.table));
+            return;
+        }
         runMdTableActionOn(target, action, value);
     }
 
@@ -823,6 +842,15 @@
 
         const tableLines = lines.slice(tableStart, tableEnd + 1);
 
+        // The column widths, a comment on the line above the table
+        // (<!-- col-widths: 120,auto -->, js/markdown-source.js): they follow
+        // the columns inserted and deleted
+        const widthsIndex = tableStart - 1;
+        const hadWidthsLine = widthsIndex >= 0 && typeof window.parseMarkdownColumnWidthsLine === 'function' &&
+            window.parseMarkdownColumnWidthsLine(lines[widthsIndex]) !== null;
+        let widths = hadWidthsLine ? window.parseMarkdownColumnWidthsLine(lines[widthsIndex]) : [];
+        const widthsBefore = widths.join(',');
+
         // Separate header, separator, and data rows (by line index within tableLines)
         const separatorIdx = tableLines.findIndex(l => isMarkdownTableSeparatorLine(l));
         if (separatorIdx < 0) return null;
@@ -887,6 +915,7 @@
                     cells.splice(insertColIdx, 0, newCell);
                     lines[li] = '| ' + cells.join(' | ') + ' |';
                 }
+                if (insertColIdx < widths.length) widths.splice(insertColIdx, 0, null);
                 focus.cellIndex = insertColIdx;
                 break;
             }
@@ -917,6 +946,7 @@
                     cells.splice(first, count);
                     lines[li] = '| ' + cells.join(' | ') + ' |';
                 }
+                widths.splice(first, count);
                 focus.cellIndex = Math.min(first, numCols - count - 1);
                 break;
             }
@@ -943,8 +973,38 @@
                 lines[line] = '| ' + cells.join(' | ') + ' |';
                 break;
             }
+            case 'columnWidth': {
+                // value: { index, width }, a width in px, or null for none
+                if (!value || typeof value.index !== 'number' || value.index < 0 || value.index >= numCols) return null;
+                while (widths.length <= value.index) widths.push(null);
+                widths[value.index] = value.width && typeof window.normalizeMarkdownColumnWidth === 'function'
+                    ? window.normalizeMarkdownColumnWidth(value.width)
+                    : null;
+                focus = null;
+                break;
+            }
+            case 'columnWidths': {
+                // value: a width in px per column
+                if (!Array.isArray(value)) return null;
+                widths = value.slice(0, numCols).map(width => width && typeof window.normalizeMarkdownColumnWidth === 'function'
+                    ? window.normalizeMarkdownColumnWidth(width)
+                    : null);
+                focus = null;
+                break;
+            }
+            case 'resetColumnWidths': {
+                widths = [];
+                focus = null;
+                break;
+            }
             case 'deleteTable': {
                 // Confirmation already handled by runMdTableActionOn()
+                // (its column widths go with it)
+                if (hadWidthsLine) {
+                    lines.splice(widthsIndex, 1);
+                    tableStart--;
+                    tableEnd--;
+                }
                 lines.splice(tableStart, tableEnd - tableStart + 1);
                 // Removing the block would otherwise leave the blank line before
                 // and the blank line after stacked into an empty paragraph
@@ -958,6 +1018,25 @@
             }
             default:
                 return null;
+        }
+
+        // The widths line written, changed or taken out
+        if (action !== 'deleteTable' && widths.join(',') !== widthsBefore &&
+            typeof window.formatMarkdownColumnWidthsLine === 'function') {
+            const widthsLine = window.formatMarkdownColumnWidthsLine(widths);
+            if (hadWidthsLine && widthsLine) {
+                lines[widthsIndex] = widthsLine;
+            } else if (hadWidthsLine) {
+                lines.splice(widthsIndex, 1);
+                tableStart--;
+                tableEnd--;
+            } else if (widthsLine) {
+                lines.splice(tableStart, 0, widthsLine);
+                tableStart++;
+                tableEnd++;
+            }
+        } else if (action === 'columnWidth' || action === 'columnWidths' || action === 'resetColumnWidths') {
+            return null;
         }
 
         // Re-align every column of the (possibly resized) table so pipes line up in the source

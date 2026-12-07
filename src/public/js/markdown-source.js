@@ -598,6 +598,42 @@ function isMarkdownTableStart(line, nextLine) {
     return getMarkdownTableCells(line).length === getMarkdownTableCells(nextLine).length;
 }
 
+// Column widths of a table: a comment on the line right above it,
+// <!-- col-widths: 120,240,auto -->, one value per column, in px ("auto": a
+// column with no width of its own). Invisible to every other Markdown tool,
+// and untouched when the pipes are lined up again at save time. Read on the
+// raw source and on the parser's escaped lines alike.
+var MD_COLUMN_WIDTH_MIN = 40;
+var MD_COLUMN_WIDTH_MAX = 2000;
+var _MD_COLUMN_WIDTHS_LINE = /^ {0,3}(?:<|&lt;)!--[ \t]*col-widths:[ \t]*([0-9a-zA-Z, \t]*?)[ \t]*--(?:>|&gt;)[ \t]*$/i;
+
+function normalizeMarkdownColumnWidth(value) {
+    var number = Math.round(Number(value));
+    if (!isFinite(number) || number <= 0) return null;
+    return Math.min(MD_COLUMN_WIDTH_MAX, Math.max(MD_COLUMN_WIDTH_MIN, number));
+}
+
+/** The widths a col-widths line gives (null for "auto"), or null when it is not one. */
+function parseMarkdownColumnWidthsLine(line) {
+    var match = _MD_COLUMN_WIDTHS_LINE.exec(String(line || ''));
+    if (!match) return null;
+    if (match[1].trim() === '') return [];
+    return match[1].split(',').map(function (value) {
+        var trimmed = value.trim();
+        return /^\d+$/.test(trimmed) ? normalizeMarkdownColumnWidth(trimmed) : null;
+    });
+}
+
+/** The comment for a list of widths, or '' when no column has one. */
+function formatMarkdownColumnWidthsLine(widths) {
+    var values = (widths || []).map(function (width) {
+        var normalized = width === null || width === undefined ? null : normalizeMarkdownColumnWidth(width);
+        return normalized === null ? 'auto' : String(normalized);
+    });
+    while (values.length && values[values.length - 1] === 'auto') values.pop();
+    return values.length ? '<!-- col-widths: ' + values.join(',') + ' -->' : '';
+}
+
 // Shared with markdown-parser.js, markdown-editor.js and markdown-actions.js.
 // Listed explicitly so the cross-file surface of this module is visible here,
 // and so renaming one of them fails the lint rather than silently breaking a
@@ -605,6 +641,9 @@ function isMarkdownTableStart(line, nextLine) {
 window._mdRenderMermaidBlock = _mdRenderMermaidBlock;
 window._mdNormalizeMermaidSourceForRendering = _mdNormalizeMermaidSourceForRendering;
 window.isMarkdownTableStart = isMarkdownTableStart;
+window.parseMarkdownColumnWidthsLine = parseMarkdownColumnWidthsLine;
+window.formatMarkdownColumnWidthsLine = formatMarkdownColumnWidthsLine;
+window.normalizeMarkdownColumnWidth = normalizeMarkdownColumnWidth;
 window._mdUpdateMarkdownImageBorderAtIndex = _mdUpdateMarkdownImageBorderAtIndex;
 window._mdUpdateMarkdownImageWidthAtIndex = _mdUpdateMarkdownImageWidthAtIndex;
 window._mdDeleteMarkdownImageAtIndex = _mdDeleteMarkdownImageAtIndex;

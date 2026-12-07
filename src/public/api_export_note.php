@@ -475,7 +475,7 @@ function cleanExportContent($content, $referenceResolver = null) {
     $xpath = new DOMXPath($dom);
     // Code block UI affordances (copy / delete / language badge / line numbers
     // / word wrap / fold chevron and its line count)
-    $actionButtons = $xpath->query("//*[contains(@class, 'code-block-copy-btn') or contains(@class, 'code-block-delete-btn') or contains(@class, 'code-block-lang-btn') or contains(@class, 'code-block-line-numbers-btn') or contains(@class, 'code-block-wrap-btn') or contains(@class, 'code-block-collapse-btn') or contains(@class, 'code-block-collapsed-summary')]");
+    $actionButtons = $xpath->query("//*[contains(@class, 'code-block-copy-btn') or contains(@class, 'code-block-delete-btn') or contains(@class, 'code-block-lang-btn') or contains(@class, 'code-block-line-numbers-btn') or contains(@class, 'code-block-wrap-btn') or contains(@class, 'code-block-collapse-btn') or contains(@class, 'code-block-collapsed-summary') or contains(@class, 'code-block-more-btn') or contains(@class, 'code-block-label-btn')]");
     foreach ($actionButtons as $button) {
         $button->parentNode->removeChild($button);
     }
@@ -1035,7 +1035,7 @@ function generatePublicLookHtml($content, $title, $noteType, $referenceResolver 
     <div class="public-note">
         <div class="public-note-top">
             <div class="public-note-top-main">
-                <div class="public-note-header"><h1>' . htmlspecialchars($title, ENT_QUOTES) . '</h1></div>
+                <div class="public-note-header"><h1 title="' . htmlspecialchars($title, ENT_QUOTES) . '"><span class="public-title-text">' . htmlspecialchars($title, ENT_QUOTES) . '</span></h1></div>
             </div>
         </div>
         <div class="content' . $markdownClass . '">' . $cleanContent . '</div>

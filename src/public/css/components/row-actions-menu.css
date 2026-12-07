@@ -25,6 +25,14 @@
 .row-actions-item.is-danger .lucide { background-color: var(--pz-danger-hover); }
 .row-actions-item.is-danger.is-disabled:hover, .row-actions-item.is-danger.is-disabled:focus-visible { background: none; color: var(--pz-danger-hover); }
 
+/* The pin at the end of an item (js/row-actions-menu.js): faint until the
+   item is hovered, in the accent once pinned */
+.row-actions-pin { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px -6px -4px auto; padding-left: 12px; box-sizing: content-box; border-radius: var(--pz-radius-sm); opacity: 0; transition: opacity 0.15s ease; }
+.row-actions-item:hover .row-actions-pin, .row-actions-item:focus-visible .row-actions-pin, .row-actions-pin.is-pinned { opacity: 1; }
+.row-actions-item .row-actions-pin .lucide { width: 14px; height: 14px; background-color: var(--pz-text-subtle); }
+.row-actions-item .row-actions-pin:hover .lucide { background-color: var(--pz-text-strong); }
+.row-actions-item .row-actions-pin.is-pinned .lucide { background-color: var(--pz-accent-text); }
+
 html[data-theme='dark'] .row-actions-menu { background: var(--pz-surface, var(--pz-bg)); border-color: rgba(var(--pz-highlight-rgb), 0.14); box-shadow: 0 6px 18px rgba(var(--pz-shadow-rgb), 0.5); }
 html[data-theme='dark'] .row-actions-item { color: var(--pz-text, var(--pz-text-strong)); }
 html[data-theme='dark'] .row-actions-item:hover, html[data-theme='dark'] .row-actions-item:focus-visible { background: rgba(var(--pz-highlight-rgb), 0.08); }
@@ -48,3 +56,10 @@ html[data-theme='dark'] .row-actions-item.is-danger.is-disabled:hover, html[data
    .initially-hidden is a plain display:none and would lose to the display of
    the button's own base rule */
 .pz-select-menu-toggle.initially-hidden { display: none; }
+
+/* The pin of an item: never in the danger red of the item it sits on, and
+   always in sight where nothing can be hovered */
+html[data-theme='dark'] .row-actions-item .row-actions-pin .lucide { background-color: var(--pz-text-subtle); }
+html[data-theme='dark'] .row-actions-item .row-actions-pin:hover .lucide { background-color: var(--pz-text-strong); }
+html[data-theme='dark'] .row-actions-item .row-actions-pin.is-pinned .lucide { background-color: var(--pz-accent-text); }
+@media (hover: none) { .row-actions-pin { opacity: 1; } }

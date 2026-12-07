@@ -19,6 +19,8 @@ const POZNOTE_CODE_BLOCK_CONTROL_CLASSES = [
     'code-block-wrap-btn',
     'code-block-collapse-btn',
     'code-block-collapsed-summary',
+    'code-block-more-btn',
+    'code-block-label-btn',
 ];
 
 function poznoteRemoveCodeBlockControls(DOMXPath $xpath): void {

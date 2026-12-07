@@ -61,6 +61,41 @@ function drawnRange (view, range) {
   return EditorSelection.range(from, to)
 }
 
+// The line element a position is drawn in, when it is a line of a code block
+// of the live views (.cm-live-code, padded inside the block's frame)
+function codeLineElementAt (view, pos) {
+  let node
+  try {
+    node = view.domAtPos(pos).node
+  } catch (error) {
+    return null
+  }
+  const element = node && (node.nodeType === 1 ? node : node.parentElement)
+  const line = element && element.closest ? element.closest('.cm-line') : null
+  return line && line.classList.contains('cm-live-code') && view.contentDOM.contains(line) ? line : null
+}
+
+// Where the text of a code block starts and ends, when both ends of the
+// selection are in the same block: the block's lines have 30px of padding
+// inside its frame (css/markdown.css), and a selection drawn from the edge of
+// the note spilt over it, on the left and the right. null otherwise.
+function codeTextEdges (view, range, baseLeft) {
+  const first = codeLineElementAt(view, range.from)
+  if (!first) return null
+  const last = codeLineElementAt(view, range.to)
+  if (!last || last.parentElement !== first.parentElement) return null
+  let left = -Infinity
+  let right = Infinity
+  for (const line of first === last ? [first] : [first, last]) {
+    const rect = line.getBoundingClientRect()
+    const style = window.getComputedStyle(line)
+    // (a numbered line starts further in than a fence line: the larger inset)
+    left = Math.max(left, rect.left - baseLeft + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.paddingLeft) || 0))
+    right = Math.min(right, rect.right - baseLeft - (parseFloat(style.borderRightWidth) || 0) - (parseFloat(style.paddingRight) || 0))
+  }
+  return Number.isFinite(left) && Number.isFinite(right) && right > left ? { left, right } : null
+}
+
 RectangleMarker.forRange = function (view, className, range) {
   if (range.empty || className !== SELECTION_CLASS) return originalForRange.call(this, view, className, range)
   // A selection that starts at the start of a line (moved past its hidden
@@ -86,6 +121,18 @@ RectangleMarker.forRange = function (view, className, range) {
   const textLeft = contentRect.left - baseLeft +
     (parseFloat(contentStyle.borderLeftWidth) || 0) + (parseFloat(contentStyle.paddingLeft) || 0)
   if (!Number.isFinite(openLeft) || !Number.isFinite(textLeft)) return markers
+
+  // Inside one code block: every rectangle within the block's text
+  const code = codeTextEdges(view, drawn, baseLeft)
+  if (code) {
+    return markers.map(marker => {
+      if (marker.width == null) return marker
+      const left = Math.max(marker.left, code.left)
+      const right = Math.min(marker.left + marker.width, code.right)
+      if (Math.abs(left - marker.left) < 0.5 && Math.abs(right - marker.left - marker.width) < 0.5) return marker
+      return new RectangleMarker(marker.className, left, marker.top, Math.max(0, right - left), marker.height)
+    })
+  }
 
   return markers.map((marker, index) => {
     if (marker.width == null) return marker

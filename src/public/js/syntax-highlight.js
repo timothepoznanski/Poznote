@@ -95,7 +95,9 @@
             node.classList.contains('code-block-line-numbers-btn') ||
             node.classList.contains('code-block-wrap-btn') ||
             node.classList.contains('code-block-collapse-btn') ||
-            node.classList.contains('code-block-collapsed-summary')
+            node.classList.contains('code-block-collapsed-summary') ||
+            node.classList.contains('code-block-more-btn') ||
+            node.classList.contains('code-block-label-btn')
         )) {
             return '';
         }

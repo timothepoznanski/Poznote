@@ -598,6 +598,7 @@ const codeLineDecoration = Decoration.line({ class: 'cm-live-code' })
 // body is (css/markdown.css)
 const codeFoldedLineDecoration = Decoration.line({ class: 'cm-live-code-folded' })
 const codeOpenLineDecoration = Decoration.line({ class: 'cm-live-code-open' })
+const codeOpenBareLineDecoration = Decoration.line({ class: 'cm-live-code-open-bare' })
 const codeCloseLineDecoration = Decoration.line({ class: 'cm-live-code-close' })
 
 // The source line under a block copied from a Git repository (discussion
@@ -646,6 +647,14 @@ class GitRefreshWidget extends WidgetType {
 }
 
 const underlineDecoration = Decoration.mark({ class: 'cm-live-underline' })
+// The formats of a plain code block line, with the classes the grammar's
+// emphasis gets everywhere else
+const PLAIN_CODE_DECORATIONS = {
+  strong: Decoration.mark({ class: 'poznote-cm-strong' }),
+  em: Decoration.mark({ class: 'poznote-cm-emphasis' }),
+  del: Decoration.mark({ class: 'poznote-cm-strikethrough' }),
+  mark: highlightDecoration
+}
 
 // A <br> written in a line (a line break inside a list item, as the 7.0
 // conversion writes Shift+Enter of a rich-text list): its tag is squeezed
@@ -927,8 +936,9 @@ class CodeLanguageWidget extends WidgetType {
 // in the order the rendered preview puts them in, with the number of lines of
 // a folded block ahead of them all
 class CodeActionsWidget extends WidgetType {
-  constructor(numbered, collapsible, collapsed, codeLines, wrapped) {
+  constructor(numbered, collapsible, collapsed, codeLines, wrapped, labelled) {
     super()
+    this.labelled = labelled
     this.wrapped = wrapped
     this.numbered = numbered
     this.collapsible = collapsible
@@ -938,6 +948,7 @@ class CodeActionsWidget extends WidgetType {
 
   eq(other) {
     return other.numbered === this.numbered
+      && other.labelled === this.labelled
       && other.wrapped === this.wrapped
       && other.collapsible === this.collapsible
       && other.collapsed === this.collapsed
@@ -949,6 +960,25 @@ class CodeActionsWidget extends WidgetType {
     actions.className = 'cm-live-code-actions'
 
     const translate = (key, fallback) => typeof window.t === 'function' ? window.t(key, null, fallback) : fallback
+
+    // The label: the language picker (js/code-block-language.js), which the
+    // badge opens too, but a bare block has no badge. An entry of the "..."
+    // menu only: drawn out of sight like the buttons below, by css/markdown.css
+    const label = document.createElement('button')
+    const labelText = this.labelled
+      ? translate('editor.code_block_language.change', 'Change the label')
+      : translate('editor.code_block_language.add', 'Add a label')
+    label.type = 'button'
+    label.className = 'cm-live-code-label'
+    label.tabIndex = -1
+    label.title = labelText
+    label.setAttribute('aria-label', labelText)
+    // (seen once pinned outside the menu)
+    const labelIcon = document.createElement('i')
+    labelIcon.className = 'lucide lucide-tag'
+    labelIcon.setAttribute('aria-hidden', 'true')
+    label.appendChild(labelIcon)
+    actions.appendChild(label)
 
     if (this.collapsible && this.collapsed) {
       const summary = document.createElement('span')
@@ -1059,6 +1089,21 @@ class CodeActionsWidget extends WidgetType {
     }
     actions.appendChild(remove)
 
+    // Every control above is an entry of one "..." menu
+    // (js/copy-code-on-focus.js, which presses the button an entry stands
+    // for): the buttons stay out of sight and only the menu button and the
+    // number of lines of a folded block are on show. Without the menu
+    // component on the page, the row of buttons stays as it was.
+    const more = typeof window.poznoteCreateCodeBlockMenuToggle === 'function'
+      ? window.poznoteCreateCodeBlockMenuToggle('cm-live-code-more')
+      : null
+    if (more) {
+      actions.classList.add('cm-live-code-actions-menu')
+      actions.appendChild(more)
+    } else {
+      label.hidden = true
+    }
+
     return actions
   }
 
@@ -1073,6 +1118,29 @@ function findFencedCodeAt(state, pos) {
     if (node.name === 'FencedCode') return node
   }
   return null
+}
+
+// The language picker the preview uses (js/code-block-language.js), for the
+// fence of a block: from its badge, or from the label entry of its "..." menu
+function openCodeLanguagePicker(view, block) {
+  if (typeof window.openCodeBlockLanguageModal !== 'function') return
+  const info = block.getChild('CodeInfo')
+  const blockFrom = block.from
+  window.openCodeBlockLanguageModal({
+    language: info ? view.state.doc.sliceString(info.from, info.to).trim() : '',
+    // The block is looked up again: the modal stayed open for a while
+    apply(language) {
+      const current = findFencedCodeAt(view.state, Math.min(blockFrom + 1, view.state.doc.length))
+      if (!current) return
+      const currentInfo = current.getChild('CodeInfo')
+      const opening = current.getChild('CodeMark')
+      const from = currentInfo ? currentInfo.from : (opening ? opening.to : current.from)
+      const to = currentInfo ? currentInfo.to : from
+      view.dispatch({ changes: { from, to, insert: language }, userEvent: 'input' })
+      // Back from the modal, so that Ctrl+Z reaches the change
+      view.focus()
+    }
+  })
 }
 
 // The pictures of the note as the preview lists them (js/markdown-source.js):
@@ -1320,6 +1388,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   function decorateInlineHtml(line, keepSource) {
     const text = line.text
     if (text.indexOf('<') === -1 && text.indexOf('==') === -1) return
+    // A line of a plain code block: its <u> and <span style> are formatting,
+    // its highlights are drawn with its other markers (decoratePlainCode)
+    const plainCode = !keepSource && !!plainCodeBlockOfLine(state, line)
 
     if (!keepSource && text.indexOf('<') !== -1) {
       const breakRegex = /<br\s*\/?>/gi
@@ -1341,7 +1412,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         const from = line.from + match.index
         const to = from + match[0].length
         const name = match[2].toLowerCase()
-        if (isInsideCode(from)) continue
+        if (!plainCode && isInsideCode(from)) continue
 
         if (!match[1]) {
           open.push({ name, from, to, attrs: match[3] })
@@ -1374,7 +1445,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       }
     }
 
-    if (text.indexOf('==') !== -1) {
+    if (!plainCode && text.indexOf('==') !== -1) {
       const highlightRegex = /==(?=\S)([^\n]*?\S)==/g
       let match
       while ((match = highlightRegex.exec(text))) {
@@ -1386,6 +1457,25 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           hide(from, from + 2)
           hide(to - 2, to)
         }
+      }
+    }
+  }
+
+  // Bold, italic, strikethrough and highlight in a line of a plain code
+  // block (plainCodeMarkerPieces), drawn as in a paragraph: the markers go
+  // out of sight, and in Live preview come back under the caret
+  function decoratePlainCode(line) {
+    if (!/[*~=]/.test(line.text) || !plainCodeBlockOfLine(state, line)) return
+    for (const piece of plainCodeMarkerPieces(line.text)) {
+      const from = line.from + piece.from
+      const to = line.from + piece.to
+      const openTo = line.from + piece.openTo
+      const closeFrom = line.from + piece.closeFrom
+      if (closeFrom > openTo) decorations.push(PLAIN_CODE_DECORATIONS[piece.kind].range(openTo, closeFrom))
+      if (emptyPair && from === emptyPair.from) continue
+      if (!touches(from, to)) {
+        hide(from, openTo)
+        hide(closeFrom, to)
       }
     }
   }
@@ -1443,11 +1533,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     const blockWrapper = wrapChoice === null ? codeBlockWrapper : (wrapChoice ? codeBlockWrapperWrap : codeBlockWrapperNoWrap)
     codeBlocks.push(blockWrapper.range(firstLine.from, lastLine.to))
     decorations.push(Decoration.widget({
-      widget: new CodeActionsWidget(numbered, collapsible, collapsed, codeLines, isCodeWrapOn(state, node.from)),
+      widget: new CodeActionsWidget(numbered, collapsible, collapsed, codeLines, isCodeWrapOn(state, node.from), !!language),
       side: 1
     }).range(firstLine.to))
 
     if (touchesLines(node.from, node.to)) return
+    // A bare block has no badge on its opening line: the line is lower, the
+    // code nearer the top of the frame, as in the preview (css/code-blocks.css)
+    if (!language) decorations.push(codeOpenBareLineDecoration.range(firstLine.from))
     if (firstLine.to > node.from) {
       decorations.push(Decoration.replace({ widget: new CodeLanguageWidget(language) }).range(node.from, firstLine.to))
     }
@@ -1612,13 +1705,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
   // A bare address in the text, and one between angle brackets: links, as
   // the preview makes of them (linkifyPlainUrls in js/markdown-parser.js, the
-  // same rule: after a space or a bracket, without the punctuation that ends
-  // the sentence). The address stays as it is written; it is followed on a
+  // same rule: after a space or a bracket, or the emphasis markers that open
+  // a word there (~~https://x.y~~, **https://x.y**), without the punctuation
+  // or the markers that end it). The address stays as it is written; it is followed on a
   // click like any other link.
   function decorateBareUrls(line) {
     const text = line.text
     if (text.indexOf('http') === -1) return
-    const urlRegex = /(^|[\s(])((?:https?:\/\/)[^\s<]+)/g
+    const urlRegex = /((?:^|[\s(])[*_~]*)((?:https?:\/\/)[^\s<]+)/g
     let match
     while ((match = urlRegex.exec(text))) {
       let url = match[2]
@@ -1688,7 +1782,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   // them may change width: the Markdown inside a cell is left raw already
   // (the Table node is not entered below), the per-line pieces follow.
   const tableBlocks = getRenderedBlocks(doc).filter(block => block.kind === 'table')
-  const isTableLine = line => tableBlocks.some(block => line.from >= block.from && line.from <= block.to)
+  const tableFrom = block => block.widthsFrom === undefined ? block.from : block.widthsFrom
+  const isTableLine = line => tableBlocks.some(block => line.from >= tableFrom(block) && line.from <= block.to)
 
   // The space between blocks, as the preview lays it out (the preview's
   // parser, js/markdown-parser.js, and css/markdown.css): a blank line is no
@@ -1708,8 +1803,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     if (toggle) {
       info = { kind: 'toggle', from: doc.line(toggle.firstLine).from, to: doc.line(toggle.lastLine).to }
     } else if (isTableLine(line)) {
-      const block = tableBlocks.find(candidate => line.from >= candidate.from && line.from <= candidate.to)
-      info = { kind: 'table', from: block.from, to: block.to }
+      const block = tableBlocks.find(candidate => line.from >= tableFrom(candidate) && line.from <= candidate.to)
+      info = { kind: 'table', from: tableFrom(block), to: block.to }
     } else {
       const indent = /^\s*/.exec(line.text)[0].length
       let node = tree.resolveInner(Math.min(line.from + indent, line.to), 1)
@@ -1996,6 +2091,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           decorateMedia(line)
           decorateMath(line)
           decorateInlineHtml(line, false)
+          decoratePlainCode(line)
           decorateBareUrls(line)
           decorateNoteReferences(line, false)
         }
@@ -2101,7 +2197,17 @@ function getRenderedBlocks(doc) {
         isTableStart(text, doc.line(number + 1).text)) {
       let last = number + 1
       while (last < doc.lines && isTableRow(doc.line(last + 1).text)) last++
-      blocks.push({ kind: 'table', from: line.from, to: doc.line(last).to })
+      const block = { kind: 'table', from: line.from, to: doc.line(last).to }
+      // Its column widths, a comment on the line right above
+      // (<!-- col-widths: 120,auto -->, js/markdown-source.js): hidden while
+      // the table is drawn, which they are part of
+      const above = number > 1 ? doc.line(number - 1) : null
+      if (above && typeof window.parseMarkdownColumnWidthsLine === 'function' &&
+          window.parseMarkdownColumnWidthsLine(above.text)) {
+        block.widthsFrom = above.from
+        block.widthsTo = above.to
+      }
+      blocks.push(block)
       number = last
     }
   }
@@ -3419,8 +3525,10 @@ function buildRenderedBlockDecorations(state) {
   // its drawn form (setupTableEditing)
   const keepTables = !isSyntaxRevealed()
   getRenderedBlocks(doc).forEach(block => {
+    const hasWidths = block.widthsFrom !== undefined
+    const from = hasWidths ? block.widthsFrom : block.from
     if (!(keepTables && block.kind === 'table') &&
-        selection.some(range => range.from <= block.to && range.to >= block.from)) return
+        selection.some(range => range.from <= block.to && range.to >= from)) return
 
     // Inside a folded toggle the block goes with the rest of its body
     const number = doc.lineAt(block.from).number
@@ -3430,8 +3538,11 @@ function buildRenderedBlockDecorations(state) {
     const folded = !!toggle && !isToggleOpen(state, toggle) &&
       !selection.some(range => range.from <= toggleTo && range.to >= toggleFrom)
 
+    // The line of the column widths goes with the table: out of sight, and
+    // drawn into it by the parser
+    if (hasWidths) decorations.push(Decoration.replace({ block: true }).range(block.widthsFrom, block.widthsTo))
     decorations.push(Decoration.replace({
-      widget: new RenderedBlockWidget(block.kind, doc.sliceString(block.from, block.to), folded),
+      widget: new RenderedBlockWidget(block.kind, doc.sliceString(from, block.to), folded),
       block: true
     }).range(block.from, block.to))
   })
@@ -4408,8 +4519,137 @@ function leaveEmptyItemOnEnter(view) {
 // The inline pieces of a line that hide their syntax: bold, italic,
 // strikethrough, inline code, links, highlights, <u> and <span style>. Each
 // with where it starts and ends and where its text does (openTo..closeFrom).
+// --- Formatting in plain code blocks (start) ---
+// A fenced block with no language, or "code" / "normal" (the toolbar's Code
+// block button writes ```code), holds text that can be formatted: bold,
+// italic, strikethrough, highlight, underline and colour, as the preview
+// draws them (_mdApplyPlainCodeInlineStyles of js/markdown-parser.js). The
+// grammar sees no emphasis in a code block, so the pieces are found here, one
+// line at a time. A block with a language is code: its stars are code.
+export function isPlainCodeLanguage(language) {
+  const normalized = String(language || '').trim().toLowerCase()
+  return normalized === '' || normalized === 'code' || normalized === 'normal'
+}
+
+// The fenced block a line belongs to when the block is a plain one and the
+// line one of its code lines (not a fence line), null otherwise
+export function plainCodeBlockOfLine(state, line) {
+  let block = null
+  for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
+    if (node.name === 'FencedCode') {
+      block = node
+      break
+    }
+  }
+  if (!block) return null
+  const doc = state.doc
+  if (line.number <= doc.lineAt(block.from).number) return null
+  const marks = block.getChildren('CodeMark')
+  const closing = marks.length > 1 ? marks[marks.length - 1] : null
+  const lastLine = doc.lineAt(block.to)
+  if (closing && closing.from >= lastLine.from && line.number >= lastLine.number) return null
+  const info = block.getChild('CodeInfo')
+  const language = info ? doc.sliceString(info.from, info.to).trim().split(/\s+/)[0] : ''
+  return isPlainCodeLanguage(language) ? block : null
+}
+
+// The marker pieces of one line of a plain code block, offsets in its text,
+// with the preview's rules and in its order: ***both***, **bold**, *italic*,
+// ~~strikethrough~~, ==highlight==. A piece's markers are taken out of the
+// running before the next rule looks, as the preview's replacements do, so
+// "**a *b* c**" is bold with an italic word. ***both*** is two pieces, bold
+// around italic, so that either format can be taken off it.
+// (<u> and <span style> are paired with the tags of any other line.)
+const PLAIN_CODE_MARKER_RULES = [
+  { regex: /\*\*\*(?=\S)(.*?\S)\*\*\*/g, width: 3 },
+  { regex: /\*\*(?=\S)(.*?\S)\*\*/g, width: 2, kind: 'strong' },
+  { regex: /(?<!\*)\*(?!\*)(?=\S)(.*?\S)(?<!\*)\*(?!\*)/g, width: 1, kind: 'em' },
+  { regex: /~~(?=\S)(.*?\S)~~/g, width: 2, kind: 'del' },
+  { regex: /==(?=\S)(.*?\S)==/g, width: 2, kind: 'mark' }
+]
+
+export function plainCodeMarkerPieces(text) {
+  const pieces = []
+  let work = String(text || '')
+  if (!/[*~=]/.test(work)) return pieces
+  const mask = (from, width) => {
+    work = work.slice(0, from) + '\u0001'.repeat(width) + work.slice(from + width)
+  }
+  for (const rule of PLAIN_CODE_MARKER_RULES) {
+    rule.regex.lastIndex = 0
+    const found = []
+    let match
+    while ((match = rule.regex.exec(work))) found.push({ from: match.index, to: match.index + match[0].length })
+    for (const { from, to } of found) {
+      mask(from, rule.width)
+      mask(to - rule.width, rule.width)
+      if (rule.width === 3) {
+        pieces.push({ from, to, openTo: from + 2, closeFrom: to - 2, kind: 'strong' })
+        pieces.push({ from: from + 2, to: to - 2, openTo: from + 3, closeFrom: to - 3, kind: 'em' })
+      } else {
+        pieces.push({ from, to, openTo: from + rule.width, closeFrom: to - rule.width, kind: rule.kind })
+      }
+    }
+  }
+  return pieces
+}
+
+// The code of a plain block as it reads, its formatting markers out
+// (the copy button: the preview's copies the text it draws)
+export function stripPlainCodeFormatting(code) {
+  return String(code || '').split('\n').map(line => {
+    const cut = []
+    plainCodeMarkerPieces(line).forEach(piece => {
+      cut.push([piece.from, piece.openTo], [piece.closeFrom, piece.to])
+    })
+    const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
+    let match
+    while ((match = tagRegex.exec(line))) cut.push([match.index, match.index + match[0].length])
+    if (!cut.length) return line
+    cut.sort((a, b) => b[0] - a[0])
+    let out = line
+    for (const [from, to] of cut) out = out.slice(0, from) + out.slice(to)
+    return out
+  }).join('\n')
+}
+
+// <u> and <span style> pairs of a line, as format pieces
+function pushInlineTagConstructs(line, constructs) {
+  if (line.text.indexOf('<') === -1) return
+  const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
+  const open = []
+  let match
+  while ((match = tagRegex.exec(line.text))) {
+    const name = match[2].toLowerCase()
+    const from = line.from + match.index
+    if (!match[1]) {
+      open.push({ name, from, to: from + match[0].length })
+      continue
+    }
+    let index = open.length - 1
+    while (index >= 0 && open[index].name !== name) index--
+    if (index < 0) continue
+    constructs.push({ from: open[index].from, to: from + match[0].length, openTo: open[index].to, closeFrom: from, kind: 'mark' })
+    open.length = index
+  }
+}
+// --- Formatting in plain code blocks (end) ---
+
 function findInlineConstructs(state, line) {
   const constructs = []
+  if (plainCodeBlockOfLine(state, line)) {
+    plainCodeMarkerPieces(line.text).forEach(piece => {
+      constructs.push({
+        from: line.from + piece.from,
+        to: line.from + piece.to,
+        openTo: line.from + piece.openTo,
+        closeFrom: line.from + piece.closeFrom,
+        kind: 'mark'
+      })
+    })
+    pushInlineTagConstructs(line, constructs)
+    return constructs
+  }
   syntaxTree(state).iterate({
     from: line.from,
     to: line.to,
@@ -4439,24 +4679,7 @@ function findInlineConstructs(state, line) {
   findHighlightEdges(state, line.from).forEach(highlight => {
     constructs.push({ from: highlight.from, to: highlight.to, openTo: highlight.from + 2, closeFrom: highlight.to - 2, kind: 'mark' })
   })
-  if (line.text.indexOf('<') !== -1) {
-    const tagRegex = /<(\/?)(u|span)\b[^<>]*>/gi
-    const open = []
-    let match
-    while ((match = tagRegex.exec(line.text))) {
-      const name = match[2].toLowerCase()
-      const from = line.from + match.index
-      if (!match[1]) {
-        open.push({ name, from, to: from + match[0].length })
-        continue
-      }
-      let index = open.length - 1
-      while (index >= 0 && open[index].name !== name) index--
-      if (index < 0) continue
-      constructs.push({ from: open[index].from, to: from + match[0].length, openTo: open[index].to, closeFrom: from, kind: 'mark' })
-      open.length = index
-    }
-  }
+  pushInlineTagConstructs(line, constructs)
   return constructs
 }
 
@@ -4826,14 +5049,19 @@ function wrapSelectionLines(state, from, to, prefix, suffix, onOnly) {
     // A table row is formatted cell by cell, around the text of each cell the
     // selection covers: wrapped whole, the row would lose its pipes (#1781)
     const cells = tableCellRanges(state, line)
-    if (!cells && UNWRAPPABLE_LINE_REGEX.test(line.text)) continue
-    let inCode = false
-    for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
-      if (node.name === 'FencedCode' || node.name === 'CodeBlock') inCode = true
+    // A line of a plain code block takes formatting around its text, whatever
+    // it looks like ("- item" or "| a |" there are code, not syntax)
+    const plainCode = !cells && !!plainCodeBlockOfLine(state, line)
+    if (!cells && !plainCode && UNWRAPPABLE_LINE_REGEX.test(line.text)) continue
+    if (!plainCode) {
+      let inCode = false
+      for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) {
+        if (node.name === 'FencedCode' || node.name === 'CodeBlock') inCode = true
+      }
+      if (inCode) continue
     }
-    if (inCode) continue
 
-    let segments = cells
+    let segments = cells || (plainCode ? [{ from: line.from, to: line.to }] : null)
     if (!segments) {
       let contentFrom = line.from + LINE_BLOCK_PREFIX_REGEX.exec(line.text)[0].length
       const lettered = listItemOfLine(state, line)
@@ -5110,6 +5338,25 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
     userEvent: 'input.type',
     scrollIntoView: true
   }
+})
+
+// Rich text: the line of a table's column widths is out of sight
+// (buildRenderedBlockDecorations), so the caret never stops on it, where what
+// is typed would break the comment and show it as text. Coming from above it
+// goes on to the table, from below to the end of the line over the comment.
+const columnWidthsCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (!transaction.selection || isSyntaxRevealed()) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1 || !selection.main.empty) return transaction
+  const head = selection.main.head
+  const doc = transaction.state.doc
+  const block = getRenderedBlocks(doc).find(candidate => candidate.kind === 'table' &&
+    candidate.widthsFrom !== undefined && head >= candidate.widthsFrom && head <= candidate.widthsTo)
+  if (!block) return transaction
+  const previous = transaction.startState.selection.main.head
+  const upward = previous > block.widthsTo && block.widthsFrom > 0
+  const target = upward ? block.widthsFrom - 1 : block.from
+  return [transaction, { selection: { anchor: target }, sequential: true }]
 })
 
 // Rich text: a heading whose whole text has just been deleted goes back to a
@@ -6329,6 +6576,24 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         return true
       }
 
+      // The "..." menu of a code block opens on the click
+      // (js/row-actions-menu.js): the press only keeps the caret out of the
+      // block, which in Live preview would bring its source back and take
+      // the menu button away with the badge
+      if (target.closest('.cm-live-code-more')) {
+        event.preventDefault()
+        return true
+      }
+
+      // Its label entry: the language picker, as the badge opens it
+      const label = target.closest('.cm-live-code-label')
+      if (label) {
+        const block = view.state.readOnly ? null : findFencedCodeAt(view.state, view.posAtDOM(label))
+        if (block) openCodeLanguagePicker(view, block)
+        event.preventDefault()
+        return true
+      }
+
       // The chevron of a code block: folded or whole
       const collapse = target.closest('.cm-live-code-collapse')
       if (collapse) {
@@ -6421,9 +6686,19 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         // A line of code starting with ``` carries a zero-width space that
         // keeps it from closing the block (html_to_markdown.php): the copy
         // gets the code as it was written
-        const code = text ? view.state.doc.sliceString(text.from, text.to).replace(/^(\s*)​(?=```)/gm, '$1') : ''
+        let code = text ? view.state.doc.sliceString(text.from, text.to).replace(/^(\s*)​(?=```)/gm, '$1') : ''
+        // A plain block copies its text, not its formatting markers
+        const info = block ? block.getChild('CodeInfo') : null
+        if (block && isPlainCodeLanguage(info ? view.state.doc.sliceString(info.from, info.to).trim().split(/\s+/)[0] : '')) {
+          code = stripPlainCodeFormatting(code)
+        }
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(code).then(() => {
+            // From the "..." menu the button is out of sight (unless pinned
+            // outside it): a toast says it
+            if (copy.closest('.cm-live-code-actions-menu') && window.getComputedStyle(copy).opacity === '0' && typeof window.poznoteShowToast === 'function') {
+              window.poznoteShowToast(typeof window.t === 'function' ? window.t('editor.code_block_copied', null, 'Code copied') : 'Code copied')
+            }
             const copyIcons = window.poznoteCodeBlockCopyIcons
             if (copyIcons) {
               copy.innerHTML = copyIcons.check
@@ -6486,24 +6761,7 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
 
       const block = findFencedCodeAt(view.state, view.posAtDOM(badge) + 1)
       if (!block) return false
-      const info = block.getChild('CodeInfo')
-      const blockFrom = block.from
-
-      window.openCodeBlockLanguageModal({
-        language: info ? view.state.doc.sliceString(info.from, info.to).trim() : '',
-        // The block is looked up again: the modal stayed open for a while
-        apply(language) {
-          const current = findFencedCodeAt(view.state, Math.min(blockFrom + 1, view.state.doc.length))
-          if (!current) return
-          const currentInfo = current.getChild('CodeInfo')
-          const opening = current.getChild('CodeMark')
-          const from = currentInfo ? currentInfo.from : (opening ? opening.to : current.from)
-          const to = currentInfo ? currentInfo.to : from
-          view.dispatch({ changes: { from, to, insert: language }, userEvent: 'input' })
-          // Back from the modal, so that Ctrl+Z reaches the change
-          view.focus()
-        }
-      })
+      openCodeLanguagePicker(view, block)
       event.preventDefault()
       return true
     }
@@ -6557,6 +6815,7 @@ export const livePreview = [
   protectMarkersFilter,
   typeOutsideLinkFilter,
   tableNeighbourTypingFilter,
+  columnWidthsCaretFilter,
   emptiedHeadingFilter,
   lineClickFilter,
   livePreviewPlugin,

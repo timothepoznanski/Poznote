@@ -1016,6 +1016,8 @@
       "index_search_bar": "検索バー",
       "tasklist_progress_bar": "タスクリストの進捗バー",
       "preview_code_block_delete": "Markdownプレビューのコードブロックの削除ボタン",
+      "code_block_menu": "コードブロックのメニューボタン（…）",
+      "code_block_label": "コードブロックの「ラベルを変更」項目",
       "code_block_collapse": "コードブロックの折りたたみボタン",
       "code_block_wrap": "コードブロックの折り返しボタン",
       "code_block_line_numbers": "コードブロックの行番号ボタン",
@@ -2046,6 +2048,8 @@
       "insert_row_below": "下に行を挿入",
       "insert_column_left": "左に列を挿入",
       "insert_column_right": "右に列を挿入",
+      "reset_column_widths": "列幅をリセット",
+      "fit_to_content": "表を内容に合わせる",
       "align_column": "列の配置",
       "align_row": "行の配置",
       "align_cell": "セルの配置",
@@ -2198,7 +2202,9 @@
       "remove_tag": "言語の指定を解除",
       "button": "このコードブロックの言語を変更",
       "plain_code": "コード（ハイライトなし）",
-      "no_match": "一致する言語がありません"
+      "no_match": "一致する言語がありません",
+      "change": "ラベルを変更",
+      "add": "ラベルを追加"
     },
     "markdown_placeholder": "Markdownを入力してください。「/」か右クリックでコマンドメニューを開けます。画像は貼り付けるか、カーソル位置にドロップして追加できます。",
     "markdown_placeholder_mobile": "Markdownを入力するか、ここに画像を貼り付けてください...",
@@ -2308,6 +2314,14 @@
       "expand": "コードブロックを展開",
       "one_line": "1 行",
       "lines": "{{count}} 行"
+    },
+    "code_block_menu": "コードブロックの操作",
+    "code_block_copied": "コードをコピーしました",
+    "code_block_copy": "コードをコピー",
+    "code_block_pin": {
+      "pin": "メニューの外にも表示",
+      "unpin": "メニュー内にのみ表示",
+      "failed": "変更を保存できませんでした"
     }
   },
   "image_menu": {

@@ -514,7 +514,9 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
         min-width: 100%;
     }
 
-    :where(.public-note .content) .public-table-scroll > table :is(td, th) {
+    /* (a column given a width in px, <!-- col-widths --> in a Markdown
+       note, keeps it: markdown_parser.php writes it with its min-width) */
+    :where(.public-note .content) .public-table-scroll > table :is(td, th):not([style*="min-width:"]) {
         width: auto !important;
         max-width: 18em;
     }
@@ -947,8 +949,10 @@ html[data-theme='dark'] #heading-copy-toast {
     min-width: 0;
 }
 
-/* A long title is not wrapped: it keeps one line and scrolls sideways under
-   the finger, without showing a scrollbar. */
+/* A long title is not wrapped: it keeps one line and ends with "…" (the full
+   title is in the heading's tooltip), and still scrolls sideways under the
+   finger, without a scrollbar. The ellipsis needs the text in its own
+   box (.public-title-text), a flex container does not cut its text nodes. */
 .public-note-header h1 {
     margin: 0;
     display: flex;
@@ -957,14 +961,30 @@ html[data-theme='dark'] #heading-copy-toast {
     min-width: 0;
     line-height: 1.3;
     white-space: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
+    overflow: hidden;
+}
+
+.public-note-header h1 .public-title-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
 
-.public-note-header h1::-webkit-scrollbar {
+/* js/public-title-scroll.js: scrollable, without the ellipsis while scrolled
+   (Chrome paints nothing past it once the box is scrolled) */
+.public-note-header h1 .public-title-text.is-scrollable {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.public-note-header h1 .public-title-text.is-scrolled {
+    text-overflow: clip;
+}
+
+.public-note-header h1 .public-title-text::-webkit-scrollbar {
     width: 0;
     height: 0;
 }
@@ -991,8 +1011,8 @@ html[data-theme='dark'] #heading-copy-toast {
 
     .public-note-attachments-row,
     .public-note-top-main > .public-note-header:first-child {
-        /* a margin, not a padding: the title is a scroll container and the
-           reserve has to stay out of what scrolls */
+        /* a margin, not a padding: the title clips its overflow and the
+           reserve has to stay out of the clipped box */
         margin-right: var(--pz-public-actions-reserve);
     }
 

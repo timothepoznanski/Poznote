@@ -1016,6 +1016,8 @@
       "index_search_bar": "Search bar",
       "tasklist_progress_bar": "Task list progress bar",
       "preview_code_block_delete": "Delete button on code blocks, in markdown preview",
+      "code_block_menu": "Code block menu button (…)",
+      "code_block_label": "Code block \"Change the label\" entry",
       "code_block_collapse": "Code block fold button",
       "code_block_wrap": "Code block word wrap button",
       "code_block_line_numbers": "Code block line numbers button",
@@ -2046,6 +2048,8 @@
       "insert_row_below": "Insert row below",
       "insert_column_left": "Insert column left",
       "insert_column_right": "Insert column right",
+      "reset_column_widths": "Reset column widths",
+      "fit_to_content": "Fit table to content",
       "align_column": "Align column",
       "align_row": "Align row",
       "align_cell": "Align cell",
@@ -2195,10 +2199,12 @@
     "code_block_language": {
       "title": "Code block language",
       "filter": "Filter languages...",
-      "remove_tag": "Remove tag",
+      "remove_tag": "Remove the label",
       "button": "Change the language of this code block",
       "plain_code": "Code (no highlighting)",
-      "no_match": "No matching language"
+      "no_match": "No matching language",
+      "change": "Change the label",
+      "add": "Add a label"
     },
     "markdown_placeholder": "Write your markdown, use / or right-click for command menu, paste images or drop an image at cursor.",
     "markdown_placeholder_mobile": "Write your markdown or paste images here...",
@@ -2308,6 +2314,14 @@
       "expand": "Expand the code block",
       "one_line": "1 line",
       "lines": "{{count}} lines"
+    },
+    "code_block_menu": "Code block actions",
+    "code_block_copied": "Code copied",
+    "code_block_copy": "Copy the code",
+    "code_block_pin": {
+      "pin": "Also show outside the menu",
+      "unpin": "Show in the menu only",
+      "failed": "The change could not be saved"
     }
   },
   "image_menu": {

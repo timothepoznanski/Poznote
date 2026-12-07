@@ -1064,13 +1064,14 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
                       }
                       $pnTitleStyleAttr = $pnTitleStyle ? ' style="' . htmlspecialchars(implode('; ', $pnTitleStyle) . ';', ENT_QUOTES) . '"' : '';
                       ?>
-                      <h1<?php echo $pnTitleStyleAttr; ?>>
+                      <?php $pnTitleText = $note['heading'] ?: 'Untitled'; ?>
+                      <h1<?php echo $pnTitleStyleAttr; ?> title="<?php echo htmlspecialchars($pnTitleText, ENT_QUOTES); ?>">
                           <?php if ($pnIsEmoji): ?>
                               <span class="public-note-title-icon"><?php echo htmlspecialchars($pnIconRaw); ?></span>
                           <?php elseif ($pnIconClasses): ?>
                               <i class="<?php echo htmlspecialchars($pnIconClasses); ?>"<?php echo $pnIconStyle . $pnIconColorAttr; ?>></i>
                           <?php endif; ?>
-                          <?php echo htmlspecialchars($note['heading'] ?: 'Untitled'); ?>
+                          <span class="public-title-text"><?php echo htmlspecialchars($pnTitleText); ?></span>
                       </h1>
                   </div>
                   </div>
@@ -1134,6 +1135,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 <script src="<?php echo poznoteAsset('js/embeds.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/audio-player.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/public-note.js'); ?>"></script>
+<script src="<?php echo poznoteAsset('js/public-title-scroll.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/attachment-card-download.js'); ?>"></script>
 <?php if ($noteBodyEditable): ?>
 <script src="<?php echo poznoteAsset('js/shortcut-key.js'); ?>"></script>

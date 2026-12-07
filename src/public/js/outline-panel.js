@@ -1405,7 +1405,9 @@ function initTouchSupport() {
             return imageResizeSurface || target;
         }
 
-        const titleScroller = target.closest('.css-title');
+        // The note's title (and a shared note's title, which scrolls sideways
+        // under the finger): a swipe on it is never meant for the outline
+        const titleScroller = target.closest('.css-title, .public-note-header h1');
         if (titleScroller) {
             return titleScroller;
         }

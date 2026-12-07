@@ -62,6 +62,9 @@
     },
     "toolbar": {
       "font_size": "Schriftgrösse"
+    },
+    "code_block_pin": {
+      "pin": "Auch ausserhalb des Menüs anzeigen"
     }
   },
   "info": {
@@ -74,6 +77,7 @@
       "description_admin": "Oberflächenelemente ein- oder ausblenden. Nicht angehakte Elemente werden ausgeblendet. Die Spalte «Ich» gilt für Ihre eigene Oberfläche, die Spalte «Benutzer» für alle Benutzer dieser Instanz ausser Administratoren.",
       "description_global_highlight": "ausser Administratoren",
       "view_layout_toggle": "Ansichtsumschalter (Raster / Liste, Kartengrösse)",
+      "code_block_label": "Eintrag «Markierung ändern» der Codeblöcke",
       "share_shared_with_me": "Teilen: «Mit mir geteilt»",
       "direct_copy_restore_section": "Wiederherstellungsseite: Abschnitt «Wiederherstellung per Direktkopie»",
       "local_backups_section": "Sicherungsseite: Abschnitt «Sicherung in einen Ordner auf dem Server»",

@@ -173,9 +173,8 @@
         var fenceLine = findMarkdownFenceLine(pre, lines);
         if (fenceLine === -1) return false;
 
+        // ('code' stays: a ```code block, CODE badge and no colours)
         var normalized = String(lang || '').trim();
-        // 'code' is the modal's plain-block entry, not a markdown language
-        if (normalized.toLowerCase() === 'code') normalized = '';
 
         var indent = (lines[fenceLine].match(/^\s*/) || [''])[0];
         var fence = (lines[fenceLine].match(/```+/) || ['```'])[0];
@@ -240,9 +239,7 @@
 
     function applyLanguage(block, lang) {
         if (isLanguageTarget(block)) {
-            var chosen = String(lang || '').trim();
-            // 'code' is the modal's plain-block entry, not a markdown language
-            block.apply(chosen.toLowerCase() === 'code' ? '' : chosen);
+            block.apply(String(lang || '').trim());
             return;
         }
 
@@ -280,6 +277,18 @@
 
         var lang = getBlockLanguage(pre);
         var editable = !!getMarkdownPreview(pre) && isEditableMarkdownCodeBlock(pre);
+
+        // The label control of the block's "..." menu (js/copy-code-on-focus.js),
+        // which can be pinned outside it: only where the block can take a label
+        var labelControl = host.querySelector(':scope > .code-block-label-btn');
+        if (labelControl) {
+            labelControl.hidden = !editable;
+            var labelText = lang
+                ? tl('editor.code_block_language.change', 'Change the label')
+                : tl('editor.code_block_language.add', 'Add a label');
+            labelControl.setAttribute('aria-label', labelText);
+            labelControl.setAttribute('title', labelText);
+        }
 
         if (!lang || !editable) {
             removeLanguageButton(host);
@@ -346,11 +355,20 @@
         return best;
     }
 
-    function getLanguageEntries() {
-        return [{
+    // A block that has a label is offered to drop it first: a bare ``` fence,
+    // no badge, no highlighting (an empty lang). A bare block has nothing to
+    // drop. Then "Code (no highlighting)", a ```code fence: the CODE badge,
+    // no colours. Then the languages.
+    function getLanguageEntries(currentLang) {
+        var removal = String(currentLang || '').trim() ? [{
+            lang: '',
+            remove: true,
+            label: tl('editor.code_block_language.remove_tag', 'Remove the label')
+        }] : [];
+        return removal.concat([{
             lang: 'code',
             label: tl('editor.code_block_language.plain_code', 'Code (no highlighting)')
-        }].concat(window.CODE_BLOCK_LANGUAGES || []);
+        }], window.CODE_BLOCK_LANGUAGES || []);
     }
 
     /**
@@ -368,7 +386,10 @@
         var needle = String(filter || '').trim().toLowerCase();
 
         var visible = [];
-        getLanguageEntries().forEach(function (entry, index) {
+        getLanguageEntries(currentLang).forEach(function (entry, index) {
+            // (a filter is a language being looked for: no removal among the
+            // matches, where Enter would take it)
+            if (entry.remove && needle) return;
             var score = needle ? matchFilterScore(entry, needle) : 1;
             if (score > 0) visible.push({ entry: entry, score: score, index: index });
         });
@@ -387,7 +408,9 @@
             item.setAttribute('type', 'button');
             item.setAttribute('data-lang', entry.lang);
 
-            if (entryLang === normalized ||
+            if (entry.remove) {
+                item.classList.add('code-block-language-remove');
+            } else if (entryLang === normalized ||
                 (!!canonical && canonicalLanguage(entryLang) === canonical)) {
                 item.classList.add('selected');
             }
@@ -471,8 +494,10 @@
     // Capture phase: inside a markdown preview, a bubbling click switches the
     // note to edit mode and replaces the entry element, which would both hide
     // the badge and detach the block before the modal could act on it.
+    // (also the label entry of the block's "..." menu, js/copy-code-on-focus.js,
+    // which a bare block has in place of a badge)
     document.addEventListener('click', function (e) {
-        var langBtn = e.target.closest ? e.target.closest('.' + LANG_BTN_CLASS) : null;
+        var langBtn = e.target.closest ? e.target.closest('.' + LANG_BTN_CLASS + ', .code-block-label-btn') : null;
         if (!langBtn) return;
 
         e.preventDefault();
@@ -480,7 +505,7 @@
 
         var host = langBtn.closest('.code-block-actions-host');
         var pre = host ? host.querySelector('pre') : null;
-        if (pre) openModal(pre);
+        if (pre && isEditableMarkdownCodeBlock(pre)) openModal(pre);
     }, true);
 
     document.addEventListener('click', function (e) {
@@ -494,14 +519,6 @@
             return;
         }
 
-        // Remove the tag
-        var action = e.target.closest ? e.target.closest('[data-action="remove-code-block-language"]') : null;
-        if (action) {
-            e.preventDefault();
-            var target = activeBlock;
-            closeModalSafe();
-            if (target) applyLanguage(target, '');
-        }
     });
 
     document.addEventListener('input', function (e) {
@@ -525,6 +542,7 @@
 
     window.refreshCodeBlockLanguageButtons = refreshAllLanguageButtons;
     window.openCodeBlockLanguageModal = openModal;
+    window.canChangeCodeBlockLanguage = isEditableMarkdownCodeBlock;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {

@@ -1286,7 +1286,9 @@
       "remove_tag": "移除标记",
       "button": "更改此代码块的语言",
       "plain_code": "代码（不高亮）",
-      "no_match": "没有匹配的语言"
+      "no_match": "没有匹配的语言",
+      "change": "更改标记",
+      "add": "添加标记"
     },
     "markdown_placeholder": "编写您的 Markdown，使用 / 或右键打开命令菜单，粘贴图片或在光标处拖放图片。",
     "markdown_placeholder_mobile": "在此处编写您的 Markdown 或粘贴图片...",
@@ -1396,6 +1398,14 @@
       "expand": "展开代码块",
       "one_line": "1 行",
       "lines": "{{count}} 行"
+    },
+    "code_block_menu": "代码块操作",
+    "code_block_copied": "代码已复制",
+    "code_block_copy": "复制代码",
+    "code_block_pin": {
+      "pin": "同时在菜单外显示",
+      "unpin": "仅在菜单中显示",
+      "failed": "无法保存更改"
     }
   },
   "info": {
@@ -1551,6 +1561,8 @@
       "index_search_bar": "搜索栏",
       "tasklist_progress_bar": "任务列表进度条",
       "preview_code_block_delete": "Markdown 预览中代码块的删除按钮",
+      "code_block_menu": "代码块菜单按钮（…）",
+      "code_block_label": "代码块的“更改标记”菜单项",
       "code_block_collapse": "代码块折叠按钮",
       "code_block_wrap": "代码块自动换行按钮",
       "code_block_line_numbers": "代码块行号按钮",
@@ -2580,6 +2592,8 @@
       "insert_row_below": "在下方插入行",
       "insert_column_left": "在左侧插入列",
       "insert_column_right": "在右侧插入列",
+      "reset_column_widths": "重置列宽",
+      "fit_to_content": "表格适应内容",
       "align_column": "列对齐",
       "align_row": "行对齐",
       "align_cell": "单元格对齐",

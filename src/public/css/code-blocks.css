@@ -250,6 +250,104 @@
     }
 }
 
+/* The "..." menu of a block in a note (js/copy-code-on-focus.js): the one
+   control on show, where the bin stood, with the number of lines of a folded
+   block next to it. The buttons it stands for stay in the page out of sight,
+   not display: none, which is how Element visibility says one is hidden and
+   leaves the menu without its entry. A control the account pinned
+   (<body data-code-block-pins>, the pin of its entry) stays on show, the
+   script placing it left of the menu button. */
+body:not([data-code-block-pins~="copy"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-copy-btn,
+body:not([data-code-block-pins~="delete"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-delete-btn,
+body:not([data-code-block-pins~="line-numbers"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-line-numbers-btn,
+body:not([data-code-block-pins~="wrap"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-wrap-btn,
+body:not([data-code-block-pins~="collapse"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-collapse-btn,
+body:not([data-code-block-pins~="label"]) .noteentry .code-block-actions-host.code-block-actions-menu > .code-block-label-btn {
+    position: absolute !important;
+    top: 0 !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* The label control, seen once pinned: the look of its neighbours */
+.noteentry .code-block-actions-host > .code-block-label-btn {
+    position: absolute;
+    top: 2px;
+    z-index: 10;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-subtle);
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.noteentry .code-block-actions-host > .code-block-label-btn:hover {
+    opacity: 1;
+    color: var(--pz-text-strong);
+}
+
+.noteentry .code-block-actions-host > .code-block-label-btn .lucide {
+    width: 14px;
+    height: 14px;
+}
+
+.noteentry .code-block-actions-host > .code-block-label-btn[hidden] {
+    display: none;
+}
+
+.noteentry .code-block-actions-host > .code-block-more-btn {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    z-index: 10;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-subtle);
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 0.2s ease, background-color 0.1s ease;
+}
+
+.noteentry .code-block-actions-host > .code-block-more-btn:hover,
+.noteentry .code-block-actions-host > .code-block-more-btn[aria-expanded="true"] {
+    opacity: 1;
+    color: var(--pz-text-strong);
+    background-color: rgba(var(--pz-shadow-rgb), 0.06);
+}
+
+.noteentry .code-block-actions-host > .code-block-more-btn:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--pz-accent-text);
+    outline-offset: -2px;
+}
+
+.noteentry .code-block-actions-host > .code-block-more-btn .lucide {
+    width: 16px;
+    height: 16px;
+}
+
 /* Additional specific rule to ensure padding is applied. The top holds the
    language badge and the row of buttons, which end 30px down: 6px more keep
    the first line of code off them. */

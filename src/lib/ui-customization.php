@@ -514,6 +514,10 @@ function poznotePanelUiSelectors(): array {
         // views), one key each. The bin of the Markdown preview keeps its own
         // key (preview-code-block-delete), hidden by default; the fold
         // chevron is handled below, hiding it unfolds blocks.
+        // The "..." button that holds them all (hidden, no control is left)
+        // and the label entry of its menu
+        'code-block-menu' => '.code-block-more-btn, .markdown-codemirror-host .cm-live-code-more',
+        'code-block-label' => '.code-block-label-btn, .markdown-codemirror-host .cm-live-code-label',
         'code-block-copy' => '.code-block-copy-btn, .markdown-codemirror-host .cm-live-code-copy',
         'code-block-line-numbers' => '.code-block-line-numbers-btn, .markdown-codemirror-host .cm-live-code-lines',
         'code-block-wrap' => '.code-block-wrap-btn, .markdown-codemirror-host .cm-live-code-wrap',
