@@ -1688,7 +1688,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   // them may change width: the Markdown inside a cell is left raw already
   // (the Table node is not entered below), the per-line pieces follow.
   const tableBlocks = getRenderedBlocks(doc).filter(block => block.kind === 'table')
-  const isTableLine = line => tableBlocks.some(block => line.from >= block.from && line.from <= block.to)
+  const tableFrom = block => block.widthsFrom === undefined ? block.from : block.widthsFrom
+  const isTableLine = line => tableBlocks.some(block => line.from >= tableFrom(block) && line.from <= block.to)
 
   // The space between blocks, as the preview lays it out (the preview's
   // parser, js/markdown-parser.js, and css/markdown.css): a blank line is no
@@ -1708,8 +1709,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     if (toggle) {
       info = { kind: 'toggle', from: doc.line(toggle.firstLine).from, to: doc.line(toggle.lastLine).to }
     } else if (isTableLine(line)) {
-      const block = tableBlocks.find(candidate => line.from >= candidate.from && line.from <= candidate.to)
-      info = { kind: 'table', from: block.from, to: block.to }
+      const block = tableBlocks.find(candidate => line.from >= tableFrom(candidate) && line.from <= candidate.to)
+      info = { kind: 'table', from: tableFrom(block), to: block.to }
     } else {
       const indent = /^\s*/.exec(line.text)[0].length
       let node = tree.resolveInner(Math.min(line.from + indent, line.to), 1)
@@ -2101,7 +2102,17 @@ function getRenderedBlocks(doc) {
         isTableStart(text, doc.line(number + 1).text)) {
       let last = number + 1
       while (last < doc.lines && isTableRow(doc.line(last + 1).text)) last++
-      blocks.push({ kind: 'table', from: line.from, to: doc.line(last).to })
+      const block = { kind: 'table', from: line.from, to: doc.line(last).to }
+      // Its column widths, a comment on the line right above
+      // (<!-- col-widths: 120,auto -->, js/markdown-source.js): hidden while
+      // the table is drawn, which they are part of
+      const above = number > 1 ? doc.line(number - 1) : null
+      if (above && typeof window.parseMarkdownColumnWidthsLine === 'function' &&
+          window.parseMarkdownColumnWidthsLine(above.text)) {
+        block.widthsFrom = above.from
+        block.widthsTo = above.to
+      }
+      blocks.push(block)
       number = last
     }
   }
@@ -3419,8 +3430,10 @@ function buildRenderedBlockDecorations(state) {
   // its drawn form (setupTableEditing)
   const keepTables = !isSyntaxRevealed()
   getRenderedBlocks(doc).forEach(block => {
+    const hasWidths = block.widthsFrom !== undefined
+    const from = hasWidths ? block.widthsFrom : block.from
     if (!(keepTables && block.kind === 'table') &&
-        selection.some(range => range.from <= block.to && range.to >= block.from)) return
+        selection.some(range => range.from <= block.to && range.to >= from)) return
 
     // Inside a folded toggle the block goes with the rest of its body
     const number = doc.lineAt(block.from).number
@@ -3430,8 +3443,11 @@ function buildRenderedBlockDecorations(state) {
     const folded = !!toggle && !isToggleOpen(state, toggle) &&
       !selection.some(range => range.from <= toggleTo && range.to >= toggleFrom)
 
+    // The line of the column widths goes with the table: out of sight, and
+    // drawn into it by the parser
+    if (hasWidths) decorations.push(Decoration.replace({ block: true }).range(block.widthsFrom, block.widthsTo))
     decorations.push(Decoration.replace({
-      widget: new RenderedBlockWidget(block.kind, doc.sliceString(block.from, block.to), folded),
+      widget: new RenderedBlockWidget(block.kind, doc.sliceString(from, block.to), folded),
       block: true
     }).range(block.from, block.to))
   })
@@ -5112,6 +5128,25 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
   }
 })
 
+// Rich text: the line of a table's column widths is out of sight
+// (buildRenderedBlockDecorations), so the caret never stops on it, where what
+// is typed would break the comment and show it as text. Coming from above it
+// goes on to the table, from below to the end of the line over the comment.
+const columnWidthsCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (!transaction.selection || isSyntaxRevealed()) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1 || !selection.main.empty) return transaction
+  const head = selection.main.head
+  const doc = transaction.state.doc
+  const block = getRenderedBlocks(doc).find(candidate => candidate.kind === 'table' &&
+    candidate.widthsFrom !== undefined && head >= candidate.widthsFrom && head <= candidate.widthsTo)
+  if (!block) return transaction
+  const previous = transaction.startState.selection.main.head
+  const upward = previous > block.widthsTo && block.widthsFrom > 0
+  const target = upward ? block.widthsFrom - 1 : block.from
+  return [transaction, { selection: { anchor: target }, sequential: true }]
+})
+
 // Rich text: a heading whose whole text has just been deleted goes back to a
 // plain line, as a word processor does (#1785). Its "## " is out of sight, so the
 // line looked empty and still drew the "Heading N" placeholder, and what was
@@ -6557,6 +6592,7 @@ export const livePreview = [
   protectMarkersFilter,
   typeOutsideLinkFilter,
   tableNeighbourTypingFilter,
+  columnWidthsCaretFilter,
   emptiedHeadingFilter,
   lineClickFilter,
   livePreviewPlugin,

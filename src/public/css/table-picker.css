@@ -475,6 +475,29 @@
     --pz-formula-axis: '↔';
 }
 
+/* ── Column resize (js/table-columns.js) ─────────────────────────────────── */
+
+.noteentry table.pz-col-resize-hover,
+.noteentry table.pz-col-resize-hover td,
+.noteentry table.pz-col-resize-hover th,
+html.pz-col-resizing,
+html.pz-col-resizing * {
+    cursor: col-resize !important;
+}
+
+html.pz-col-resizing .noteentry {
+    user-select: none;
+}
+
+.pz-col-resize-guide {
+    position: fixed;
+    display: none;
+    width: 2px;
+    background: var(--pz-accent);
+    pointer-events: none;
+    z-index: 900;
+}
+
 /* ── Table cell selection (the Rich text view of a Markdown note, ─────────
    build/markdown-editor/src/live-preview.js) ─────────────────────────────── */
 

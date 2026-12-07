@@ -550,7 +550,14 @@
         // the box, the row button under its scrollbar and the column button
         // beside it, wherever the table is scrolled to
         const box = table.closest('.markdown-table-scroll');
-        const edges = box ? box.getBoundingClientRect() : rect;
+        // (a table narrower than its box, every column given a width, has the
+        // buttons along its own edges)
+        const boxRect = box ? box.getBoundingClientRect() : rect;
+        const edges = {
+            left: Math.max(boxRect.left, rect.left),
+            right: Math.min(boxRect.right, rect.right),
+            bottom: boxRect.bottom
+        };
         const clip = getClipRect(box || table);
         const size = 16;
         // The buttons sit in the space the table leaves around it, without
@@ -560,7 +567,7 @@
         const gap = 3;
         const margin = 2;
         const rowGap = gap;
-        const columnLeft = (box ? edges.right : rect.right) + gap;
+        const columnLeft = edges.right + gap;
         const columnFit = box ? Math.min(size, clip.right - margin - columnLeft) : size;
         // Both buttons have the same thickness (a column button too thin to
         // show does not thin the row button). Where the column button has to

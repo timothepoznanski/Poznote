@@ -2046,6 +2046,7 @@
       "insert_row_below": "아래에 행 삽입",
       "insert_column_left": "왼쪽에 열 삽입",
       "insert_column_right": "오른쪽에 열 삽입",
+      "reset_column_widths": "열 너비 재설정",
       "align_column": "열 정렬",
       "align_row": "행 정렬",
       "align_cell": "셀 정렬",

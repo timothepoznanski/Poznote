@@ -847,10 +847,13 @@ function _mdRenderFencedCodeBlockHtml(codeContent, codeBlockLang, codeBlockStart
  * Builds the <table> markup from the collected rows. `renderCell` renders a
  * cell's inline markdown (parseMarkdown passes its applyInlineStyles closure).
  */
-function _mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, renderCell) {
+function _mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, renderCell, columnWidths) {
+    var widths = columnWidths || [];
+    var columnCount = tableRows.reduce(function (count, row) { return Math.max(count, row.cells.length); }, 0);
     // In a box of its own, which scrolls sideways when the table does not fit
     // the note (css/markdown.css, #1701)
-    var tableHtml = '<div class="markdown-table-scroll"><table data-start-line="' + tableStartLine + '">';
+    var tableHtml = '<div class="markdown-table-scroll"><table data-start-line="' + tableStartLine + '"' +
+        _mdTableWidthAttr(widths, columnCount) + '>';
 
     for (var r = 0; r < tableRows.length; r++) {
         var row = tableRows[r];
@@ -860,7 +863,8 @@ function _mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, renderCe
         for (var c = 0; c < row.cells.length; c++) {
             var alignment = tableAlignments[c];
             var cellHtml = renderCell(row.cells[c]);
-            var cellStyle = (alignment ? 'text-align: ' + alignment + ';' : '') + _mdTableCellMinWidth(cellHtml);
+            var cellStyle = (alignment ? 'text-align: ' + alignment + ';' : '') +
+                (widths[c] ? _mdTableColumnWidthStyle(widths[c]) : _mdTableCellMinWidth(cellHtml));
             var styleAttr = cellStyle ? ' style="' + cellStyle + '"' : '';
             // Formula cells (js/table-formulas.js) are marked for the table menu
             var formulaAttr = row.formulas && row.formulas[c] ? ' data-md-formula="' + row.formulas[c] + '"' : '';
@@ -870,6 +874,29 @@ function _mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, renderCe
     }
 
     return tableHtml + '</table></div>';
+}
+
+/*
+ * A column given a width (<!-- col-widths: ... --> above the table,
+ * js/markdown-source.js) has exactly that width: its text wraps inside, long
+ * words included. Same style in markdown_parser.php and js/table-columns.js.
+ */
+function _mdTableColumnWidthStyle(width) {
+    return 'width: ' + width + 'px; min-width: ' + width + 'px; overflow-wrap: anywhere;';
+}
+
+/*
+ * A table takes the note's width; one whose every column has a width takes
+ * their sum instead, which the browser would otherwise stretch to the note.
+ * data-col-widths tells the table menu there are widths to reset.
+ */
+function _mdTableWidthAttr(widths, columnCount) {
+    var sized = 0;
+    for (var c = 0; c < columnCount; c++) {
+        if (widths[c]) sized++;
+    }
+    if (!sized) return '';
+    return ' data-col-widths="1"' + (sized === columnCount ? ' style="width: auto;"' : '');
 }
 
 /*
@@ -2114,6 +2141,9 @@ function parseMarkdown(text) {
         }
     }
 
+    // Widths read on the line above the table being rendered
+    let pendingColumnWidths = null;
+
     for (let i = 0; i < lines.length; i++) {
         let line = lines[i];
 
@@ -2291,6 +2321,15 @@ function parseMarkdown(text) {
             continue;
         }
 
+        // The column widths of the table right below (js/markdown-source.js):
+        // not shown, they go to the table. Above anything else, it is text.
+        var columnWidthsMatch = parseMarkdownColumnWidthsLine(line);
+        if (columnWidthsMatch && isMarkdownTableStart(lines[i + 1] || '', lines[i + 2] || '')) {
+            flushParagraph();
+            pendingColumnWidths = columnWidthsMatch;
+            continue;
+        }
+
         // A line aligned the GitHub README way, <p align="center">text</p>
         // (js/markdown-formatting.js applyMarkdownAlignment), the text inside
         // still Markdown. The tag is escaped here. Consecutive lines with the
@@ -2435,8 +2474,9 @@ function parseMarkdown(text) {
                 if (typeof window !== 'undefined' && window.pzTableFormulas) {
                     window.pzTableFormulas.resolveMarkdownRows(tableRows);
                 }
-                result.push(_mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, applyInlineStyles));
+                result.push(_mdRenderTableHtml(tableRows, tableAlignments, tableStartLine, applyInlineStyles, pendingColumnWidths));
             }
+            pendingColumnWidths = null;
             continue;
         }
 

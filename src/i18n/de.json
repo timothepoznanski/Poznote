@@ -2582,6 +2582,7 @@
       "insert_row_below": "Zeile unten einfügen",
       "insert_column_left": "Spalte links einfügen",
       "insert_column_right": "Spalte rechts einfügen",
+      "reset_column_widths": "Spaltenbreiten zurücksetzen",
       "align_column": "Spalte ausrichten",
       "align_row": "Zeile ausrichten",
       "align_cell": "Zelle ausrichten",

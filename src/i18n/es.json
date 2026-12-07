@@ -2582,6 +2582,7 @@
       "insert_row_below": "Insertar fila abajo",
       "insert_column_left": "Insertar columna izquierda",
       "insert_column_right": "Insertar columna derecha",
+      "reset_column_widths": "Restablecer el ancho de las columnas",
       "align_column": "Alinear columna",
       "align_row": "Alinear fila",
       "align_cell": "Alinear celda",

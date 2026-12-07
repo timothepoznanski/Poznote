@@ -514,7 +514,9 @@ html[data-theme='dark'] .public-note .content.public-note-markdown code[class*="
         min-width: 100%;
     }
 
-    :where(.public-note .content) .public-table-scroll > table :is(td, th) {
+    /* (a column given a width in px, <!-- col-widths --> in a Markdown
+       note, keeps it: markdown_parser.php writes it with its min-width) */
+    :where(.public-note .content) .public-table-scroll > table :is(td, th):not([style*="min-width:"]) {
         width: auto !important;
         max-width: 18em;
     }
