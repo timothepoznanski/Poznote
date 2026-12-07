@@ -1288,7 +1288,9 @@
       "remove_tag": "Quitar etiqueta",
       "button": "Cambiar el lenguaje de este bloque de código",
       "plain_code": "Código (sin resaltado)",
-      "no_match": "Ningún lenguaje coincide"
+      "no_match": "Ningún lenguaje coincide",
+      "change": "Cambiar la etiqueta",
+      "add": "Añadir una etiqueta"
     },
     "markdown_placeholder": "Escribe tu markdown, usa / o el clic derecho para abrir el menú de comandos, pega imágenes o arrastra y suelta una imagen en el cursor.",
     "markdown_placeholder_mobile": "Escribe tu markdown o pega imágenes aquí...",
@@ -1398,6 +1400,14 @@
       "expand": "Desplegar el bloque de código",
       "one_line": "1 línea",
       "lines": "{{count}} líneas"
+    },
+    "code_block_menu": "Acciones del bloque de código",
+    "code_block_copied": "Código copiado",
+    "code_block_copy": "Copiar el código",
+    "code_block_pin": {
+      "pin": "Mostrar también fuera del menú",
+      "unpin": "Mostrar solo en el menú",
+      "failed": "No se pudo guardar el cambio"
     }
   },
   "info": {
@@ -1553,6 +1563,8 @@
       "index_search_bar": "Barra de búsqueda",
       "tasklist_progress_bar": "Barra de progreso de las listas de tareas",
       "preview_code_block_delete": "Botón de eliminar en los bloques de código, en la vista previa de markdown",
+      "code_block_menu": "Botón de menú (…) de los bloques de código",
+      "code_block_label": "Opción «Cambiar la etiqueta» de los bloques de código",
       "code_block_collapse": "Botón de plegado de los bloques de código",
       "code_block_wrap": "Botón de ajuste de línea de los bloques de código",
       "code_block_line_numbers": "Botón de números de línea de los bloques de código",

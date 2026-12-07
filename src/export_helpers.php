@@ -179,7 +179,7 @@ function removeCopyButtonsFromHtml($html) {
     $xpath = new DOMXPath($dom);
     // Code block UI affordances (copy / delete / language badge / line numbers
     // / word wrap / fold chevron and its line count)
-    $actionButtons = $xpath->query("//*[contains(@class, 'code-block-copy-btn') or contains(@class, 'code-block-delete-btn') or contains(@class, 'code-block-lang-btn') or contains(@class, 'code-block-line-numbers-btn') or contains(@class, 'code-block-wrap-btn') or contains(@class, 'code-block-collapse-btn') or contains(@class, 'code-block-collapsed-summary')]");
+    $actionButtons = $xpath->query("//*[contains(@class, 'code-block-copy-btn') or contains(@class, 'code-block-delete-btn') or contains(@class, 'code-block-lang-btn') or contains(@class, 'code-block-line-numbers-btn') or contains(@class, 'code-block-wrap-btn') or contains(@class, 'code-block-collapse-btn') or contains(@class, 'code-block-collapsed-summary') or contains(@class, 'code-block-more-btn') or contains(@class, 'code-block-label-btn')]");
     foreach ($actionButtons as $button) {
         $button->parentNode->removeChild($button);
     }

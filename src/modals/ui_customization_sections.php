@@ -411,14 +411,16 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
 </div>
 </div>
 
-<!-- Code Blocks Section: the controls in a code block's corner, one each, in
-     the order they stand from the left (js/copy-code-on-focus.js in a note and
-     its preview, live-preview.js in the editor views). A right-click on one
-     offers to hide it (js/hide-element-menu.js). -->
+<!-- Code Blocks Section: the "..." button in a code block's corner, then the
+     entries of its menu, one each, in the menu's order (js/copy-code-on-focus.js
+     in a note and its preview, live-preview.js in the editor views). A
+     right-click on the button leads here (js/hide-element-menu.js). -->
 <div class="ui-custom-section" data-ui-pages="notes">
 <?php echo poznoteUiCustomizationSectionHeader(t_h('modals.ui_customization.sections.code_blocks', [], 'Code blocks')); ?>
 <div class="ui-custom-items">
 <?php echo poznoteUiCustomizationListToggleAll(); ?>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-menu" checked><span><?php echo t_h('modals.ui_customization.code_block_menu', [], 'Code block menu button (…)'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-label" checked><span><?php echo t_h('modals.ui_customization.code_block_label', [], 'Code block "Change the label" entry'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-collapse" checked><span><?php echo t_h('modals.ui_customization.code_block_collapse', [], 'Code block fold button'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-wrap" checked><span><?php echo t_h('modals.ui_customization.code_block_wrap', [], 'Code block word wrap button'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:code-block-line-numbers" checked><span><?php echo t_h('modals.ui_customization.code_block_line_numbers', [], 'Code block line numbers button'); ?></span></label>

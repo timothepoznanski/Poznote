@@ -1016,6 +1016,8 @@
       "index_search_bar": "검색창",
       "tasklist_progress_bar": "할 일 목록 진행 표시줄",
       "preview_code_block_delete": "마크다운 미리보기에서 코드 블록의 삭제 버튼",
+      "code_block_menu": "코드 블록 메뉴 버튼(…)",
+      "code_block_label": "코드 블록의 \"레이블 변경\" 항목",
       "code_block_collapse": "코드 블록 접기 버튼",
       "code_block_wrap": "코드 블록 줄 바꿈 버튼",
       "code_block_line_numbers": "코드 블록 줄 번호 버튼",
@@ -2199,7 +2201,9 @@
       "remove_tag": "태그 제거",
       "button": "이 코드 블록의 언어 변경",
       "plain_code": "코드(강조표시 없음)",
-      "no_match": "일치하는 언어가 없습니다."
+      "no_match": "일치하는 언어가 없습니다.",
+      "change": "레이블 변경",
+      "add": "레이블 추가"
     },
     "markdown_placeholder": "마크다운을 작성하고, /를 사용하거나 명령 메뉴를 마우스 오른쪽 버튼으로 클릭하고, 이미지를 붙여넣거나 커서에 이미지를 놓습니다.",
     "markdown_placeholder_mobile": "여기에 마크다운을 작성하거나 이미지를 붙여넣으세요...",
@@ -2309,6 +2313,14 @@
       "expand": "코드 블록 펼치기",
       "one_line": "1줄",
       "lines": "{{count}}줄"
+    },
+    "code_block_menu": "코드 블록 작업",
+    "code_block_copied": "코드를 복사했습니다",
+    "code_block_copy": "코드 복사",
+    "code_block_pin": {
+      "pin": "메뉴 밖에도 표시",
+      "unpin": "메뉴에만 표시",
+      "failed": "변경 사항을 저장할 수 없습니다"
     }
   },
   "image_menu": {

@@ -1601,10 +1601,20 @@ function getTableAtSelection(host) {
   return instance && !instance.view.state.readOnly ? getTableCellAtSelection(instance.view) : null
 }
 
+// CodeMirror's posAtCoords() throws on a point over some widget content (the
+// "..." button of a code block, right-clicked): no position there
+function safePosAtCoords(view, coords, precise) {
+  try {
+    return view.posAtCoords(coords, precise)
+  } catch (error) {
+    return null
+  }
+}
+
 function getTableAtPoint(host, x, y) {
   const instance = getInstance(host)
   if (!instance || instance.view.state.readOnly) return null
-  const pos = instance.view.posAtCoords({ x, y })
+  const pos = safePosAtCoords(instance.view, { x, y })
   return typeof pos === 'number' ? getTableCellAt(instance.view, { from: pos, to: pos, head: pos }) : null
 }
 
@@ -1896,7 +1906,7 @@ function getCoordsAtPos(host, position, side = 1) {
 function getPosAtCoords(host, x, y) {
   const instance = getInstance(host)
   if (!instance) return null
-  const pos = instance.view.posAtCoords({ x, y }, false)
+  const pos = safePosAtCoords(instance.view, { x, y }, false)
   return typeof pos === 'number' ? pos : null
 }
 

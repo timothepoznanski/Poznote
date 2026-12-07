@@ -4916,7 +4916,7 @@
     // selection toolbar. The attachment menu runs first and takes the event when
     // it opens.
     const CODE_BLOCK_CONTROLS_SELECTOR = '.code-block-copy-btn, .code-block-delete-btn, .code-block-line-numbers-btn, ' +
-        '.code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary, .cm-live-code-actions';
+        '.code-block-wrap-btn, .code-block-collapse-btn, .code-block-collapsed-summary, .code-block-more-btn, .code-block-label-btn, .cm-live-code-actions';
 
     function handleSelectionContextMenu(e) {
         if (e.defaultPrevented || slashMenuElement) return;

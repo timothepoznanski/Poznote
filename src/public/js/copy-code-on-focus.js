@@ -700,7 +700,9 @@
              node.classList.contains('code-block-line-numbers-btn') ||
              node.classList.contains('code-block-wrap-btn') ||
              node.classList.contains('code-block-collapse-btn') ||
-             node.classList.contains('code-block-collapsed-summary')));
+             node.classList.contains('code-block-collapsed-summary') ||
+             node.classList.contains('code-block-more-btn') ||
+             node.classList.contains('code-block-label-btn')));
     }
 
     function removeNode(node) {
@@ -997,10 +999,28 @@
     var ACTION_EDGE = 8;
     var ACTION_STEP = 32;
 
+    // With the "..." menu, only the menu button and the number of lines of a
+    // folded block are on show (the others are in the menu)
+    var MENU_ACTION_ORDER = [
+        'code-block-more-btn',
+        'code-block-collapsed-summary'
+    ];
+
+    // The menu button, then the pinned controls from the corner inwards (the
+    // reverse of the menu's order), then the number of lines of a folded block
+    function menuActionOrder() {
+        var pins = readCodeBlockPins();
+        var pinned = MENU_ENTRIES.slice().reverse().filter(function (entry) {
+            return pins.indexOf(entry.pin) !== -1;
+        }).map(function (entry) { return entry.preview; });
+        return [MENU_ACTION_ORDER[0]].concat(pinned, MENU_ACTION_ORDER.slice(1));
+    }
+
     function layoutCodeBlockActions(host) {
         if (!host || !host.children || !host.closest || !host.closest('.noteentry')) return;
         var right = ACTION_EDGE;
-        ACTION_ORDER.forEach(function (className) {
+        var order = host.classList.contains('code-block-actions-menu') ? menuActionOrder() : ACTION_ORDER;
+        order.forEach(function (className) {
             for (var i = 0; i < host.children.length; i++) {
                 var child = host.children[i];
                 if (!child.classList.contains(className)) continue;
@@ -1022,6 +1042,209 @@
     document.addEventListener('poznote-ui-customization-updated', function () {
         requestAnimationFrame(layoutAllCodeBlockActions);
     });
+
+    /* ---------------------------------------------------------------- *
+     * The "..." menu of a code block
+     *
+     * Every control of a block (label, fold, word wrap, line numbers, copy,
+     * delete) is an entry of one menu hung on a "..." button in the block's
+     * corner, in a note's preview here and in the editor's views
+     * (build/markdown-editor/src/live-preview.js, CodeActionsWidget). The
+     * buttons themselves stay in the page, out of sight
+     * (css/code-blocks.css, css/markdown.css), and an entry presses its
+     * button: each one keeps its own work, and an Element visibility key that
+     * hides a button (display: none) takes its entry out of the menu.
+     * A public share keeps its row of buttons.
+     * ---------------------------------------------------------------- */
+    // pin: the id an entry has in the account's code_block_pinned_actions,
+    // the controls shown outside the menu too (lib/code-block-fold.php)
+    var MENU_ENTRIES = [
+        { pin: 'label', preview: 'code-block-label-btn', live: 'cm-live-code-label', icon: 'lucide-tag', edits: true },
+        { pin: 'collapse', preview: 'code-block-collapse-btn', live: 'cm-live-code-collapse', icon: 'lucide-chevrons-down-up', iconFolded: 'lucide-chevrons-up-down' },
+        { pin: 'wrap', preview: 'code-block-wrap-btn', live: 'cm-live-code-wrap', icon: 'lucide-text-wrap' },
+        { pin: 'line-numbers', preview: 'code-block-line-numbers-btn', live: 'cm-live-code-lines', icon: 'lucide-list-ordered' },
+        // (the copy buttons carry an English label of their own)
+        { pin: 'copy', preview: 'code-block-copy-btn', live: 'cm-live-code-copy', icon: 'lucide-copy', labelKey: 'editor.code_block_copy', labelFallback: 'Copy the code' },
+        { pin: 'delete', preview: 'code-block-delete-btn', live: 'cm-live-code-delete', icon: 'lucide-trash-2', danger: true, edits: true }
+    ];
+
+    /* Pinned controls: shown next to the "..." button, in every block, and
+     * still in the menu. The list is an account setting that index.php puts
+     * on <body data-code-block-pins> (space separated), which the stylesheets
+     * read (css/code-blocks.css, css/markdown.css): pinning changes the
+     * attribute, nothing is drawn again. */
+    function readCodeBlockPins() {
+        var value = document.body ? (document.body.getAttribute('data-code-block-pins') || '') : '';
+        return value.split(/\s+/).filter(Boolean);
+    }
+
+    function canPinCodeBlockControls() {
+        return !!(document.body && document.body.getAttribute('data-code-block-pins-editable') === '1');
+    }
+
+    function writeCodeBlockPins(pins) {
+        // (in the menu's order, as the server writes it back)
+        var ordered = MENU_ENTRIES.map(function (entry) { return entry.pin; }).filter(function (id) {
+            return pins.indexOf(id) !== -1;
+        });
+        document.body.setAttribute('data-code-block-pins', ordered.join(' '));
+        layoutAllCodeBlockActions();
+        return ordered;
+    }
+
+    function setCodeBlockPinned(id, pinned) {
+        var before = readCodeBlockPins();
+        var pins = before.filter(function (pin) { return pin !== id; });
+        if (pinned) pins.push(id);
+        var ordered = writeCodeBlockPins(pins);
+        fetch('/api/v1/settings/code_block_pinned_actions', {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ value: JSON.stringify(ordered) })
+        }).then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+        }).catch(function () {
+            // Not kept: the blocks go back to what the account has
+            writeCodeBlockPins(before);
+            if (typeof window.poznoteShowToast === 'function') {
+                window.poznoteShowToast(tl('editor.code_block_pin.failed', 'The change could not be saved'), { variant: 'warning' });
+            }
+        });
+    }
+
+    function directChildWithClass(container, className) {
+        if (!container || !container.children) return null;
+        for (var i = 0; i < container.children.length; i++) {
+            if (container.children[i].classList.contains(className)) return container.children[i];
+        }
+        return null;
+    }
+
+    // An editor view showing a note it cannot change (a locked note, a
+    // read-only shared workspace): no relabelling, no deleting
+    function isLiveEditorReadOnly(container) {
+        var editor = container && container.closest ? container.closest('.cm-editor') : null;
+        var content = editor ? editor.querySelector('.cm-content') : null;
+        return !!(content && content.getAttribute('contenteditable') === 'false');
+    }
+
+    function pressCodeBlockButton(toggle, className, live) {
+        // Looked up when the entry is chosen: the editor may have drawn the
+        // block again since the menu opened
+        var button = directChildWithClass(toggle.parentNode, className);
+        if (!button || !toggle.isConnected) return;
+        if (live) {
+            // The editor's views act on the press (live-preview.js)
+            button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, view: window }));
+        } else {
+            button.click();
+        }
+    }
+
+    function codeBlockMenuItems(toggle, live) {
+        var container = toggle.parentNode;
+        var readOnly = live && isLiveEditorReadOnly(container);
+        var items = [];
+        MENU_ENTRIES.forEach(function (entry) {
+            var className = live ? entry.live : entry.preview;
+            var button = directChildWithClass(container, className);
+            if (!button || getComputedStyle(button).display === 'none') return;
+            if (readOnly && entry.edits) return;
+            // A preview block takes a label only while its note can change,
+            // which is only known once the note's editor exists: asked now
+            if (!live && className === 'code-block-label-btn' && !refreshPreviewLabelButton(button)) return;
+            var folded = button.getAttribute('aria-expanded') === 'false';
+            var pinSpec = canPinCodeBlockControls() ? {
+                pinned: readCodeBlockPins().indexOf(entry.pin) !== -1,
+                label: tl('editor.code_block_pin.pin', 'Also show outside the menu'),
+                unpinLabel: tl('editor.code_block_pin.unpin', 'Show in the menu only'),
+                onToggle: function (next) { setCodeBlockPinned(entry.pin, next); }
+            } : null;
+            items.push({
+                pin: pinSpec,
+                icon: folded && entry.iconFolded ? entry.iconFolded : entry.icon,
+                label: entry.labelKey
+                    ? tl(entry.labelKey, entry.labelFallback)
+                    : (button.getAttribute('aria-label') || button.getAttribute('title') || ''),
+                danger: !!entry.danger,
+                onSelect: function () { pressCodeBlockButton(toggle, className, live); }
+            });
+        });
+        return items;
+    }
+
+    // The label entry of a preview block: false when the block cannot take a
+    // label (a note that cannot change, a Mermaid or indented block), its
+    // wording set otherwise ("Add a label" for a bare block)
+    function refreshPreviewLabelButton(button) {
+        var pre = button.parentNode ? button.parentNode.querySelector('pre') : null;
+        if (!pre || typeof window.canChangeCodeBlockLanguage !== 'function' || !window.canChangeCodeBlockLanguage(pre)) return false;
+        var labelText = (pre.getAttribute('data-language') || '').trim()
+            ? tl('editor.code_block_language.change', 'Change the label')
+            : tl('editor.code_block_language.add', 'Add a label');
+        button.setAttribute('aria-label', labelText);
+        button.setAttribute('title', labelText);
+        return true;
+    }
+
+    function createCodeBlockMenuToggle(className, live) {
+        if (!window.poznoteRowActionsMenu || typeof window.poznoteRowActionsMenu.createToggle !== 'function') return null;
+        var label = tl('editor.code_block_menu', 'Code block actions');
+        var toggle = window.poznoteRowActionsMenu.createToggle(label, function () {
+            return codeBlockMenuItems(toggle, live);
+        }, { buttonClass: className });
+        // (not part of the text: the right-click menus take editable ground
+        // for words)
+        toggle.setAttribute('contenteditable', 'false');
+        if (live) toggle.tabIndex = -1;
+        return toggle;
+    }
+
+    // For the editor's views (live-preview.js), null where the menu
+    // component is not loaded: the block then keeps its row of buttons
+    window.poznoteCreateCodeBlockMenuToggle = function (className) {
+        return createCodeBlockMenuToggle(className, true);
+    };
+
+    // Inside a note only: a public share keeps its row of buttons, and an
+    // embedded note's code is read only
+    function usesCodeBlockMenu(block) {
+        return !!(block && block.closest('.noteentry') && !isPublicNoteCodeBlock(block) && !isInNoteEmbed(block)
+            && window.poznoteRowActionsMenu);
+    }
+
+    // The menu button and the label entry of a block
+    function syncCodeBlockMenu(block, actionHost) {
+        var existingToggle = directChildWithClass(actionHost, 'code-block-more-btn');
+        var existingLabel = directChildWithClass(actionHost, 'code-block-label-btn');
+        if (!usesCodeBlockMenu(block)) {
+            removeNode(existingToggle);
+            removeNode(existingLabel);
+            actionHost.classList.remove('code-block-actions-menu');
+            return;
+        }
+
+        // The label: the language picker of js/code-block-language.js, also
+        // for a bare block, which has no badge to click. Whether the block
+        // can take one is asked when the menu opens (refreshPreviewLabelButton)
+        if (!existingLabel) {
+            var labelBtn = document.createElement('button');
+            labelBtn.className = 'code-block-label-btn';
+            labelBtn.setAttribute('type', 'button');
+            labelBtn.setAttribute('contenteditable', 'false');
+            labelBtn.tabIndex = -1;
+            // (seen once pinned)
+            labelBtn.innerHTML = '<i class="lucide lucide-tag" aria-hidden="true"></i>';
+            actionHost.appendChild(labelBtn);
+        }
+
+        if (!existingToggle) {
+            existingToggle = createCodeBlockMenuToggle('code-block-more-btn', false);
+            if (existingToggle) actionHost.appendChild(existingToggle);
+        }
+        actionHost.classList.toggle('code-block-actions-menu', !!existingToggle);
+    }
 
     // Add copy button to code blocks: the given ones, or every block of the page
     function addCopyButtonToCodeBlocks(blocks) {
@@ -1182,6 +1405,7 @@
                 }
             }
             
+            syncCodeBlockMenu(block, actionHost);
             layoutCodeBlockActions(actionHost);
 
             // Add/re-attach click handler for copy

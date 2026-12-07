@@ -907,6 +907,17 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
     padding-bottom: 11px;
 }
 
+/* A bare block (no badge): the opening line is the preview's 20px above the
+   first line of code (css/code-blocks.css) instead of 36px, a badge no longer
+   needing the room (live-preview.js, the caret away from the block) */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-code-open.cm-live-code-open-bare {
+    --cm-live-own-pt: 0px;
+    height: 20px;
+    padding-top: 0;
+    padding-bottom: 0;
+    box-sizing: border-box;
+}
+
 /* The closing fence line is the preview's 20px under the code. A height
    rather than a pixel line height: in Rich text the hidden fence is text of
    no size, which a pixel line height pushed 3px below the line box. */
@@ -1045,7 +1056,7 @@ body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code
     box-sizing: border-box;
 }
 
-.markdown-codemirror-host .cm-live-preview :is(.cm-live-code-copy, .cm-live-code-lines, .cm-live-code-wrap, .cm-live-code-delete, .cm-live-code-collapse) {
+.markdown-codemirror-host .cm-live-preview :is(.cm-live-code-label, .cm-live-code-copy, .cm-live-code-lines, .cm-live-code-wrap, .cm-live-code-delete, .cm-live-code-collapse) {
     width: 28px;
     height: 28px;
     padding: 0;
@@ -1061,13 +1072,99 @@ body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code
     transition: opacity 0.2s ease;
 }
 
-.markdown-codemirror-host .cm-live-preview :is(.cm-live-code-copy, .cm-live-code-lines, .cm-live-code-wrap, .cm-live-code-delete, .cm-live-code-collapse):hover {
+.markdown-codemirror-host .cm-live-preview :is(.cm-live-code-label, .cm-live-code-copy, .cm-live-code-lines, .cm-live-code-wrap, .cm-live-code-delete, .cm-live-code-collapse):hover {
     opacity: 1;
     color: var(--pz-text-strong);
 }
 
 .markdown-codemirror-host .cm-live-preview .cm-live-code-copy i {
     color: inherit;
+}
+
+/* The "..." menu of a block (js/copy-code-on-focus.js): the one control on
+   show, with the number of lines of a folded block. The buttons it stands
+   for stay in the line out of sight, not display: none, which is how
+   Element visibility (and the rule below for the word wrap) says one is
+   hidden and leaves the menu without its entry. A control the account pinned
+   (<body data-code-block-pins>, the pin of its entry) stays on show, in the
+   row left of the menu button. */
+body:not([data-code-block-pins~="label"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-label,
+body:not([data-code-block-pins~="collapse"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-collapse,
+body:not([data-code-block-pins~="wrap"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-wrap,
+body:not([data-code-block-pins~="line-numbers"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-lines,
+body:not([data-code-block-pins~="copy"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-copy,
+body:not([data-code-block-pins~="delete"]) .markdown-codemirror-host .cm-live-preview .cm-live-code-actions.cm-live-code-actions-menu > .cm-live-code-delete {
+    position: absolute !important;
+    top: 0;
+    right: 0;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-more {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-subtle);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.2s ease, background-color 0.1s ease;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-more:hover,
+.markdown-codemirror-host .cm-live-preview .cm-live-code-more[aria-expanded="true"] {
+    opacity: 1;
+    color: var(--pz-text-strong);
+    background-color: rgba(var(--pz-shadow-rgb), 0.06);
+}
+
+html[data-theme='dark'] .markdown-codemirror-host .cm-live-preview .cm-live-code-more {
+    color: var(--pz-text);
+}
+
+html[data-theme='dark'] .markdown-codemirror-host .cm-live-preview .cm-live-code-more:hover,
+html[data-theme='dark'] .markdown-codemirror-host .cm-live-preview .cm-live-code-more[aria-expanded="true"] {
+    color: var(--pz-text-strong);
+    background-color: rgba(var(--pz-highlight-rgb), 0.08);
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-more:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--pz-accent-text);
+    outline-offset: -2px;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-more .lucide {
+    width: 16px;
+    height: 16px;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-label .lucide {
+    width: 14px;
+    height: 14px;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-label[hidden] {
+    display: none;
+}
+
+/* A note that cannot change (locked, a read-only share): no label, no bin,
+   pinned or in the menu */
+.markdown-codemirror-host .cm-live-preview .cm-content[contenteditable="false"] .cm-live-code-actions > :is(.cm-live-code-label, .cm-live-code-delete) {
+    display: none;
 }
 
 /* The word wrap of one block (discussion 1764) only means something in an

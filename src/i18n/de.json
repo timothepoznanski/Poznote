@@ -1288,7 +1288,9 @@
       "remove_tag": "Markierung entfernen",
       "button": "Die Sprache dieses Codeblocks ändern",
       "plain_code": "Code (ohne Hervorhebung)",
-      "no_match": "Keine passende Sprache"
+      "no_match": "Keine passende Sprache",
+      "change": "Markierung ändern",
+      "add": "Markierung hinzufügen"
     },
     "markdown_placeholder": "Schreiben Sie Ihr Markdown, verwenden Sie / oder einen Rechtsklick, um das Befehlsmenü zu öffnen, fügen Sie Bilder ein oder legen Sie ein Bild am Cursor ab.",
     "markdown_placeholder_mobile": "Schreiben Sie Ihr Markdown hier oder fügen Sie Bilder ein...",
@@ -1398,6 +1400,14 @@
       "expand": "Codeblock ausklappen",
       "one_line": "1 Zeile",
       "lines": "{{count}} Zeilen"
+    },
+    "code_block_menu": "Aktionen des Codeblocks",
+    "code_block_copied": "Code kopiert",
+    "code_block_copy": "Code kopieren",
+    "code_block_pin": {
+      "pin": "Auch außerhalb des Menüs anzeigen",
+      "unpin": "Nur im Menü anzeigen",
+      "failed": "Die Änderung konnte nicht gespeichert werden"
     }
   },
   "info": {
@@ -1553,6 +1563,8 @@
       "index_search_bar": "Suchleiste",
       "tasklist_progress_bar": "Fortschrittsbalken der Aufgabenlisten",
       "preview_code_block_delete": "Löschen-Schaltfläche an Codeblöcken, in der Markdown-Vorschau",
+      "code_block_menu": "Menü-Schaltfläche (…) der Codeblöcke",
+      "code_block_label": "Eintrag „Markierung ändern“ der Codeblöcke",
       "code_block_collapse": "Einklapp-Schaltfläche der Codeblöcke",
       "code_block_wrap": "Zeilenumbruch-Schaltfläche der Codeblöcke",
       "code_block_line_numbers": "Zeilennummern-Schaltfläche der Codeblöcke",

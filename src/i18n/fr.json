@@ -1288,7 +1288,9 @@
       "remove_tag": "Supprimer l’étiquette",
       "button": "Changer le langage de ce bloc de code",
       "plain_code": "Code (sans coloration)",
-      "no_match": "Aucun langage correspondant"
+      "no_match": "Aucun langage correspondant",
+      "change": "Changer l’étiquette",
+      "add": "Ajouter une étiquette"
     },
     "markdown_placeholder": "Écrivez votre markdown, utilisez / ou le clic droit pour ouvrir le menu des commandes, collez des images ou glissez-déposez une image à l’emplacement du curseur.",
     "markdown_placeholder_mobile": "Écrivez votre markdown ou collez des images ici...",
@@ -1398,6 +1400,14 @@
       "expand": "Déplier le bloc de code",
       "one_line": "1 ligne",
       "lines": "{{count}} lignes"
+    },
+    "code_block_menu": "Actions du bloc de code",
+    "code_block_copied": "Code copié",
+    "code_block_copy": "Copier le code",
+    "code_block_pin": {
+      "pin": "Afficher aussi hors du menu",
+      "unpin": "Afficher seulement dans le menu",
+      "failed": "La modification n’a pas pu être enregistrée"
     }
   },
   "info": {
@@ -1553,6 +1563,8 @@
       "index_search_bar": "Barre de recherche",
       "tasklist_progress_bar": "Barre de progression des listes de tâches",
       "preview_code_block_delete": "Bouton de suppression des blocs de code, dans l'aperçu markdown",
+      "code_block_menu": "Bouton de menu (…) des blocs de code",
+      "code_block_label": "Entrée « Changer l’étiquette » des blocs de code",
       "code_block_collapse": "Bouton de repliage des blocs de code",
       "code_block_wrap": "Bouton de retour à la ligne des blocs de code",
       "code_block_line_numbers": "Bouton des numéros de ligne des blocs de code",

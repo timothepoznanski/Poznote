@@ -12,7 +12,11 @@
  *   }, { icon: 'lucide-arrow-up-down', align: 'left', menuClass: '...' });
  *
  * An item without an icon is text only, and `selected: true` marks the item
- * a list of choices is currently on (role menuitemradio). The toggle options
+ * a list of choices is currently on (role menuitemradio). An item can carry
+ * a pin at its end, `pin: { pinned, label, unpinLabel, onToggle(next) }`: a
+ * click on it toggles the pin (the code block menu, js/copy-code-on-focus.js,
+ * shows a pinned control outside the menu) and leaves the menu open, without
+ * choosing the item. The toggle options
  * are all optional: `icon` (the "..." of the row menus by default),
  * `buttonClass` the button's base classes (the small grey row button by
  * default), `className` added to the button, `menuClass` added to the menu, and
@@ -104,7 +108,36 @@
             item.appendChild(icon);
         }
         item.appendChild(document.createTextNode(spec.label));
+        var pin = null;
+        if (spec.pin) {
+            // Not a <button>: an item is one, and a button cannot hold another
+            pin = document.createElement('span');
+            pin.className = 'row-actions-pin';
+            pin.setAttribute('role', 'button');
+            var paintPin = function () {
+                var pinned = !!spec.pin.pinned;
+                var pinLabel = pinned ? (spec.pin.unpinLabel || spec.pin.label) : spec.pin.label;
+                pin.classList.toggle('is-pinned', pinned);
+                pin.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+                pin.setAttribute('aria-label', pinLabel);
+                pin.title = pinLabel;
+            };
+            var pinIcon = document.createElement('i');
+            pinIcon.className = 'lucide lucide-pin';
+            pin.appendChild(pinIcon);
+            paintPin();
+            item.appendChild(pin);
+            item.classList.add('has-pin');
+            pin._repaint = paintPin;
+        }
         item.addEventListener('click', function (e) {
+            if (pin && e.target instanceof Node && pin.contains(e.target)) {
+                e.preventDefault();
+                spec.pin.pinned = !spec.pin.pinned;
+                pin._repaint();
+                if (spec.pin.onToggle) spec.pin.onToggle(spec.pin.pinned);
+                return;
+            }
             if (spec.disabled) {
                 e.preventDefault();
                 return;

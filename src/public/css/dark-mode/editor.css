@@ -168,8 +168,14 @@ html[data-theme='dark'] .code-block-wrap-btn svg {
 /* The grey buttons keep the light grey they had while the note's text colour
    reached them (the .noteentry * rule above now leaves them alone, so the bin
    can be red): the subtle grey of the light theme fades out on a dark ground */
-html[data-theme='dark'] .code-block-actions-host > :is(.code-block-copy-btn, .code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn) {
+html[data-theme='dark'] .code-block-actions-host > :is(.code-block-more-btn, .code-block-copy-btn, .code-block-line-numbers-btn, .code-block-wrap-btn, .code-block-collapse-btn) {
     color: var(--pz-text) !important;
+}
+
+html[data-theme='dark'] .noteentry .code-block-actions-host > .code-block-more-btn:hover,
+html[data-theme='dark'] .noteentry .code-block-actions-host > .code-block-more-btn[aria-expanded="true"] {
+    color: var(--pz-text-strong) !important;
+    background-color: rgba(var(--pz-highlight-rgb), 0.08);
 }
 
 html[data-theme='dark'] .code-block-delete-btn,

@@ -1551,7 +1551,8 @@ include __DIR__ . '/modals/speed_dial_submenu.php';
     </div>
 </div>
 
-<!-- Code Block Language Modal: edit or remove the language tag of a code block -->
+<!-- Code Block Language Modal: edit or remove the language tag of a code block
+     (removing it is the first entry of the list, js/code-block-language.js) -->
 <div id="codeBlockLanguageModal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
@@ -1565,7 +1566,6 @@ include __DIR__ . '/modals/speed_dial_submenu.php';
         </div>
         <div class="modal-buttons">
             <button type="button" class="btn-cancel" data-action="close-modal" data-modal="codeBlockLanguageModal"><?php echo t_h('common.cancel'); ?></button>
-            <button type="button" class="btn-danger" data-action="remove-code-block-language"><?php echo t_h('editor.code_block_language.remove_tag', [], 'Remove tag'); ?></button>
         </div>
     </div>
 </div>

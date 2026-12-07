@@ -598,6 +598,7 @@ const codeLineDecoration = Decoration.line({ class: 'cm-live-code' })
 // body is (css/markdown.css)
 const codeFoldedLineDecoration = Decoration.line({ class: 'cm-live-code-folded' })
 const codeOpenLineDecoration = Decoration.line({ class: 'cm-live-code-open' })
+const codeOpenBareLineDecoration = Decoration.line({ class: 'cm-live-code-open-bare' })
 const codeCloseLineDecoration = Decoration.line({ class: 'cm-live-code-close' })
 
 // The source line under a block copied from a Git repository (discussion
@@ -935,8 +936,9 @@ class CodeLanguageWidget extends WidgetType {
 // in the order the rendered preview puts them in, with the number of lines of
 // a folded block ahead of them all
 class CodeActionsWidget extends WidgetType {
-  constructor(numbered, collapsible, collapsed, codeLines, wrapped) {
+  constructor(numbered, collapsible, collapsed, codeLines, wrapped, labelled) {
     super()
+    this.labelled = labelled
     this.wrapped = wrapped
     this.numbered = numbered
     this.collapsible = collapsible
@@ -946,6 +948,7 @@ class CodeActionsWidget extends WidgetType {
 
   eq(other) {
     return other.numbered === this.numbered
+      && other.labelled === this.labelled
       && other.wrapped === this.wrapped
       && other.collapsible === this.collapsible
       && other.collapsed === this.collapsed
@@ -957,6 +960,25 @@ class CodeActionsWidget extends WidgetType {
     actions.className = 'cm-live-code-actions'
 
     const translate = (key, fallback) => typeof window.t === 'function' ? window.t(key, null, fallback) : fallback
+
+    // The label: the language picker (js/code-block-language.js), which the
+    // badge opens too, but a bare block has no badge. An entry of the "..."
+    // menu only: drawn out of sight like the buttons below, by css/markdown.css
+    const label = document.createElement('button')
+    const labelText = this.labelled
+      ? translate('editor.code_block_language.change', 'Change the label')
+      : translate('editor.code_block_language.add', 'Add a label')
+    label.type = 'button'
+    label.className = 'cm-live-code-label'
+    label.tabIndex = -1
+    label.title = labelText
+    label.setAttribute('aria-label', labelText)
+    // (seen once pinned outside the menu)
+    const labelIcon = document.createElement('i')
+    labelIcon.className = 'lucide lucide-tag'
+    labelIcon.setAttribute('aria-hidden', 'true')
+    label.appendChild(labelIcon)
+    actions.appendChild(label)
 
     if (this.collapsible && this.collapsed) {
       const summary = document.createElement('span')
@@ -1067,6 +1089,21 @@ class CodeActionsWidget extends WidgetType {
     }
     actions.appendChild(remove)
 
+    // Every control above is an entry of one "..." menu
+    // (js/copy-code-on-focus.js, which presses the button an entry stands
+    // for): the buttons stay out of sight and only the menu button and the
+    // number of lines of a folded block are on show. Without the menu
+    // component on the page, the row of buttons stays as it was.
+    const more = typeof window.poznoteCreateCodeBlockMenuToggle === 'function'
+      ? window.poznoteCreateCodeBlockMenuToggle('cm-live-code-more')
+      : null
+    if (more) {
+      actions.classList.add('cm-live-code-actions-menu')
+      actions.appendChild(more)
+    } else {
+      label.hidden = true
+    }
+
     return actions
   }
 
@@ -1081,6 +1118,29 @@ function findFencedCodeAt(state, pos) {
     if (node.name === 'FencedCode') return node
   }
   return null
+}
+
+// The language picker the preview uses (js/code-block-language.js), for the
+// fence of a block: from its badge, or from the label entry of its "..." menu
+function openCodeLanguagePicker(view, block) {
+  if (typeof window.openCodeBlockLanguageModal !== 'function') return
+  const info = block.getChild('CodeInfo')
+  const blockFrom = block.from
+  window.openCodeBlockLanguageModal({
+    language: info ? view.state.doc.sliceString(info.from, info.to).trim() : '',
+    // The block is looked up again: the modal stayed open for a while
+    apply(language) {
+      const current = findFencedCodeAt(view.state, Math.min(blockFrom + 1, view.state.doc.length))
+      if (!current) return
+      const currentInfo = current.getChild('CodeInfo')
+      const opening = current.getChild('CodeMark')
+      const from = currentInfo ? currentInfo.from : (opening ? opening.to : current.from)
+      const to = currentInfo ? currentInfo.to : from
+      view.dispatch({ changes: { from, to, insert: language }, userEvent: 'input' })
+      // Back from the modal, so that Ctrl+Z reaches the change
+      view.focus()
+    }
+  })
 }
 
 // The pictures of the note as the preview lists them (js/markdown-source.js):
@@ -1473,11 +1533,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     const blockWrapper = wrapChoice === null ? codeBlockWrapper : (wrapChoice ? codeBlockWrapperWrap : codeBlockWrapperNoWrap)
     codeBlocks.push(blockWrapper.range(firstLine.from, lastLine.to))
     decorations.push(Decoration.widget({
-      widget: new CodeActionsWidget(numbered, collapsible, collapsed, codeLines, isCodeWrapOn(state, node.from)),
+      widget: new CodeActionsWidget(numbered, collapsible, collapsed, codeLines, isCodeWrapOn(state, node.from), !!language),
       side: 1
     }).range(firstLine.to))
 
     if (touchesLines(node.from, node.to)) return
+    // A bare block has no badge on its opening line: the line is lower, the
+    // code nearer the top of the frame, as in the preview (css/code-blocks.css)
+    if (!language) decorations.push(codeOpenBareLineDecoration.range(firstLine.from))
     if (firstLine.to > node.from) {
       decorations.push(Decoration.replace({ widget: new CodeLanguageWidget(language) }).range(node.from, firstLine.to))
     }
@@ -6513,6 +6576,24 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         return true
       }
 
+      // The "..." menu of a code block opens on the click
+      // (js/row-actions-menu.js): the press only keeps the caret out of the
+      // block, which in Live preview would bring its source back and take
+      // the menu button away with the badge
+      if (target.closest('.cm-live-code-more')) {
+        event.preventDefault()
+        return true
+      }
+
+      // Its label entry: the language picker, as the badge opens it
+      const label = target.closest('.cm-live-code-label')
+      if (label) {
+        const block = view.state.readOnly ? null : findFencedCodeAt(view.state, view.posAtDOM(label))
+        if (block) openCodeLanguagePicker(view, block)
+        event.preventDefault()
+        return true
+      }
+
       // The chevron of a code block: folded or whole
       const collapse = target.closest('.cm-live-code-collapse')
       if (collapse) {
@@ -6613,6 +6694,11 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
         }
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(code).then(() => {
+            // From the "..." menu the button is out of sight (unless pinned
+            // outside it): a toast says it
+            if (copy.closest('.cm-live-code-actions-menu') && window.getComputedStyle(copy).opacity === '0' && typeof window.poznoteShowToast === 'function') {
+              window.poznoteShowToast(typeof window.t === 'function' ? window.t('editor.code_block_copied', null, 'Code copied') : 'Code copied')
+            }
             const copyIcons = window.poznoteCodeBlockCopyIcons
             if (copyIcons) {
               copy.innerHTML = copyIcons.check
@@ -6675,24 +6761,7 @@ const livePreviewPlugin = ViewPlugin.fromClass(class {
 
       const block = findFencedCodeAt(view.state, view.posAtDOM(badge) + 1)
       if (!block) return false
-      const info = block.getChild('CodeInfo')
-      const blockFrom = block.from
-
-      window.openCodeBlockLanguageModal({
-        language: info ? view.state.doc.sliceString(info.from, info.to).trim() : '',
-        // The block is looked up again: the modal stayed open for a while
-        apply(language) {
-          const current = findFencedCodeAt(view.state, Math.min(blockFrom + 1, view.state.doc.length))
-          if (!current) return
-          const currentInfo = current.getChild('CodeInfo')
-          const opening = current.getChild('CodeMark')
-          const from = currentInfo ? currentInfo.from : (opening ? opening.to : current.from)
-          const to = currentInfo ? currentInfo.to : from
-          view.dispatch({ changes: { from, to, insert: language }, userEvent: 'input' })
-          // Back from the modal, so that Ctrl+Z reaches the change
-          view.focus()
-        }
-      })
+      openCodeLanguagePicker(view, block)
       event.preventDefault()
       return true
     }

@@ -1457,6 +1457,23 @@
     font-weight: var(--pz-weight-semibold);
 }
 
+/* "Remove the label", first in the list of a block that has one, set apart
+   from the languages under it */
+.code-block-language-item.code-block-language-remove {
+    color: var(--pz-danger-text);
+    margin-bottom: 4px;
+    position: relative;
+}
+
+.code-block-language-item.code-block-language-remove::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    border-bottom: 1px solid var(--pz-border);
+}
+
 /* ============================================================
    PASTE AS MARKDOWN MODAL
    ============================================================ */

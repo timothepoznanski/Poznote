@@ -170,6 +170,8 @@ function poznoteGetIndexJsGroups(): array {
         'js/tasklist-embed.js',
         'js/note-embed.js',
         'js/excalidraw.js',
+        // (the "..." menu of a code block, before the script that builds it)
+        'js/row-actions-menu.js',
         'js/copy-code-on-focus.js',
         'js/embeds.js',
         'js/embed-resize.js',
