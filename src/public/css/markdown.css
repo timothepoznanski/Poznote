@@ -1119,6 +1119,11 @@ body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code
 
 .markdown-codemirror-host .cm-live-preview :is(.cm-live-link, .cm-live-link *) {
     color: var(--pz-accent-text);
+}
+
+/* No underline on a link, but a struck-out link (~~[text](url)~~ or
+   [~~text~~](url)) keeps its line: the strikethrough is a span inside the link */
+.markdown-codemirror-host .cm-live-preview :is(.cm-live-link, .cm-live-link :not(.poznote-cm-strikethrough)) {
     text-decoration: none !important;
 }
 

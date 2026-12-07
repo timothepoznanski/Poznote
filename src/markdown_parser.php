@@ -781,7 +781,7 @@ function renderMarkdownLinkText($linkText) {
     }
     $html .= htmlspecialchars(substr($linkText, $last), ENT_QUOTES, 'UTF-8');
 
-    $html = preg_replace_callback('/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use ($protect) {
+    $html = preg_replace_callback('/((?:^|[\s(])[*_~]*)(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use ($protect) {
         [$url, $trailing] = splitMarkdownAutolinkTrailing($matches[2]);
         if ($url === '') {
             return $matches[0];
@@ -1575,7 +1575,7 @@ function parseMarkdown($text, array $options = []) {
         // (an address stops at a placeholder and at an escaped < or >:
         // swallowing a protected span put its tag inside href="…", whose
         // quote then let the span's style write attributes of the link)
-        $text = preg_replace_callback('/(^|[\s(])((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use (&$protectedUrls) {
+        $text = preg_replace_callback('/((?:^|[\s(])[*_~]*)((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/m', function($matches) use (&$protectedUrls) {
             $prefix = $matches[1];
             $url = $matches[2];
             // (the emphasis markers closing a format right behind the address

@@ -1612,13 +1612,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
   // A bare address in the text, and one between angle brackets: links, as
   // the preview makes of them (linkifyPlainUrls in js/markdown-parser.js, the
-  // same rule: after a space or a bracket, without the punctuation that ends
-  // the sentence). The address stays as it is written; it is followed on a
+  // same rule: after a space or a bracket, or the emphasis markers that open
+  // a word there (~~https://x.y~~, **https://x.y**), without the punctuation
+  // or the markers that end it). The address stays as it is written; it is followed on a
   // click like any other link.
   function decorateBareUrls(line) {
     const text = line.text
     if (text.indexOf('http') === -1) return
-    const urlRegex = /(^|[\s(])((?:https?:\/\/)[^\s<]+)/g
+    const urlRegex = /((?:^|[\s(])[*_~]*)((?:https?:\/\/)[^\s<]+)/g
     let match
     while ((match = urlRegex.exec(text))) {
       let url = match[2]

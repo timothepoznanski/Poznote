@@ -415,7 +415,7 @@ function _mdRenderLinkText(linkText) {
     }
     html += _mdEscapeInlineText(linkText.slice(last));
 
-    html = html.replace(/(^|[\s(])(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/g, function (whole, prefix, url) {
+    html = html.replace(/((?:^|[\s(])[*_~]*)(https?:\/\/(?:(?!&lt;|&gt;)[^\s<\x00])+)/g, function (whole, prefix, url) {
         var parts = _mdSplitAutolinkTrailing(url);
         return parts[0] ? prefix + protect(parts[0]) + parts[1] : whole;
     });
@@ -1828,7 +1828,7 @@ function parseMarkdown(text) {
             // An address stops at a placeholder (\x00…) and at an escaped < or >:
             // swallowing a protected span put its tag inside href="…", whose
             // quote then let the span's style write attributes of the link
-            var urlRegex = /(^|[\s(])((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/g;
+            var urlRegex = /((?:^|[\s(])[*_~]*)((?:https?:\/\/)(?:(?!&lt;|&gt;)[^\s<\x00])+)/g;
             return input.replace(urlRegex, function (match, prefix, url) {
                 var parts = _mdSplitAutolinkTrailing(url);
                 url = parts[0];
