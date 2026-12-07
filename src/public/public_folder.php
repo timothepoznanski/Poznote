@@ -418,7 +418,7 @@ $noteBaseUrl = '';
     $folderIconColorAttr = $folderCustomIconColor ? ' data-icon-color="' . htmlspecialchars($folderCustomIconColor, ENT_QUOTES) . '"' : '';
     $isEmojiIcon = $folderCustomIcon && !str_contains($folderCustomIcon, 'lucide');
     ?>
-    <h1>
+    <h1 title="<?php echo htmlspecialchars($folder['name'], ENT_QUOTES); ?>">
         <?php if ($isEmojiIcon): ?>
             <span class="folder-h1-emoji"><?php echo htmlspecialchars($folderCustomIcon); ?></span>
         <?php elseif ($folderCustomIcon): ?>
@@ -427,7 +427,7 @@ $noteBaseUrl = '';
         <?php else: ?>
             <i class="lucide lucide-folder-open"></i>
         <?php endif; ?>
-        <?php echo htmlspecialchars($folder['name']); ?>
+        <span class="public-title-text"><?php echo htmlspecialchars($folder['name']); ?></span>
     </h1>
 
 
@@ -640,5 +640,6 @@ $noteBaseUrl = '';
     <script src="<?php echo htmlspecialchars(getVersionedPublicAppAssetHref('js/pwa-helpers.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
     <script src="<?php echo htmlspecialchars(getVersionedPublicAppAssetHref('js/search-toggle.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
     <script src="<?php echo htmlspecialchars(getVersionedPublicAppAssetHref('js/public_folder.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
+    <script src="<?php echo htmlspecialchars(getVersionedPublicAppAssetHref('js/public-title-scroll.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
 </body>
 </html>

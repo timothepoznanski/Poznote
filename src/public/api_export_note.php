@@ -1035,7 +1035,7 @@ function generatePublicLookHtml($content, $title, $noteType, $referenceResolver 
     <div class="public-note">
         <div class="public-note-top">
             <div class="public-note-top-main">
-                <div class="public-note-header"><h1>' . htmlspecialchars($title, ENT_QUOTES) . '</h1></div>
+                <div class="public-note-header"><h1 title="' . htmlspecialchars($title, ENT_QUOTES) . '"><span class="public-title-text">' . htmlspecialchars($title, ENT_QUOTES) . '</span></h1></div>
             </div>
         </div>
         <div class="content' . $markdownClass . '">' . $cleanContent . '</div>
