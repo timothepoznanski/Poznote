@@ -1062,7 +1062,10 @@
     "tree_indent_hint": "Cuánto se sangra cada nivel de carpetas y notas en la lista de notas.",
     "view_options": "Opciones de vista",
     "customize": "Personalizar la barra lateral",
-    "customize_hint": "Elegir qué elementos de la barra lateral se muestran"
+    "customize_hint": "Elegir qué elementos de la barra lateral se muestran",
+    "follow_note": "Seguir la nota abierta",
+    "unfollow_note": "Dejar de seguir la nota abierta",
+    "follow_note_hint": "Abre las carpetas de la nota mostrada y desplaza la lista hasta ella, sin importar cómo se abrió."
   },
   "home": {
     "title": "Panel",
@@ -5811,7 +5814,12 @@
     "focus_mode": "Activar o desactivar el modo enfoque",
     "search_notes": "Buscar en las notas",
     "markdown_view_toggle": "Cambiar una nota entre edición y vista previa",
-    "new_note": "Crear una nota:"
+    "new_note": "Crear una nota:",
+    "quick_open": "Abrir una nota o carpeta por su nombre",
+    "tab_switch": "Pestaña anterior o siguiente",
+    "tab_close": "Cerrar la pestaña",
+    "delete_line": "Eliminar la línea",
+    "tree_open_new_tab": "Abrir la nota en una pestaña nueva, o el tablero Kanban de la carpeta"
   },
   "account_note": {
     "banner": "Nota de la cuenta {{account}}, solo lectura",
@@ -6391,5 +6399,26 @@
       "failed": "No se pudo leer este diagrama.",
       "not_found": "Diagrama no encontrado"
     }
+  },
+  "quick_open": {
+    "title": "Abrir una nota o carpeta",
+    "placeholder": "Nombre de la nota o carpeta…",
+    "loading": "Cargando…",
+    "error": "No se pudieron cargar las notas.",
+    "no_results": "Ninguna nota ni carpeta coincide.",
+    "recent": "Abiertas recientemente",
+    "folder": "Carpeta",
+    "untitled": "Sin título",
+    "hint": "↑ ↓ para moverse · Intro para abrir · {{mod}}+Intro en una pestaña nueva · Esc para cerrar"
+  },
+  "conflict_diff": {
+    "show": "Ver las diferencias",
+    "title": "Diferencias entre las dos versiones",
+    "only_saved": "Solo en la versión guardada",
+    "only_mine": "Solo en tu versión",
+    "identical": "El texto es el mismo en las dos versiones. Solo pueden diferir el título o las etiquetas.",
+    "unchanged_line": "1 línea sin cambios",
+    "unchanged_lines": "{{count}} líneas sin cambios",
+    "error": "No se pudo cargar la versión guardada."
   }
 }

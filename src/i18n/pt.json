@@ -1062,7 +1062,10 @@
     "tree_indent_hint": "Quanto cada nível de pastas e notas é recuado na lista de notas.",
     "view_options": "Opções de exibição",
     "customize": "Personalizar a barra lateral",
-    "customize_hint": "Escolher quais elementos da barra lateral são exibidos"
+    "customize_hint": "Escolher quais elementos da barra lateral são exibidos",
+    "follow_note": "Seguir a nota aberta",
+    "unfollow_note": "Deixar de seguir a nota aberta",
+    "follow_note_hint": "Abre as pastas da nota exibida e rola a lista até ela, seja qual for a forma como foi aberta."
   },
   "home": {
     "title": "Painel",
@@ -5811,7 +5814,12 @@
     "focus_mode": "Ativar ou desativar o modo foco",
     "search_notes": "Pesquisar nas notas",
     "markdown_view_toggle": "Alternar uma nota entre edição e pré-visualização",
-    "new_note": "Criar uma nota:"
+    "new_note": "Criar uma nota:",
+    "quick_open": "Abrir uma nota ou pasta pelo nome",
+    "tab_switch": "Aba anterior ou seguinte",
+    "tab_close": "Fechar a aba",
+    "delete_line": "Excluir a linha",
+    "tree_open_new_tab": "Abrir a nota numa nova aba, ou o quadro Kanban da pasta"
   },
   "account_note": {
     "banner": "Nota da conta {{account}}, só de leitura",
@@ -6391,5 +6399,26 @@
       "failed": "Não foi possível ler este diagrama.",
       "not_found": "Diagrama não encontrado"
     }
+  },
+  "quick_open": {
+    "title": "Abrir uma nota ou pasta",
+    "placeholder": "Nome da nota ou pasta…",
+    "loading": "A carregar…",
+    "error": "Não foi possível carregar as notas.",
+    "no_results": "Nenhuma nota ou pasta corresponde.",
+    "recent": "Abertas recentemente",
+    "folder": "Pasta",
+    "untitled": "Sem título",
+    "hint": "↑ ↓ para mover · Enter para abrir · {{mod}}+Enter numa nova aba · Esc para fechar"
+  },
+  "conflict_diff": {
+    "show": "Ver as diferenças",
+    "title": "Diferenças entre as duas versões",
+    "only_saved": "Apenas na versão guardada",
+    "only_mine": "Apenas na sua versão",
+    "identical": "O texto é o mesmo nas duas versões. Apenas o título ou as etiquetas podem diferir.",
+    "unchanged_line": "1 linha sem alterações",
+    "unchanged_lines": "{{count}} linhas sem alterações",
+    "error": "Não foi possível carregar a versão guardada."
   }
 }

@@ -314,7 +314,8 @@
   "keyboard_shortcuts": {
     "close": "Menü, Seitenleiste oder Fenster schliessen",
     "tree_close_folder": "Einen Ordner schliessen oder zum übergeordneten Ordner wechseln",
-    "tree_open": "Die Notiz öffnen, oder den Ordner öffnen und schliessen"
+    "tree_open": "Die Notiz öffnen, oder den Ordner öffnen und schliessen",
+    "tab_close": "Tab schliessen"
   },
   "tree_selection": {
     "delete_message": "{{count}} Elemente werden in den Papierkorb verschoben, einschliesslich der Notizen in den ausgewählten Ordnern. Strg+Z stellt sie wieder her.",
@@ -407,5 +408,8 @@
     "errors": {
       "too_large": "Diese Datei ist grösser als 1 MB."
     }
+  },
+  "quick_open": {
+    "hint": "↑ ↓ zum Bewegen · Eingabe zum Öffnen · {{mod}}+Eingabe in neuem Tab · Esc zum Schliessen"
   }
 }

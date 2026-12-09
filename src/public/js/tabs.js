@@ -1887,6 +1887,24 @@
     }
 
     /**
+     * Alt+PageUp / Alt+PageDown (js/keyboard-shortcuts.js): the tab left or
+     * right of the active one, wrapping around at the ends, in the order of
+     * the bar. Returns false when there is no other tab to go to.
+     * @param {number} step - -1 for the previous tab, 1 for the next
+     */
+    function switchToAdjacentTab(step) {
+        if (!_areTabsEnabled() || tabs.length < 2 || !activeTabId) return false;
+        var index = -1;
+        for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].id === activeTabId) { index = i; break; }
+        }
+        if (index === -1) return false;
+        var next = tabs[(index + (step < 0 ? -1 : 1) + tabs.length) % tabs.length];
+        switchToTab(next.id);
+        return true;
+    }
+
+    /**
      * Close all tabs associated with a specific note ID.
      * Used when a note is deleted or archived. A caller that reloads the page
      * afterwards leaves the pane alone, so it is not emptied (nor the gone
@@ -2620,6 +2638,7 @@
         switchToTab: switchToTab,
         closeTab: closeTab,
         closeActiveTab: closeActiveTab,
+        switchToAdjacentTab: switchToAdjacentTab,
         closeTabByNoteId: closeTabByNoteId,
         renameNote: renameNote,
         pinTab: pinTab,

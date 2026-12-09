@@ -3117,7 +3117,10 @@
     "tree_indent_hint": "노트 목록에서 폴더와 노트의 각 단계를 들여쓰는 정도입니다.",
     "view_options": "옵션 보기",
     "customize": "사이드바 사용자 지정 설정",
-    "customize_hint": "사이드바의 어떤 요소를 표시할지 선택하세요"
+    "customize_hint": "사이드바의 어떤 요소를 표시할지 선택하세요",
+    "follow_note": "열린 노트 따라가기",
+    "unfollow_note": "열린 노트 따라가기 중지",
+    "follow_note_hint": "노트를 어떻게 열었든 표시된 노트의 폴더를 열고 목록을 그 노트까지 스크롤합니다."
   },
   "home": {
     "title": "대시보드",
@@ -5646,7 +5649,12 @@
     "focus_mode": "집중 모드 켜기 또는 끄기",
     "search_notes": "노트 검색",
     "markdown_view_toggle": "노트의 편집과 미리보기 전환",
-    "new_note": "노트 만들기:"
+    "new_note": "노트 만들기:",
+    "quick_open": "이름으로 노트 또는 폴더 열기",
+    "tab_switch": "이전 또는 다음 탭",
+    "tab_close": "탭 닫기",
+    "delete_line": "줄 삭제",
+    "tree_open_new_tab": "새 탭에서 노트 열기 또는 폴더의 칸반 보드 열기"
   },
   "account_note": {
     "banner": "{{account}} 계정의 노트, 읽기 전용",
@@ -6235,5 +6243,26 @@
       "failed": "이 다이어그램을 읽을 수 없습니다.",
       "not_found": "다이어그램을 찾을 수 없습니다"
     }
+  },
+  "quick_open": {
+    "title": "노트 또는 폴더 열기",
+    "placeholder": "노트 또는 폴더 이름…",
+    "loading": "불러오는 중…",
+    "error": "노트를 불러올 수 없습니다.",
+    "no_results": "일치하는 노트나 폴더가 없습니다.",
+    "recent": "최근에 연 항목",
+    "folder": "폴더",
+    "untitled": "제목 없음",
+    "hint": "↑ ↓ 이동 · Enter 열기 · {{mod}}+Enter 새 탭에서 열기 · Esc 닫기"
+  },
+  "conflict_diff": {
+    "show": "차이점 보기",
+    "title": "두 버전 간의 차이점",
+    "only_saved": "저장된 버전에만 있음",
+    "only_mine": "내 버전에만 있음",
+    "identical": "두 버전의 텍스트가 같습니다. 제목이나 태그만 다를 수 있습니다.",
+    "unchanged_line": "변경되지 않은 줄 1개",
+    "unchanged_lines": "변경되지 않은 줄 {{count}}개",
+    "error": "저장된 버전을 불러올 수 없습니다."
   }
 }

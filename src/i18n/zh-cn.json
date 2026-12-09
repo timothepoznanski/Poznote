@@ -1061,7 +1061,10 @@
     "tree_indent_hint": "笔记列表中每一级文件夹和笔记的缩进距离。",
     "view_options": "视图选项",
     "customize": "自定义侧边栏",
-    "customize_hint": "选择侧边栏中显示的元素"
+    "customize_hint": "选择侧边栏中显示的元素",
+    "follow_note": "跟随打开的笔记",
+    "unfollow_note": "停止跟随打开的笔记",
+    "follow_note_hint": "展开当前笔记所在的文件夹并将列表滚动到它，无论笔记是如何打开的。"
   },
   "home": {
     "title": "仪表盘",
@@ -5907,7 +5910,12 @@
     "focus_mode": "开启或关闭专注模式",
     "search_notes": "搜索笔记",
     "markdown_view_toggle": "在编辑和预览之间切换笔记",
-    "new_note": "新建笔记："
+    "new_note": "新建笔记：",
+    "quick_open": "按名称打开笔记或文件夹",
+    "tab_switch": "上一个或下一个标签页",
+    "tab_close": "关闭标签页",
+    "delete_line": "删除该行",
+    "tree_open_new_tab": "在新标签页中打开笔记，或打开文件夹的看板"
   },
   "account_note": {
     "banner": "来自账户 {{account}} 的笔记，只读",
@@ -6487,5 +6495,26 @@
       "failed": "无法读取此图表。",
       "not_found": "未找到图表"
     }
+  },
+  "quick_open": {
+    "title": "打开笔记或文件夹",
+    "placeholder": "笔记或文件夹名称…",
+    "loading": "加载中…",
+    "error": "无法加载笔记。",
+    "no_results": "没有匹配的笔记或文件夹。",
+    "recent": "最近打开",
+    "folder": "文件夹",
+    "untitled": "无标题",
+    "hint": "↑ ↓ 移动 · Enter 打开 · {{mod}}+Enter 在新标签页中打开 · Esc 关闭"
+  },
+  "conflict_diff": {
+    "show": "显示差异",
+    "title": "两个版本之间的差异",
+    "only_saved": "仅在已保存的版本中",
+    "only_mine": "仅在您的版本中",
+    "identical": "两个版本的文本相同，只有标题或标签可能不同。",
+    "unchanged_line": "1 行未更改",
+    "unchanged_lines": "{{count}} 行未更改",
+    "error": "无法加载已保存的版本。"
   }
 }

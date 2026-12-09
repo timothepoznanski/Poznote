@@ -201,6 +201,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:sidebarLockAllBtn" checked><span><?php echo t_h('note_lock.lock_all', [], 'Lock all notes against editing'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:sidebarSortBtn" checked><span><?php echo t_h('sort.header', [], 'Sort by'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:sidebarTreeIndentSlider" checked><span><?php echo t_h('sidebar.tree_indent', [], 'Tree indentation'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:sidebarFollowNoteBtn" checked><span><?php echo t_h('sidebar.follow_note', [], 'Follow the open note'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="card:sidebarExpandFoldersBtn" checked><span><?php echo t_h('sidebar.expand_all_folders', [], 'Expand all folders'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:favorites-folder" checked><span><?php echo t_h('notes_list.system_folders.favorites', [], 'Favorites'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="panel:recent-notes" checked><span><?php echo t_h('notes_list.system_folders.recent', [], 'Recent notes'); ?></span></label>

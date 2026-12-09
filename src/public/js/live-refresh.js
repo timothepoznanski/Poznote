@@ -992,6 +992,7 @@
         var reloadButton = document.createElement('button');
         reloadButton.type = 'button';
         reloadButton.textContent = t('live_refresh.reload', {}, 'Reload');
+        reloadButton.dataset.diffRole = 'discard';
         reloadButton.addEventListener('click', function () {
             if (!hasUnsavedChanges(noteId)) {
                 reloadNote(noteId, false);
@@ -1018,14 +1019,56 @@
             var keepButton = document.createElement('button');
             keepButton.type = 'button';
             keepButton.textContent = t('live_refresh.keep_mine', {}, 'Keep my version');
+            keepButton.dataset.diffRole = 'keep';
             keepButton.addEventListener('click', function () {
                 keepLocalVersion(noteId, banner.dataset.serverVersion || null);
             });
             actions.appendChild(keepButton);
+            appendDiffButton(actions, noteId, function () {
+                var entry = document.getElementById('entry' + noteId);
+                return typeof window.getComparableNoteContent === 'function'
+                    ? window.getComparableNoteContent(entry, noteId) : '';
+            });
         }
 
         banner.appendChild(actions);
         insertBanner(card, banner);
+    }
+
+    // "Show differences" (discussion #1865): the saved version against the
+    // one this banner offers to keep (js/conflict-diff.js). getMine returns
+    // the text of that version. The window repeats the banner's choices
+    // (Reload / Keep my version, or the two of a draft): each one clicks the
+    // banner's own button, so the behaviour, confirmations included, stays
+    // in one place.
+    function appendDiffButton(actions, noteId, getMine) {
+        if (typeof window.poznoteShowConflictDiff !== 'function' || typeof window.poznoteFetchSavedNote !== 'function') {
+            return;
+        }
+        var diffButton = document.createElement('button');
+        diffButton.type = 'button';
+        diffButton.className = 'note-external-change-diff';
+        diffButton.textContent = t('conflict_diff.show', {}, 'Show differences');
+        diffButton.addEventListener('click', function () {
+            var mine = getMine();
+            var choices = Array.prototype.filter.call(actions.querySelectorAll('button[data-diff-role]'), function (button) {
+                return !button.disabled;
+            }).map(function (button) {
+                return {
+                    label: button.textContent,
+                    role: button.dataset.diffRole,
+                    run: function () {
+                        if (button.isConnected && !button.disabled) button.click();
+                    }
+                };
+            });
+            window.poznoteShowConflictDiff(function () {
+                return window.poznoteFetchSavedNote(noteId).then(function (saved) {
+                    return { saved: saved.content, mine: mine, type: saved.type };
+                });
+            }, { actions: choices });
+        });
+        actions.appendChild(diffButton);
     }
 
     // keepBanners: leave the change banners in place (a notice that is not
@@ -1236,9 +1279,11 @@
         var restoreButton = document.createElement('button');
         restoreButton.type = 'button';
         restoreButton.textContent = t('autosave.draft.restore', {}, 'Keep my unsaved changes');
+        restoreButton.dataset.diffRole = 'keep';
         var discardButton = document.createElement('button');
         discardButton.type = 'button';
         discardButton.textContent = t('autosave.draft.discard', {}, 'Keep the current version');
+        discardButton.dataset.diffRole = 'discard';
 
         restoreButton.addEventListener('click', function () {
             restoreButton.disabled = true;
@@ -1264,6 +1309,9 @@
 
         actions.appendChild(restoreButton);
         actions.appendChild(discardButton);
+        if (typeof opts.draftContent === 'string') {
+            appendDiffButton(actions, noteId, function () { return opts.draftContent; });
+        }
         banner.appendChild(actions);
         insertBanner(card, banner);
         return true;

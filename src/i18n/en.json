@@ -3117,7 +3117,10 @@
     "tree_indent_hint": "How far each level of folders and notes is indented in the notes list.",
     "view_options": "View options",
     "customize": "Customize sidebar",
-    "customize_hint": "Choose which elements of the sidebar are shown"
+    "customize_hint": "Choose which elements of the sidebar are shown",
+    "follow_note": "Follow the open note",
+    "unfollow_note": "Stop following the open note",
+    "follow_note_hint": "Open the folders of the note shown and scroll the list to it, whatever opened the note."
   },
   "home": {
     "title": "Dashboard",
@@ -5646,7 +5649,12 @@
     "focus_mode": "Turn focus mode on or off",
     "search_notes": "Search the notes",
     "markdown_view_toggle": "Switch a note between edit and preview",
-    "new_note": "Create a note:"
+    "new_note": "Create a note:",
+    "quick_open": "Open a note or folder by its name",
+    "tab_switch": "Previous or next tab",
+    "tab_close": "Close the tab",
+    "delete_line": "Delete the line",
+    "tree_open_new_tab": "Open the note in a new tab, or the Kanban board of the folder"
   },
   "account_note": {
     "banner": "Note from the account {{account}}, read-only",
@@ -6235,5 +6243,26 @@
       "failed": "This diagram could not be read.",
       "not_found": "Diagram not found"
     }
+  },
+  "quick_open": {
+    "title": "Open a note or folder",
+    "placeholder": "Note or folder name…",
+    "loading": "Loading…",
+    "error": "The notes could not be loaded.",
+    "no_results": "No note or folder matches.",
+    "recent": "Recently opened",
+    "folder": "Folder",
+    "untitled": "Untitled",
+    "hint": "↑ ↓ to move · Enter to open · {{mod}}+Enter in a new tab · Esc to close"
+  },
+  "conflict_diff": {
+    "show": "Show differences",
+    "title": "Differences between the two versions",
+    "only_saved": "Only in the saved version",
+    "only_mine": "Only in your version",
+    "identical": "The text is the same in both versions. Only the title or the tags may differ.",
+    "unchanged_line": "1 unchanged line",
+    "unchanged_lines": "{{count}} unchanged lines",
+    "error": "The saved version could not be loaded."
   }
 }

@@ -3117,7 +3117,10 @@
     "tree_indent_hint": "Quant se sagna cada nivell de carpetes i notes a la llista de notes.",
     "view_options": "Opcions de visualització",
     "customize": "Personalitza la barra lateral",
-    "customize_hint": "Trieu quins elements de la barra lateral es mostren"
+    "customize_hint": "Trieu quins elements de la barra lateral es mostren",
+    "follow_note": "Segueix la nota oberta",
+    "unfollow_note": "Deixa de seguir la nota oberta",
+    "follow_note_hint": "Obre les carpetes de la nota mostrada i desplaça la llista fins a ella, sigui com sigui que s'hagi obert."
   },
   "home": {
     "title": "Tauler",
@@ -5646,7 +5649,12 @@
     "focus_mode": "Activa o desactiva el mode de concentració",
     "search_notes": "Cerca a les notes",
     "markdown_view_toggle": "Canvia una nota entre el mode d'edició i el de previsualització",
-    "new_note": "Crea una nota:"
+    "new_note": "Crea una nota:",
+    "quick_open": "Obre una nota o carpeta pel seu nom",
+    "tab_switch": "Pestanya anterior o següent",
+    "tab_close": "Tanca la pestanya",
+    "delete_line": "Elimina la línia",
+    "tree_open_new_tab": "Obre la nota en una pestanya nova, o el tauler Kanban de la carpeta"
   },
   "account_note": {
     "banner": "Nota del compte {{account}}, només lectura",
@@ -6235,5 +6243,26 @@
       "failed": "No s'ha pogut llegir aquest diagrama.",
       "not_found": "No s'ha trobat el diagrama"
     }
+  },
+  "quick_open": {
+    "title": "Obre una nota o carpeta",
+    "placeholder": "Nom de la nota o carpeta…",
+    "loading": "Carregant…",
+    "error": "No s'han pogut carregar les notes.",
+    "no_results": "Cap nota ni carpeta no coincideix.",
+    "recent": "Obertes recentment",
+    "folder": "Carpeta",
+    "untitled": "Sense títol",
+    "hint": "↑ ↓ per moure-us · Retorn per obrir · {{mod}}+Retorn en una pestanya nova · Esc per tancar"
+  },
+  "conflict_diff": {
+    "show": "Mostra les diferències",
+    "title": "Diferències entre les dues versions",
+    "only_saved": "Només a la versió desada",
+    "only_mine": "Només a la vostra versió",
+    "identical": "El text és el mateix a les dues versions. Només el títol o les etiquetes poden ser diferents.",
+    "unchanged_line": "1 línia sense canvis",
+    "unchanged_lines": "{{count}} línies sense canvis",
+    "error": "No s'ha pogut carregar la versió desada."
   }
 }

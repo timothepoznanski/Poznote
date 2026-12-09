@@ -1,0 +1,209 @@
+/* "Show differences" of the banners asking which version of a note to keep
+ * (js/conflict-diff.js, discussion #1865): the saved version against the one
+ * on screen, line by line. Colours as on the Revisions page
+ * (css/revisions.css). */
+
+.conflict-diff-overlay {
+    --cdiff-del-bg: color-mix(in srgb, var(--pz-danger) 11%, var(--pz-bg));
+    --cdiff-del-word: color-mix(in srgb, var(--pz-danger) 30%, var(--pz-bg));
+    --cdiff-ins-bg: color-mix(in srgb, var(--pz-success) 12%, var(--pz-bg));
+    --cdiff-ins-word: color-mix(in srgb, var(--pz-success) 32%, var(--pz-bg));
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(12px, 6vh, 60px) 16px 16px;
+    background: rgba(var(--pz-shadow-rgb), 0.4);
+}
+
+.conflict-diff {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(960px, 100%);
+    max-height: calc(100dvh - 32px);
+    background: var(--pz-bg);
+    color: var(--pz-text);
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius-lg);
+    box-shadow: 0 16px 40px rgba(var(--pz-shadow-rgb), 0.22);
+}
+
+.conflict-diff-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 8px 20px;
+}
+
+.conflict-diff-title {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--pz-text-strong);
+    font-size: 17px;
+    font-weight: var(--pz-weight-semibold);
+}
+
+.conflict-diff-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pz-radius-sm);
+    background: transparent;
+    color: var(--pz-text-muted);
+    cursor: pointer;
+}
+
+.conflict-diff-close:hover {
+    background: var(--pz-surface-hover);
+}
+
+.conflict-diff-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 0 20px 12px;
+    color: var(--pz-text-muted);
+    font-size: 13px;
+}
+
+.conflict-diff-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.conflict-diff-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--pz-radius-sm);
+}
+
+.conflict-diff-legend-item.is-del .conflict-diff-swatch {
+    background: var(--cdiff-del-word);
+}
+
+.conflict-diff-legend-item.is-ins .conflict-diff-swatch {
+    background: var(--cdiff-ins-word);
+}
+
+.conflict-diff-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    margin: 0 20px;
+    border: 1px solid var(--pz-border-light);
+    border-radius: var(--pz-radius-sm);
+}
+
+.conflict-diff-same {
+    margin: 0;
+    padding: 18px 16px;
+    color: var(--pz-text-muted);
+    text-align: center;
+}
+
+.conflict-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.conflict-diff-ln {
+    width: 1px;
+    padding: 0 8px;
+    color: var(--pz-text-subtle);
+    text-align: right;
+    white-space: nowrap;
+    user-select: none;
+    vertical-align: top;
+}
+
+.conflict-diff-sign {
+    width: 1px;
+    padding: 0 4px;
+    user-select: none;
+    vertical-align: top;
+}
+
+.conflict-diff-text {
+    padding: 0 10px 0 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Keep an empty line one line tall */
+.conflict-diff-text.is-blank::after {
+    content: '\200b';
+}
+
+.conflict-diff-row.is-del td {
+    background: var(--cdiff-del-bg);
+}
+
+.conflict-diff-row.is-ins td {
+    background: var(--cdiff-ins-bg);
+}
+
+.conflict-diff-row.is-del .conflict-diff-sign {
+    color: var(--pz-danger-text);
+}
+
+.conflict-diff-row.is-ins .conflict-diff-sign {
+    color: var(--pz-success-text);
+}
+
+.conflict-diff-row.is-del .conflict-diff-word {
+    border-radius: var(--pz-radius-sm);
+    background: var(--cdiff-del-word);
+}
+
+.conflict-diff-row.is-ins .conflict-diff-word {
+    border-radius: var(--pz-radius-sm);
+    background: var(--cdiff-ins-word);
+}
+
+.conflict-diff-gap td {
+    padding: 0;
+    background: var(--pz-surface);
+}
+
+.conflict-diff-unfold {
+    display: block;
+    width: 100%;
+    padding: 3px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--pz-text-muted);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.conflict-diff-unfold:hover {
+    color: var(--pz-accent-text);
+}
+
+.conflict-diff-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px 18px;
+}
+
+/* Phone: one button per line, full width, as in the other windows */
+@media (max-width: 800px) {
+    .conflict-diff-buttons {
+        flex-direction: column;
+    }
+}

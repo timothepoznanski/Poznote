@@ -1062,7 +1062,10 @@
     "tree_indent_hint": "Wie weit jede Ebene von Ordnern und Notizen in der Notizliste eingerückt wird.",
     "view_options": "Ansichtsoptionen",
     "customize": "Seitenleiste anpassen",
-    "customize_hint": "Auswählen, welche Elemente der Seitenleiste angezeigt werden"
+    "customize_hint": "Auswählen, welche Elemente der Seitenleiste angezeigt werden",
+    "follow_note": "Geöffnete Notiz verfolgen",
+    "unfollow_note": "Geöffnete Notiz nicht mehr verfolgen",
+    "follow_note_hint": "Öffnet die Ordner der angezeigten Notiz und scrollt die Liste zu ihr, egal wie sie geöffnet wurde."
   },
   "home": {
     "title": "Dashboard",
@@ -5810,7 +5813,12 @@
     "focus_mode": "Fokusmodus ein- oder ausschalten",
     "search_notes": "Notizen durchsuchen",
     "markdown_view_toggle": "Notiz zwischen Bearbeitung und Vorschau umschalten",
-    "new_note": "Notiz erstellen:"
+    "new_note": "Notiz erstellen:",
+    "quick_open": "Notiz oder Ordner über den Namen öffnen",
+    "tab_switch": "Vorheriger oder nächster Tab",
+    "tab_close": "Tab schließen",
+    "delete_line": "Zeile löschen",
+    "tree_open_new_tab": "Notiz in einem neuen Tab öffnen, oder das Kanban-Board des Ordners"
   },
   "account_note": {
     "banner": "Notiz aus dem Konto {{account}}, schreibgeschützt",
@@ -6390,5 +6398,26 @@
       "failed": "Dieses Diagramm konnte nicht gelesen werden.",
       "not_found": "Diagramm nicht gefunden"
     }
+  },
+  "quick_open": {
+    "title": "Notiz oder Ordner öffnen",
+    "placeholder": "Name der Notiz oder des Ordners…",
+    "loading": "Wird geladen…",
+    "error": "Die Notizen konnten nicht geladen werden.",
+    "no_results": "Keine Notiz und kein Ordner passt.",
+    "recent": "Zuletzt geöffnet",
+    "folder": "Ordner",
+    "untitled": "Ohne Titel",
+    "hint": "↑ ↓ zum Bewegen · Eingabe zum Öffnen · {{mod}}+Eingabe in neuem Tab · Esc zum Schließen"
+  },
+  "conflict_diff": {
+    "show": "Unterschiede anzeigen",
+    "title": "Unterschiede zwischen den beiden Versionen",
+    "only_saved": "Nur in der gespeicherten Version",
+    "only_mine": "Nur in deiner Version",
+    "identical": "Der Text ist in beiden Versionen gleich. Nur der Titel oder die Tags können sich unterscheiden.",
+    "unchanged_line": "1 unveränderte Zeile",
+    "unchanged_lines": "{{count}} unveränderte Zeilen",
+    "error": "Die gespeicherte Version konnte nicht geladen werden."
   }
 }

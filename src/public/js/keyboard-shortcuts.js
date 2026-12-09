@@ -305,6 +305,41 @@
             return;
         }
 
+        // Ctrl+O / Cmd+O opens the quick switcher, notes and folders by name
+        // (js/quick-open.js, discussion #1865). Cmd only on a Mac, where
+        // Ctrl+O opens a line in a text field.
+        if ((isMacPlatform ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)
+            && !e.altKey && !e.shiftKey && key === 'o') {
+            if (typeof window.poznoteOpenQuickSwitcher !== 'function') return;
+            e.preventDefault();
+            if (!e.repeat) window.poznoteOpenQuickSwitcher();
+            return;
+        }
+
+        // Alt+W closes the active tab, Alt+PageUp / Alt+PageDown go to the
+        // tab on its left or right (discussion #1865): Ctrl+W and
+        // Ctrl+Tab / Ctrl+PageUp belong to the browser, a page never gets
+        // them. A pinned tab is not closed, as its × is hidden. On a Mac,
+        // Option+W reports "∑", hence the physical key check.
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+            && (key === 'w' || (isMacPlatform && e.code === 'KeyW'))) {
+            if (!window.tabManager || typeof window.tabManager.closeActiveTab !== 'function'
+                || window.innerWidth <= 800) return;
+            if (e.target && e.target.closest && e.target.closest('.modal, [role="dialog"]')) return;
+            e.preventDefault();
+            if (!e.repeat) window.tabManager.closeActiveTab();
+            return;
+        }
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+            && (e.key === 'PageUp' || e.key === 'PageDown')) {
+            if (!window.tabManager || typeof window.tabManager.switchToAdjacentTab !== 'function') return;
+            if (e.target && e.target.closest && e.target.closest('.modal, [role="dialog"]')) return;
+            if (window.tabManager.switchToAdjacentTab(e.key === 'PageDown' ? 1 : -1)) {
+                e.preventDefault();
+            }
+            return;
+        }
+
         // Alt+ArrowUp/ArrowDown navigates to the previous/next note in the current folder
         if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
             (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {

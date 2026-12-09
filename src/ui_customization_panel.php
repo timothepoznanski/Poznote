@@ -46,7 +46,8 @@ $uiCustomizationPanelAiLabel = t_h('ai_chat.toolbar_button', [], 'AI assistant')
  * act. Each combination is a list of keys; "mod" is Ctrl (⌘ on macOS) and
  * "alt" Alt (⌥ on macOS), swapped by js/ui-customization-panel.js on open;
  * a literal "Ctrl" stays Ctrl on macOS too.
- * The handlers live in js/keyboard-shortcuts.js (general),
+ * The handlers live in js/keyboard-shortcuts.js (general, Ctrl+O opening
+ * js/quick-open.js),
  * build/markdown-editor/src/main.js (editor), js/slash-command.js,
  * js/emoji-autocomplete.js, js/tree-undo-clipboard.js and js/tree-keyboard-nav.js (tree). The editor and
  * the tree share keys (Ctrl+Z, Ctrl+C / X / V, Del), so each section says it
@@ -68,6 +69,7 @@ $pzShortcutGroups = [
         'title' => t_h('keyboard_shortcuts.sections.general', [], 'General'),
         'items' => [
             ['keys' => [['mod', 'K']], 'label' => t_h('keyboard_shortcuts.search_notes', [], 'Search the notes')],
+            ['keys' => [['mod', 'O']], 'label' => t_h('keyboard_shortcuts.quick_open', [], 'Open a note or folder by its name')],
             ['keys' => [['alt', 'Shift', 'N']], 'label' => t_h('keyboard_shortcuts.new_note', [], 'Create a note:'), 'select' => 'new_note_type'],
             ['keys' => [['mod', 'S']], 'label' => t_h('keyboard_shortcuts.save_note', [], 'Save the note')],
             ['keys' => [['mod', 'alt', 'S']], 'label' => t_h('keyboard_shortcuts.snapshot', [], 'Save a revision of the note')],
@@ -76,6 +78,8 @@ $pzShortcutGroups = [
             ['keys' => [['mod', 'E']], 'label' => t_h('keyboard_shortcuts.markdown_view_toggle', [], 'Switch a note between edit and preview')],
             ['keys' => [['alt', '↑'], ['alt', '↓']], 'label' => t_h('keyboard_shortcuts.note_nav', [], 'Previous or next note in the folder')],
             ['keys' => [['Ctrl', '↑'], ['Ctrl', '↓']], 'label' => t_h('keyboard_shortcuts.note_scroll', [], 'Scroll the note up or down')],
+            ['keys' => [['alt', 'PgUp'], ['alt', 'PgDn']], 'label' => t_h('keyboard_shortcuts.tab_switch', [], 'Previous or next tab')],
+            ['keys' => [['alt', 'W']], 'label' => t_h('keyboard_shortcuts.tab_close', [], 'Close the tab')],
             ['keys' => [['Esc']], 'label' => t_h('keyboard_shortcuts.close', [], 'Close a menu, panel or window')],
             ['keys' => [['F11']], 'label' => t_h('keyboard_shortcuts.focus_mode', [], 'Turn focus mode on or off')],
         ],
@@ -95,6 +99,7 @@ $pzShortcutGroups = [
             ['keys' => [[':']], 'label' => t_h('keyboard_shortcuts.emoji', [], 'Insert an emoji by its name')],
             ['keys' => [['Tab'], ['Shift', 'Tab']], 'label' => t_h('keyboard_shortcuts.indent', [], 'Indent or outdent a list item')],
             ['keys' => [['mod', 'Shift', '↑'], ['mod', 'Shift', '↓']], 'label' => t_h('keyboard_shortcuts.list_item_move', [], 'Move a list item up or down')],
+            ['keys' => [['mod', 'Shift', 'K']], 'label' => t_h('keyboard_shortcuts.delete_line', [], 'Delete the line')],
             ['keys' => [['mod', 'Enter']], 'label' => t_h('keyboard_shortcuts.checklist_toggle', [], 'Check or uncheck a checklist item')],
             ['keys' => [['mod', 'Enter']], 'label' => t_h('keyboard_shortcuts.note_reference_open', [], 'On a [[note link]]: open the note, or create it')],
         ],
@@ -108,6 +113,7 @@ $pzShortcutGroups = [
             ['keys' => [['←']], 'label' => t_h('keyboard_shortcuts.tree_close_folder', [], 'Close a folder, or go up to the one holding the row')],
             ['keys' => [['Enter']], 'label' => t_h('keyboard_shortcuts.tree_rename', [], 'Rename the note or folder')],
             ['keys' => [['Space']], 'label' => t_h('keyboard_shortcuts.tree_open', [], 'Open the note, or open and close the folder')],
+            ['keys' => [['mod', 'Enter']], 'label' => t_h('keyboard_shortcuts.tree_open_new_tab', [], 'Open the note in a new tab, or the Kanban board of the folder')],
             ['keys' => [['mod', 'Z']], 'label' => t_h('keyboard_shortcuts.tree_undo', [], 'Undo the last change')],
             ['keys' => [['mod', 'Shift', 'Z'], ['mod', 'Y']], 'label' => t_h('keyboard_shortcuts.tree_redo', [], 'Redo')],
             ['keys' => [['mod', 'Click']], 'label' => t_h('keyboard_shortcuts.tree_select_toggle', [], 'Add a note or folder to the selection, or remove it')],

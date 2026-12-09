@@ -1275,7 +1275,13 @@ function offerDraftRecovery(noteId, draft, kind) {
     // js/live-refresh.js is always loaded with this file; when the banner
     // cannot be shown (no note card) the draft simply stays stored
     if (typeof window.liveRefreshShowDraftBanner === 'function') {
-        window.liveRefreshShowDraftBanner(noteId, { kind: kind, onRestore: restore, onDiscard: discard });
+        window.liveRefreshShowDraftBanner(noteId, {
+            kind: kind,
+            onRestore: restore,
+            onDiscard: discard,
+            // Compared with the saved version by "Show differences"
+            draftContent: typeof draft.content === 'string' ? draft.content : undefined
+        });
     }
 }
 
