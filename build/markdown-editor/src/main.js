@@ -36,6 +36,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, highligh
 import { tags as syntaxTags } from '@lezer/highlight'
 import './selection-inset.js'
 import { armPendingFormat, dropPendingFormat, insertTabSpacesInText, swallowShiftTabInText, clearSpanChanges, leavePendingSpace, isFormatActiveAt, findInlineFormatEnd, findInlineFormatExit, findUntypedPair, wrapSelectionChanges, leaveInlineFormat, livePreview, stepCaretPastHiddenStart, refreshLivePreviewEffect, sourceLinkClicks, getEditingTableRange, getTableCellAt, getTableCellAtSelection, getTableCellTarget, getTableBlockElement, finishTableCellEdit, formatEditingTableCell, focusTableCell, moveTableCell, insertTableLineBreak, openNoteReferenceAtCaret } from './live-preview.js'
+import { copyKeepsLinks } from './copy-links.js'
 
 const instances = new WeakMap()
 let lastActiveHost = null
@@ -1224,8 +1225,10 @@ function createReadOnlyExtensions(readOnly) {
 
 // Live rendering (./live-preview.js) is off in the split view, whose preview
 // pane already shows the result: the caller turns it on and off as modes change.
+// (./copy-links.js: in the Rich text view, copying the text of a link keeps
+// the link)
 function createLivePreviewExtensions(enabled) {
-  return enabled ? livePreview : []
+  return enabled ? [livePreview, copyKeepsLinks] : []
 }
 
 function isDarkThemeActive() {
