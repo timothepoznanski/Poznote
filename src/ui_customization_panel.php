@@ -78,7 +78,7 @@ $pzShortcutGroups = [
             ['keys' => [['mod', 'E']], 'label' => t_h('keyboard_shortcuts.markdown_view_toggle', [], 'Switch a note between edit and preview')],
             ['keys' => [['alt', '↑'], ['alt', '↓']], 'label' => t_h('keyboard_shortcuts.note_nav', [], 'Previous or next note in the folder')],
             ['keys' => [['Ctrl', '↑'], ['Ctrl', '↓']], 'label' => t_h('keyboard_shortcuts.note_scroll', [], 'Scroll the note up or down')],
-            ['keys' => [['alt', 'PgUp'], ['alt', 'PgDn']], 'label' => t_h('keyboard_shortcuts.tab_switch', [], 'Previous or next tab')],
+            ['keys' => [['alt', 'PgUp'], ['alt', 'PgDn'], ['alt', 'J'], ['alt', 'K']], 'label' => t_h('keyboard_shortcuts.tab_switch', [], 'Previous or next tab')],
             ['keys' => [['alt', 'W']], 'label' => t_h('keyboard_shortcuts.tab_close', [], 'Close the tab')],
             ['keys' => [['Esc']], 'label' => t_h('keyboard_shortcuts.close', [], 'Close a menu, panel or window')],
             ['keys' => [['F11']], 'label' => t_h('keyboard_shortcuts.focus_mode', [], 'Turn focus mode on or off')],
