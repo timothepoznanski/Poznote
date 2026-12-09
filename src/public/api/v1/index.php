@@ -111,6 +111,15 @@ if ($isPublicApiEndpoint) {
     requireApiAuth();
 }
 
+// A call carried by the session cookie alone: refused from another origin
+// when it changes something, and behind the settings password where the
+// matching page is (GHSA-wgwc-mvq9-rmfh, lib/api-step-up.php).
+require_once __DIR__ . '/../../../lib/api-step-up.php';
+poznoteRejectCrossSiteSessionWrite();
+if (poznoteApiRouteNeedsSettingsUnlock((string)$_SERVER['REQUEST_METHOD'], (string)$uri)) {
+    poznoteRequireSettingsUnlockForSession();
+}
+
 // Now load db_connect.php AFTER session is set up with user_id
 // This ensures the correct user database is used
 require_once __DIR__ . '/../../../db_connect.php';

@@ -88,6 +88,8 @@ For OIDC Bearer JWT requests, data endpoints default to the profile linked to th
 
 By default, the accepted JWT `aud` claim is the configured OIDC Client ID. If your identity provider issues API access tokens with a dedicated audience, set **API JWT audience** in `Settings > Admin Tools > OIDC / SSO`. Multiple accepted audiences can be separated with commas.
 
+**Calls made with the browser session.** The web interface calls the API with its session cookie. Such a call, with no credential of its own, has two more rules. A call that changes something (anything but `GET`, `HEAD` and `OPTIONS`) is refused with `403` and `"code": "cross_site_request"` when the browser says it comes from another origin (`Sec-Fetch-Site` other than `same-origin`, or an `Origin` that does not match the host). And when `POZNOTE_SETTINGS_PASSWORD` is set, the operations behind a page that asks for it also need the settings to be unlocked in that session, otherwise they answer `403` with `"code": "settings_locked"`: everything under `/api/v1/backups` and `/api/v1/admin`, `DELETE /api/v1/workspaces/{name}`, `/api/v1/workspaces/{name}/shares`, `PUT /api/v1/git-sync/config`, `POST /api/v1/users/me/app-passwords` and writing an instance-wide setting with `PUT /api/v1/settings/{key}`. Neither rule applies to a request that brings its own credential (Basic, app password, OIDC Bearer, MCP token).
+
 ### Authentication Levels
 
 | Level | Description | Used by |

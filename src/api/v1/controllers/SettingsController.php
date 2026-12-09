@@ -1112,6 +1112,14 @@ class SettingsController {
             // For global settings, use setGlobalSetting function
             if ($this->isGlobalSetting($key)) {
                 $this->requireGlobalSettingsWriteAdmin();
+                // Instance settings are changed from the Settings pages only,
+                // so a call carried by the session asks for the same unlock
+                // (GHSA-wgwc-mvq9-rmfh). Account settings do not: the app
+                // writes them from every page (sort order, tree indent...).
+                require_once dirname(__DIR__, 3) . '/lib/api-step-up.php';
+                if (poznoteSessionSettingsLocked()) {
+                    throw new RuntimeException('Settings authentication required', 403);
+                }
                 require_once dirname(__DIR__, 3) . '/users/db_master.php';
                 if ($key === 'login_disabled_user_ids') {
                     // Only active accounts can be ticked: an unknown id is
