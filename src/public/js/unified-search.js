@@ -1530,6 +1530,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const panel = document.getElementById('search-help');
         if (!panel) return;
         panel.hidden = !panel.hidden;
+        // Ctrl+O is Cmd+O on a Mac (js/keyboard-shortcuts.js)
+        if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || '')) {
+            panel.querySelectorAll('kbd[data-key="mod"]').forEach(function (kbd) { kbd.textContent = '⌘'; });
+        }
         toggle.classList.toggle('active', !panel.hidden);
         toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
     });

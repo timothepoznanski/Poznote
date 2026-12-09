@@ -1115,7 +1115,8 @@
       "key_enter": "Eingabe",
       "key_shift": "Umschalt",
       "navigate_next": "Erneut gedrückt: nächster Treffer, danach die nächste Notiz",
-      "navigate_previous": "Vorheriger Treffer in der Notiz"
+      "navigate_previous": "Vorheriger Treffer in der Notiz",
+      "quick_open": "Eine Notiz oder einen Ordner über den Namen finden, ohne die geöffnete Notiz zu verlassen"
     }
   },
   "autosave": {

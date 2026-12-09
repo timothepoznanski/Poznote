@@ -3173,7 +3173,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "Nog eens indrukken: volgende overeenkomst, daarna de volgende notitie",
-      "navigate_previous": "Vorige overeenkomst in de notitie"
+      "navigate_previous": "Vorige overeenkomst in de notitie",
+      "quick_open": "Een notitie of map vinden op naam, zonder de geopende notitie te verlaten"
     }
   },
   "icon_names": {

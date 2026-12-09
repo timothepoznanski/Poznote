@@ -1115,7 +1115,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "Premido de novo: resultado seguinte e depois a nota seguinte",
-      "navigate_previous": "Resultado anterior na nota"
+      "navigate_previous": "Resultado anterior na nota",
+      "quick_open": "Encontrar uma nota ou pasta pelo nome, sem sair da nota aberta"
     }
   },
   "autosave": {

@@ -1115,7 +1115,8 @@
       "key_enter": "Entrée",
       "key_shift": "Maj",
       "navigate_next": "Appuyé à nouveau : résultat suivant, puis la note suivante",
-      "navigate_previous": "Résultat précédent dans la note"
+      "navigate_previous": "Résultat précédent dans la note",
+      "quick_open": "Trouver une note ou un dossier par son nom, sans quitter la note ouverte"
     }
   },
   "autosave": {

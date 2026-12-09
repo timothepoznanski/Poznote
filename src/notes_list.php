@@ -223,6 +223,8 @@ $search_combined_value = ($search_in_notes_value === '1' && $search_in_tags_valu
                     <dd><?php echo t_h('search.help.tags', [], 'With the tag icon on: notes that have all these tags'); ?></dd>
                     <dt><i class="lucide lucide-file-alt" aria-hidden="true"></i><i class="lucide lucide-tag" aria-hidden="true"></i></dt>
                     <dd><?php echo t_h('search.help.both', [], 'With both icons on: notes whose text or tags match'); ?></dd>
+                    <dt><kbd data-key="mod">Ctrl</kbd>+<kbd>O</kbd></dt>
+                    <dd><?php echo t_h('search.help.quick_open', [], 'Find a note or folder by its name, without leaving the open note'); ?></dd>
                 </dl>
             </div>
             <input type="hidden" id="search-notes-hidden" name="search" value="<?php echo htmlspecialchars($search ?? '', ENT_QUOTES); ?>">

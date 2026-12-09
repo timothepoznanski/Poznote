@@ -1115,7 +1115,8 @@
       "key_enter": "Intro",
       "key_shift": "Mayús",
       "navigate_next": "Pulsado de nuevo: coincidencia siguiente y luego la nota siguiente",
-      "navigate_previous": "Coincidencia anterior en la nota"
+      "navigate_previous": "Coincidencia anterior en la nota",
+      "quick_open": "Encontrar una nota o carpeta por su nombre, sin salir de la nota abierta"
     }
   },
   "autosave": {
