@@ -49,6 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../../../config.php';
 require_once __DIR__ . '/../../../auth.php';
 
+// Every route, public share routes included: those never call
+// isAuthenticated() but trust the session for a share restricted to some
+// users or unlocked with its password (GHSA-62qj-5jvq-4xfv).
+require_once __DIR__ . '/../../../lib/cross-site-guard.php';
+if (poznoteIsCrossSiteWriteRefused($_SERVER, hasApiAuthCredentials())) {
+    poznoteRefuseCrossSiteWrite($_SERVER);
+}
+
 // Check if this is an admin/user endpoint that doesn't need X-User-ID
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $isAdminEndpoint = strpos($uri, '/api/v1/admin') !== false;

@@ -721,6 +721,17 @@ function purgeLegacyPublicWorkspaceSession(): void {
 }
 
 function isAuthenticated() {
+    // A page of another origin must not act through the browser's session
+    // (cookie, remember-me, "Open without login"): GHSA-62qj-5jvq-4xfv.
+    static $crossSiteChecked = false;
+    if (!$crossSiteChecked) {
+        $crossSiteChecked = true;
+        require_once __DIR__ . '/lib/cross-site-guard.php';
+        if (poznoteIsCrossSiteWriteRefused($_SERVER, hasApiAuthCredentials())) {
+            poznoteRefuseCrossSiteWrite($_SERVER);
+        }
+    }
+
     purgeLegacyPublicWorkspaceSession();
 
     // A session opened without a password lasts as long as its account stays
