@@ -3728,6 +3728,8 @@ function followLink(href) {
     window.navigateToFolder(folder[1])
     return
   }
+  // A draw.io attachment: the diagram viewer (js/drawio-preview.js)
+  if (typeof window.poznoteFollowAttachmentLink === 'function' && window.poznoteFollowAttachmentLink(href)) return
   window.open(href, '_blank', 'noopener')
 }
 

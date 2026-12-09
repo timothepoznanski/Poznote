@@ -252,6 +252,8 @@
     // ------------------------------------------------------------------
 
     function openAttachment(target) {
+        if (typeof window.poznoteOpenAttachmentInDrawioViewer === 'function' &&
+            window.poznoteOpenAttachmentInDrawioViewer(target.noteId, target.attachmentId, target.filename)) return;
         window.open(attachmentUrl(target, false), '_blank', 'noopener');
     }
 

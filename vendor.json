@@ -456,6 +456,42 @@
         "image_decoders/"
       ],
       "notes": "ES module build. Saved with a .js extension (bytes unchanged) because nginx's mime.types does not map .mjs, and a module script or module worker served as application/octet-stream is refused. Only the first page of a PDF is drawn, as a thumbnail; cMaps, standard fonts and the wasm image decoders are not vendored, so a PDF that needs them still renders, with system fonts in place of non-embedded ones and without JPEG 2000 / JBIG2 images."
+    },
+    {
+      "id": "drawio",
+      "version": "32.8.3",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/jgraph/drawio",
+      "files": [
+        {
+          "path": "src/public/js/drawio/viewer-static.min.js",
+          "url": "https://cdn.jsdelivr.net/gh/jgraph/drawio@v32.8.3/src/main/webapp/js/viewer-static.min.js",
+          "sha256": "8fbdeefb7db580854ccb0815ad102e4d4e4c21cb00114dbd21d62e402663228c"
+        },
+        {
+          "path": "src/public/js/drawio/stencils.min.js",
+          "url": "https://cdn.jsdelivr.net/gh/jgraph/drawio@v32.8.3/src/main/webapp/js/stencils.min.js",
+          "sha256": "d36f8cd1c7e59f884446fa1d9f65b684b705b926e96210d4555b628c03c6b376"
+        },
+        {
+          "path": "src/public/js/drawio/img/lib/",
+          "url": "https://github.com/jgraph/drawio/tree/v32.8.3/src/main/webapp/img/lib",
+          "sha256": null,
+          "note": "1918 SVG and PNG shape images (Azure, IBM, SAP, Atlassian...) that diagram styles name as img/lib/...; the viewer prefixes them with DRAWIO_BASE_URL (js/drawio/sandbox.js). Copied whole from the tag, scanned for scripts and event handlers (none). sha256 of `tar -C src/main/webapp/img -cf - lib` at the tag: 81b26a1d69d40377f7f56e21f822c64e77c3c1676ac11b01548ae3982da37ddd (tar ordering dependent, informative only)."
+        },
+        {
+          "path": "src/public/js/drawio/LICENSE",
+          "url": "https://cdn.jsdelivr.net/gh/jgraph/drawio@v32.8.3/LICENSE",
+          "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+        }
+      ],
+      "vendored": "2026-12-09",
+      "updated": "2026-12-09",
+      "verified": "2026-12-09",
+      "loaded_by": [
+        "src/public/drawio_sandbox.php (the sandboxed frame js/drawio-preview.js opens to draw .drawio attachments; stencils.min.js is added by js/drawio/sandbox.js only when a diagram uses a shape library)"
+      ],
+      "notes": "The draw.io static viewer (mxGraph plus draw.io's shapes) and the bundle of its stencil sets, used read-only. Never loaded into an app page: it runs in an <iframe sandbox=\"allow-scripts\"> with a CSP that blocks all network access, and gets the diagram's XML by postMessage (discussion #1849). The viewer disables eval of diagram styles itself (mxGraphView/mxStencil/mxObjectCodec allowEval false). Not vendored: MathJax and web fonts, so math labels show as typed and Google fonts fall back to the system ones; a picture a diagram links from the web is not loaded either (the frame's CSP)."
     }
   ]
 }

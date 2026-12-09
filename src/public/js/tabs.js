@@ -2106,6 +2106,85 @@
         }
     }
 
+    /**
+     * Drops the tabs whose note no longer exists in this workspace (deleted,
+     * emptied from the trash, in the trash, moved to another workspace) or
+     * whose folder is gone, and refreshes the titles of the others. The tabs
+     * are kept in the browser, and a note deleted while another workspace was
+     * open, or a trash emptied, never reached them. Asked once the stored
+     * tabs are back (page load, workspace switch).
+     */
+    function _pruneStaleTabs() {
+        var workspace = _getWorkspace();
+        var noteIds = {};
+        var folderIds = {};
+        // Server ids only: a note written offline has a temporary one until
+        // it reaches the server (renameNote), and must keep its tab
+        tabs.forEach(function (tab) {
+            if (_isKanbanTab(tab) && /^\d+$/.test(tab.folderId)) folderIds[tab.folderId] = true;
+            else if (_isNoteTab(tab) && /^\d+$/.test(tab.noteId)) noteIds[tab.noteId] = true;
+        });
+        var notesAsked = Object.keys(noteIds);
+        var foldersAsked = Object.keys(folderIds);
+        if (!notesAsked.length && !foldersAsked.length) return;
+
+        var url = '/api/v1/notes/tab-check?notes=' + encodeURIComponent(notesAsked.join(',')) +
+            '&folders=' + encodeURIComponent(foldersAsked.join(','));
+        if (workspace && workspace !== 'default') url += '&workspace=' + encodeURIComponent(workspace);
+
+        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) {
+                // Another workspace by now: these answers are not about its tabs
+                if (!data || !data.notes || !data.folders || _getWorkspace() !== workspace) return;
+
+                // Only the tabs that were asked about: one opened meanwhile is
+                // left alone
+                var isStale = function (tab) {
+                    if (_isKanbanTab(tab)) return !!folderIds[tab.folderId] && !Object.prototype.hasOwnProperty.call(data.folders, tab.folderId);
+                    if (!_isNoteTab(tab) || !noteIds[tab.noteId]) return false;
+                    return !Object.prototype.hasOwnProperty.call(data.notes, tab.noteId);
+                };
+
+                var changed = false;
+                tabs.forEach(function (tab) {
+                    var fresh = null;
+                    if (_isKanbanTab(tab) && Object.prototype.hasOwnProperty.call(data.folders, tab.folderId)) {
+                        fresh = _formatKanbanTitle(tab.folderId, data.folders[tab.folderId]);
+                    } else if (_isNoteTab(tab) && Object.prototype.hasOwnProperty.call(data.notes, tab.noteId)) {
+                        // An untitled note keeps the title the page gives it
+                        fresh = data.notes[tab.noteId] || null;
+                    }
+                    if (fresh && fresh !== tab.title) {
+                        tab.title = fresh;
+                        changed = true;
+                    }
+                });
+
+                var activeStale = false;
+                for (var i = tabs.length - 1; i >= 0; i--) {
+                    if (!isStale(tabs[i])) continue;
+                    if (tabs[i].id === activeTabId) {
+                        activeStale = true;
+                        continue;
+                    }
+                    delete _scrollPositions[tabs[i].id];
+                    tabs.splice(i, 1);
+                    changed = true;
+                }
+
+                if (activeStale) {
+                    // Through closeTab, so the pane moves to the neighbour (or
+                    // empties) as it does when the user closes the tab
+                    closeTab(activeTabId, true);
+                } else if (changed) {
+                    _saveToStorage();
+                    render();
+                }
+            })
+            .catch(function () { /* offline or refused: the tabs stay as they are */ });
+    }
+
     function _restoreTabs() {
         hasInitialized = true;
 
@@ -2249,6 +2328,7 @@
 
             _saveToStorage();
             render();
+            _pruneStaleTabs();
 
             if (paneFollowsTabs && !currentNoteId && !currentKanbanFolderId && !_isSearchFilteringActive()) {
                 var activeTabToRestore = _findTabById(activeTabId);
@@ -2408,6 +2488,7 @@
 
         // Re-render with new workspace's tabs (or empty if none stored)
         render();
+        _pruneStaleTabs();
 
         // Refresh calendar for new workspace
         if (window.miniCalendar && typeof window.miniCalendar.refresh === 'function') {

@@ -61,6 +61,7 @@ const NO_GATE = [
     'dark_mode_css.php'  => 'concatenates the dark theme stylesheets, reads no database',
     'i18n_js.php'        => 'the shipped interface dictionary of one language as a script, the same for everyone; reads the i18n JSON files, no database, no session',
     'offline.php'        => 'the offline page shell the service worker stores; static interface text only, every note comes from the browser',
+    'drawio_sandbox.php' => 'the sandboxed frame that draws draw.io diagrams: static markup and script tags, no database, no session; the diagram comes from the page by postMessage',
     'pwa/manifest.php'   => 'the web app manifest with the custom logo as its icons (lib/branding.php); the login page links it, it reads one shipped file and the logo file dates, no database',
 
     // OAuth for chat apps signing in to the MCP server (#1681, src/lib/oauth-server.php).

@@ -342,6 +342,7 @@
       "delete": "Löschen",
       "open_attachments": "Anhänge öffnen",
       "download": "Herunterladen {{filename}}",
+      "open": "{{filename}} öffnen",
       "copy_link": "Link kopieren",
       "move": "In eine andere Notiz verschieben"
     },
@@ -6381,5 +6382,13 @@
     "public_unavailable": "Eingebetteter Inhalt, der auf dieser Seite nicht verfügbar ist",
     "delete": "Diese eingebettete Notiz aus der Notiz entfernen",
     "visibility": "Sichtbarkeit der Elemente"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Vorherige Seite",
+      "next_page": "Nächste Seite",
+      "failed": "Dieses Diagramm konnte nicht gelesen werden.",
+      "not_found": "Diagramm nicht gefunden"
+    }
   }
 }

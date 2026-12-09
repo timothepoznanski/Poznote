@@ -1162,12 +1162,21 @@
             case 'navigate-tags':
                 window.location = 'list_tags.php?workspace=' + encodeURIComponent(window.selectedWorkspace || '');
                 break;
-            case 'download-attachment':
+            case 'download-attachment': {
+                const attachmentId = target.dataset.attachmentId;
+                // A draw.io diagram opens in the viewer rather than downloading.
+                // The link's href="#" must not be followed: that navigation
+                // fires the popstate the viewer reads as Back, closing it.
+                if (typeof window.poznoteOpenAttachmentInDrawioViewer === 'function' &&
+                    window.poznoteOpenAttachmentInDrawioViewer(noteId, attachmentId, target.textContent)) {
+                    e.preventDefault();
+                    break;
+                }
                 if (typeof downloadAttachment === 'function') {
-                    const attachmentId = target.dataset.attachmentId;
                     downloadAttachment(attachmentId, noteId);
                 }
                 break;
+            }
             case 'open-kanban-view': {
                 e.preventDefault();
                 e.stopImmediatePropagation();

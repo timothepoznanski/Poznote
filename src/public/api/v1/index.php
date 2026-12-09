@@ -297,6 +297,10 @@ $offlineController = new OfflineController($con, $notesController);
 // ======================
 
 // Resolve a note reference (must come before /notes/{id})
+$router->get('/notes/tab-check', function($params) use ($notesController) {
+    $notesController->checkTabs();
+});
+
 $router->get('/notes/resolve', function($params) use ($notesController) {
     $notesController->resolveReference();
 });

@@ -91,6 +91,7 @@ function poznoteGetIndexJsGroups(): array {
         'js/attachments-row-scroll.js',
         'js/table-sticky-header.js',
         'js/pdf-preview.js',
+        'js/drawio-preview.js',
         'js/attachment-card-download.js',
         'js/tags-modal.js',
         'js/events-utils.js',

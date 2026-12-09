@@ -12,7 +12,9 @@
     "src/public/js/color-palette.js": "browser copy of src/lib/color-palette.php, same reason",
     "src/public/js/graph.js": "categorical palette for graph nodes: data, not chrome",
     "src/public/js/public-note.js": "theme config handed to mermaid, a third-party renderer",
-    "src/public/js/theme-init.js": "flash-prevention palette: it runs in <head> before any stylesheet, so it cannot read a token. Mirrors the named themes in css/tokens.css"
+    "src/public/js/theme-init.js": "flash-prevention palette: it runs in <head> before any stylesheet, so it cannot read a token. Mirrors the named themes in css/tokens.css",
+    "src/public/drawio_sandbox.php": "the sandboxed frame of the draw.io viewer: an opaque origin that loads no Poznote stylesheet, so it cannot read a token; the white is the diagram's sheet, the same in every theme",
+    "src/public/js/drawio/sandbox.js": "runs in that same frame; hands the draw.io viewer the white of the sheet it exports"
   },
   "_comment_carrier": "Generic dark rules allowed to keep the carrier's weight. A generic rule names no class or id of its own, so written plainly it outweighs any page rule that does. Each entry says why it is allowed to stay.",
   "carrier_weight_allow": {}

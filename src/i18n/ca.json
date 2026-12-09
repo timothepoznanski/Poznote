@@ -799,6 +799,7 @@
       "delete": "Suprimeix",
       "open_attachments": "Obre els fitxers adjunts",
       "download": "Baixa {{filename}}",
+      "open": "Obre {{filename}}",
       "copy_link": "Copia l'enllaç",
       "move": "Mou a una altra nota"
     },
@@ -6226,5 +6227,13 @@
     "public_unavailable": "Contingut incrustat no disponible en aquesta pàgina",
     "delete": "Treu aquesta nota incrustada de la nota",
     "visibility": "Visibilitat dels elements"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Pàgina anterior",
+      "next_page": "Pàgina següent",
+      "failed": "No s'ha pogut llegir aquest diagrama.",
+      "not_found": "No s'ha trobat el diagrama"
+    }
   }
 }

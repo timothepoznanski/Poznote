@@ -86,6 +86,12 @@ function poznoteAttachmentPreviewKind(array $attachment) {
     if (poznoteAttachmentIsImage($attachment)) {
         return 'image';
     }
+    // A draw.io diagram (discussion #1849): read by the extension alone, the
+    // stored type of an XML file is whatever finfo saw (text/xml, text/plain).
+    // A .drawio.svg or .drawio.png is an image and stays one.
+    if (in_array($extension, ['drawio', 'dio'], true)) {
+        return 'drawio';
+    }
     if ($mimeType === 'application/pdf' || $extension === 'pdf') {
         return 'pdf';
     }
@@ -473,6 +479,9 @@ function poznoteRenderAttachmentPreviews($noteId, $attachments, $workspace = '',
             case 'audio':
                 $iconClass = 'lucide lucide-music';
                 break;
+            case 'drawio':
+                $iconClass = 'lucide lucide-network';
+                break;
             default:
                 $iconClass = 'lucide lucide-file-text';
                 break;
@@ -487,6 +496,13 @@ function poznoteRenderAttachmentPreviews($noteId, $attachments, $workspace = '',
             // The first page, drawn as an image by js/pdf-preview.js; the file icon until then
             $mediaHtml = '<a class="note-attachment-preview-media note-attachment-preview-pdf-page" href="' . $safeFileUrl . '" target="_blank" rel="noopener noreferrer" data-pdf-src="' . $safeFileUrl . '" title="' . $safeFilename . '">'
                 . '<i class="lucide lucide-file-text" aria-hidden="true"></i>'
+                . '</a>';
+        } elseif ($kind === 'drawio') {
+            // The first page, drawn as an image by js/drawio-preview.js, which
+            // opens the whole diagram on a click; the link downloads the file
+            // where that script does not run
+            $mediaHtml = '<a class="note-attachment-preview-media note-attachment-preview-drawio-page" href="' . $safeDownloadUrl . '" data-drawio-src="' . $safeFileUrl . '" data-drawio-name="' . $safeFilename . '" title="' . $safeFilename . '">'
+                . '<i class="lucide lucide-network" aria-hidden="true"></i>'
                 . '</a>';
         } elseif ($kind === 'video') {
             $mediaHtml = '<div class="note-attachment-preview-media"><video controls preload="metadata" playsinline src="' . $safeFileUrl . '"></video></div>';

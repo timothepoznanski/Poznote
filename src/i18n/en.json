@@ -799,6 +799,7 @@
       "delete": "Delete",
       "open_attachments": "Open attachments",
       "download": "Download {{filename}}",
+      "open": "Open {{filename}}",
       "copy_link": "Copy link",
       "move": "Move to another note"
     },
@@ -6226,5 +6227,13 @@
     "public_unavailable": "Embedded content that is not available on this page",
     "delete": "Remove this embed from the note",
     "visibility": "Element visibility"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Previous page",
+      "next_page": "Next page",
+      "failed": "This diagram could not be read.",
+      "not_found": "Diagram not found"
+    }
   }
 }

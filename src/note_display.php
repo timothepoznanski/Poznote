@@ -615,7 +615,7 @@
 
                                 $link_style = $is_inline_image ? ' style="display: none;"' : '';
                                 $link_attr = $is_inline_image ? ' data-is-inline-image="true"' : '';
-                                $attachment_links[] = '<a href="#" class="attachment-link"' . $link_attr . $link_style . ' data-action="download-attachment" data-attachment-id="'.$attachment['id'].'" data-note-id="'.$row['id'].'" title="'.t_h('attachments.actions.download', ['filename' => $original_filename], 'Download {{filename}}').'">'.$safe_filename.'</a>';
+                                $attachment_links[] = '<a href="#" class="attachment-link"' . $link_attr . $link_style . ' data-action="download-attachment" data-attachment-id="'.$attachment['id'].'" data-note-id="'.$row['id'].'" title="'.(preg_match('/\\.(?:drawio|dio)$/i', $original_filename) ? t_h('attachments.actions.open', ['filename' => $original_filename], 'Open {{filename}}') : t_h('attachments.actions.download', ['filename' => $original_filename], 'Download {{filename}}')).'">'.$safe_filename.'</a>';
                                 if (!$is_inline_image) $visible_links_count++;
                             }
                         }

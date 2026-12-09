@@ -504,6 +504,43 @@ figure.note-attachment-preview .note-attachment-preview-pdf-page > img.note-atta
     content-visibility: visible;
 }
 
+/* A draw.io diagram (discussion #1849): its first page, drawn as an SVG by
+   js/drawio-preview.js, whole and centred on a white sheet like the PDF
+   pages; the icon until it is drawn, and for a file it cannot read. A click
+   opens the diagram in the viewer. */
+.note-attachment-preview-drawio-page {
+    cursor: zoom-in;
+}
+
+.note-attachment-preview-drawio-page[data-drawio-state="ready"] {
+    background: var(--pz-diagram-sheet);
+}
+
+.note-attachment-preview-drawio-page:not([data-drawio-state="ready"]) {
+    color: var(--pz-text-subtle);
+}
+
+.note-attachment-preview-drawio-page > i {
+    width: 32px;
+    height: 32px;
+}
+
+figure.note-attachment-preview .note-attachment-preview-drawio-page > img.note-attachment-preview-drawio-image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 6px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    object-fit: contain;
+    content-visibility: visible;
+}
+
 /* The audio frame: weighed to beat the iframe rules of a note and of a
    Markdown preview (`.noteentry iframe`, `.cm-live-media iframe`) */
 figure.note-attachment-preview > iframe.note-attachment-preview-audio-frame {

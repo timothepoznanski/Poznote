@@ -799,6 +799,7 @@
       "delete": "削除",
       "open_attachments": "添付ファイルを開く",
       "download": "{{filename}}をダウンロード",
+      "open": "{{filename}} を開く",
       "copy_link": "リンクをコピー",
       "move": "別のノートに移動"
     },
@@ -6226,5 +6227,13 @@
     "public_unavailable": "このページでは利用できない埋め込みコンテンツ",
     "delete": "この埋め込みをノートから削除",
     "visibility": "要素の表示"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "前のページ",
+      "next_page": "次のページ",
+      "failed": "この図を読み込めませんでした。",
+      "not_found": "図が見つかりません"
+    }
   }
 }

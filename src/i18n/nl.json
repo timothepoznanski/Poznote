@@ -799,6 +799,7 @@
       "delete": "Verwijderen",
       "open_attachments": "Bijlagen openen",
       "download": "{{filename}} downloaden",
+      "open": "{{filename}} openen",
       "copy_link": "Link kopiëren",
       "move": "Naar een andere notitie verplaatsen"
     },
@@ -6226,5 +6227,13 @@
     "public_unavailable": "Ingesloten inhoud die op deze pagina niet beschikbaar is",
     "delete": "Deze ingesloten notitie uit de notitie verwijderen",
     "visibility": "Zichtbaarheid van elementen"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Vorige pagina",
+      "next_page": "Volgende pagina",
+      "failed": "Dit diagram kon niet worden gelezen.",
+      "not_found": "Diagram niet gevonden"
+    }
   }
 }

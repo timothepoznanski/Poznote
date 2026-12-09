@@ -342,6 +342,7 @@
       "delete": "Excluir",
       "open_attachments": "Abrir anexos",
       "download": "Baixar {{filename}}",
+      "open": "Abrir {{filename}}",
       "copy_link": "Copiar link",
       "move": "Mover para outra nota"
     },
@@ -6382,5 +6383,13 @@
     "public_unavailable": "Conteúdo incorporado não disponível nesta página",
     "delete": "Remover esta nota incorporada da nota",
     "visibility": "Visibilidade dos elementos"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Página anterior",
+      "next_page": "Página seguinte",
+      "failed": "Não foi possível ler este diagrama.",
+      "not_found": "Diagrama não encontrado"
+    }
   }
 }

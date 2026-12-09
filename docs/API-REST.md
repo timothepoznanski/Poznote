@@ -325,6 +325,30 @@ curl -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/notes/123
 ```
 
+### Check Notes and Folders Kept as Tabs
+
+```
+GET /notes/tab-check
+```
+
+Which of the given notes and folders still exist in a workspace, with their current title. The app asks it for the tabs it keeps in the browser, to drop the ones whose note was deleted, put in the trash or moved to another workspace, and whose folder is gone. Read-only.
+
+**Query Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `notes` | string | No | Note ids, comma-separated (200 at most) |
+| `folders` | string | No | Folder ids, comma-separated (200 at most) |
+| `workspace` | string | No | Only notes and folders of this workspace count. A session confined to a shared workspace always gets its own |
+
+**Response:** `{"success": true, "notes": {"12": "Title"}, "folders": {"5": "Folder name"}}`. An id left out of the answer is gone: deleted, in the trash, or in another workspace.
+
+**Example:**
+```bash
+curl -u 'username:password' -H "X-User-ID: 1" \
+  "http://YOUR_SERVER/api/v1/notes/tab-check?workspace=Poznote&notes=12,13&folders=5"
+```
+
 ### Resolve Note by Reference or Path
 
 ```

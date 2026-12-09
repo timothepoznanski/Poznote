@@ -799,6 +799,7 @@
       "delete": "삭제",
       "open_attachments": "첨부 파일 열기",
       "download": "{{filename}} 다운로드",
+      "open": "{{filename}} 열기",
       "copy_link": "링크 복사",
       "move": "다른 노트로 이동"
     },
@@ -6226,5 +6227,13 @@
     "public_unavailable": "이 페이지에서 사용할 수 없는 삽입된 콘텐츠",
     "delete": "이 포함을 노트에서 제거",
     "visibility": "요소 표시"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "이전 페이지",
+      "next_page": "다음 페이지",
+      "failed": "이 다이어그램을 읽을 수 없습니다.",
+      "not_found": "다이어그램을 찾을 수 없습니다"
+    }
   }
 }
