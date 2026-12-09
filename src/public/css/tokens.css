@@ -200,6 +200,9 @@
        stylesheet overrides them. */
     --pz-bg: #ffffff;              /* page, card, menu and modal background */
     --pz-text-inverse: #ffffff;    /* label on an accent, dark or coloured ground */
+    /* The sheet a draw.io diagram is drawn on (js/drawio-preview.js): white in
+       every theme, like the editor's, since the diagram's colours assume it */
+    --pz-diagram-sheet: #ffffff;
     /* Help bubbles (settings cards, view menu): dark in every theme */
     --pz-tooltip-bg: #1f2937;
     --pz-tooltip-text: #f9fafb;

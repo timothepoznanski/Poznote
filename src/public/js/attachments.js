@@ -524,10 +524,12 @@ function updateAttachmentCountInMenu(noteId) {
                                 var isInline = isHiddenInsertedImage(att, effectiveNoteContent);
 
                                 var safeFilename = att.original_filename.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-                                var dlTitle = tr('attachments.actions.download', { filename: safeFilename }, 'Download {{filename}}');
+                                var dlTitle = /\.(?:drawio|dio)$/i.test(att.original_filename)
+                                    ? tr('attachments.actions.open', { filename: safeFilename }, 'Open {{filename}}')
+                                    : tr('attachments.actions.download', { filename: safeFilename }, 'Download {{filename}}');
                                 var linkStyle = isInline ? ' style="display: none;"' : '';
                                 var linkAttr = isInline ? ' data-is-inline-image="true"' : '';
-                                attachmentLinks.push('<a href="#" class="attachment-link"' + linkAttr + linkStyle + ' data-attachment-id="' + att.id + '" data-note-id="' + noteId + '" onclick="downloadAttachment(\'' + att.id + '\', \'' + noteId + '\')" title="' + dlTitle + '">' + safeFilename + '</a>');
+                                attachmentLinks.push('<a href="#" class="attachment-link"' + linkAttr + linkStyle + ' data-action="download-attachment" data-attachment-id="' + att.id + '" data-note-id="' + noteId + '" title="' + dlTitle + '">' + safeFilename + '</a>');
                                 if (!isInline) visibleLinksCountForRow++;
                             }
                         }
@@ -611,6 +613,11 @@ function getAttachmentPreviewKind(attachment) {
 
     if (mimeType.indexOf('image/') === 0 || ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'bmp'].indexOf(extension) !== -1) {
         return 'image';
+    }
+    // A draw.io diagram (discussion #1849), by its extension: the stored type
+    // of an XML file says nothing. A .drawio.svg / .drawio.png stays an image.
+    if (extension === 'drawio' || extension === 'dio') {
+        return 'drawio';
     }
     if (mimeType === 'application/pdf' || extension === 'pdf') {
         return 'pdf';
@@ -959,6 +966,7 @@ function buildAttachmentPreviewCard(noteId, attachment) {
     if (kind === 'image') iconClass = 'lucide lucide-file-image';
     else if (kind === 'video') iconClass = 'lucide lucide-file-video';
     else if (kind === 'audio') iconClass = 'lucide lucide-music';
+    else if (kind === 'drawio') iconClass = 'lucide lucide-network';
 
     var mediaHtml = '';
     if (kind === 'image') {
@@ -969,6 +977,12 @@ function buildAttachmentPreviewCard(noteId, attachment) {
         // The first page, drawn as an image by js/pdf-preview.js; the file icon until then
         mediaHtml = '<a class="note-attachment-preview-media note-attachment-preview-pdf-page" href="' + safeFileUrl + '" target="_blank" rel="noopener noreferrer" data-pdf-src="' + safeFileUrl + '" title="' + safeFilename + '">' +
             '<i class="lucide lucide-file-text" aria-hidden="true"></i>' +
+            '</a>';
+    } else if (kind === 'drawio') {
+        // The first page, drawn as an image by js/drawio-preview.js, which
+        // opens the whole diagram on a click
+        mediaHtml = '<a class="note-attachment-preview-media note-attachment-preview-drawio-page" href="' + safeDownloadUrl + '" data-drawio-src="' + safeFileUrl + '" data-drawio-name="' + safeFilename + '" title="' + safeFilename + '">' +
+            '<i class="lucide lucide-network" aria-hidden="true"></i>' +
             '</a>';
     } else if (kind === 'video') {
         mediaHtml = '<div class="note-attachment-preview-media"><video controls preload="metadata" playsinline src="' + safeFileUrl + '"></video></div>';

@@ -616,7 +616,7 @@ Poznote hỗ trợ OpenID Connect (authorization code + PKCE) cho tích hợp đ
 #### Cách hoạt động
 
 1. Trang đăng nhập hiển thị nút `[Provider Name]` khi OIDC được bật.
-2. Người dùng xác thực bằng luồng authorization code của OIDC có bảo vệ bởi PKCE.
+2. Người dùng xác thực bằng luồng authorization code của OIDC có bảo vệ bởi PKCE. Token ký bằng RS256, RS384, RS512, ES256, ES384, ES512 đều được chấp nhận, nên nhà cung cấp ký bằng khóa đường cong elliptic cũng dùng được.
 3. Quyền truy cập có thể được giới hạn bằng các nhóm được phép (allowed groups) và, nếu cần, danh sách người dùng được phép kiểu cũ.
 4. Sau khi xác thực, Poznote liên kết danh tính theo `sub` (`oidc_subject`), rồi mới theo email đã xác minh (email do quản trị viên đặt hoặc đồng bộ từ nhà cung cấp, không phân biệt hoa thường). Hồ sơ sẵn có không bao giờ được liên kết theo tên đăng nhập: để liên kết một hồ sơ ở lần đăng nhập SSO đầu tiên, hãy gán cho nó đúng email mà nhà cung cấp gửi về hoặc dán OIDC subject của nó vào **Settings > Admin Tools > User Management**. Lần đăng nhập đầu tiên bị từ chối sẽ ghi lại giá trị subject vào log để tiện sao chép.
 5. Nếu bật tự động tạo người dùng và không có hồ sơ nào khớp, Poznote sẽ tự tạo mới một hồ sơ. Hồ sơ như vậy **hoàn toàn không có mật khẩu**: nó chưa từng đi qua bước bàn giao thông tin đăng nhập ban đầu khi quản trị viên tạo tài khoản, nên không chấp nhận mật khẩu mặc định. Việc đăng nhập đi qua nhà cung cấp danh tính, hoặc quản trị viên đặt mật khẩu tường minh từ **Settings > Admin Tools > User Management**.

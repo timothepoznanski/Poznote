@@ -799,6 +799,7 @@
       "delete": "Delete",
       "open_attachments": "Open attachments",
       "download": "Download {{filename}}",
+      "open": "Open {{filename}}",
       "copy_link": "Copy link",
       "move": "Move to another note"
     },
@@ -3005,7 +3006,9 @@
       "error_incorrect": "Incorrect password. Please try again.",
       "additional_password_required": "This note requires an additional password. Please enter the next password to continue.",
       "placeholder": "Enter password",
-      "unlock": "Unlock"
+      "unlock": "Unlock",
+      "too_many_attempts_title": "Too many attempts",
+      "too_many_attempts_message": "Too many wrong passwords were entered for this share. Wait 15 minutes, then try again."
     },
     "errors": {
       "token_missing": "Link missing",
@@ -3024,7 +3027,8 @@
       "server_error": "Server error",
       "share_disabled_title": "This share is inaccessible",
       "share_disabled_message": "The owner has made this share inaccessible. Contact the owner or the administrator if you need access again.",
-      "registry_admin_hint": "You are signed in as an administrator. If the owner still lists this share in their account, the shared links registry is out of sync: rebuild the master database from Settings > Admin Tools."
+      "registry_admin_hint": "You are signed in as an administrator. If the owner still lists this share in their account, the shared links registry is out of sync: rebuild the master database from Settings > Admin Tools.",
+      "password_too_short": "The password must be at least {{count}} characters."
     },
     "edit": {
       "button": "Edit",
@@ -3116,7 +3120,10 @@
     "tree_indent_hint": "How far each level of folders and notes is indented in the notes list.",
     "view_options": "View options",
     "customize": "Customize sidebar",
-    "customize_hint": "Choose which elements of the sidebar are shown"
+    "customize_hint": "Choose which elements of the sidebar are shown",
+    "follow_note": "Follow the open note",
+    "unfollow_note": "Stop following the open note",
+    "follow_note_hint": "Open the folders of the note shown and scroll the list to it, whatever opened the note."
   },
   "home": {
     "title": "Dashboard",
@@ -5645,7 +5652,12 @@
     "focus_mode": "Turn focus mode on or off",
     "search_notes": "Search the notes",
     "markdown_view_toggle": "Switch a note between edit and preview",
-    "new_note": "Create a note:"
+    "new_note": "Create a note:",
+    "quick_open": "Open a note or folder by its name",
+    "tab_switch": "Previous or next tab",
+    "tab_close": "Close the tab",
+    "delete_line": "Delete the line",
+    "tree_open_new_tab": "Open the note in a new tab, or the Kanban board of the folder"
   },
   "account_note": {
     "banner": "Note from the account {{account}}, read-only",
@@ -6226,5 +6238,34 @@
     "public_unavailable": "Embedded content that is not available on this page",
     "delete": "Remove this embed from the note",
     "visibility": "Element visibility"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Previous page",
+      "next_page": "Next page",
+      "failed": "This diagram could not be read.",
+      "not_found": "Diagram not found"
+    }
+  },
+  "quick_open": {
+    "title": "Open a note or folder",
+    "placeholder": "Note or folder name…",
+    "loading": "Loading…",
+    "error": "The notes could not be loaded.",
+    "no_results": "No note or folder matches.",
+    "recent": "Recently opened",
+    "folder": "Folder",
+    "untitled": "Untitled",
+    "hint": "↑ ↓ to move · Enter to open · {{mod}}+Enter in a new tab · Esc to close"
+  },
+  "conflict_diff": {
+    "show": "Show differences",
+    "title": "Differences between the two versions",
+    "only_saved": "Only in the saved version",
+    "only_mine": "Only in your version",
+    "identical": "The text is the same in both versions. Only the title or the tags may differ.",
+    "unchanged_line": "1 unchanged line",
+    "unchanged_lines": "{{count}} unchanged lines",
+    "error": "The saved version could not be loaded."
   }
 }

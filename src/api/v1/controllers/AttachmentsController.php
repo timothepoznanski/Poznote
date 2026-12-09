@@ -392,10 +392,14 @@ class AttachmentsController {
             // whoever is signed in, so a session only counts when it is that
             // owner's: anyone else would read the owner's file without the
             // share's password.
+            // That owner is the person signed in, not the account the session
+            // has open: a member of the owner's shared workspace has it open
+            // too (GHSA-j8jx-xf8m-hw29).
             $sharedDataOpen = !empty($_GET['token']) || !empty($_GET['folder_token']);
+            $sessionViewerId = $sharedDataOpen ? poznoteShareViewerUserId() : null;
             $sessionOwnsOpenData = !$sharedDataOpen
-                || (isset($_SESSION['user_id'], $GLOBALS['activeUserId'])
-                    && (int)$_SESSION['user_id'] === (int)$GLOBALS['activeUserId']);
+                || ($sessionViewerId !== null && isset($GLOBALS['activeUserId'])
+                    && $sessionViewerId === (int)$GLOBALS['activeUserId']);
             if (!(function_exists('isAuthenticated') && isAuthenticated())) {
                 // A link to an attachment opened without a session lands on
                 // the login page and comes back here afterwards; the app's
@@ -769,7 +773,7 @@ class AttachmentsController {
             return true;
         }
 
-        $currentUserId = $_SESSION['user_id'] ?? null;
+        $currentUserId = poznoteShareViewerUserId();
         if ($currentUserId === null) {
             return false;
         }

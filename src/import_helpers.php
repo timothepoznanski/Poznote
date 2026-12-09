@@ -1980,19 +1980,33 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
             // Regular image (Obsidian-style or loose images)
             // Get the original filename (basename only, for matching with ![[filename]])
             $originalFilename = basename($fileName);
-            
+
+            // Same rules as the attachments/ and PDF branches above: the
+            // extension does not make the content an image. The type stored
+            // is the one read in the bytes, so an HTML page named evil.png is
+            // a text/html attachment, served as a download, never an inline
+            // image/png (GHSA-h4wr-xhhh-h432).
+            $validation = poznoteValidateAttachmentFile($originalFilename, null, $imageContent);
+            if (!$validation['success']) {
+                continue;
+            }
+            $mimeType = (string)($validation['mime_type'] ?? '');
+            if ($mimeType === '') {
+                $mimeType = 'application/octet-stream';
+            }
+
             // Generate unique filename for storage
             $uniqueFilename = uniqid() . '_' . time() . '.' . $fileExtension;
 
             // Save the image (local disk or S3 bucket)
-            if (poznoteStoreAttachmentContent($imageContent, $uniqueFilename, 'image/' . ($fileExtension === 'jpg' ? 'jpeg' : $fileExtension))) {
+            if (poznoteStoreAttachmentContent($imageContent, $uniqueFilename, $mimeType)) {
                 $storedAttachmentFiles[$uniqueFilename] = true;
                 // Store mapping using lowercase key for case-insensitive matching
                 $importedImages[strtolower($originalFilename)] = [
                     'unique_filename' => $uniqueFilename,
                     'original_filename' => $originalFilename,
                     'file_size' => strlen($imageContent),
-                    'file_type' => 'image/' . ($fileExtension === 'jpg' ? 'jpeg' : $fileExtension)
+                    'file_type' => $mimeType
                 ];
                 $bumpAttachmentUsage(strlen($imageContent));
             }

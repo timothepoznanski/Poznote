@@ -101,6 +101,61 @@
     background: var(--pz-surface);
 }
 
+/* A draw.io diagram (discussion #1849): its first page, drawn by
+   js/drawio-preview.js on the diagram's white sheet; a click opens it in the
+   viewer. The icon until it is drawn, and for a file it cannot read. */
+/* The icon box of a row is 40px wide: it takes the thumbnail's square */
+.attachment-icon:has(> .drawio-thumbnail) {
+    width: auto;
+    background: none;
+}
+
+.drawio-thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    cursor: zoom-in;
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-surface);
+    color: var(--pz-text-subtle);
+    box-shadow: 0 2px 4px rgba(var(--pz-shadow-rgb), 0.1);
+    transition: transform 0.2s ease;
+}
+
+.drawio-thumbnail[data-drawio-state="ready"] {
+    background: var(--pz-diagram-sheet);
+}
+
+.drawio-thumbnail:hover {
+    transform: scale(1.05);
+}
+
+.drawio-thumbnail:focus-visible {
+    outline: 2px solid var(--pz-accent-text);
+    outline-offset: 2px;
+}
+
+.drawio-thumbnail > i {
+    color: inherit;
+    font-size: 22px;
+}
+
+/* Weighed to beat the 48px !important of .attachment-icon img */
+.attachment-icon .drawio-thumbnail > img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding: 4px;
+    box-sizing: border-box;
+    object-fit: contain;
+}
+
 .pdf-thumbnail:hover {
     transform: scale(1.05);
 }

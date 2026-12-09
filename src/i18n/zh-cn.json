@@ -341,6 +341,7 @@
       "delete": "删除",
       "open_attachments": "打开附件",
       "download": "下载 {{filename}}",
+      "open": "打开 {{filename}}",
       "copy_link": "复制链接",
       "move": "移动到其他笔记"
     },
@@ -1060,7 +1061,10 @@
     "tree_indent_hint": "笔记列表中每一级文件夹和笔记的缩进距离。",
     "view_options": "视图选项",
     "customize": "自定义侧边栏",
-    "customize_hint": "选择侧边栏中显示的元素"
+    "customize_hint": "选择侧边栏中显示的元素",
+    "follow_note": "跟随打开的笔记",
+    "unfollow_note": "停止跟随打开的笔记",
+    "follow_note_hint": "展开当前笔记所在的文件夹并将列表滚动到它，无论笔记是如何打开的。"
   },
   "home": {
     "title": "仪表盘",
@@ -3423,7 +3427,9 @@
       "error_incorrect": "密码错误，请重试。",
       "additional_password_required": "此笔记需要额外密码。请输入下一个密码以继续。",
       "placeholder": "输入密码",
-      "unlock": "解锁"
+      "unlock": "解锁",
+      "too_many_attempts_title": "尝试次数过多",
+      "too_many_attempts_message": "此共享输入的错误密码过多。请等待 15 分钟后再试。"
     },
     "errors": {
       "token_missing": "缺少链接",
@@ -3442,7 +3448,8 @@
       "server_error": "服务器错误",
       "share_disabled_title": "此分享不可访问",
       "share_disabled_message": "所有者已将此分享设为不可访问。如果您需要再次访问，请联系所有者或管理员。",
-      "registry_admin_hint": "您当前以管理员身份登录。如果所有者的账户中仍然存在此分享，说明共享链接登记表已不同步：请在“设置 > 管理工具”中重建主数据库。"
+      "registry_admin_hint": "您当前以管理员身份登录。如果所有者的账户中仍然存在此分享，说明共享链接登记表已不同步：请在“设置 > 管理工具”中重建主数据库。",
+      "password_too_short": "密码至少需要 {{count}} 个字符。"
     },
     "edit": {
       "button": "编辑",
@@ -5906,7 +5913,12 @@
     "focus_mode": "开启或关闭专注模式",
     "search_notes": "搜索笔记",
     "markdown_view_toggle": "在编辑和预览之间切换笔记",
-    "new_note": "新建笔记："
+    "new_note": "新建笔记：",
+    "quick_open": "按名称打开笔记或文件夹",
+    "tab_switch": "上一个或下一个标签页",
+    "tab_close": "关闭标签页",
+    "delete_line": "删除该行",
+    "tree_open_new_tab": "在新标签页中打开笔记，或打开文件夹的看板"
   },
   "account_note": {
     "banner": "来自账户 {{account}} 的笔记，只读",
@@ -6478,5 +6490,34 @@
     "public_unavailable": "此页面上不可用的嵌入内容",
     "delete": "从笔记中移除此嵌入",
     "visibility": "元素可见性"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "上一页",
+      "next_page": "下一页",
+      "failed": "无法读取此图表。",
+      "not_found": "未找到图表"
+    }
+  },
+  "quick_open": {
+    "title": "打开笔记或文件夹",
+    "placeholder": "笔记或文件夹名称…",
+    "loading": "加载中…",
+    "error": "无法加载笔记。",
+    "no_results": "没有匹配的笔记或文件夹。",
+    "recent": "最近打开",
+    "folder": "文件夹",
+    "untitled": "无标题",
+    "hint": "↑ ↓ 移动 · Enter 打开 · {{mod}}+Enter 在新标签页中打开 · Esc 关闭"
+  },
+  "conflict_diff": {
+    "show": "显示差异",
+    "title": "两个版本之间的差异",
+    "only_saved": "仅在已保存的版本中",
+    "only_mine": "仅在您的版本中",
+    "identical": "两个版本的文本相同，只有标题或标签可能不同。",
+    "unchanged_line": "1 行未更改",
+    "unchanged_lines": "{{count}} 行未更改",
+    "error": "无法加载已保存的版本。"
   }
 }

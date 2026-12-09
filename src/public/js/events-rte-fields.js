@@ -304,6 +304,10 @@ function setupLinkClickHandling() {
         var href = e.target.href;
         if (handleInternalNoteLink(href)) return;
 
+        // A draw.io attachment opens in the diagram viewer (js/drawio-preview.js)
+        if (typeof window.poznoteFollowAttachmentLink === 'function' &&
+            window.poznoteFollowAttachmentLink(href, e.target.textContent)) return;
+
         // A link that would run in this page instead of going somewhere is
         // not followed (the sanitizers do not let one through; this is the
         // last place it could be acted on)

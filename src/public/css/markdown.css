@@ -918,6 +918,54 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
     box-sizing: border-box;
 }
 
+/* Its first line of code then runs along the buttons of the corner: an empty
+   float at the start of that line (CodeCornerGapWidget, live-preview.js)
+   keeps its first row 8px off their left and 6px under them, the rows below
+   keep the whole width. The buttons are 9px in from the line's outer edge
+   and end 10px into this line, whose text stops 31px in. The width counts
+   the "..." button and the pinned controls of the account
+   (<body data-code-block-pins>), 32px each; a pinned control a block does not
+   show only gives that row a little more room. The preview measures its
+   buttons instead (css/code-blocks.css). */
+body {
+    --pz-cb-pin-label: 0px;
+    --pz-cb-pin-collapse: 0px;
+    --pz-cb-pin-wrap: 0px;
+    --pz-cb-pin-lines: 0px;
+    --pz-cb-pin-copy: 0px;
+    --pz-cb-pin-delete: 0px;
+}
+body[data-code-block-pins~="label"] { --pz-cb-pin-label: 32px; }
+body[data-code-block-pins~="collapse"] { --pz-cb-pin-collapse: 32px; }
+body[data-code-block-pins~="wrap"] { --pz-cb-pin-wrap: 32px; }
+body[data-code-block-pins~="line-numbers"] { --pz-cb-pin-lines: 32px; }
+body[data-code-block-pins~="copy"] { --pz-cb-pin-copy: 32px; }
+body[data-code-block-pins~="delete"] { --pz-cb-pin-delete: 32px; }
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-corner-gap {
+    float: right;
+    width: calc(28px - 14px + var(--pz-cb-pin-label) + var(--pz-cb-pin-collapse) + var(--pz-cb-pin-wrap) + var(--pz-cb-pin-lines) + var(--pz-cb-pin-copy) + var(--pz-cb-pin-delete));
+    height: 16px;
+}
+
+/* A long run without a space breaks beside the float instead of dropping
+   under it (break-word only breaks a word that fits on no row at all). The
+   image CodeMirror puts after a widget for the caret is a break opportunity
+   the browser takes first: it goes, the caret is drawn from the text. */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-code:has(> .cm-live-code-corner-gap) {
+    overflow-wrap: anywhere;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-code-corner-gap + .cm-widgetBuffer {
+    display: none;
+}
+
+/* A block that scrolls sideways does not wrap: nothing to keep off */
+body.code-block-no-wrap .markdown-codemirror-host .cm-live-preview .cm-live-code-block:not(.cm-live-code-block-wrap) .cm-live-code-corner-gap,
+.markdown-codemirror-host .cm-live-preview .cm-live-code-block.cm-live-code-block-nowrap .cm-live-code-corner-gap {
+    display: none;
+}
+
 /* The closing fence line is the preview's 20px under the code. A height
    rather than a pixel line height: in Rich text the hidden fence is text of
    no size, which a pixel line height pushed 3px below the line box. */

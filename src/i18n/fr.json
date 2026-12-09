@@ -341,6 +341,7 @@
       "delete": "Supprimer",
       "open_attachments": "Ouvrir les pièces jointes",
       "download": "Télécharger {{filename}}",
+      "open": "Ouvrir {{filename}}",
       "copy_link": "Copier le lien",
       "move": "Déplacer vers une autre note"
     },
@@ -1061,7 +1062,10 @@
     "tree_indent_hint": "Décalage de chaque niveau de dossiers et de notes dans la liste des notes.",
     "view_options": "Options d'affichage",
     "customize": "Personnaliser la barre latérale",
-    "customize_hint": "Choisir les éléments affichés dans la barre latérale"
+    "customize_hint": "Choisir les éléments affichés dans la barre latérale",
+    "follow_note": "Suivre la note ouverte",
+    "unfollow_note": "Ne plus suivre la note ouverte",
+    "follow_note_hint": "Ouvre les dossiers de la note affichée et fait défiler la liste jusqu'à elle, quelle que soit la façon dont elle a été ouverte."
   },
   "home": {
     "title": "Tableau de bord",
@@ -3431,7 +3435,9 @@
       "error_incorrect": "Mot de passe incorrect. Veuillez réessayer.",
       "additional_password_required": "Cette note nécessite un mot de passe supplémentaire. Veuillez entrer le mot de passe suivant pour continuer.",
       "placeholder": "Entrez le mot de passe",
-      "unlock": "Déverrouiller"
+      "unlock": "Déverrouiller",
+      "too_many_attempts_title": "Trop de tentatives",
+      "too_many_attempts_message": "Trop de mots de passe erronés ont été saisis pour ce partage. Attendez 15 minutes, puis réessayez."
     },
     "errors": {
       "token_missing": "Lien manquant",
@@ -3450,7 +3456,8 @@
       "server_error": "Erreur serveur",
       "share_disabled_title": "Ce partage est inaccessible",
       "share_disabled_message": "Le propriétaire a rendu ce partage inaccessible. Contactez le propriétaire ou l'administrateur si vous avez de nouveau besoin d'y accéder.",
-      "registry_admin_hint": "Vous êtes connecté en tant qu'administrateur. Si le propriétaire voit toujours ce partage dans son compte, le registre des liens partagés est désynchronisé : reconstruisez la base master depuis Paramètres > Outils d'administration."
+      "registry_admin_hint": "Vous êtes connecté en tant qu'administrateur. Si le propriétaire voit toujours ce partage dans son compte, le registre des liens partagés est désynchronisé : reconstruisez la base master depuis Paramètres > Outils d'administration.",
+      "password_too_short": "Le mot de passe doit contenir au moins {{count}} caractères."
     },
     "edit": {
       "button": "Modifier",
@@ -5914,7 +5921,12 @@
     "focus_mode": "Activer ou désactiver le mode focus",
     "search_notes": "Rechercher dans les notes",
     "markdown_view_toggle": "Basculer une note entre édition et aperçu",
-    "new_note": "Créer une note :"
+    "new_note": "Créer une note :",
+    "quick_open": "Ouvrir une note ou un dossier par son nom",
+    "tab_switch": "Onglet précédent ou suivant",
+    "tab_close": "Fermer l'onglet",
+    "delete_line": "Supprimer la ligne",
+    "tree_open_new_tab": "Ouvrir la note dans un nouvel onglet, ou le Kanban du dossier"
   },
   "account_note": {
     "banner": "Note du compte {{account}}, en lecture seule",
@@ -6486,5 +6498,34 @@
     "public_unavailable": "Contenu intégré non disponible sur cette page",
     "delete": "Retirer cette note intégrée de la note",
     "visibility": "Visibilité des éléments"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Page précédente",
+      "next_page": "Page suivante",
+      "failed": "Ce diagramme n'a pas pu être lu.",
+      "not_found": "Diagramme introuvable"
+    }
+  },
+  "quick_open": {
+    "title": "Ouvrir une note ou un dossier",
+    "placeholder": "Nom de la note ou du dossier…",
+    "loading": "Chargement…",
+    "error": "Les notes n'ont pas pu être chargées.",
+    "no_results": "Aucune note ni aucun dossier ne correspond.",
+    "recent": "Ouvertes récemment",
+    "folder": "Dossier",
+    "untitled": "Sans titre",
+    "hint": "↑ ↓ pour se déplacer · Entrée pour ouvrir · {{mod}}+Entrée dans un nouvel onglet · Échap pour fermer"
+  },
+  "conflict_diff": {
+    "show": "Voir les différences",
+    "title": "Différences entre les deux versions",
+    "only_saved": "Seulement dans la version enregistrée",
+    "only_mine": "Seulement dans votre version",
+    "identical": "Le texte est le même dans les deux versions. Seuls le titre ou les tags peuvent différer.",
+    "unchanged_line": "1 ligne inchangée",
+    "unchanged_lines": "{{count}} lignes inchangées",
+    "error": "La version enregistrée n'a pas pu être chargée."
   }
 }

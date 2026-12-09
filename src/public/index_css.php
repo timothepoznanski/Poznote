@@ -48,6 +48,7 @@ function poznoteGetIndexCssGroups(): array {
             // every DOM insertion here (see the file).
             'css/components/attachment-card.css',
             'css/components/note-embed.css',
+            'css/components/drawio-viewer.css',
             'css/utilities.css',
             'css/layout.css',
             'css/icon-sidebar.css',
@@ -59,6 +60,8 @@ function poznoteGetIndexCssGroups(): array {
             'css/sidebar.css',
             'css/outline.css',
             'css/note-link-preview.css',
+            'css/quick-open.css',
+            'css/conflict-diff.css',
             'css/git-file.css',
             'css/toolbar.css',
             'css/menus.css',

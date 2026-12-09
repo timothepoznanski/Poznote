@@ -6,6 +6,12 @@
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../db_connect.php';
+// db_connect.php opened the share owner's data from the link (this page starts
+// the session only later, to check a password or a user restriction). Files
+// must come from that same owner afterwards: without this, getDataPath()
+// switched to the signed-in visitor's folder once the session was open, and a
+// visitor with a note of the same id saw their own text under the shared title.
+$forcePublicTokenRouting = true;
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../note_loader.php';
 require_once __DIR__ . '/../markdown_parser.php';
@@ -13,6 +19,7 @@ require_once __DIR__ . '/../public_helpers.php';
 require_once __DIR__ . '/../lib/audio-player.php';
 require_once __DIR__ . '/../lib/note-embed.php';
 require_once __DIR__ . '/../share_passwords.php';
+require_once __DIR__ . '/../lib/login-throttle.php';
 require_once __DIR__ . '/../version_helper.php';
 
 $currentLang = getUserLanguage();
@@ -323,7 +330,7 @@ try {
         $allowedUserIds = is_array($allowedUsersRaw) ? $allowedUsersRaw : json_decode($allowedUsersRaw, true);
         if (is_array($allowedUserIds) && !empty($allowedUserIds)) {
             poznoteStartSession();
-            $currentUserId = $_SESSION['user_id'] ?? null;
+            $currentUserId = poznoteShareViewerUserId();
             // The share owner always has access
             $isOwner = $currentUserId !== null && (int)$currentUserId === (int)$activeUserId;
             if (!$isOwner) {
@@ -373,7 +380,7 @@ try {
         $folderAllowedUserIds = is_array($folderAllowedUsersRaw) ? $folderAllowedUsersRaw : json_decode($folderAllowedUsersRaw, true);
         if (is_array($folderAllowedUserIds) && !empty($folderAllowedUserIds)) {
             poznoteStartSession();
-            $currentUserId = $_SESSION['user_id'] ?? null;
+            $currentUserId = poznoteShareViewerUserId();
             $isOwner = $currentUserId !== null && (int)$currentUserId === (int)$activeUserId;
             if (!$isOwner) {
                 if ($currentUserId === null) {
@@ -440,8 +447,21 @@ try {
         
         // Handle password submission
         if (isset($_POST['note_password'])) {
-            $submittedPassword = $_POST['note_password'];
+            $submittedPassword = (string)$_POST['note_password'];
             $matchedAny = false;
+
+            // Only the passwords still missing are guessed against: an
+            // unlocked one is not checked again, so it is not counted either.
+            $pendingHashes = [];
+            foreach ($requiredAuths as $authDef) {
+                if (!empty($authDef['hash']) && !$isAuthSatisfied($authDef)) {
+                    $pendingHashes[] = $authDef['hash'];
+                }
+            }
+            $unlockKeys = poznoteShareUnlockRateLimitKeys($pendingHashes);
+            if (poznoteThrottleAttempt($unlockKeys, 'Share unlock')) {
+                renderPublicShareUnlockBlockedPage($currentLang);
+            }
 
             foreach ($requiredAuths as $authDef) {
                 if (empty($authDef['hash'])) {
@@ -450,10 +470,12 @@ try {
                 if (password_verify($submittedPassword, $authDef['hash'])) {
                     $_SESSION[$authDef['sessionKey']] = true;
                     $matchedAny = true;
+                    poznoteClearAttempts(poznoteShareUnlockRateLimitKeys([$authDef['hash']]));
                 }
             }
 
             if (!$matchedAny) {
+                poznoteRecordFailedAttempt($unlockKeys);
                 $passwordError = true;
             } else {
                 redirectPublicPostToGet('public_note.php?token=' . rawurlencode($token));

@@ -48,6 +48,7 @@ function poznoteCssGroups(): array
             'css/components/toggle-block.css',
             'css/components/toggle-block-unwrapped.css',
             'css/components/toolbar-button.css',
+            'css/components/drawio-viewer.css',
         ],
 
         // The dialog stack, in cascade order.
@@ -333,6 +334,14 @@ function poznoteCssManifest(): array
             '@settings-shell',
             '@theme',
             '@icon-sidebar',
+        ],
+        // The draw.io viewer in its own tab (drawio_viewer.php): its styles
+        // live in css/components/drawio-viewer.css, part of @components
+        'drawio_viewer' => [
+            'css/fonts.css',
+            'css/lucide.css',
+            '@components',
+            '@theme',
         ],
         'graph' => [
             // The Inter @font-face: the dialogs (Information, Choose a folder)

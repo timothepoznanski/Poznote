@@ -935,6 +935,25 @@ class CodeLanguageWidget extends WidgetType {
 // The buttons in the corner of a block: fold, word wrap, line numbers, copy, delete,
 // in the order the rendered preview puts them in, with the number of lines of
 // a folded block ahead of them all
+// The first line of code of a bare block runs along the buttons of the
+// corner: an empty float at its start keeps that row (and only that row) off
+// them, the rows under the buttons keep the whole width (css/markdown.css,
+// .cm-live-code-corner-gap)
+class CodeCornerGapWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'cm-live-code-corner-gap'
+    span.setAttribute('aria-hidden', 'true')
+    return span
+  }
+}
+
+const codeCornerGapDecoration = Decoration.widget({ widget: new CodeCornerGapWidget(), side: -1 })
+
 class CodeActionsWidget extends WidgetType {
   constructor(numbered, collapsible, collapsed, codeLines, wrapped, labelled) {
     super()
@@ -1541,6 +1560,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     // A bare block has no badge on its opening line: the line is lower, the
     // code nearer the top of the frame, as in the preview (css/code-blocks.css)
     if (!language) decorations.push(codeOpenBareLineDecoration.range(firstLine.from))
+    if (!language && firstLine.number < lastCodeLine && !(collapsed && !revealed && shownLines < 1)) {
+      decorations.push(codeCornerGapDecoration.range(doc.line(firstLine.number + 1).from))
+    }
     if (firstLine.to > node.from) {
       decorations.push(Decoration.replace({ widget: new CodeLanguageWidget(language) }).range(node.from, firstLine.to))
     }
@@ -3728,6 +3750,8 @@ function followLink(href) {
     window.navigateToFolder(folder[1])
     return
   }
+  // A draw.io attachment: the diagram viewer (js/drawio-preview.js)
+  if (typeof window.poznoteFollowAttachmentLink === 'function' && window.poznoteFollowAttachmentLink(href)) return
   window.open(href, '_blank', 'noopener')
 }
 
@@ -6057,10 +6081,39 @@ function backspaceBeforeHiddenMarker(view) {
   return false
 }
 
+// Backspace at the start of a task's text takes the bullet and the box away
+// together, as one press takes a bullet or a number. They are two hidden
+// pieces, each taken whole by the editor's own Backspace, so the first press
+// left a bullet behind (issue #1866). The line becomes plain text, its
+// indentation kept; an empty task becomes an empty line.
+const TASK_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+\\[[ xX]\\][ \\t]*')
+
+function deleteTaskMarkerOnBackspace(view) {
+  if (isSyntaxRevealed() || view.state.readOnly) return false
+  const { state } = view
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const prefix = TASK_ITEM_PREFIX_REGEX.exec(line.text)
+  if (!prefix || main.head !== line.from + prefix[0].length) return false
+  const markFrom = line.from + prefix[1].length
+  const mark = syntaxTree(state).resolveInner(markFrom, 1)
+  // ("- [ ]" with nothing after the box is no task, its "[ ]" is text)
+  if (mark.name !== 'ListMark' || mark.from !== markFrom || !mark.parent || !mark.parent.getChild('Task')) return false
+  view.dispatch({
+    changes: { from: markFrom, to: main.head },
+    selection: { anchor: markFrom },
+    userEvent: 'delete.backward',
+    scrollIntoView: true
+  })
+  return true
+}
+
 const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Tab', run: insertTabSpacesInText, shift: swallowShiftTabInText },
   { key: 'Home', run: view => homeToTextStart(view, false), shift: view => homeToTextStart(view, true) },
   { key: 'Backspace', run: backspaceBeforeHiddenMarker },
+  { key: 'Backspace', run: deleteTaskMarkerOnBackspace },
   { key: 'Backspace', run: guardTableOnBackspace },
   { key: 'Delete', run: guardTableOnDelete },
   { key: 'Enter', run: leaveTableOnEnter },

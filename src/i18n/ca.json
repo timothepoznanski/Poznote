@@ -799,6 +799,7 @@
       "delete": "Suprimeix",
       "open_attachments": "Obre els fitxers adjunts",
       "download": "Baixa {{filename}}",
+      "open": "Obre {{filename}}",
       "copy_link": "Copia l'enllaç",
       "move": "Mou a una altra nota"
     },
@@ -3005,7 +3006,9 @@
       "error_incorrect": "La contrasenya no és correcta. Torneu-ho a provar.",
       "additional_password_required": "Aquesta nota necessita una contrasenya addicional. Introduïu la contrasenya següent per continuar.",
       "placeholder": "Introduïu la contrasenya",
-      "unlock": "Desbloqueja"
+      "unlock": "Desbloqueja",
+      "too_many_attempts_title": "Massa intents",
+      "too_many_attempts_message": "S'han introduït massa contrasenyes incorrectes per a aquest enllaç compartit. Espereu 15 minuts i torneu-ho a provar."
     },
     "errors": {
       "token_missing": "Falta l'enllaç",
@@ -3024,7 +3027,8 @@
       "server_error": "Error del servidor",
       "share_disabled_title": "Aquesta compartició és inaccessible",
       "share_disabled_message": "El propietari ha fet inaccessible aquesta compartició. Poseu-vos en contacte amb el propietari o l'administrador si hi necessiteu tornar a accedir.",
-      "registry_admin_hint": "Heu iniciat la sessió com a administrador. Si el propietari encara té aquesta compartició al seu compte, el registre d'enllaços compartits està desincronitzat: torneu a generar la base de dades principal des de Paràmetres > Eines d'administració."
+      "registry_admin_hint": "Heu iniciat la sessió com a administrador. Si el propietari encara té aquesta compartició al seu compte, el registre d'enllaços compartits està desincronitzat: torneu a generar la base de dades principal des de Paràmetres > Eines d'administració.",
+      "password_too_short": "La contrasenya ha de tenir almenys {{count}} caràcters."
     },
     "edit": {
       "button": "Edita",
@@ -3116,7 +3120,10 @@
     "tree_indent_hint": "Quant se sagna cada nivell de carpetes i notes a la llista de notes.",
     "view_options": "Opcions de visualització",
     "customize": "Personalitza la barra lateral",
-    "customize_hint": "Trieu quins elements de la barra lateral es mostren"
+    "customize_hint": "Trieu quins elements de la barra lateral es mostren",
+    "follow_note": "Segueix la nota oberta",
+    "unfollow_note": "Deixa de seguir la nota oberta",
+    "follow_note_hint": "Obre les carpetes de la nota mostrada i desplaça la llista fins a ella, sigui com sigui que s'hagi obert."
   },
   "home": {
     "title": "Tauler",
@@ -5645,7 +5652,12 @@
     "focus_mode": "Activa o desactiva el mode de concentració",
     "search_notes": "Cerca a les notes",
     "markdown_view_toggle": "Canvia una nota entre el mode d'edició i el de previsualització",
-    "new_note": "Crea una nota:"
+    "new_note": "Crea una nota:",
+    "quick_open": "Obre una nota o carpeta pel seu nom",
+    "tab_switch": "Pestanya anterior o següent",
+    "tab_close": "Tanca la pestanya",
+    "delete_line": "Elimina la línia",
+    "tree_open_new_tab": "Obre la nota en una pestanya nova, o el tauler Kanban de la carpeta"
   },
   "account_note": {
     "banner": "Nota del compte {{account}}, només lectura",
@@ -6226,5 +6238,34 @@
     "public_unavailable": "Contingut incrustat no disponible en aquesta pàgina",
     "delete": "Treu aquesta nota incrustada de la nota",
     "visibility": "Visibilitat dels elements"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Pàgina anterior",
+      "next_page": "Pàgina següent",
+      "failed": "No s'ha pogut llegir aquest diagrama.",
+      "not_found": "No s'ha trobat el diagrama"
+    }
+  },
+  "quick_open": {
+    "title": "Obre una nota o carpeta",
+    "placeholder": "Nom de la nota o carpeta…",
+    "loading": "Carregant…",
+    "error": "No s'han pogut carregar les notes.",
+    "no_results": "Cap nota ni carpeta no coincideix.",
+    "recent": "Obertes recentment",
+    "folder": "Carpeta",
+    "untitled": "Sense títol",
+    "hint": "↑ ↓ per moure-us · Retorn per obrir · {{mod}}+Retorn en una pestanya nova · Esc per tancar"
+  },
+  "conflict_diff": {
+    "show": "Mostra les diferències",
+    "title": "Diferències entre les dues versions",
+    "only_saved": "Només a la versió desada",
+    "only_mine": "Només a la vostra versió",
+    "identical": "El text és el mateix a les dues versions. Només el títol o les etiquetes poden ser diferents.",
+    "unchanged_line": "1 línia sense canvis",
+    "unchanged_lines": "{{count}} línies sense canvis",
+    "error": "No s'ha pogut carregar la versió desada."
   }
 }

@@ -77,7 +77,7 @@ Without the header the API answers `401` with an `X-Poznote-OTP: required` respo
 
 An administrator can require two-factor authentication of every account that signs in with a password (`Settings > Admin Tools > Require two-factor`, global setting `two_factor_required`). An account that has not set it up yet then cannot use its account password over Basic auth either: the API answers `403` with a message saying so until the person signs in to the web interface once, which walks them through the setup. App passwords and Bearer tokens keep working.
 
-OIDC Bearer JWT authentication is available when OIDC is enabled. Poznote validates the token signature with the provider JWKS, checks issuer, expiration, and audience, then maps the token claims to a Poznote profile using the same OIDC linking rules as interactive login (`sub`, then a verified email; never the username). Group and user allowlists, disabled profiles, and auto-create settings are also enforced.
+OIDC Bearer JWT authentication is available when OIDC is enabled. Poznote validates the token signature with the provider JWKS (RS256, RS384, RS512, ES256, ES384, ES512), checks issuer, expiration, and audience, then maps the token claims to a Poznote profile using the same OIDC linking rules as interactive login (`sub`, then a verified email; never the username). Group and user allowlists, disabled profiles, and auto-create settings are also enforced.
 
 ```bash
 curl -H "Authorization: Bearer $OIDC_ACCESS_TOKEN" -H "X-User-ID: 1" \
@@ -87,6 +87,8 @@ curl -H "Authorization: Bearer $OIDC_ACCESS_TOKEN" -H "X-User-ID: 1" \
 For OIDC Bearer JWT requests, data endpoints default to the profile linked to the token subject when `X-User-ID` is omitted. Admin JWTs may still include `X-User-ID` to access another profile.
 
 By default, the accepted JWT `aud` claim is the configured OIDC Client ID. If your identity provider issues API access tokens with a dedicated audience, set **API JWT audience** in `Settings > Admin Tools > OIDC / SSO`. Multiple accepted audiences can be separated with commas.
+
+**Calls made with the browser session.** The web interface calls the API with its session cookie. Such a call, with no credential of its own, has two more rules. A call that changes something (anything but `GET`, `HEAD` and `OPTIONS`) is refused with `403` and `"code": "cross_site_request"` when the browser says it comes from another origin (`Sec-Fetch-Site` other than `same-origin`, or an `Origin` that does not match the host). And when `POZNOTE_SETTINGS_PASSWORD` is set, the operations behind a page that asks for it also need the settings to be unlocked in that session, otherwise they answer `403` with `"code": "settings_locked"`: everything under `/api/v1/backups` and `/api/v1/admin`, `DELETE /api/v1/workspaces/{name}`, `/api/v1/workspaces/{name}/shares`, `PUT /api/v1/git-sync/config`, `POST /api/v1/users/me/app-passwords` and writing an instance-wide setting with `PUT /api/v1/settings/{key}`. Neither rule applies to a request that brings its own credential (Basic, app password, OIDC Bearer, MCP token).
 
 ### Authentication Levels
 
@@ -323,6 +325,30 @@ Get a specific note by ID, including its content, its `version` (also sent as an
 ```bash
 curl -u 'username:password' -H "X-User-ID: 1" \
   http://YOUR_SERVER/api/v1/notes/123
+```
+
+### Check Notes and Folders Kept as Tabs
+
+```
+GET /notes/tab-check
+```
+
+Which of the given notes and folders still exist in a workspace, with their current title. The app asks it for the tabs it keeps in the browser, to drop the ones whose note was deleted, put in the trash or moved to another workspace, and whose folder is gone. Read-only.
+
+**Query Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `notes` | string | No | Note ids, comma-separated (200 at most) |
+| `folders` | string | No | Folder ids, comma-separated (200 at most) |
+| `workspace` | string | No | Only notes and folders of this workspace count. A session confined to a shared workspace always gets its own |
+
+**Response:** `{"success": true, "notes": {"12": "Title"}, "folders": {"5": "Folder name"}}`. An id left out of the answer is gone: deleted, in the trash, or in another workspace.
+
+**Example:**
+```bash
+curl -u 'username:password' -H "X-User-ID: 1" \
+  "http://YOUR_SERVER/api/v1/notes/tab-check?workspace=Poznote&notes=12,13&folders=5"
 ```
 
 ### Resolve Note by Reference or Path
@@ -1997,7 +2023,7 @@ Create a public share link for a note.
 |-------|------|-------------|
 | `theme` | string | Display theme: `light`, `dark`, or `black` |
 | `indexable` | boolean | Allow search engine indexing |
-| `password` | string | Optional password protection |
+| `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token (slug) |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 
@@ -2025,7 +2051,7 @@ Update share settings on an existing share.
 | Field | Type | Description |
 |-------|------|-------------|
 | `indexable` | boolean | Allow indexing |
-| `password` | string | Password protection (empty to remove) |
+| `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 | `allowed_users` | array | User IDs with access |
@@ -2189,7 +2215,7 @@ Share a folder. All notes in the folder will also be shared.
 |-------|------|-------------|
 | `theme` | string | Display theme: `light`, `dark`, or `black` |
 | `indexable` | integer | Allow indexing (`0` or `1`) |
-| `password` | string | Optional password protection |
+| `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL slug |
 
 ```bash
@@ -2222,7 +2248,7 @@ PATCH /folders/{id}/share
 | Field | Type | Description |
 |-------|------|-------------|
 | `indexable` | integer | Allow indexing |
-| `password` | string | Password protection |
+| `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom token |
 | `allowed_users` | array | User IDs with access |
 

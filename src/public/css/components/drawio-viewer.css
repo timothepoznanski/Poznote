@@ -1,0 +1,157 @@
+/* draw.io diagrams, read-only (discussion #1849, js/drawio-preview.js).
+   The full-screen viewer and the hidden frame that draws the previews,
+   shared by every page that shows .drawio attachments (the note, its
+   attachments page). The viewer looks like the Mermaid one (css/markdown.css)
+   on purpose, with classes of its own so it needs no other stylesheet. */
+
+/* The hidden frame that draws the previews: laid out (text is measured
+   there), never seen */
+.drawio-render-frame {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 1000px;
+    height: 800px;
+    border: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+html.drawio-viewer-open {
+    overflow: hidden;
+}
+
+.drawio-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10040;
+    background-color: var(--pz-diagram-sheet);
+    color: var(--pz-text);
+}
+
+/* The frame fills the screen on the diagram's white sheet */
+.drawio-viewer-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--pz-diagram-sheet);
+}
+
+.drawio-viewer-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--pz-bg);
+    color: var(--pz-text-muted);
+    font-size: 15px;
+    text-align: center;
+}
+
+.drawio-viewer-toolbar {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin-left: auto;
+    padding: 4px;
+    background-color: var(--pz-surface);
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius);
+    box-shadow: 0 4px 16px rgba(var(--pz-shadow-rgb), 0.12);
+    font-family: inherit;
+}
+
+.drawio-viewer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.drawio-viewer-btn:hover:not(:disabled) {
+    background-color: var(--pz-surface-hover);
+    color: var(--pz-text-strong);
+}
+
+.drawio-viewer-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.drawio-viewer-btn:focus-visible {
+    outline: 2px solid var(--pz-accent-text);
+    outline-offset: -2px;
+}
+
+.drawio-viewer-btn .lucide {
+    font-size: 16px;
+}
+
+
+.drawio-viewer-title {
+    min-width: 0;
+    max-width: 40vw;
+    padding: 0 8px;
+    overflow: hidden;
+    color: var(--pz-text);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.drawio-viewer-pages {
+    min-width: 44px;
+    color: var(--pz-text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.drawio-viewer-message[hidden],
+.drawio-viewer-pages[hidden],
+.drawio-viewer-btn[hidden] {
+    display: none;
+}
+
+@media (max-width: 800px) {
+    .drawio-viewer-title {
+        display: none;
+    }
+}
+
+/* The page of its own (drawio_viewer.php) */
+body.drawio-viewer-page {
+    margin: 0;
+    background: var(--pz-bg);
+    color: var(--pz-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.drawio-viewer-page-missing {
+    margin: 0;
+    padding: 48px 16px;
+    color: var(--pz-text-muted);
+    font-size: 15px;
+    text-align: center;
+}

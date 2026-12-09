@@ -799,6 +799,7 @@
       "delete": "Verwijderen",
       "open_attachments": "Bijlagen openen",
       "download": "{{filename}} downloaden",
+      "open": "{{filename}} openen",
       "copy_link": "Link kopiëren",
       "move": "Naar een andere notitie verplaatsen"
     },
@@ -3005,7 +3006,9 @@
       "error_incorrect": "Onjuist wachtwoord. Probeer het opnieuw.",
       "additional_password_required": "Voor deze notitie is nog een wachtwoord nodig. Voer het volgende wachtwoord in om verder te gaan.",
       "placeholder": "Voer het wachtwoord in",
-      "unlock": "Ontgrendelen"
+      "unlock": "Ontgrendelen",
+      "too_many_attempts_title": "Te veel pogingen",
+      "too_many_attempts_message": "Er zijn te veel verkeerde wachtwoorden ingevoerd voor deze gedeelde link. Wacht 15 minuten en probeer het dan opnieuw."
     },
     "errors": {
       "token_missing": "Link ontbreekt",
@@ -3024,7 +3027,8 @@
       "server_error": "Serverfout",
       "share_disabled_title": "Dit gedeelde item is ontoegankelijk",
       "share_disabled_message": "De eigenaar heeft dit gedeelde item ontoegankelijk gemaakt. Neem contact op met de eigenaar of de beheerder als je weer toegang nodig hebt.",
-      "registry_admin_hint": "Je bent ingelogd als beheerder. Staat dit gedeelde item nog in het account van de eigenaar, dan is het register van gedeelde links niet gesynchroniseerd: bouw de hoofddatabase opnieuw op via Instellingen > Beheertools."
+      "registry_admin_hint": "Je bent ingelogd als beheerder. Staat dit gedeelde item nog in het account van de eigenaar, dan is het register van gedeelde links niet gesynchroniseerd: bouw de hoofddatabase opnieuw op via Instellingen > Beheertools.",
+      "password_too_short": "Het wachtwoord moet minstens {{count}} tekens lang zijn."
     },
     "edit": {
       "button": "Bewerken",
@@ -3116,7 +3120,10 @@
     "tree_indent_hint": "Hoe ver elk niveau van mappen en notities inspringt in de notitielijst.",
     "view_options": "Weergaveopties",
     "customize": "Zijbalk aanpassen",
-    "customize_hint": "Kies welke elementen van de zijbalk worden getoond"
+    "customize_hint": "Kies welke elementen van de zijbalk worden getoond",
+    "follow_note": "Geopende notitie volgen",
+    "unfollow_note": "Geopende notitie niet meer volgen",
+    "follow_note_hint": "Opent de mappen van de getoonde notitie en scrolt de lijst ernaartoe, hoe de notitie ook is geopend."
   },
   "home": {
     "title": "Dashboard",
@@ -5645,7 +5652,12 @@
     "focus_mode": "Focusmodus in- of uitschakelen",
     "search_notes": "De notities doorzoeken",
     "markdown_view_toggle": "Een notitie wisselen tussen bewerken en voorbeeld",
-    "new_note": "Een notitie maken:"
+    "new_note": "Een notitie maken:",
+    "quick_open": "Notitie of map openen op naam",
+    "tab_switch": "Vorig of volgend tabblad",
+    "tab_close": "Tabblad sluiten",
+    "delete_line": "Regel verwijderen",
+    "tree_open_new_tab": "Notitie openen in een nieuw tabblad, of het Kanban-bord van de map"
   },
   "account_note": {
     "banner": "Notitie van het account {{account}}, alleen-lezen",
@@ -6226,5 +6238,34 @@
     "public_unavailable": "Ingesloten inhoud die op deze pagina niet beschikbaar is",
     "delete": "Deze ingesloten notitie uit de notitie verwijderen",
     "visibility": "Zichtbaarheid van elementen"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "Vorige pagina",
+      "next_page": "Volgende pagina",
+      "failed": "Dit diagram kon niet worden gelezen.",
+      "not_found": "Diagram niet gevonden"
+    }
+  },
+  "quick_open": {
+    "title": "Notitie of map openen",
+    "placeholder": "Naam van notitie of map…",
+    "loading": "Laden…",
+    "error": "De notities konden niet worden geladen.",
+    "no_results": "Geen notitie of map komt overeen.",
+    "recent": "Onlangs geopend",
+    "folder": "Map",
+    "untitled": "Zonder titel",
+    "hint": "↑ ↓ om te bewegen · Enter om te openen · {{mod}}+Enter in een nieuw tabblad · Esc om te sluiten"
+  },
+  "conflict_diff": {
+    "show": "Verschillen tonen",
+    "title": "Verschillen tussen de twee versies",
+    "only_saved": "Alleen in de opgeslagen versie",
+    "only_mine": "Alleen in jouw versie",
+    "identical": "De tekst is in beide versies gelijk. Alleen de titel of de tags kunnen verschillen.",
+    "unchanged_line": "1 ongewijzigde regel",
+    "unchanged_lines": "{{count}} ongewijzigde regels",
+    "error": "De opgeslagen versie kon niet worden geladen."
   }
 }

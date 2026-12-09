@@ -104,6 +104,18 @@
         return ['avif', 'bmp', 'gif', 'heic', 'heif', 'ico', 'jpg', 'jpeg', 'png', 'svg', 'webp'].indexOf(getAttachmentExtension(attachment)) !== -1;
     }
 
+    // A draw.io diagram (discussion #1849), by its extension: the stored type
+    // of an XML file says nothing. js/drawio-preview.js draws its thumbnail
+    // and opens it in its viewer.
+    function isDrawioAttachment(attachment) {
+        var ext = getAttachmentExtension(attachment);
+        return ext === 'drawio' || ext === 'dio';
+    }
+
+    function canViewDrawio(attachment) {
+        return !!attachment && isDrawioAttachment(attachment) && typeof window.poznoteOpenDrawioViewer === 'function';
+    }
+
     function escapeRegExp(text) {
         return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
@@ -471,7 +483,15 @@
             // Actions are wired through data attributes and event delegation so the
             // filename never lands inside an inline event-handler string.
             var previewContent = '';
-            if (isImage) {
+            if (canViewDrawio(attachment)) {
+                previewContent = '<div class="drawio-thumbnail" role="button" tabindex="0"' +
+                    ' data-drawio-src="' + safeUrl + '"' +
+                    ' data-drawio-name="' + safeName + '"' +
+                    ' data-drawio-download="' + escapeHtml(buildAttachmentUrl(attachmentId, true)) + '"' +
+                    ' title="' + safeName + '">' +
+                    '<i class="lucide lucide-network" aria-hidden="true"></i>' +
+                    '</div>';
+            } else if (isImage) {
                 previewContent = '<img src="' + safeUrl + '" alt="' + escapeHtml(TXT.previewAlt) + '" class="attachment-thumbnail" data-action="preview-image" data-attachment-id="' + safeId + '">';
             } else if (isPDF) {
                 previewContent = '<div class="pdf-thumbnail" data-action="preview-pdf" data-attachment-id="' + safeId + '">' +
@@ -879,7 +899,15 @@
                 break;
             case 'view':
                 event.preventDefault();
-                viewAttachment(attachmentId);
+                if (canViewDrawio(attachment)) {
+                    window.poznoteOpenDrawioViewer(
+                        buildAttachmentUrl(attachmentId, false),
+                        fileName,
+                        buildAttachmentUrl(attachmentId, true)
+                    );
+                } else {
+                    viewAttachment(attachmentId);
+                }
                 break;
             case 'download':
                 event.preventDefault();

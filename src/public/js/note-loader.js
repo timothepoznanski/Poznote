@@ -135,6 +135,12 @@ function rememberOpenedNote(noteId, keepOrder) {
  * @param {string|number} noteId
  */
 function touchRecentNote(noteId) {
+    // The tree follows the note shown, when the account asked for it
+    // (js/tree-follow-note.js); a note opened from Recent notes keeps its
+    // place there and is already on screen in the list
+    if (typeof window.poznoteFollowNoteInTree === 'function') {
+        try { window.poznoteFollowNoteInTree(noteId); } catch (e) { /* best effort */ }
+    }
     if (typeof window.poznoteTouchRecentNote !== 'function') return;
     try {
         window.poznoteTouchRecentNote(noteId);

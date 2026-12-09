@@ -205,6 +205,57 @@ function poznoteStartSession(): void {
     poznoteRefreshSessionCookie();
 }
 
+/**
+ * The person signed in to a session array, or null when nobody is. This is who
+ * may open a share restricted to specific users (GHSA-j8jx-xf8m-hw29), as its
+ * owner or as a listed user.
+ *
+ * Never $_SESSION['user_id']: that is the account whose notes are open, which
+ * openSharedWorkspace() points at the owner of a shared workspace and Account
+ * access at the account an administrator opened. Comparing it with a share's
+ * owner made every member of a shared workspace that owner, on all the
+ * owner's restricted links. Only a session that predates login_user_id falls
+ * back on user_id, and only when no other account can be open in it.
+ */
+function poznoteSignedInUserIdFromSession(array $session): ?int {
+    if (($session['authenticated'] ?? null) !== true) {
+        return null;
+    }
+    $user = $session['user'] ?? null;
+    $loginUser = $session['login_user'] ?? null;
+    if (($session['auth_method'] ?? '') === 'public_workspace'
+        || (is_array($user) && !empty($user['_public_workspace']))
+        || (is_array($loginUser) && !empty($loginUser['_public_workspace']))) {
+        return null;
+    }
+    $id = $session['login_user_id'] ?? null;
+    if ($id === null) {
+        if (!empty($session['shared_workspace_scope'])) {
+            return null;
+        }
+        $id = $session['user_id'] ?? null;
+    }
+    $id = is_numeric($id) ? (int)$id : 0;
+    return $id > 0 ? $id : null;
+}
+
+/**
+ * poznoteSignedInUserIdFromSession() for the current request. Where auth.php
+ * is loaded, the session must also still match its account (password not
+ * changed, account not disabled or deleted), as isAuthenticated() requires,
+ * since the share pages and routes never call isAuthenticated().
+ */
+function poznoteShareViewerUserId(): ?int {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        return null;
+    }
+    $id = poznoteSignedInUserIdFromSession($_SESSION);
+    if ($id !== null && function_exists('sessionMatchesCurrentCredentials') && !sessionMatchesCurrentCredentials()) {
+        return null;
+    }
+    return $id;
+}
+
 /** File that holds a session, in the directory PHP is currently using. */
 function poznoteSessionFilePath(string $sessionId): string {
     $savePath = (string)session_save_path();

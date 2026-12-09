@@ -2972,6 +2972,74 @@ class NotesController {
      * Resolve a note reference by ID or heading (the whole title, whatever
      * the case and the accents), or a path (folder/sub/Title, issue #1738)
      */
+    /**
+     * GET /api/v1/notes/tab-check?workspace=W&notes=1,2&folders=3
+     *
+     * Which of the notes and folders kept as tabs in the browser still exist
+     * in that workspace (a note out of the trash), with their current title.
+     * The tabs live in the browser's storage, which nothing on the server
+     * sees: a note deleted, emptied from the trash or moved to another
+     * workspace left its tab behind (js/tabs.js asks here to drop them).
+     * Read-only, so a read-only shared workspace may ask too.
+     */
+    public function checkTabs(): void {
+        $parseIds = static function ($raw): array {
+            $ids = [];
+            foreach (explode(',', (string)$raw) as $part) {
+                $part = trim($part);
+                if ($part !== '' && ctype_digit($part) && (int)$part > 0) {
+                    $ids[(int)$part] = true;
+                }
+            }
+            return array_slice(array_keys($ids), 0, 200);
+        };
+        $noteIds = $parseIds($_GET['notes'] ?? '');
+        $folderIds = $parseIds($_GET['folders'] ?? '');
+
+        $workspace = trim((string)($_GET['workspace'] ?? ''));
+        $scopeName = function_exists('getSharedWorkspaceScopeName') ? getSharedWorkspaceScopeName() : null;
+        if ($scopeName !== null) {
+            $workspace = $scopeName;
+        }
+
+        $notes = [];
+        $folders = [];
+        try {
+            if ($noteIds) {
+                $sql = 'SELECT id, heading FROM entries WHERE trash = 0 AND id IN (' . implode(',', array_fill(0, count($noteIds), '?')) . ')';
+                $params = $noteIds;
+                if ($workspace !== '') {
+                    $sql .= ' AND workspace = ?';
+                    $params[] = $workspace;
+                }
+                $stmt = $this->con->prepare($sql);
+                $stmt->execute($params);
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $notes[(string)$row['id']] = (string)($row['heading'] ?? '');
+                }
+            }
+            if ($folderIds) {
+                $sql = 'SELECT id, name FROM folders WHERE id IN (' . implode(',', array_fill(0, count($folderIds), '?')) . ')';
+                $params = $folderIds;
+                if ($workspace !== '') {
+                    $sql .= ' AND workspace = ?';
+                    $params[] = $workspace;
+                }
+                $stmt = $this->con->prepare($sql);
+                $stmt->execute($params);
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $folders[(string)$row['id']] = (string)($row['name'] ?? '');
+                }
+            }
+        } catch (Exception $e) {
+            $this->sendError(500, 'Database error while checking the tabs');
+            return;
+        }
+
+        // Objects, not lists, even when empty: the browser looks ids up by key
+        $this->sendSuccess(['notes' => (object)$notes, 'folders' => (object)$folders]);
+    }
+
     public function resolveReference(): void {
         $reference = $_GET['reference'] ?? null;
         $workspace = $_GET['workspace'] ?? null;

@@ -88,6 +88,9 @@ function routeTable(): array
         'POST /notes/reorder' => [OWNED, 'body' => ['note_id' => '{note}',
             'target_note_id' => '{other_note}', 'position' => 'before', 'workspace' => '{workspace}']],
         'GET /notes/resolve' => [OWNED, 'query' => ['reference' => '{marker}']],
+        // A's ids asked from B's account: B's database has no such notes, the
+        // answer must name none of A's titles
+        'GET /notes/tab-check' => [SCOPED, 'query' => ['notes' => '{note}', 'folders' => '{folder}']],
         'GET /notes/search' => [SCOPED, 'query' => ['q' => '{marker}']],
         'GET /notes/search/ids' => [SCOPED, 'query' => ['q' => '{marker}']],
         'POST /notes/favorites/clear' => [SCOPED, 'query' => ['workspace' => '{workspace}']],

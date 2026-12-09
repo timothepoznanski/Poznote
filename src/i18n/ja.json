@@ -799,6 +799,7 @@
       "delete": "削除",
       "open_attachments": "添付ファイルを開く",
       "download": "{{filename}}をダウンロード",
+      "open": "{{filename}} を開く",
       "copy_link": "リンクをコピー",
       "move": "別のノートに移動"
     },
@@ -3005,7 +3006,9 @@
       "error_incorrect": "パスワードが正しくありません。もう一度お試しください。",
       "additional_password_required": "このノートには、追加のパスワードが必要です。続けるには、次のパスワードを入力してください。",
       "placeholder": "パスワードを入力",
-      "unlock": "ロックを解除"
+      "unlock": "ロックを解除",
+      "too_many_attempts_title": "試行回数が多すぎます",
+      "too_many_attempts_message": "この共有に対して誤ったパスワードが何度も入力されました。15 分待ってから、もう一度お試しください。"
     },
     "errors": {
       "token_missing": "リンクがありません",
@@ -3024,7 +3027,8 @@
       "server_error": "サーバーエラー",
       "share_disabled_title": "この共有にはアクセスできません",
       "share_disabled_message": "所有者がこの共有をアクセスできない状態にしています。再びアクセスが必要な場合は、所有者か管理者に問い合わせてください。",
-      "registry_admin_hint": "管理者としてログインしています。所有者のアカウントでこの共有がまだ表示されている場合、共有リンクの登録情報が同期していません。「設定 > 管理ツール」からマスターデータベースを再構築してください。"
+      "registry_admin_hint": "管理者としてログインしています。所有者のアカウントでこの共有がまだ表示されている場合、共有リンクの登録情報が同期していません。「設定 > 管理ツール」からマスターデータベースを再構築してください。",
+      "password_too_short": "パスワードは {{count}} 文字以上にしてください。"
     },
     "edit": {
       "button": "編集",
@@ -3116,7 +3120,10 @@
     "tree_indent_hint": "ノート一覧でフォルダーとノートの各階層をどれだけ字下げするか。",
     "view_options": "表示オプション",
     "customize": "サイドバーをカスタマイズ",
-    "customize_hint": "サイドバーに表示する要素を選択します"
+    "customize_hint": "サイドバーに表示する要素を選択します",
+    "follow_note": "開いているノートを追跡",
+    "unfollow_note": "開いているノートの追跡をやめる",
+    "follow_note_hint": "ノートの開き方にかかわらず、表示中のノートのフォルダーを開き、一覧をそこまでスクロールします。"
   },
   "home": {
     "title": "ダッシュボード",
@@ -5645,7 +5652,12 @@
     "focus_mode": "集中モードを切り替え",
     "search_notes": "ノートを検索",
     "markdown_view_toggle": "ノートの編集とプレビューを切り替え",
-    "new_note": "ノートを作成："
+    "new_note": "ノートを作成：",
+    "quick_open": "名前でノートまたはフォルダーを開く",
+    "tab_switch": "前または次のタブ",
+    "tab_close": "タブを閉じる",
+    "delete_line": "行を削除",
+    "tree_open_new_tab": "ノートを新しいタブで開く、またはフォルダーのかんばんを開く"
   },
   "account_note": {
     "banner": "アカウント{{account}}のノート（閲覧のみ）",
@@ -6226,5 +6238,34 @@
     "public_unavailable": "このページでは利用できない埋め込みコンテンツ",
     "delete": "この埋め込みをノートから削除",
     "visibility": "要素の表示"
+  },
+  "drawio": {
+    "viewer": {
+      "previous_page": "前のページ",
+      "next_page": "次のページ",
+      "failed": "この図を読み込めませんでした。",
+      "not_found": "図が見つかりません"
+    }
+  },
+  "quick_open": {
+    "title": "ノートまたはフォルダーを開く",
+    "placeholder": "ノートまたはフォルダーの名前…",
+    "loading": "読み込み中…",
+    "error": "ノートを読み込めませんでした。",
+    "no_results": "一致するノートやフォルダーはありません。",
+    "recent": "最近開いたもの",
+    "folder": "フォルダー",
+    "untitled": "無題",
+    "hint": "↑ ↓ で移動 · Enter で開く · {{mod}}+Enter で新しいタブ · Esc で閉じる"
+  },
+  "conflict_diff": {
+    "show": "差分を表示",
+    "title": "2つのバージョンの差分",
+    "only_saved": "保存済みのバージョンにのみ",
+    "only_mine": "あなたのバージョンにのみ",
+    "identical": "テキストは両方のバージョンで同じです。タイトルまたはタグだけが異なる可能性があります。",
+    "unchanged_line": "変更のない 1 行",
+    "unchanged_lines": "変更のない {{count}} 行",
+    "error": "保存済みのバージョンを読み込めませんでした。"
   }
 }

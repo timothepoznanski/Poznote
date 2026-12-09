@@ -7,6 +7,7 @@
  *   Right         open a closed folder, otherwise step into it
  *   Enter         rename the row where it sits
  *   Space         open the row: the note in the editor, a folder open or closed
+ *   Ctrl+Enter    open the row's note in a new tab, a folder's Kanban board
  *
  * The arrows used to scroll the tree. They now move the selection built by
  * Ctrl+Click and Shift+Click (js/tree-selection.js), so a row reached with the
@@ -468,8 +469,44 @@
     // Wiring
     // ============================================
 
+    function selfOrChild(element, selector) {
+        if (element.matches && element.matches(selector)) return element;
+        return element.querySelector(selector);
+    }
+
+    /**
+     * Ctrl+Enter (Cmd+Enter): open the row's note in a new tab, or a folder's
+     * Kanban board, exactly as a middle click on the row does
+     * (js/notes-list-events.js), which is sent to it.
+     */
+    function openRowInNewTab(row) {
+        var folderRow = '.folder-header:not(.system-folder), a.favorite-folder-link';
+        var target = parseKey(row.key).type === 'folder'
+            // A folder row is its toggle, inside the header the middle click reads
+            ? (selfOrChild(row.element, folderRow) || row.element.closest(folderRow))
+            : selfOrChild(row.element, 'a[data-dblaction="open-note-new-tab"]');
+        if (!target) return;
+        target.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
+    }
+
+    function handleNewTabKeydown(e) {
+        if (!(e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey)) return false;
+        if (!hasTree() || !treeOwnsKeyboard(e.target)) return false;
+        if (isTextEditingContext(e.target) || isModalOpen() || isRowMenuOpen()) return false;
+        if (focusedControlKeepsKey(e.target)) return false;
+        var list = rows();
+        var cursor = list.length ? cursorIndex(list) : -1;
+        if (cursor === -1) return false;
+        e.preventDefault();
+        dropTreeFocus();
+        setMouseHidden(true);
+        openRowInNewTab(list[cursor]);
+        return true;
+    }
+
     function handleKeydown(e) {
         if (e.defaultPrevented) return;
+        if (handleNewTabKeydown(e)) return;
         // Alt+Up / Alt+Down switch notes (js/keyboard-shortcuts.js), and a
         // modifier arrow is never a plain move through the tree
         if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;

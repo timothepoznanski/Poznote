@@ -616,7 +616,7 @@ Poznote supports OpenID Connect (authorization code + PKCE) for single sign-on i
 #### How it works
 
 1. The login page displays a `[Provider Name]` button when OIDC is enabled.
-2. Users authenticate with the OIDC authorization code flow secured by PKCE.
+2. Users authenticate with the OIDC authorization code flow secured by PKCE. Tokens signed with RS256, RS384, RS512, ES256, ES384, ES512 are accepted, so a provider that signs with an elliptic curve key works too.
 3. Access can be restricted with allowed groups and, if needed, a legacy allowed users list.
 4. After authentication, Poznote links the identity by `sub` (`oidc_subject`), then by a verified email (one set by an admin or synced from the provider, case does not matter). An existing profile is never linked by its username: to link one on its first SSO login, give it the email the provider sends, or paste its OIDC subject, in **Settings > Admin Tools > User Management**. A refused first login logs the subject to paste.
 5. If auto-create users is enabled and no profile matches, Poznote creates one automatically. Such a profile has **no password at all**: it never went through the initial-credential handover an admin does when creating an account, so it does not answer to the default password. Sign-in goes through the provider, or an admin sets an explicit password from **Settings > Admin Tools > User Management**.

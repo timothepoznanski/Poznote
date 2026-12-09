@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../functions.php';
+require_once __DIR__ . '/../lib/oidc-jwt.php';
 
 function oidc_is_enabled() {
     return defined('OIDC_ENABLED') && OIDC_ENABLED === true && (OIDC_ISSUER !== '' || OIDC_DISCOVERY_URL !== '') && OIDC_CLIENT_ID !== '';
@@ -16,19 +17,6 @@ function oidc_is_enabled() {
 function oidc_sanitize_redirect($redirect) {
     require_once __DIR__ . '/../lib/safe-redirect.php';
     return poznoteSanitizeLocalRedirect($redirect);
-}
-
-function oidc_base64url_encode($data) {
-    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
-}
-
-function oidc_base64url_decode($data) {
-    $data = strtr((string)$data, '-_', '+/');
-    $pad = strlen($data) % 4;
-    if ($pad) {
-        $data .= str_repeat('=', 4 - $pad);
-    }
-    return base64_decode($data, true);
 }
 
 function oidc_get_base_url() {
@@ -269,84 +257,11 @@ function oidc_exchange_code_for_tokens($code) {
     return $tokens;
 }
 
-function oidc_asn1_len($len) {
-    if ($len < 128) {
-        return chr($len);
-    }
-    $out = '';
-    while ($len > 0) {
-        $out = chr($len & 0xff) . $out;
-        $len >>= 8;
-    }
-    return chr(0x80 | strlen($out)) . $out;
-}
-
-function oidc_asn1_int($data) {
-    $data = ltrim($data, "\x00");
-    if ($data === '') {
-        $data = "\x00";
-    }
-    if (ord($data[0]) > 0x7f) {
-        $data = "\x00" . $data;
-    }
-    return "\x02" . oidc_asn1_len(strlen($data)) . $data;
-}
-
-function oidc_asn1_seq($data) {
-    return "\x30" . oidc_asn1_len(strlen($data)) . $data;
-}
-
-function oidc_asn1_bit_string($data) {
-    // 0 unused bits
-    $data = "\x00" . $data;
-    return "\x03" . oidc_asn1_len(strlen($data)) . $data;
-}
-
-function oidc_asn1_oid($oid) {
-    $parts = array_map('intval', explode('.', $oid));
-    $first = (40 * $parts[0]) + $parts[1];
-    $out = chr($first);
-    for ($i = 2; $i < count($parts); $i++) {
-        $v = $parts[$i];
-        $tmp = '';
-        do {
-            $tmp = chr($v & 0x7f) . $tmp;
-            $v >>= 7;
-        } while ($v > 0);
-        $tmpLen = strlen($tmp);
-        for ($j = 0; $j < $tmpLen - 1; $j++) {
-            $tmp[$j] = chr(ord($tmp[$j]) | 0x80);
-        }
-        $out .= $tmp;
-    }
-    return "\x06" . oidc_asn1_len(strlen($out)) . $out;
-}
-
-function oidc_rsa_jwk_to_pem($n_b64u, $e_b64u) {
-    $n = oidc_base64url_decode($n_b64u);
-    $e = oidc_base64url_decode($e_b64u);
-    if ($n === false || $e === false) {
-        return null;
-    }
-
-    $rsaPubKey = oidc_asn1_seq(oidc_asn1_int($n) . oidc_asn1_int($e));
-
-    // AlgorithmIdentifier for rsaEncryption OID 1.2.840.113549.1.1.1 + NULL
-    $algId = oidc_asn1_seq(oidc_asn1_oid('1.2.840.113549.1.1.1') . "\x05\x00");
-
-    $spki = oidc_asn1_seq($algId . oidc_asn1_bit_string($rsaPubKey));
-
-    $pem = "-----BEGIN PUBLIC KEY-----\n";
-    $pem .= chunk_split(base64_encode($spki), 64, "\n");
-    $pem .= "-----END PUBLIC KEY-----\n";
-    return $pem;
-}
-
-function oidc_get_jwks() {
+function oidc_get_jwks($forceRefresh = false) {
     $cfg = oidc_get_provider_config();
     $cacheKey = 'oidc_jwks';
 
-    if (isset($_SESSION[$cacheKey]) && is_array($_SESSION[$cacheKey])) {
+    if (!$forceRefresh && isset($_SESSION[$cacheKey]) && is_array($_SESSION[$cacheKey])) {
         return $_SESSION[$cacheKey];
     }
 
@@ -364,60 +279,29 @@ function oidc_get_jwks() {
     return $jwks;
 }
 
-function oidc_find_jwk_for_jwt_header($jwtHeader) {
+/**
+ * The provider key that checks a token signed with $alg (rules in
+ * lib/oidc-jwt.php). The key set is kept in the session, so a provider that
+ * rotated its keys since would name a kid the cached set does not have: the
+ * set is then fetched again, once (and at most once a minute).
+ */
+function oidc_find_jwk_for_jwt_header($jwtHeader, $alg) {
     $jwks = oidc_get_jwks();
     $kid = $jwtHeader['kid'] ?? null;
 
-    foreach ($jwks['keys'] as $k) {
-        if (!is_array($k)) continue;
-        if (($k['use'] ?? 'sig') !== 'sig') continue;
-        if (($k['kty'] ?? '') !== 'RSA') continue;
-        if ($kid !== null && isset($k['kid']) && $k['kid'] === $kid) {
-            return $k;
+    // At most once a minute: a forged token can name any kid it likes.
+    $lastRefetch = (int)($_SESSION['oidc_jwks_refetched_at'] ?? 0);
+    if (is_string($kid) && $kid !== '' && poznoteOidcFindJwkByKid($jwks['keys'], $kid, $alg) === null
+        && time() - $lastRefetch >= 60) {
+        $_SESSION['oidc_jwks_refetched_at'] = time();
+        try {
+            $jwks = oidc_get_jwks(true);
+        } catch (Exception $e) {
+            // Keep the cached set: the fallback below may still hold the key.
         }
     }
 
-    // fallback: first RSA signing key
-    foreach ($jwks['keys'] as $k) {
-        if (!is_array($k)) continue;
-        if (($k['use'] ?? 'sig') !== 'sig') continue;
-        if (($k['kty'] ?? '') !== 'RSA') continue;
-        return $k;
-    }
-
-    return null;
-}
-
-function oidc_public_key_from_jwk($jwk) {
-    if (!is_array($jwk)) {
-        return null;
-    }
-
-    if (!empty($jwk['x5c']) && is_array($jwk['x5c']) && !empty($jwk['x5c'][0])) {
-        $cert = "-----BEGIN CERTIFICATE-----\n" . chunk_split($jwk['x5c'][0], 64, "\n") . "-----END CERTIFICATE-----\n";
-        $pk = openssl_pkey_get_public($cert);
-        if ($pk !== false) {
-            return $pk;
-        }
-    }
-
-    if (!empty($jwk['n']) && !empty($jwk['e'])) {
-        $pem = oidc_rsa_jwk_to_pem($jwk['n'], $jwk['e']);
-        if ($pem) {
-            $pk = openssl_pkey_get_public($pem);
-            if ($pk !== false) {
-                return $pk;
-            }
-        }
-    }
-
-    return null;
-}
-
-function oidc_supported_jwt_algorithms() {
-    return [
-        'RS256' => OPENSSL_ALGO_SHA256,
-    ];
+    return poznoteOidcSelectJwk($jwks['keys'], is_array($jwtHeader) ? $jwtHeader : [], $alg);
 }
 
 function oidc_jwt_audience_matches($aud, $expectedAudiences) {
@@ -477,24 +361,30 @@ function oidc_parse_and_verify_jwt($jwt, $options = []) {
     }
 
     $alg = $header['alg'] ?? '';
-    $supportedAlgorithms = oidc_supported_jwt_algorithms();
-    if (!is_string($alg) || !isset($supportedAlgorithms[$alg])) {
-        throw new Exception('Unsupported ' . $tokenLabel . ' alg (only RS256 supported)');
+    // The provider says which algorithms it signs id_tokens with; it says
+    // nothing about API access tokens, which are checked against the table only.
+    $advertised = null;
+    if (!empty($options['use_advertised_algorithms'])) {
+        $providerConfig = oidc_get_provider_config();
+        $advertised = $providerConfig['id_token_signing_alg_values_supported'] ?? null;
+    }
+    if (!poznoteOidcJwtAlgorithmAccepted($alg, $advertised)) {
+        $shownAlg = is_string($alg) ? substr($alg, 0, 32) : gettype($alg);
+        throw new Exception('Unsupported ' . $tokenLabel . ' alg "' . $shownAlg . '" (supported: ' . poznoteOidcJwtAlgorithmNames() . ')');
     }
 
-    $jwk = oidc_find_jwk_for_jwt_header($header);
+    $jwk = oidc_find_jwk_for_jwt_header($header, $alg);
     if (!$jwk) {
-        throw new Exception('No matching JWK found');
+        throw new Exception('No matching JWK found for ' . $alg);
     }
 
-    $pubKey = oidc_public_key_from_jwk($jwk);
+    $pubKey = poznoteOidcJwkPublicKey($jwk, $alg);
     if (!$pubKey) {
         throw new Exception('Failed to load public key');
     }
 
     $signed = $parts[0] . '.' . $parts[1];
-    $ok = openssl_verify($signed, $sig, $pubKey, $supportedAlgorithms[$alg]);
-    if ($ok !== 1) {
+    if (!poznoteOidcVerifyJwsSignature($signed, $sig, $pubKey, $alg)) {
         throw new Exception('Invalid ' . $tokenLabel . ' signature');
     }
 
@@ -575,6 +465,7 @@ function oidc_parse_and_verify_api_token($jwt) {
 function oidc_parse_and_verify_id_token($idToken) {
     $claims = oidc_parse_and_verify_jwt($idToken, [
         'token_label' => 'id_token',
+        'use_advertised_algorithms' => true,
         'expected_audiences' => defined('OIDC_CLIENT_ID') ? [OIDC_CLIENT_ID] : [],
     ]);
 

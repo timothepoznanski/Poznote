@@ -1,0 +1,166 @@
+/* Quick switcher, Ctrl+O (js/quick-open.js, discussion #1865): a field and
+ * the notes and folders whose name matches, in a window near the top of the
+ * page, over everything else. */
+
+.quick-open-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(12px, 12vh, 120px) 16px 16px;
+    background: rgba(var(--pz-shadow-rgb), 0.35);
+}
+
+.quick-open-overlay[hidden] {
+    display: none;
+}
+
+.quick-open {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(640px, 100%);
+    max-height: min(560px, calc(100dvh - 32px));
+    overflow: hidden;
+    background: var(--pz-bg);
+    color: var(--pz-text);
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius-lg);
+    box-shadow: 0 16px 40px rgba(var(--pz-shadow-rgb), 0.22);
+    font-size: 14px;
+}
+
+.quick-open-field {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--pz-border-light);
+}
+
+.quick-open-field .lucide {
+    flex: 0 0 auto;
+    color: var(--pz-text-subtle);
+    font-size: 16px;
+}
+
+.quick-open-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--pz-text);
+    font: inherit;
+    font-size: 16px;
+}
+
+.quick-open-input::placeholder {
+    color: var(--pz-text-subtle);
+}
+
+.quick-open-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.quick-open-group {
+    padding: 6px 10px 4px;
+    color: var(--pz-text-subtle);
+    font-size: 12px;
+}
+
+.quick-open-message {
+    padding: 14px 10px;
+    color: var(--pz-text-muted);
+    text-align: center;
+}
+
+.quick-open-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: var(--pz-radius-sm);
+    cursor: pointer;
+}
+
+.quick-open-item.is-active {
+    background: var(--pz-active-bg);
+}
+
+.quick-open-icon {
+    flex: 0 0 auto;
+    width: 16px;
+    color: var(--pz-icon);
+    font-size: 15px;
+    text-align: center;
+}
+
+.quick-open-item.is-folder .quick-open-icon {
+    color: var(--pz-accent-text);
+}
+
+.quick-open-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--pz-text-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quick-open-match {
+    padding: 0;
+    background: transparent;
+    color: var(--pz-accent-text);
+    font-weight: var(--pz-weight-semibold);
+}
+
+/* The folder the note is in: takes what is left, cut first */
+.quick-open-path {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--pz-text-subtle);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quick-open-kind {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-surface);
+    color: var(--pz-text-muted);
+    font-size: 11px;
+}
+
+.quick-open-path + .quick-open-kind {
+    margin-left: 0;
+}
+
+.quick-open-hint {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    border-top: 1px solid var(--pz-border-light);
+    color: var(--pz-text-subtle);
+    font-size: 12px;
+}
+
+/* A keyboard window: a phone has no Ctrl+Enter nor arrow keys to show */
+@media (max-width: 800px) {
+    .quick-open-hint {
+        display: none;
+    }
+}

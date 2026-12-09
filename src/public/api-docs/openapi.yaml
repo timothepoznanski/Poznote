@@ -819,6 +819,50 @@ paths:
                   message:
                     type: string
 
+  /notes/tab-check:
+    get:
+      tags: [Notes]
+      summary: Check notes and folders kept as tabs
+      description: "Which of the given notes (out of the trash) and folders still exist in the workspace, with their current title. Ids left out of the answer are gone."
+      parameters:
+        - $ref: '#/components/parameters/UserIdHeader'
+        - name: notes
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Note ids, comma-separated (200 at most)
+        - name: folders
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Folder ids, comma-separated (200 at most)
+        - name: workspace
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Only notes and folders of this workspace count
+      responses:
+        '200':
+          description: The notes and folders that still exist, id to title
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  notes:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  folders:
+                    type: object
+                    additionalProperties:
+                      type: string
+
   /notes/resolve:
     get:
       tags: [Notes]

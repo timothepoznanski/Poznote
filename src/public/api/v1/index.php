@@ -49,6 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../../../config.php';
 require_once __DIR__ . '/../../../auth.php';
 
+// Every route, public share routes included: those never call
+// isAuthenticated() but trust the session for a share restricted to some
+// users or unlocked with its password (GHSA-62qj-5jvq-4xfv).
+require_once __DIR__ . '/../../../lib/cross-site-guard.php';
+if (poznoteIsCrossSiteWriteRefused($_SERVER, hasApiAuthCredentials())) {
+    poznoteRefuseCrossSiteWrite($_SERVER);
+}
+
 // Check if this is an admin/user endpoint that doesn't need X-User-ID
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $isAdminEndpoint = strpos($uri, '/api/v1/admin') !== false;
@@ -109,6 +117,15 @@ if ($isPublicApiEndpoint) {
 } else {
     // Data endpoints require X-User-ID to know which user's data to access
     requireApiAuth();
+}
+
+// A call carried by the session cookie alone: refused from another origin
+// when it changes something, and behind the settings password where the
+// matching page is (GHSA-wgwc-mvq9-rmfh, lib/api-step-up.php).
+require_once __DIR__ . '/../../../lib/api-step-up.php';
+poznoteRejectCrossSiteSessionWrite();
+if (poznoteApiRouteNeedsSettingsUnlock((string)$_SERVER['REQUEST_METHOD'], (string)$uri)) {
+    poznoteRequireSettingsUnlockForSession();
 }
 
 // Now load db_connect.php AFTER session is set up with user_id
@@ -297,6 +314,10 @@ $offlineController = new OfflineController($con, $notesController);
 // ======================
 
 // Resolve a note reference (must come before /notes/{id})
+$router->get('/notes/tab-check', function($params) use ($notesController) {
+    $notesController->checkTabs();
+});
+
 $router->get('/notes/resolve', function($params) use ($notesController) {
     $notesController->resolveReference();
 });

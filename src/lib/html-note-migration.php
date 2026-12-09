@@ -446,23 +446,30 @@ function poznoteExtractDataImagesFromHtml(string $html, int $noteId, array $exis
         }
     }
 
-    $extensions = ['jpeg' => 'jpg', 'jpg' => 'jpg', 'png' => 'png', 'gif' => 'gif', 'webp' => 'webp', 'svg+xml' => 'svg', 'bmp' => 'bmp'];
+    $extensions = ['jpeg' => 'jpg', 'jpg' => 'jpg', 'png' => 'png', 'gif' => 'gif', 'webp' => 'webp', 'svg+xml' => 'svg', 'bmp' => 'bmp', 'vnd.microsoft.icon' => 'ico', 'x-icon' => 'ico'];
     $content = preg_replace_callback('/<img\b[^>]*>/i', function ($tagMatch) use ($noteId, $extensions, &$newAttachments, &$knownHashes) {
         $tag = $tagMatch[0];
         if (!preg_match('/\ssrc\s*=\s*(["\'])data:image\/([a-zA-Z0-9+.-]+);base64,([^"\']+)\1/i', $tag, $src, PREG_OFFSET_CAPTURE)) {
             return $tag;
         }
-        $imageType = strtolower($src[2][0]);
         $data = base64_decode(preg_replace('/\s+/', '', $src[3][0]) ?? '', true);
         if ($data === false || $data === '') {
+            return $tag;
+        }
+        // The "data:image/png" of the tag is only a claim: the type stored
+        // is the one read in the bytes, and bytes that are not an image are
+        // never stored as one (GHSA-h4wr-xhhh-h432). The tag is then left
+        // as it is, a picture the browser cannot draw.
+        $mimeType = poznoteDetectedImageMimeType($data);
+        if ($mimeType === null) {
             return $tag;
         }
         $hash = sha1($data);
         if (isset($knownHashes[$hash])) {
             $attachmentId = $knownHashes[$hash];
         } else {
-            $extension = $extensions[$imageType] ?? 'png';
-            $mimeType = 'image/' . ($imageType === 'jpg' ? 'jpeg' : $imageType);
+            $subtype = substr($mimeType, strlen('image/'));
+            $extension = $extensions[$subtype] ?? (preg_match('/\A[a-z0-9]{1,8}\z/', $subtype) ? $subtype : 'img');
             $attachmentId = uniqid();
             $filename = $attachmentId . '_' . time() . '.' . $extension;
             if (!poznoteStoreAttachmentContent($data, $filename, $mimeType)) {

@@ -1628,15 +1628,18 @@
     var _pendingMarkdownCaret = null;
 
     /**
-     * A note back in another mode than the one it was left in: its pixel
-     * scroll points somewhere else there, so the source line the reader was on
-     * is put back at the same height instead, as for a mode switch
-     * (markdown-position.js). Returns true when that took over.
+     * The source line the reader was on is put back at the same height, as
+     * for a mode switch (markdown-position.js), whatever mode the note comes
+     * back in. A pixel scroll is not enough even in the same mode: the note
+     * is rebuilt on return, and CodeMirror only measures the lines it draws,
+     * the others (rendered tables, images, diagrams in the live views) having
+     * an estimated height until then, so the same scrollTop lands on another
+     * line. Returns true when that took over.
      */
     function _restoreMarkdownPlace(tab, markdown) {
         if (!markdown || !markdown.place || markdown.noteId !== String(tab.noteId)) return false;
         var md = _markdownEditorIn(document.getElementById('right_col'));
-        if (!md || _markdownMode(md.noteEntry) === markdown.mode) return false;
+        if (!md) return false;
         var options = { placeCaret: false, marker: false };
         if (_markdownEditorVisible(md.noteEntry)) {
             return typeof window.restoreMarkdownEditorPosition === 'function'
@@ -1729,7 +1732,19 @@
         }
 
         if (_restoreMarkdownPlace(tab, saved.markdown)) {
-            _restoreMarkdownCaret(tab, saved.markdown, function () {});
+            // Split view, back in split: the preview pane scrolls on its own
+            // and only the editor was anchored
+            if (saved.markdown.mode === 'split' && typeof saved.mdPreview === 'number') {
+                var md = _markdownEditorIn(document.getElementById('right_col'));
+                var splitPreview = md && _markdownMode(md.noteEntry) === 'split'
+                    ? md.noteEntry.querySelector('.markdown-preview') : null;
+                if (splitPreview) splitPreview.scrollTop = saved.mdPreview;
+            }
+            // Putting the caret back scrolls it into view when it was off
+            // screen: anchor the place again afterwards
+            _restoreMarkdownCaret(tab, saved.markdown, function () {
+                if (activeTabId === tab.id) _restoreMarkdownPlace(tab, saved.markdown);
+            });
             return;
         }
 
@@ -1869,6 +1884,24 @@
     function closeActiveTab(force) {
         if (!activeTabId) return false;
         return closeTab(activeTabId, force);
+    }
+
+    /**
+     * Alt+PageUp / Alt+PageDown (js/keyboard-shortcuts.js): the tab left or
+     * right of the active one, wrapping around at the ends, in the order of
+     * the bar. Returns false when there is no other tab to go to.
+     * @param {number} step - -1 for the previous tab, 1 for the next
+     */
+    function switchToAdjacentTab(step) {
+        if (!_areTabsEnabled() || tabs.length < 2 || !activeTabId) return false;
+        var index = -1;
+        for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].id === activeTabId) { index = i; break; }
+        }
+        if (index === -1) return false;
+        var next = tabs[(index + (step < 0 ? -1 : 1) + tabs.length) % tabs.length];
+        switchToTab(next.id);
+        return true;
     }
 
     /**
@@ -2106,6 +2139,85 @@
         }
     }
 
+    /**
+     * Drops the tabs whose note no longer exists in this workspace (deleted,
+     * emptied from the trash, in the trash, moved to another workspace) or
+     * whose folder is gone, and refreshes the titles of the others. The tabs
+     * are kept in the browser, and a note deleted while another workspace was
+     * open, or a trash emptied, never reached them. Asked once the stored
+     * tabs are back (page load, workspace switch).
+     */
+    function _pruneStaleTabs() {
+        var workspace = _getWorkspace();
+        var noteIds = {};
+        var folderIds = {};
+        // Server ids only: a note written offline has a temporary one until
+        // it reaches the server (renameNote), and must keep its tab
+        tabs.forEach(function (tab) {
+            if (_isKanbanTab(tab) && /^\d+$/.test(tab.folderId)) folderIds[tab.folderId] = true;
+            else if (_isNoteTab(tab) && /^\d+$/.test(tab.noteId)) noteIds[tab.noteId] = true;
+        });
+        var notesAsked = Object.keys(noteIds);
+        var foldersAsked = Object.keys(folderIds);
+        if (!notesAsked.length && !foldersAsked.length) return;
+
+        var url = '/api/v1/notes/tab-check?notes=' + encodeURIComponent(notesAsked.join(',')) +
+            '&folders=' + encodeURIComponent(foldersAsked.join(','));
+        if (workspace && workspace !== 'default') url += '&workspace=' + encodeURIComponent(workspace);
+
+        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) {
+                // Another workspace by now: these answers are not about its tabs
+                if (!data || !data.notes || !data.folders || _getWorkspace() !== workspace) return;
+
+                // Only the tabs that were asked about: one opened meanwhile is
+                // left alone
+                var isStale = function (tab) {
+                    if (_isKanbanTab(tab)) return !!folderIds[tab.folderId] && !Object.prototype.hasOwnProperty.call(data.folders, tab.folderId);
+                    if (!_isNoteTab(tab) || !noteIds[tab.noteId]) return false;
+                    return !Object.prototype.hasOwnProperty.call(data.notes, tab.noteId);
+                };
+
+                var changed = false;
+                tabs.forEach(function (tab) {
+                    var fresh = null;
+                    if (_isKanbanTab(tab) && Object.prototype.hasOwnProperty.call(data.folders, tab.folderId)) {
+                        fresh = _formatKanbanTitle(tab.folderId, data.folders[tab.folderId]);
+                    } else if (_isNoteTab(tab) && Object.prototype.hasOwnProperty.call(data.notes, tab.noteId)) {
+                        // An untitled note keeps the title the page gives it
+                        fresh = data.notes[tab.noteId] || null;
+                    }
+                    if (fresh && fresh !== tab.title) {
+                        tab.title = fresh;
+                        changed = true;
+                    }
+                });
+
+                var activeStale = false;
+                for (var i = tabs.length - 1; i >= 0; i--) {
+                    if (!isStale(tabs[i])) continue;
+                    if (tabs[i].id === activeTabId) {
+                        activeStale = true;
+                        continue;
+                    }
+                    delete _scrollPositions[tabs[i].id];
+                    tabs.splice(i, 1);
+                    changed = true;
+                }
+
+                if (activeStale) {
+                    // Through closeTab, so the pane moves to the neighbour (or
+                    // empties) as it does when the user closes the tab
+                    closeTab(activeTabId, true);
+                } else if (changed) {
+                    _saveToStorage();
+                    render();
+                }
+            })
+            .catch(function () { /* offline or refused: the tabs stay as they are */ });
+    }
+
     function _restoreTabs() {
         hasInitialized = true;
 
@@ -2249,6 +2361,7 @@
 
             _saveToStorage();
             render();
+            _pruneStaleTabs();
 
             if (paneFollowsTabs && !currentNoteId && !currentKanbanFolderId && !_isSearchFilteringActive()) {
                 var activeTabToRestore = _findTabById(activeTabId);
@@ -2408,6 +2521,7 @@
 
         // Re-render with new workspace's tabs (or empty if none stored)
         render();
+        _pruneStaleTabs();
 
         // Refresh calendar for new workspace
         if (window.miniCalendar && typeof window.miniCalendar.refresh === 'function') {
@@ -2524,6 +2638,7 @@
         switchToTab: switchToTab,
         closeTab: closeTab,
         closeActiveTab: closeActiveTab,
+        switchToAdjacentTab: switchToAdjacentTab,
         closeTabByNoteId: closeTabByNoteId,
         renameNote: renameNote,
         pinTab: pinTab,
