@@ -1628,15 +1628,18 @@
     var _pendingMarkdownCaret = null;
 
     /**
-     * A note back in another mode than the one it was left in: its pixel
-     * scroll points somewhere else there, so the source line the reader was on
-     * is put back at the same height instead, as for a mode switch
-     * (markdown-position.js). Returns true when that took over.
+     * The source line the reader was on is put back at the same height, as
+     * for a mode switch (markdown-position.js), whatever mode the note comes
+     * back in. A pixel scroll is not enough even in the same mode: the note
+     * is rebuilt on return, and CodeMirror only measures the lines it draws,
+     * the others (rendered tables, images, diagrams in the live views) having
+     * an estimated height until then, so the same scrollTop lands on another
+     * line. Returns true when that took over.
      */
     function _restoreMarkdownPlace(tab, markdown) {
         if (!markdown || !markdown.place || markdown.noteId !== String(tab.noteId)) return false;
         var md = _markdownEditorIn(document.getElementById('right_col'));
-        if (!md || _markdownMode(md.noteEntry) === markdown.mode) return false;
+        if (!md) return false;
         var options = { placeCaret: false, marker: false };
         if (_markdownEditorVisible(md.noteEntry)) {
             return typeof window.restoreMarkdownEditorPosition === 'function'
@@ -1729,7 +1732,19 @@
         }
 
         if (_restoreMarkdownPlace(tab, saved.markdown)) {
-            _restoreMarkdownCaret(tab, saved.markdown, function () {});
+            // Split view, back in split: the preview pane scrolls on its own
+            // and only the editor was anchored
+            if (saved.markdown.mode === 'split' && typeof saved.mdPreview === 'number') {
+                var md = _markdownEditorIn(document.getElementById('right_col'));
+                var splitPreview = md && _markdownMode(md.noteEntry) === 'split'
+                    ? md.noteEntry.querySelector('.markdown-preview') : null;
+                if (splitPreview) splitPreview.scrollTop = saved.mdPreview;
+            }
+            // Putting the caret back scrolls it into view when it was off
+            // screen: anchor the place again afterwards
+            _restoreMarkdownCaret(tab, saved.markdown, function () {
+                if (activeTabId === tab.id) _restoreMarkdownPlace(tab, saved.markdown);
+            });
             return;
         }
 
