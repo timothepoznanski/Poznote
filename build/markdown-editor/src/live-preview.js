@@ -1558,9 +1558,13 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
     if (touchesLines(node.from, node.to)) return
     // A bare block has no badge on its opening line: the line is lower, the
-    // code nearer the top of the frame, as in the preview (css/code-blocks.css)
-    if (!language) decorations.push(codeOpenBareLineDecoration.range(firstLine.from))
-    if (!language && firstLine.number < lastCodeLine && !(collapsed && !revealed && shownLines < 1)) {
+    // code nearer the top of the frame, as in the preview (css/code-blocks.css).
+    // Not in a block that scrolls sideways: its first line would run under the
+    // buttons of the corner, so the code starts under them, as in a labelled
+    // block, and needs no float beside them.
+    const bareAndWrapped = !language && isCodeWrapOn(state, node.from)
+    if (bareAndWrapped) decorations.push(codeOpenBareLineDecoration.range(firstLine.from))
+    if (bareAndWrapped && firstLine.number < lastCodeLine && !(collapsed && !revealed && shownLines < 1)) {
       decorations.push(codeCornerGapDecoration.range(doc.line(firstLine.number + 1).from))
     }
     if (firstLine.to > node.from) {

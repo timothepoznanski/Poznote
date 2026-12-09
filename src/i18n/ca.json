@@ -3173,7 +3173,8 @@
       "key_enter": "Retorn",
       "key_shift": "Maj",
       "navigate_next": "Premut de nou: coincidència següent i després la nota següent",
-      "navigate_previous": "Coincidència anterior a la nota"
+      "navigate_previous": "Coincidència anterior a la nota",
+      "quick_open": "Trobar una nota o una carpeta pel seu nom, sense sortir de la nota oberta"
     }
   },
   "icon_names": {

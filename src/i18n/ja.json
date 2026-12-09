@@ -3173,7 +3173,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "もう一度押す：次の一致箇所、その後は次のノート",
-      "navigate_previous": "ノート内の前の一致箇所"
+      "navigate_previous": "ノート内の前の一致箇所",
+      "quick_open": "開いているノートを離れずに、名前でノートやフォルダーを探す"
     }
   },
   "icon_names": {

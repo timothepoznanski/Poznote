@@ -8,13 +8,15 @@
     --cdiff-del-word: color-mix(in srgb, var(--pz-danger) 30%, var(--pz-bg));
     --cdiff-ins-bg: color-mix(in srgb, var(--pz-success) 12%, var(--pz-bg));
     --cdiff-ins-word: color-mix(in srgb, var(--pz-success) 32%, var(--pz-bg));
+    --cdiff-gap-top: clamp(12px, 6vh, 60px);
+    --cdiff-gap-bottom: 16px;
     position: fixed;
     inset: 0;
     z-index: 10060;
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: clamp(12px, 6vh, 60px) 16px 16px;
+    padding: var(--cdiff-gap-top) 16px var(--cdiff-gap-bottom);
     background: rgba(var(--pz-shadow-rgb), 0.4);
 }
 
@@ -23,7 +25,10 @@
     flex-direction: column;
     box-sizing: border-box;
     width: min(960px, 100%);
-    max-height: calc(100dvh - 32px);
+    /* The overlay's top and bottom padding both count: with only 32px taken
+     * off, a long diff ran under the bottom of the screen (taskbar) by the
+     * difference, eating into the buttons. */
+    max-height: calc(100dvh - var(--cdiff-gap-top) - var(--cdiff-gap-bottom));
     background: var(--pz-bg);
     color: var(--pz-text);
     border: 1px solid var(--pz-border);

@@ -209,6 +209,13 @@ body.code-block-no-wrap .public-note .content pre {
     overflow-x: auto !important;
 }
 
+/* A bare block that scrolls sideways starts its code under the buttons of
+   the corner, as a labelled block does: its long lines would run under them */
+body.code-block-no-wrap .public-note .content.public-note-markdown pre.plain-block,
+body.code-block-no-wrap .public-note .content.public-note-markdown pre:not([data-language]):not(.code-block):not(.indented-pre):not(:has(code[data-language])) {
+    padding-top: 36px !important;
+}
+
 /* Line numbers (code_block_line_numbers setting of the owner), the rules of
    css/code-blocks.css, which this page does not load: the .code-line spans
    are added by applyCodeLineNumbers() in js/syntax-highlight.js. */

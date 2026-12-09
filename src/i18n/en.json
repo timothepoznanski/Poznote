@@ -3173,7 +3173,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "Pressed again: next match, then the next note",
-      "navigate_previous": "Previous match in the note"
+      "navigate_previous": "Previous match in the note",
+      "quick_open": "Find a note or folder by its name, without leaving the open note"
     }
   },
   "icon_names": {

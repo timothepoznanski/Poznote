@@ -376,6 +376,20 @@ body:not([data-code-block-pins~="label"]) .noteentry .code-block-actions-host.co
     height: 15px;
 }
 
+/* A bare block that does not wrap (the account's "Code block word wrap" off,
+   or the block's own button): a line that scrolls sideways cannot stop
+   beside the buttons, it would run under them. The code starts under them
+   instead, the 36px of a labelled block, and the float has nothing to do. */
+body.code-block-no-wrap .noteentry .code-block-actions-host:not([data-code-wrap="1"]) > :is(pre.plain-block, pre:not([data-language]):not(.code-block):not(.indented-pre):not(:has(code[data-language]))),
+.noteentry .code-block-actions-host[data-code-wrap="0"] > :is(pre.plain-block, pre:not([data-language]):not(.code-block):not(.indented-pre):not(:has(code[data-language]))) {
+    padding-top: 36px !important;
+}
+
+body.code-block-no-wrap .noteentry .code-block-actions-host:not([data-code-wrap="1"]) > :is(pre, .code-block) > code::before,
+.noteentry .code-block-actions-host[data-code-wrap="0"] > :is(pre, .code-block) > code::before {
+    content: none;
+}
+
 /* Code inline */
 code {
     font-family: "Segoe UI Mono", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace !important;

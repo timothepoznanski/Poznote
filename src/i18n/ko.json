@@ -3173,7 +3173,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "다시 누르면: 다음 일치 항목, 그다음 다음 노트",
-      "navigate_previous": "노트의 이전 일치 항목"
+      "navigate_previous": "노트의 이전 일치 항목",
+      "quick_open": "열린 노트를 벗어나지 않고 이름으로 노트나 폴더 찾기"
     }
   },
   "icon_names": {

@@ -1114,7 +1114,8 @@
       "key_enter": "Enter",
       "key_shift": "Shift",
       "navigate_next": "再次按下：下一个匹配项，之后是下一篇笔记",
-      "navigate_previous": "笔记中的上一个匹配项"
+      "navigate_previous": "笔记中的上一个匹配项",
+      "quick_open": "按名称查找笔记或文件夹，无需离开当前笔记"
     }
   },
   "autosave": {

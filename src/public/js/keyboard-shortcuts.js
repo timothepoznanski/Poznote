@@ -330,11 +330,16 @@
             if (!e.repeat) window.tabManager.closeActiveTab();
             return;
         }
-        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
-            && (e.key === 'PageUp' || e.key === 'PageDown')) {
+        // Alt+PageUp / Alt+PageDown, and Alt+J / Alt+K for laptops where
+        // PageUp / PageDown are far or need Fn (J is left of K). On a Mac,
+        // Option+J / K report "∆" / "˚", hence the physical key check.
+        var tabStep = 0;
+        if (e.key === 'PageUp' || key === 'j' || (isMacPlatform && e.code === 'KeyJ')) tabStep = -1;
+        else if (e.key === 'PageDown' || key === 'k' || (isMacPlatform && e.code === 'KeyK')) tabStep = 1;
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && tabStep) {
             if (!window.tabManager || typeof window.tabManager.switchToAdjacentTab !== 'function') return;
             if (e.target && e.target.closest && e.target.closest('.modal, [role="dialog"]')) return;
-            if (window.tabManager.switchToAdjacentTab(e.key === 'PageDown' ? 1 : -1)) {
+            if (window.tabManager.switchToAdjacentTab(tabStep)) {
                 e.preventDefault();
             }
             return;
