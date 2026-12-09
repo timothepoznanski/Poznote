@@ -77,7 +77,7 @@ Without the header the API answers `401` with an `X-Poznote-OTP: required` respo
 
 An administrator can require two-factor authentication of every account that signs in with a password (`Settings > Admin Tools > Require two-factor`, global setting `two_factor_required`). An account that has not set it up yet then cannot use its account password over Basic auth either: the API answers `403` with a message saying so until the person signs in to the web interface once, which walks them through the setup. App passwords and Bearer tokens keep working.
 
-OIDC Bearer JWT authentication is available when OIDC is enabled. Poznote validates the token signature with the provider JWKS, checks issuer, expiration, and audience, then maps the token claims to a Poznote profile using the same OIDC linking rules as interactive login (`sub`, then a verified email; never the username). Group and user allowlists, disabled profiles, and auto-create settings are also enforced.
+OIDC Bearer JWT authentication is available when OIDC is enabled. Poznote validates the token signature with the provider JWKS (RS256, RS384, RS512, ES256, ES384, ES512), checks issuer, expiration, and audience, then maps the token claims to a Poznote profile using the same OIDC linking rules as interactive login (`sub`, then a verified email; never the username). Group and user allowlists, disabled profiles, and auto-create settings are also enforced.
 
 ```bash
 curl -H "Authorization: Bearer $OIDC_ACCESS_TOKEN" -H "X-User-ID: 1" \

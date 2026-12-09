@@ -616,7 +616,7 @@ Poznote prend en charge OpenID Connect (authorization code + PKCE) pour l'authen
 #### Fonctionnement
 
 1. Quand OIDC est activé, la page de connexion affiche un bouton `[Provider Name]`.
-2. Les utilisateurs s'authentifient via le flux authorization code d'OIDC, sécurisé par PKCE.
+2. Les utilisateurs s'authentifient via le flux authorization code d'OIDC, sécurisé par PKCE. Les jetons signés en RS256, RS384, RS512, ES256, ES384, ES512 sont acceptés, un fournisseur qui signe avec une clé à courbe elliptique fonctionne donc aussi.
 3. L'accès peut être restreint à des groupes autorisés et, si nécessaire, à une ancienne liste d'utilisateurs autorisés.
 4. Après l'authentification, Poznote rattache l'identité par `sub` (`oidc_subject`), puis par un email vérifié (saisi par un administrateur ou synchronisé depuis le fournisseur, sans tenir compte des majuscules). Un profil existant n'est jamais rattaché par son nom d'utilisateur : pour le rattacher à sa première connexion SSO, renseignez dans **Settings > Admin Tools > User Management** l'email que le fournisseur envoie, ou collez son sujet OIDC. Une première connexion refusée écrit dans le log le sujet à coller.
 5. Si la création automatique des utilisateurs est activée et qu'aucun profil ne correspond, Poznote en crée un automatiquement. Un tel profil n'a **aucun mot de passe** : il n'est jamais passé par la remise des identifiants initiaux qu'effectue un administrateur lorsqu'il crée un compte, il ne répond donc pas au mot de passe par défaut. La connexion passe par le fournisseur, ou bien un administrateur définit un mot de passe explicite depuis **Paramètres > Outils d'administration > Gestion des utilisateurs**.

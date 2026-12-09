@@ -615,7 +615,7 @@ El Poznote admet OpenID Connect (codi d'autorització + PKCE) per a la integraci
 #### Com funciona
 
 1. La pàgina d'inici de sessió mostra un botó `[Nom del proveïdor]` quan OIDC està activat.
-2. Els usuaris s'autentiquen amb el flux de codi d'autorització d'OIDC protegit amb PKCE.
+2. Els usuaris s'autentiquen amb el flux de codi d'autorització d'OIDC protegit amb PKCE. S'accepten els tokens signats amb RS256, RS384, RS512, ES256, ES384, ES512, de manera que un proveïdor que signa amb una clau de corba el·líptica també funciona.
 3. L'accés es pot restringir amb grups permesos i, si cal, amb una llista antiga d'usuaris permesos.
 4. Després de l'autenticació, el Poznote vincula la identitat pel `sub` (`oidc_subject`) i, després, per una adreça electrònica verificada (definida per un administrador o sincronitzada des del proveïdor, sense distingir majúscules i minúscules). Un perfil existent no es vincula mai pel nom d'usuari: per vincular-ne un en el seu primer inici de sessió SSO, doneu-li l'adreça electrònica que envia el proveïdor o enganxeu-hi el seu subjecte OIDC a **Paràmetres > Eines d'administració > Gestió d'usuaris**. Un primer inici de sessió rebutjat registra el subjecte que cal enganxar.
 5. Si la creació automàtica d'usuaris està activada i cap perfil no coincideix, el Poznote en crea un automàticament. Aquest perfil **no té cap contrasenya**: no ha passat pel lliurament de credencials inicials que fa un administrador en crear un compte, de manera que no respon a la contrasenya per defecte. L'inici de sessió passa pel proveïdor, o un administrador hi defineix una contrasenya explícita des de **Paràmetres > Eines d'administració > Gestió d'usuaris**.

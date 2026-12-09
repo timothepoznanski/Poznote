@@ -616,7 +616,7 @@ Poznote ondersteunt OpenID Connect (authorization code + PKCE) voor integratie m
 #### Hoe het werkt
 
 1. De inlogpagina toont een knop `[Provider Name]` wanneer OIDC is ingeschakeld.
-2. Gebruikers authenticeren met de OIDC-authorization-code-flow, beveiligd met PKCE.
+2. Gebruikers authenticeren met de OIDC-authorization-code-flow, beveiligd met PKCE. Tokens die met RS256, RS384, RS512, ES256, ES384, ES512 zijn ondertekend worden geaccepteerd, dus een provider die met een elliptische-curvesleutel ondertekent werkt ook.
 3. De toegang kan worden beperkt met toegestane groepen en, indien nodig, een verouderde lijst van toegestane gebruikers.
 4. Na de authenticatie koppelt Poznote de identiteit via `sub` (`oidc_subject`), daarna via een geverifieerd e-mailadres (ingesteld door een beheerder of gesynchroniseerd vanuit de provider, hoofdletters maken niet uit). Een bestaand profiel wordt nooit via zijn gebruikersnaam gekoppeld: om er een te koppelen bij de eerste SSO-login, geef je het het e-mailadres dat de provider stuurt, of plak je zijn OIDC-subject, in **Instellingen > Beheertools > Gebruikersbeheer**. Een geweigerde eerste login schrijft het subject dat je moet plakken in het logboek.
 5. Als het automatisch aanmaken van gebruikers is ingeschakeld en er geen profiel overeenkomt, maakt Poznote er automatisch een aan. Zo'n profiel heeft **helemaal geen wachtwoord**: het heeft nooit de overdracht van de eerste inloggegevens doorlopen die een beheerder doet bij het aanmaken van een account, dus het reageert niet op het standaardwachtwoord. Inloggen gaat via de provider, of een beheerder stelt een expliciet wachtwoord in via **Instellingen > Beheertools > Gebruikersbeheer**.
