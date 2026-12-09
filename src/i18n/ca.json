@@ -3006,7 +3006,9 @@
       "error_incorrect": "La contrasenya no és correcta. Torneu-ho a provar.",
       "additional_password_required": "Aquesta nota necessita una contrasenya addicional. Introduïu la contrasenya següent per continuar.",
       "placeholder": "Introduïu la contrasenya",
-      "unlock": "Desbloqueja"
+      "unlock": "Desbloqueja",
+      "too_many_attempts_title": "Massa intents",
+      "too_many_attempts_message": "S'han introduït massa contrasenyes incorrectes per a aquest enllaç compartit. Espereu 15 minuts i torneu-ho a provar."
     },
     "errors": {
       "token_missing": "Falta l'enllaç",
@@ -3025,7 +3027,8 @@
       "server_error": "Error del servidor",
       "share_disabled_title": "Aquesta compartició és inaccessible",
       "share_disabled_message": "El propietari ha fet inaccessible aquesta compartició. Poseu-vos en contacte amb el propietari o l'administrador si hi necessiteu tornar a accedir.",
-      "registry_admin_hint": "Heu iniciat la sessió com a administrador. Si el propietari encara té aquesta compartició al seu compte, el registre d'enllaços compartits està desincronitzat: torneu a generar la base de dades principal des de Paràmetres > Eines d'administració."
+      "registry_admin_hint": "Heu iniciat la sessió com a administrador. Si el propietari encara té aquesta compartició al seu compte, el registre d'enllaços compartits està desincronitzat: torneu a generar la base de dades principal des de Paràmetres > Eines d'administració.",
+      "password_too_short": "La contrasenya ha de tenir almenys {{count}} caràcters."
     },
     "edit": {
       "button": "Edita",

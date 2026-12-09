@@ -146,6 +146,11 @@ class ShareController {
             $stmt->execute([$noteId]);
             $existingShare = $stmt->fetch(PDO::FETCH_ASSOC);
             $existsRow = $existingShare['id'] ?? null;
+            if ($passwordProvided && !poznoteSharePasswordAccepted($password, [$existingShare['password'] ?? null])) {
+                http_response_code(400);
+                echo json_encode(poznoteSharePasswordTooShortResponse());
+                return;
+            }
             $hashedPassword = $passwordProvided
                 ? ($password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null)
                 : ($existingShare['password'] ?? null);
@@ -360,6 +365,13 @@ class ShareController {
             
             if (array_key_exists('password', $input)) {
                 $password = trim($input['password'] ?? '');
+                $stmtHashes = $this->con->prepare('SELECT password FROM shared_notes WHERE note_id = ? AND password IS NOT NULL');
+                $stmtHashes->execute([$noteId]);
+                if (!poznoteSharePasswordAccepted($password, $stmtHashes->fetchAll(PDO::FETCH_COLUMN))) {
+                    http_response_code(400);
+                    echo json_encode(poznoteSharePasswordTooShortResponse());
+                    return;
+                }
                 $hashedPassword = $password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null;
                 $encryptedPassword = poznoteEncryptSharePassword($password);
                 $updates[] = 'password = ?';

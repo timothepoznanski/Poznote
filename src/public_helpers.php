@@ -601,6 +601,26 @@ function renderPublicShareDisabledPage($currentLang) {
 }
 
 /**
+ * Too many wrong share passwords in a row (lib/login-throttle.php): the
+ * attempt is refused without checking the password, until the failures age
+ * out of the window. Nothing names the share or says whether the password was
+ * right.
+ */
+function renderPublicShareUnlockBlockedPage($currentLang) {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+    header('Retry-After: ' . LOGIN_ATTEMPT_WINDOW_SECONDS);
+    renderPublicStatusPage($currentLang, [
+        'status' => 429,
+        'icon' => '⏳',
+        'badge' => '429',
+        'title' => t_h('public.protection.too_many_attempts_title', [], 'Too many attempts', $currentLang),
+        'message' => t_h('public.protection.too_many_attempts_message', [], 'Too many wrong passwords were entered for this share. Wait 15 minutes, then try again.', $currentLang),
+    ]);
+}
+
+/**
  * Extra line for the "share not found" pages, shown only to a signed-in
  * administrator: a visitor can do nothing about a registry gap, while the
  * administrator has the Rebuild tool. A restore re-registers its own links

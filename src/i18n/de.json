@@ -3428,7 +3428,9 @@
       "error_incorrect": "Falsches Passwort. Bitte versuchen Sie es erneut.",
       "additional_password_required": "Diese Notiz erfordert ein zusätzliches Passwort. Bitte geben Sie das nächste Passwort ein, um fortzufahren.",
       "placeholder": "Passwort eingeben",
-      "unlock": "Entsperren"
+      "unlock": "Entsperren",
+      "too_many_attempts_title": "Zu viele Versuche",
+      "too_many_attempts_message": "Für diese Freigabe wurden zu viele falsche Passwörter eingegeben. Warten Sie 15 Minuten und versuchen Sie es dann erneut."
     },
     "errors": {
       "token_missing": "Link fehlt",
@@ -3447,7 +3449,8 @@
       "server_error": "Serverfehler",
       "share_disabled_title": "Diese Freigabe ist unzugänglich",
       "share_disabled_message": "Der Besitzer hat diese Freigabe unzugänglich gemacht. Wenden Sie sich an den Besitzer oder den Administrator, wenn Sie wieder Zugriff benötigen.",
-      "registry_admin_hint": "Sie sind als Administrator angemeldet. Wenn der Besitzer diese Freigabe in seinem Konto noch sieht, ist das Verzeichnis der Freigabelinks nicht mehr synchron: Bauen Sie die Hauptdatenbank unter Einstellungen > Admin-Werkzeuge neu auf."
+      "registry_admin_hint": "Sie sind als Administrator angemeldet. Wenn der Besitzer diese Freigabe in seinem Konto noch sieht, ist das Verzeichnis der Freigabelinks nicht mehr synchron: Bauen Sie die Hauptdatenbank unter Einstellungen > Admin-Werkzeuge neu auf.",
+      "password_too_short": "Das Passwort muss mindestens {{count}} Zeichen lang sein."
     },
     "edit": {
       "button": "Bearbeiten",

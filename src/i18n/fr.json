@@ -3435,7 +3435,9 @@
       "error_incorrect": "Mot de passe incorrect. Veuillez réessayer.",
       "additional_password_required": "Cette note nécessite un mot de passe supplémentaire. Veuillez entrer le mot de passe suivant pour continuer.",
       "placeholder": "Entrez le mot de passe",
-      "unlock": "Déverrouiller"
+      "unlock": "Déverrouiller",
+      "too_many_attempts_title": "Trop de tentatives",
+      "too_many_attempts_message": "Trop de mots de passe erronés ont été saisis pour ce partage. Attendez 15 minutes, puis réessayez."
     },
     "errors": {
       "token_missing": "Lien manquant",
@@ -3454,7 +3456,8 @@
       "server_error": "Erreur serveur",
       "share_disabled_title": "Ce partage est inaccessible",
       "share_disabled_message": "Le propriétaire a rendu ce partage inaccessible. Contactez le propriétaire ou l'administrateur si vous avez de nouveau besoin d'y accéder.",
-      "registry_admin_hint": "Vous êtes connecté en tant qu'administrateur. Si le propriétaire voit toujours ce partage dans son compte, le registre des liens partagés est désynchronisé : reconstruisez la base master depuis Paramètres > Outils d'administration."
+      "registry_admin_hint": "Vous êtes connecté en tant qu'administrateur. Si le propriétaire voit toujours ce partage dans son compte, le registre des liens partagés est désynchronisé : reconstruisez la base master depuis Paramètres > Outils d'administration.",
+      "password_too_short": "Le mot de passe doit contenir au moins {{count}} caractères."
     },
     "edit": {
       "button": "Modifier",

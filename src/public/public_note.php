@@ -13,6 +13,7 @@ require_once __DIR__ . '/../public_helpers.php';
 require_once __DIR__ . '/../lib/audio-player.php';
 require_once __DIR__ . '/../lib/note-embed.php';
 require_once __DIR__ . '/../share_passwords.php';
+require_once __DIR__ . '/../lib/login-throttle.php';
 require_once __DIR__ . '/../version_helper.php';
 
 $currentLang = getUserLanguage();
@@ -440,8 +441,21 @@ try {
         
         // Handle password submission
         if (isset($_POST['note_password'])) {
-            $submittedPassword = $_POST['note_password'];
+            $submittedPassword = (string)$_POST['note_password'];
             $matchedAny = false;
+
+            // Only the passwords still missing are guessed against: an
+            // unlocked one is not checked again, so it is not counted either.
+            $pendingHashes = [];
+            foreach ($requiredAuths as $authDef) {
+                if (!empty($authDef['hash']) && !$isAuthSatisfied($authDef)) {
+                    $pendingHashes[] = $authDef['hash'];
+                }
+            }
+            $unlockKeys = poznoteShareUnlockRateLimitKeys($pendingHashes);
+            if (poznoteThrottleAttempt($unlockKeys, 'Share unlock')) {
+                renderPublicShareUnlockBlockedPage($currentLang);
+            }
 
             foreach ($requiredAuths as $authDef) {
                 if (empty($authDef['hash'])) {
@@ -450,10 +464,12 @@ try {
                 if (password_verify($submittedPassword, $authDef['hash'])) {
                     $_SESSION[$authDef['sessionKey']] = true;
                     $matchedAny = true;
+                    poznoteClearAttempts(poznoteShareUnlockRateLimitKeys([$authDef['hash']]));
                 }
             }
 
             if (!$matchedAny) {
+                poznoteRecordFailedAttempt($unlockKeys);
                 $passwordError = true;
             } else {
                 redirectPublicPostToGet('public_note.php?token=' . rawurlencode($token));

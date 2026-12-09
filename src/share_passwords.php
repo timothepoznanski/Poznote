@@ -77,3 +77,51 @@ function poznoteNoteIsFolderPasswordExempt(PDO $con, int $noteId): bool {
         return false;
     }
 }
+
+/**
+ * Minimum length of a share password (GHSA-xjrf-pv7g-w46j): anyone holding
+ * the link can guess it, so a PIN would fall even with the unlock throttle of
+ * lib/login-throttle.php. Counted in characters, after the trim the share
+ * endpoints already apply.
+ */
+const POZNOTE_SHARE_PASSWORD_MIN_LENGTH = 8;
+
+/**
+ * Whether a share password may be stored. An empty password removes the
+ * protection and is always accepted. A password equal to one already stored
+ * for the share is accepted whatever its length: the share settings dialog
+ * sends the current password back on every save, and shares created before
+ * the minimum existed must keep working and stay editable.
+ *
+ * @param string[] $existingHashes hashes currently stored for this share
+ */
+function poznoteSharePasswordAccepted(string $password, array $existingHashes = []): bool {
+    if ($password === '') {
+        return true;
+    }
+    if (mb_strlen($password, 'UTF-8') >= POZNOTE_SHARE_PASSWORD_MIN_LENGTH) {
+        return true;
+    }
+    foreach ($existingHashes as $hash) {
+        if (is_string($hash) && $hash !== '' && password_verify($password, $hash)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * The 400 body the share endpoints send for a refused password.
+ */
+function poznoteSharePasswordTooShortResponse(): array {
+    return [
+        'success' => false,
+        'error' => t(
+            'public.errors.password_too_short',
+            ['count' => POZNOTE_SHARE_PASSWORD_MIN_LENGTH],
+            'The password must be at least {{count}} characters.'
+        ),
+        'error_code' => 'share_password_too_short',
+        'min_length' => POZNOTE_SHARE_PASSWORD_MIN_LENGTH,
+    ];
+}

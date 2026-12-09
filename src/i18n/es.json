@@ -3429,7 +3429,9 @@
       "error_incorrect": "Contraseña incorrecta. Inténtelo de nuevo.",
       "additional_password_required": "Esta nota requiere una contraseña adicional. Ingrese la siguiente contraseña para continuar.",
       "placeholder": "Ingrese la contraseña",
-      "unlock": "Desbloquear"
+      "unlock": "Desbloquear",
+      "too_many_attempts_title": "Demasiados intentos",
+      "too_many_attempts_message": "Se han introducido demasiadas contraseñas incorrectas para este enlace compartido. Espera 15 minutos y vuelve a intentarlo."
     },
     "errors": {
       "token_missing": "Falta el enlace",
@@ -3448,7 +3450,8 @@
       "server_error": "Error del servidor",
       "share_disabled_title": "Este recurso compartido está inaccesible",
       "share_disabled_message": "El propietario ha hecho inaccesible este recurso compartido. Contacta con el propietario o con el administrador si necesitas acceder de nuevo.",
-      "registry_admin_hint": "Has iniciado sesión como administrador. Si el propietario sigue viendo este recurso compartido en su cuenta, el registro de enlaces compartidos está desincronizado: reconstruye la base de datos principal desde Configuración > Herramientas de administración."
+      "registry_admin_hint": "Has iniciado sesión como administrador. Si el propietario sigue viendo este recurso compartido en su cuenta, el registro de enlaces compartidos está desincronizado: reconstruye la base de datos principal desde Configuración > Herramientas de administración.",
+      "password_too_short": "La contraseña debe tener al menos {{count}} caracteres."
     },
     "edit": {
       "button": "Editar",

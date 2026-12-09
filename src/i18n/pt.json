@@ -3429,7 +3429,9 @@
       "error_incorrect": "Senha incorreta. Tente novamente.",
       "additional_password_required": "Esta nota exige uma senha adicional. Digite a próxima senha para continuar.",
       "placeholder": "Digite a senha",
-      "unlock": "Desbloquear"
+      "unlock": "Desbloquear",
+      "too_many_attempts_title": "Demasiadas tentativas",
+      "too_many_attempts_message": "Foram introduzidas demasiadas palavras-passe erradas para esta partilha. Aguarde 15 minutos e tente novamente."
     },
     "errors": {
       "token_missing": "Link ausente",
@@ -3448,7 +3450,8 @@
       "server_error": "Erro do servidor",
       "share_disabled_title": "Este compartilhamento está inacessível",
       "share_disabled_message": "O proprietário tornou este compartilhamento inacessível. Entre em contato com o proprietário ou com o administrador se precisar de acesso novamente.",
-      "registry_admin_hint": "Você está conectado como administrador. Se o proprietário ainda vê este compartilhamento em sua conta, o registro de links compartilhados está dessincronizado: reconstrua o banco de dados principal em Configurações > Ferramentas de administração."
+      "registry_admin_hint": "Você está conectado como administrador. Se o proprietário ainda vê este compartilhamento em sua conta, o registro de links compartilhados está dessincronizado: reconstrua o banco de dados principal em Configurações > Ferramentas de administração.",
+      "password_too_short": "A palavra-passe deve ter pelo menos {{count}} caracteres."
     },
     "edit": {
       "button": "Editar",

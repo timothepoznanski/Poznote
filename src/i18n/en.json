@@ -3006,7 +3006,9 @@
       "error_incorrect": "Incorrect password. Please try again.",
       "additional_password_required": "This note requires an additional password. Please enter the next password to continue.",
       "placeholder": "Enter password",
-      "unlock": "Unlock"
+      "unlock": "Unlock",
+      "too_many_attempts_title": "Too many attempts",
+      "too_many_attempts_message": "Too many wrong passwords were entered for this share. Wait 15 minutes, then try again."
     },
     "errors": {
       "token_missing": "Link missing",
@@ -3025,7 +3027,8 @@
       "server_error": "Server error",
       "share_disabled_title": "This share is inaccessible",
       "share_disabled_message": "The owner has made this share inaccessible. Contact the owner or the administrator if you need access again.",
-      "registry_admin_hint": "You are signed in as an administrator. If the owner still lists this share in their account, the shared links registry is out of sync: rebuild the master database from Settings > Admin Tools."
+      "registry_admin_hint": "You are signed in as an administrator. If the owner still lists this share in their account, the shared links registry is out of sync: rebuild the master database from Settings > Admin Tools.",
+      "password_too_short": "The password must be at least {{count}} characters."
     },
     "edit": {
       "button": "Edit",

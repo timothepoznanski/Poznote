@@ -6,6 +6,7 @@ require_once __DIR__ . '/../note_loader.php';
 require_once __DIR__ . '/../markdown_parser.php';
 require_once __DIR__ . '/../public_helpers.php';
 require_once __DIR__ . '/../lib/note-sort.php';
+require_once __DIR__ . '/../lib/login-throttle.php';
 
 $currentLang = getUserLanguage();
 
@@ -97,11 +98,17 @@ try {
         $sessionKey = 'public_folder_auth_' . $token;
         
         if (isset($_POST['folder_password'])) {
-            $submittedPassword = $_POST['folder_password'];
+            $submittedPassword = (string)$_POST['folder_password'];
+            $unlockKeys = poznoteShareUnlockRateLimitKeys([$storedPassword]);
+            if (poznoteThrottleAttempt($unlockKeys, 'Share unlock')) {
+                renderPublicShareUnlockBlockedPage($currentLang);
+            }
             if (password_verify($submittedPassword, $storedPassword)) {
                 $_SESSION[$sessionKey] = true;
+                poznoteClearAttempts($unlockKeys);
                 redirectPublicPostToGet('public_folder.php?token=' . rawurlencode($token));
             } else {
+                poznoteRecordFailedAttempt($unlockKeys);
                 $passwordError = true;
             }
         }

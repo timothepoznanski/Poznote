@@ -2023,7 +2023,7 @@ Create a public share link for a note.
 |-------|------|-------------|
 | `theme` | string | Display theme: `light`, `dark`, or `black` |
 | `indexable` | boolean | Allow search engine indexing |
-| `password` | string | Optional password protection |
+| `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token (slug) |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 
@@ -2051,7 +2051,7 @@ Update share settings on an existing share.
 | Field | Type | Description |
 |-------|------|-------------|
 | `indexable` | boolean | Allow indexing |
-| `password` | string | Password protection (empty to remove) |
+| `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
 | `allowed_users` | array | User IDs with access |
@@ -2215,7 +2215,7 @@ Share a folder. All notes in the folder will also be shared.
 |-------|------|-------------|
 | `theme` | string | Display theme: `light`, `dark`, or `black` |
 | `indexable` | integer | Allow indexing (`0` or `1`) |
-| `password` | string | Optional password protection |
+| `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL slug |
 
 ```bash
@@ -2248,7 +2248,7 @@ PATCH /folders/{id}/share
 | Field | Type | Description |
 |-------|------|-------------|
 | `indexable` | integer | Allow indexing |
-| `password` | string | Password protection |
+| `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom token |
 | `allowed_users` | array | User IDs with access |
 

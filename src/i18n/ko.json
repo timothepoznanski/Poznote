@@ -3006,7 +3006,9 @@
       "error_incorrect": "비밀번호가 잘못되었습니다. 다시 시도해 주세요.",
       "additional_password_required": "이 노트에는 추가 비밀번호가 필요합니다. 계속하려면 다음 비밀번호를 입력하세요.",
       "placeholder": "비밀번호를 입력하세요",
-      "unlock": "잠금 해제"
+      "unlock": "잠금 해제",
+      "too_many_attempts_title": "시도 횟수 초과",
+      "too_many_attempts_message": "이 공유에 잘못된 비밀번호가 너무 많이 입력되었습니다. 15분 후에 다시 시도하세요."
     },
     "errors": {
       "token_missing": "링크 누락",
@@ -3025,7 +3027,8 @@
       "server_error": "서버 오류",
       "share_disabled_title": "이 공유에는 접근할 수 없습니다.",
       "share_disabled_message": "소유자가 이 공유에 접근할 수 없도록 설정했습니다. 다시 접근해야 하는 경우 소유자나 관리자에게 문의하세요.",
-      "registry_admin_hint": "관리자로 로그인되어 있습니다. 소유자 계정에 이 공유가 계속 표시된다면 공유 링크 등록 정보가 동기화되지 않은 것입니다. 설정 > 관리자 도구에서 마스터 데이터베이스를 재구축하세요."
+      "registry_admin_hint": "관리자로 로그인되어 있습니다. 소유자 계정에 이 공유가 계속 표시된다면 공유 링크 등록 정보가 동기화되지 않은 것입니다. 설정 > 관리자 도구에서 마스터 데이터베이스를 재구축하세요.",
+      "password_too_short": "비밀번호는 {{count}}자 이상이어야 합니다."
     },
     "edit": {
       "button": "편집",

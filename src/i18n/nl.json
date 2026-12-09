@@ -3006,7 +3006,9 @@
       "error_incorrect": "Onjuist wachtwoord. Probeer het opnieuw.",
       "additional_password_required": "Voor deze notitie is nog een wachtwoord nodig. Voer het volgende wachtwoord in om verder te gaan.",
       "placeholder": "Voer het wachtwoord in",
-      "unlock": "Ontgrendelen"
+      "unlock": "Ontgrendelen",
+      "too_many_attempts_title": "Te veel pogingen",
+      "too_many_attempts_message": "Er zijn te veel verkeerde wachtwoorden ingevoerd voor deze gedeelde link. Wacht 15 minuten en probeer het dan opnieuw."
     },
     "errors": {
       "token_missing": "Link ontbreekt",
@@ -3025,7 +3027,8 @@
       "server_error": "Serverfout",
       "share_disabled_title": "Dit gedeelde item is ontoegankelijk",
       "share_disabled_message": "De eigenaar heeft dit gedeelde item ontoegankelijk gemaakt. Neem contact op met de eigenaar of de beheerder als je weer toegang nodig hebt.",
-      "registry_admin_hint": "Je bent ingelogd als beheerder. Staat dit gedeelde item nog in het account van de eigenaar, dan is het register van gedeelde links niet gesynchroniseerd: bouw de hoofddatabase opnieuw op via Instellingen > Beheertools."
+      "registry_admin_hint": "Je bent ingelogd als beheerder. Staat dit gedeelde item nog in het account van de eigenaar, dan is het register van gedeelde links niet gesynchroniseerd: bouw de hoofddatabase opnieuw op via Instellingen > Beheertools.",
+      "password_too_short": "Het wachtwoord moet minstens {{count}} tekens lang zijn."
     },
     "edit": {
       "button": "Bewerken",
