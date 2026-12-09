@@ -873,6 +873,22 @@ function poznoteDetectAttachmentMimeType(?string $filePath = null, ?string $cont
 }
 
 /**
+ * The image type read in $content, or null when the bytes are not an image.
+ *
+ * For a picture whose type is only asserted by its wrapper (the
+ * "data:image/png" of an inline image): what is stored and served as an
+ * image must be one, whatever the wrapper said (GHSA-h4wr-xhhh-h432). Null
+ * too when finfo cannot tell, never a guess.
+ */
+function poznoteDetectedImageMimeType(string $content): ?string {
+    $detected = strtolower(trim(explode(';', (string)poznoteDetectAttachmentMimeType(null, $content), 2)[0]));
+    if (!preg_match('#\Aimage/[a-z0-9][a-z0-9.+-]*\z#', $detected)) {
+        return null;
+    }
+    return $detected;
+}
+
+/**
  * Audio types for the extensions that can only ever hold audio.
  *
  * .ogg is left out on purpose: it is also a video container.
