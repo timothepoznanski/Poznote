@@ -597,7 +597,9 @@ class PublicController {
      * share is restricted to specific users, the requester must be logged in
      * as the share owner or one of the listed users. The owner is the account
      * the token routed us to ($activeUserId in db_connect.php), never the
-     * session user, because public token routing overrides the session.
+     * session user, because public token routing overrides the session. The
+     * requester is the person signed in, never the account whose notes the
+     * session has open (poznoteShareViewerUserId()).
      */
     private function passesUserRestriction($allowedUsersRaw): bool {
         if (empty($allowedUsersRaw)) {
@@ -608,7 +610,7 @@ class PublicController {
             return true;
         }
 
-        $currentUserId = $_SESSION['user_id'] ?? null;
+        $currentUserId = poznoteShareViewerUserId();
         if ($currentUserId === null) {
             $this->sendError(401, 'Login required to access this shared note');
             return false;
@@ -719,16 +721,30 @@ class PublicController {
         // edits), so a public editor cannot silently destroy the owner's text.
         poznoteCreateAutomaticSnapshot($this->con, $noteId);
 
-        $filename = getEntryFilename($noteId, $type);
-        $entriesDir = dirname($filename);
-        createDirectoryWithPermissions($entriesDir);
-        file_put_contents($filename, $content);
-        
+        // The row is written before the file, inside a transaction that only
+        // commits once the file is written too: a database that refuses the
+        // write (a read-only workspace share opens it with query_only) then
+        // leaves the file untouched, instead of a new file behind an error.
         // A visitor of the share wrote this, which the Information dialog of
         // the note reports (lib/write-source.php)
         require_once dirname(__DIR__, 3) . '/lib/write-source.php';
-        $stmt = $this->con->prepare('UPDATE entries SET entry = ?, updated = datetime("now"), updated_source = ? WHERE id = ?');
-        $stmt->execute([$content, POZNOTE_SOURCE_PUBLIC, $noteId]);
+        $filename = getEntryFilename($noteId, $type);
+        $this->con->beginTransaction();
+        try {
+            $stmt = $this->con->prepare('UPDATE entries SET entry = ?, updated = datetime("now"), updated_source = ? WHERE id = ?');
+            $stmt->execute([$content, POZNOTE_SOURCE_PUBLIC, $noteId]);
+
+            createDirectoryWithPermissions(dirname($filename));
+            if (file_put_contents($filename, $content) === false) {
+                throw new RuntimeException('Could not write the note file');
+            }
+            $this->con->commit();
+        } catch (Throwable $e) {
+            if ($this->con->inTransaction()) {
+                $this->con->rollBack();
+            }
+            throw $e;
+        }
     }
     
     private function sendSuccess(array $data): void {

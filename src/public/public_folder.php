@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../db_connect.php';
+// db_connect.php opened the share owner's data from the link (this page starts
+// the session only later, to check a password or a user restriction). Files
+// must come from that same owner afterwards: without this, getDataPath()
+// switched to the signed-in visitor's folder once the session was open, and a
+// visitor with a note of the same id saw their own text under the shared title.
+$forcePublicTokenRouting = true;
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../note_loader.php';
 require_once __DIR__ . '/../markdown_parser.php';

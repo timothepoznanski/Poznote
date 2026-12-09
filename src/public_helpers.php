@@ -659,7 +659,7 @@ function checkPublicUserRestriction($allowedUsersRaw, $activeUserId, $currentLan
     }
     
     poznoteStartSession();
-    $currentUserId = $_SESSION['user_id'] ?? null;
+    $currentUserId = poznoteShareViewerUserId();
     
     // The share owner always has access
     $isOwner = $currentUserId !== null && (int)$currentUserId === (int)$activeUserId;
