@@ -364,6 +364,18 @@ body:not([data-code-block-pins~="label"]) .noteentry .code-block-actions-host.co
     padding-top: 20px !important;
 }
 
+/* That first line of code then runs along the buttons of the corner: a float
+   keeps 8px of air on their left and 6px under them (they end 30px down, the
+   text starts 21px down). --code-actions-zone is how far the buttons reach in
+   from the block's right edge (layoutCodeBlockActions() in
+   js/copy-code-on-focus.js); the text area ends 31px in (border + padding). */
+.noteentry .code-block-actions-host > :is(pre.plain-block, pre:not([data-language]):not(.code-block):not(.indented-pre):not(:has(code[data-language]))) > code::before {
+    content: "";
+    float: right;
+    width: max(0px, calc(var(--code-actions-zone, 0px) + 8px - 31px));
+    height: 15px;
+}
+
 /* Code inline */
 code {
     font-family: "Segoe UI Mono", "SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace !important;

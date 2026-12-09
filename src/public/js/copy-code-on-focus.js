@@ -1019,6 +1019,11 @@
     function layoutCodeBlockActions(host) {
         if (!host || !host.children || !host.closest || !host.closest('.noteentry')) return;
         var right = ACTION_EDGE;
+        // How far the controls reach in from the block's right edge: a block
+        // without a label keeps its first line of code off them
+        // (css/code-blocks.css, --code-actions-zone). Buttons are 28px wide;
+        // the line count is measured, 0 while the preview is hidden.
+        var zone = 0;
         var order = host.classList.contains('code-block-actions-menu') ? menuActionOrder() : ACTION_ORDER;
         order.forEach(function (className) {
             for (var i = 0; i < host.children.length; i++) {
@@ -1026,10 +1031,13 @@
                 if (!child.classList.contains(className)) continue;
                 if (getComputedStyle(child).display === 'none') continue;
                 child.style.right = right + 'px';
+                var width = className === 'code-block-collapsed-summary' ? child.offsetWidth : ACTION_STEP - 4;
+                zone = Math.max(zone, right + width);
                 right += ACTION_STEP;
                 return;
             }
         });
+        host.style.setProperty('--code-actions-zone', zone + 'px');
     }
 
     function layoutAllCodeBlockActions() {
