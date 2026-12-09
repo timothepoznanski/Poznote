@@ -31,7 +31,7 @@ import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 // searchKeymap includes Mod-f (Ctrl+F) which would intercept the browser's native find.
 // We filter it out so Ctrl+F opens the browser find dialog instead of CodeMirror's panel.
 const filteredSearchKeymap = searchKeymap.filter(binding => binding.key !== 'Mod-f')
-import { Annotation, CharCategory, Compartment, EditorSelection, EditorState, MapMode, Prec, RangeSet, RangeSetBuilder, RangeValue, StateEffect, StateField } from '@codemirror/state'
+import { Annotation, ChangeSet, CharCategory, Compartment, EditorSelection, EditorState, MapMode, Prec, RangeSet, RangeSetBuilder, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, highlightActiveLine, keymap, placeholder } from '@codemirror/view'
 import { tags as syntaxTags } from '@lezer/highlight'
 import './selection-inset.js'
@@ -1120,6 +1120,67 @@ function deleteMarkerPair({ state, dispatch }) {
 
 const markdownMarkerPairs = [markdownMarkerPairInput, autoCloserField]
 // --- #1505 Markdown marker pairs (end) ---
+
+// --- #1866 Enter keeps a task box a task (start) ---
+// CodeMirror's Enter in a task list, put right after it ran (same transaction,
+// one undo):
+// - At the start of an item's text it leaves an empty item above, but trims
+//   the space after its box: "- [ ]" is no task for Markdown, only a bullet
+//   whose text is "[ ]". The space goes back (only where the editor trimmed
+//   it, so a "- [ ]" typed by hand is left as it is), and a tick stays with
+//   the text that moved down instead of going to the empty item.
+// - A numbered list never carries the box on: "1. [ ] a" gave "2. ". The new
+//   item gets one, as a bulleted list does.
+const TASK_ITEM_LINE_REGEX = /^([\s>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]/
+const TASK_BOX_ONLY_LINE_REGEX = /^[\s>]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\]$/
+const NUMBERED_ITEM_PREFIX_REGEX = /^[\s>]*\d{1,9}[.)][ \t]+/
+
+function continueMarkupKeepingTaskBoxes({ state, dispatch }) {
+  let captured = null
+  if (!insertNewlineContinueMarkup({ state, dispatch: tr => { captured = tr } })) return false
+  if (!captured) return true
+  const newDoc = captured.newDoc
+  const fixes = []
+  // The box character of a line of the new document, if it has one
+  const boxAt = line => {
+    const match = TASK_ITEM_LINE_REGEX.exec(line.text)
+    return match ? { pos: line.from + match[1].length + 1, state: match[2] } : null
+  }
+  captured.changes.iterChanges((fromA, toA, fromB, toB) => {
+    const before = TASK_ITEM_LINE_REGEX.exec(state.doc.lineAt(fromA).text)
+    if (!before) return
+    const ticked = before[2] !== ' '
+    const upper = newDoc.lineAt(fromB)
+    const lower = newDoc.lineAt(toB)
+    if (lower.number === upper.number) return
+    const splitAtStart = toA > fromA && /^[ \t]+$/.test(state.sliceDoc(fromA, toA)) &&
+      upper.to === fromB && TASK_BOX_ONLY_LINE_REGEX.test(upper.text)
+    if (splitAtStart) {
+      fixes.push({ from: fromB, insert: ' ' })
+      const upperBox = boxAt(upper)
+      if (ticked && upperBox) fixes.push({ from: upperBox.pos, to: upperBox.pos + 1, insert: ' ' })
+    }
+    const lowerBox = boxAt(lower)
+    if (lowerBox) {
+      if (splitAtStart && ticked && lowerBox.state === ' ') fixes.push({ from: lowerBox.pos, to: lowerBox.pos + 1, insert: before[2] })
+    } else if (toB === lower.from + (NUMBERED_ITEM_PREFIX_REGEX.exec(lower.text) || [''])[0].length && toB > lower.from) {
+      fixes.push({ from: toB, insert: '[' + (splitAtStart ? before[2] : ' ') + '] ' })
+    }
+  })
+  if (!fixes.length) {
+    dispatch(captured)
+    return true
+  }
+  const fix = ChangeSet.of(fixes, newDoc.length)
+  dispatch(state.update({
+    changes: captured.changes.compose(fix),
+    selection: captured.selection.map(fix, 1),
+    scrollIntoView: true,
+    userEvent: 'input'
+  }))
+  return true
+}
+// --- #1866 Enter keeps a task box a task (end) ---
 
 // --- #1422 Enter: break the line at column 0 (start) ---
 // CodeMirror's default Enter (insertNewlineAndIndent) asks the language how far
@@ -2301,7 +2362,7 @@ function createEditor(host, options = {}) {
         // a. b. c. and i. ii. iii. (lettered-list.js), before the editor's own
         // continuation, which only knows numbers and bullets
         { key: 'Enter', run: continueLetteredList },
-        { key: 'Enter', run: insertNewlineContinueMarkup },
+        { key: 'Enter', run: continueMarkupKeepingTaskBoxes },
         { key: 'Enter', run: insertNewlineAtColumnZero },
         { key: 'Mod-Shift-b', run: toggleFencedCodeBlock },
         // Before defaultKeymap, whose Cmd+Shift+Arrow selects to the start

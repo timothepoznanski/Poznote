@@ -6059,10 +6059,39 @@ function backspaceBeforeHiddenMarker(view) {
   return false
 }
 
+// Backspace at the start of a task's text takes the bullet and the box away
+// together, as one press takes a bullet or a number. They are two hidden
+// pieces, each taken whole by the editor's own Backspace, so the first press
+// left a bullet behind (issue #1866). The line becomes plain text, its
+// indentation kept; an empty task becomes an empty line.
+const TASK_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+\\[[ xX]\\][ \\t]*')
+
+function deleteTaskMarkerOnBackspace(view) {
+  if (isSyntaxRevealed() || view.state.readOnly) return false
+  const { state } = view
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const prefix = TASK_ITEM_PREFIX_REGEX.exec(line.text)
+  if (!prefix || main.head !== line.from + prefix[0].length) return false
+  const markFrom = line.from + prefix[1].length
+  const mark = syntaxTree(state).resolveInner(markFrom, 1)
+  // ("- [ ]" with nothing after the box is no task, its "[ ]" is text)
+  if (mark.name !== 'ListMark' || mark.from !== markFrom || !mark.parent || !mark.parent.getChild('Task')) return false
+  view.dispatch({
+    changes: { from: markFrom, to: main.head },
+    selection: { anchor: markFrom },
+    userEvent: 'delete.backward',
+    scrollIntoView: true
+  })
+  return true
+}
+
 const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Tab', run: insertTabSpacesInText, shift: swallowShiftTabInText },
   { key: 'Home', run: view => homeToTextStart(view, false), shift: view => homeToTextStart(view, true) },
   { key: 'Backspace', run: backspaceBeforeHiddenMarker },
+  { key: 'Backspace', run: deleteTaskMarkerOnBackspace },
   { key: 'Backspace', run: guardTableOnBackspace },
   { key: 'Delete', run: guardTableOnDelete },
   { key: 'Enter', run: leaveTableOnEnter },
