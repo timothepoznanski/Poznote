@@ -68,8 +68,24 @@
         if (e.detail === 1) _clickSeq++;
     }, true);
 
-    /** Scroll positions keyed by tab ID — kept in memory only, not persisted. */
-    var _scrollPositions = {};
+    /**
+     * Reading place (scroll, caret) of each note left, keyed by note id, so
+     * coming back to a note puts the reader where they were, whether through
+     * its tab or by opening it again in the same tab (sidebar, link, Back).
+     * Kept in memory only, for the page's life.
+     */
+    var _scrollPositions = new Map();
+    var _SCROLL_POSITIONS_MAX = 200;
+
+    function _rememberScrollPosition(noteId, positions) {
+        // A Map keeps insertion order (an object sorts numeric keys): most
+        // recent last, so the oldest is the first one dropped
+        _scrollPositions.delete(noteId);
+        _scrollPositions.set(noteId, positions);
+        while (_scrollPositions.size > _SCROLL_POSITIONS_MAX) {
+            _scrollPositions.delete(_scrollPositions.keys().next().value);
+        }
+    }
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
@@ -1013,6 +1029,7 @@
 
         // If the note is already rendered, just activate the tab without reloading
         if (_getRenderedNoteId() === String(tab.noteId)) {
+            _beginReturnTo(String(tab.noteId));
             activeTabId = tab.id;
             _pendingTabSwitch = null;
             _saveToStorage();
@@ -1032,6 +1049,7 @@
 
     function _loadKanbanTab(tab) {
         if (!tab || !tab.folderId) return;
+        _saveScrollPosition();
         activeTabId = tab.id;
         _pendingTabSwitch = null;
         _saveToStorage();
@@ -1083,9 +1101,7 @@
         if (activeClosed) _saveScrollPosition();
 
         tabs = tabs.filter(function (t) {
-            if (_isPinnedTab(t)) return true;
-            delete _scrollPositions[t.id];
-            return false;
+            return _isPinnedTab(t);
         });
 
         if (!activeClosed) {
@@ -1188,9 +1204,7 @@
         if (keep.id !== activeTabId) _saveScrollPosition();
 
         tabs = tabs.filter(function (t) {
-            if (t.id === tabId || _isPinnedTab(t)) return true;
-            delete _scrollPositions[t.id];
-            return false;
+            return t.id === tabId || _isPinnedTab(t);
         });
 
         if (keep.id === activeTabId) {
@@ -1338,11 +1352,6 @@
 
         var restored = Object.assign({}, replaced.tab, { id: _generateId() });
         tabs.splice(_indexById(activeTabId), 0, restored);
-        // The scroll saved when the click navigated away belongs to the restored content
-        if (_scrollPositions[activeTabId]) {
-            _scrollPositions[restored.id] = _scrollPositions[activeTabId];
-            delete _scrollPositions[activeTabId];
-        }
         _lastReplacedTab = null;
         _saveToStorage();
         render();
@@ -1550,12 +1559,10 @@
         // Navigating away: a still-running restore watcher belongs to the note
         // being left — stop it so it cannot clobber the next note's scroll.
         _cancelScrollRestoreWatch();
-        if (!activeTabId) return;
-        var currentTab = _findTabById(activeTabId);
-        if (!currentTab || !_isNoteTab(currentTab)) return;
-        // Once a new tab is active, the pane still shows the note being left:
-        // it is not that tab's content
-        if (_getRenderedNoteId() !== String(currentTab.noteId)) return;
+        // Saved for the note the pane shows, whatever tab is active by now
+        // (openInNewTab() makes the new tab active before the pane changes)
+        var noteId = _getRenderedNoteId();
+        if (!noteId) return;
         var rightCol = document.getElementById('right_col');
         if (!rightCol) return;
         var positions = { main: rightCol.scrollTop };
@@ -1565,7 +1572,7 @@
         if (mdPreview) positions.mdPreview = mdPreview.scrollTop;
         var markdown = _captureMarkdownState(rightCol);
         if (markdown) positions.markdown = markdown;
-        _scrollPositions[activeTabId] = positions;
+        _rememberScrollPosition(noteId, positions);
     }
 
     function _markdownApi() {
@@ -1599,8 +1606,8 @@
      * note is rebuilt in the mode of the "Default view mode" setting with the
      * caret at the top: when that mode shows the editor, the caret is put back,
      * and when it is not the mode the note was left in, the source line the
-     * reader was on is scrolled back into place. Kept for the tab only, like
-     * its scroll, never remembered for the note.
+     * reader was on is scrolled back into place. Kept in memory with the
+     * note's scroll, never in storage, and it never decides the mode.
      */
     function _captureMarkdownState(rightCol) {
         var md = _markdownEditorIn(rightCol);
@@ -1704,8 +1711,8 @@
     document.addEventListener('noteEditUnlocked', _applyPendingMarkdownCaret);
 
     function _restoreScrollPosition(tab) {
-        if (!tab) return;
-        var saved = _scrollPositions[tab.id];
+        if (!tab || !_isNoteTab(tab)) return;
+        var saved = _scrollPositions.get(String(tab.noteId));
         if (!saved) return;
 
         // Only one restore watcher at a time — a previous tab's watcher must
@@ -1831,7 +1838,6 @@
         var wasActive = (tabId === activeTabId);
         var paneFollowsTabs = _areTabsEnabled();
         tabs.splice(idx, 1);
-        delete _scrollPositions[tabId];
 
         if (tabs.length === 0) {
             // Last tab closed
@@ -2037,12 +2043,35 @@
      * or just confirm the tab switch (tab click).
      * @param {string|number} noteId
      */
+    /**
+     * A note is coming back on screen: its saved place starts a new return
+     * (the caret is given back once per return). A note opened to go
+     * somewhere precise, a section link or the next search hit, goes there
+     * instead, and the saved place is dropped.
+     */
+    function _beginReturnTo(noteId) {
+        var saved = _scrollPositions.get(noteId);
+        if (!saved) return;
+        var sectionHash = typeof window.poznotePendingSectionHash === 'function'
+            ? window.poznotePendingSectionHash(noteId) : '';
+        var searchJump = !!(window.searchNavigation && window.searchNavigation.pendingAutoScroll);
+        if (sectionHash || searchJump) {
+            _scrollPositions.delete(noteId);
+            return;
+        }
+        if (saved.markdown) {
+            delete saved.markdown.caretEditor;
+            delete saved.markdown.caretAt;
+        }
+    }
+
     function _onNoteLoaded(noteId) {
         _loadingNoteId = null;
         _clearLoadingHourglass();
         _lastReplacedTab = null;
         if (!_areTabsEnabled()) return;
         noteId = String(noteId);
+        _beginReturnTo(noteId);
 
         if (_pendingTabSwitch !== null) {
             // Tab click or new-tab load — activate and refresh title from DOM
@@ -2101,6 +2130,15 @@
             var newTab = { id: _generateId(), type: 'note', noteId: noteId, title: title };
             tabs.push(newTab);
             activeTabId = newTab.id;
+        }
+
+        // A note opened again in the tab (sidebar, link, Back) comes back
+        // where it was left, as through its own tab
+        if (!existingTabWithNote) {
+            var landedTab = _findTabById(activeTabId);
+            if (landedTab && _isNoteTab(landedTab) && landedTab.noteId === noteId) {
+                _restoreScrollWhenReady(landedTab);
+            }
         }
 
         _saveToStorage();
@@ -2201,7 +2239,7 @@
                         activeStale = true;
                         continue;
                     }
-                    delete _scrollPositions[tabs[i].id];
+                    if (_isNoteTab(tabs[i])) _scrollPositions.delete(String(tabs[i].noteId));
                     tabs.splice(i, 1);
                     changed = true;
                 }
