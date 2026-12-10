@@ -209,7 +209,7 @@ Aleshores totes les crides a eines s'apliquen a aquest perfil, tret que una sol�
 
 #### Testimoni d'autenticació d'entrada
 
-Per defecte, el punt final MCP accepta qualsevol client que hi pugui accedir, cosa que és segura perquè el port només es publica a `127.0.0.1`. Si exposeu el port més enllà del vostre ordinador (servidor intermediari invers, xarxa local, instal·lació directa sense Docker), definiu `POZNOTE_MCP_AUTH_TOKEN` i el servidor exigirà una capçalera `Authorization: Bearer <token>` a cada sol·licitud, i si no, respondrà `401 Unauthorized`:
+Per defecte, el punt final MCP accepta qualsevol client que hi pugui accedir, cosa que és segura perquè el port només es publica a `127.0.0.1`, mentre ningú més faci servir l'ordinador o la seva xarxa Docker (vegeu [Seguretat](#seguretat)). Si exposeu el port més enllà del vostre ordinador (servidor intermediari invers, xarxa local, instal·lació directa sense Docker), definiu `POZNOTE_MCP_AUTH_TOKEN` i el servidor exigirà una capçalera `Authorization: Bearer <token>` a cada sol·licitud, i si no, respondrà `401 Unauthorized`:
 
 ```bash
 # Generar un token robust una sola vegada
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Després afegiu la mateixa capçalera a la configuració del client: vegeu [VS Code Copilot](VSCODE-COPILOT.ca.md#ús-dun-testimoni-dautenticació) i [Claude CLI](CLAUDE-CLI.ca.md#ús-dun-testimoni-dautenticació). Els espais en blanc inicials i finals s'ignoren, de manera que un testimoni llegit d'un fitxer de secrets amb un salt de línia final continua funcionant. Un valor buit manté el punt final obert. La línia del registre d'inici indica quin mode està actiu. Perquè el testimoni no aparegui a `docker inspect`, poseu-lo en un fitxer i definiu en canvi `POZNOTE_MCP_AUTH_TOKEN_FILE` amb el seu camí, vegeu [Secrets en fitxers](README.ca.md#secrets-en-fitxers-_file).
+Després afegiu la mateixa capçalera a la configuració del client: vegeu [VS Code Copilot](VSCODE-COPILOT.ca.md#ús-dun-testimoni-dautenticació) i [Claude CLI](CLAUDE-CLI.ca.md#ús-dun-testimoni-dautenticació). Els espais en blanc inicials i finals s'ignoren, de manera que un testimoni llegit d'un fitxer de secrets amb un salt de línia final continua funcionant. Un valor buit manté el punt final obert. La línia del registre d'inici indica quin mode està actiu, igual que **Paràmetres > Eines d'administració > Servidor MCP** al Poznote. Perquè el testimoni no aparegui a `docker inspect`, poseu-lo en un fitxer i definiu en canvi `POZNOTE_MCP_AUTH_TOKEN_FILE` amb el seu camí, vegeu [Secrets en fitxers](README.ca.md#secrets-en-fitxers-_file).
 
 Aquest testimoni és diferent de `data/.mcp_token`: aquell el fa servir el servidor MCP per comunicar-se *amb* l'API del Poznote, i aquest és el que *el vostre assistent d'IA* ha de presentar al servidor MCP.
 
@@ -421,7 +421,7 @@ El que pot fer un client que accedeix al punt final MCP depèn del [mode](#quin-
 1. **Accessibilitat de xarxa.** Per defecte, el punt final només és accessible des de l'ordinador local.
 2. **Testimoni Bearer d'entrada** (opcional). Definiu `POZNOTE_MCP_AUTH_TOKEN` i cada sol·licitud haurà de portar `Authorization: Bearer <token>`.
 
-Amb el `docker-compose.yml` per defecte, la capa 1 sola n'hi ha prou. Afegiu-hi la capa 2 sempre que el port sigui accessible des d'algun lloc que no controleu completament.
+Amb el `docker-compose.yml` per defecte, la capa 1 sola n'hi ha prou. Afegiu-hi la capa 2 sempre que el port sigui accessible des d'algun lloc que no controleu completament, o quan altres persones o serveis comparteixin l'ordinador.
 
 **Inici de sessió des d'aplicacions de xat i autenticació per client.** Cada sol·licitud ha de portar un testimoni vinculat al compte d'una persona, de manera que un client només accedeix a aquell compte, amb el nivell que se li ha donat. Aquí el punt final està pensat per ser accessible des d'Internet, darrere d'HTTPS: les aplicacions de xat es connecten des dels seus propis servidors.
 
@@ -436,7 +436,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-És intencionat i és la configuració correcta: només s'hi poden connectar els processos que s'executen al mateix ordinador (o els túnels SSH que configureu explícitament). Amb la configuració per defecte no us n'heu de preocupar.
+És intencionat i és la configuració correcta: només s'hi poden connectar els processos que s'executen al mateix ordinador (o els túnels SSH que configureu explícitament). Això n'hi ha prou en un ordinador que només feu servir vosaltres. En un servidor compartit amb altres persones o serveis, configureu també un token: tots els programes i usuaris de l'ordinador s'hi poden connectar, igual que els altres contenidors de la mateixa xarxa Docker. **Paràmetres > Eines d'administració > Servidor MCP** mostra com està protegit el servidor MCP, segons el que aquest indica a Poznote.
 
 ### Execució del servidor MCP fora de Docker
 

@@ -228,7 +228,8 @@
       "display_profiles": "Save the font sizes, icon sizes and fonts of this browser under a name: one profile per screen (laptop, large screen) or for a presentation. Switch between them in one click with the monitor button of the icon sidebar, on any page.",
       "idle_signout": "Sign out of this account automatically after this many minutes without using Poznote, up to 1440; 0 turns it off. The open note is saved first. The offline copies of your notes stay in the browser and cannot be opened without your password, unless you choose to erase them with the setting below. Only while Poznote is online: the offline version stays open until you sign out yourself.",
       "idle_signout_erase_offline": "Also remove the offline copies of your notes from the browser when you are signed out automatically, as the Logout button always does. Off, they are kept, but nobody can open them without your password: the offline version asks for it, and an account that signs in through SSO gets no offline access until it signs in online again.",
-      "pre7_conversion": "See, for each account, how many rich-text notes the update to 7.0 converted to Markdown, and delete the backup kept from before the conversion."
+      "pre7_conversion": "See, for each account, how many rich-text notes the update to 7.0 converted to Markdown, and delete the backup kept from before the conversion.",
+      "mcp_server": "Shows how the MCP server used by AI assistants is protected, as it last reported it to this instance, and how to require a token."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "On mobile, the toolbar above the keyboard has a + button that opens the same menu, whatever this is set to."
@@ -6268,5 +6269,47 @@
     "unchanged_line": "1 unchanged line",
     "unchanged_lines": "{{count}} unchanged lines",
     "error": "The saved version could not be loaded."
+  },
+  "mcp_server": {
+    "title": "MCP server",
+    "badge": {
+      "never": "Not detected",
+      "none": "No authentication",
+      "loopback": "This machine only",
+      "token": "Token required",
+      "per_caller": "Per-account sign-in"
+    },
+    "last_report": "Last report: {{date}}",
+    "intro": "The MCP server lets AI assistants such as Claude, ChatGPT or VS Code Copilot read and change notes.",
+    "intro_reach": "It can act on every account of this instance, so anyone who can use it has the same reach as an administrator.",
+    "stale": "It has not reported for more than a day, so it may have been stopped or set up differently. What follows is what it last reported.",
+    "never": "No MCP server has reported to this instance. If you do not use one, there is nothing to do. A running MCP server reports here a few seconds after it starts; one from an older Poznote version does not report.",
+    "situation": "Current situation",
+    "none": {
+      "accepts": "It accepts every connection without asking for a token.",
+      "default": "By default this is safe. With the default docker-compose.yml, its port only listens on this server (127.0.0.1), so other computers cannot reach it, only the programs and users of this server and the other containers on the same Docker network.",
+      "ok": "If you are the only one using this server and you have not opened the port wider, there is nothing to do.",
+      "risk": "Require a token if other people or services use this server, or as soon as the port can be reached from elsewhere, for example when it is published on all network interfaces, placed behind a reverse proxy or reached through a tunnel."
+    },
+    "loopback": {
+      "accepts": "It accepts every connection without asking for a token, but it only listens on this machine (127.0.0.1), so other computers cannot reach it. Programs and users on this machine can."
+    },
+    "token": {
+      "accepts": "AI assistants must send the token set in POZNOTE_MCP_AUTH_TOKEN. Connections without it are refused.",
+      "keep_private": "Whoever has this token can act on every account. Keep it private, and replace it if it leaks.",
+      "per_account": "To give each person access to their own account only, use sign-in from chat apps or per-caller authentication, described in the documentation."
+    },
+    "per_caller": {
+      "accepts": "Each AI assistant signs in with its own account and only reaches the notes of that account, at the access level it was given."
+    },
+    "steps": {
+      "title": "Require a token",
+      "generate": "Generate a long random value, for example with this command:",
+      "env": "Add it to the .env file:",
+      "restart": "Restart the MCP server:",
+      "client": "In each AI assistant, add this header to the settings of the Poznote MCP server:",
+      "after": "From then on, an assistant that does not send the token is refused. Reload this page after the restart to see the new status."
+    },
+    "docs": "MCP server documentation"
   }
 }

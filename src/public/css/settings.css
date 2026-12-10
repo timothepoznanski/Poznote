@@ -2947,3 +2947,103 @@ a.settings-storage-row:focus-visible {
 .home-card.idle-signout-off {
     display: none !important;
 }
+
+/* ==========================================================================
+   MCP server (Admin Tools, GHSA-558f-96pv-cm68): the window of its card
+   (modals/mcp_server_modal.php)
+   ========================================================================== */
+#mcpServerModal .mcp-server-content {
+    --modal-max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 36px);
+    max-height: calc(100dvh - 36px);
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+#mcpServerModal .mcp-server-content > * {
+    flex-shrink: 0;
+}
+
+/* Only the text scrolls: the title and the Close button stay in view */
+#mcpServerModal .mcp-server-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Air between the text and the scrollbar */
+    padding-right: 14px;
+}
+
+#mcpServerModal .mcp-server-content p {
+    margin: 0 0 10px;
+}
+
+.mcp-server-status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.mcp-server-reported {
+    color: var(--pz-text-muted);
+    font-size: 13px;
+}
+
+/* The point to take away (local only by default): set apart, not bold */
+#mcpServerModal .mcp-server-content p.mcp-server-callout {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--pz-accent);
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-accent-soft);
+}
+
+#mcpServerModal .mcp-server-note {
+    color: var(--pz-text-muted);
+}
+
+/* Same look as the group titles of the page (.settings-group-title) */
+#mcpServerModal .mcp-server-heading {
+    margin: 18px 0 8px;
+    font-size: 12px;
+    font-weight: var(--pz-weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pz-text-muted);
+}
+
+.mcp-server-steps {
+    margin: 0 0 12px;
+    padding-left: 22px;
+}
+
+.mcp-server-steps li {
+    margin-bottom: 10px;
+}
+
+.mcp-server-steps code {
+    display: block;
+    margin-top: 4px;
+    padding: 6px 10px;
+    border-radius: var(--pz-radius-sm);
+    background: var(--pz-surface-sunken);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+#mcpServerModal .mcp-server-docs {
+    margin: 14px 0 0;
+}
+
+#mcpServerModal .mcp-server-docs a {
+    color: var(--pz-accent-text);
+}
+
+#mcpServerModal .modal-buttons {
+    margin-top: 20px;
+}

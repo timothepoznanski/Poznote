@@ -228,7 +228,8 @@
       "display_profiles": "Deseu les mides de lletra, les mides de les icones i les tipografies d'aquest navegador amb un nom: un perfil per pantalla (portàtil, pantalla gran) o per a una presentació. Canvieu-hi amb un clic amb el botó de pantalla de la barra d'icones, a qualsevol pàgina.",
       "idle_signout": "Tanca la sessió d'aquest compte automàticament després d'aquest nombre de minuts sense fer servir Poznote, fins a 1440; 0 ho desactiva. Primer es desa la nota oberta. Les còpies fora de línia de les vostres notes es queden al navegador i no es poden obrir sense la vostra contrasenya, tret que trieu esborrar-les amb el paràmetre de sota. Només mentre Poznote està en línia: la versió fora de línia continua oberta fins que tanqueu la sessió vosaltres mateixos.",
       "idle_signout_erase_offline": "Elimina també del navegador les còpies fora de línia de les vostres notes quan la sessió es tanca automàticament, com fa sempre el botó Tanca la sessió. Desactivat, es conserven, però ningú no les pot obrir sense la vostra contrasenya: la versió fora de línia la demana, i un compte que inicia la sessió per SSO no té accés fora de línia fins que torna a iniciar la sessió en línia.",
-      "pre7_conversion": "Vegeu, per a cada compte, quantes notes de text enriquit ha convertit a Markdown l’actualització a la 7.0, i suprimiu la còpia de seguretat desada d’abans de la conversió."
+      "pre7_conversion": "Vegeu, per a cada compte, quantes notes de text enriquit ha convertit a Markdown l’actualització a la 7.0, i suprimiu la còpia de seguretat desada d’abans de la conversió.",
+      "mcp_server": "Mostra com està protegit el servidor MCP que fan servir els assistents d'IA, segons el seu últim avís a aquesta instància, i com exigir un token."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "En un mòbil, la barra d'eines de damunt del teclat té un botó + que obre el mateix menú, independentment d'aquest paràmetre."
@@ -6268,5 +6269,47 @@
     "unchanged_line": "1 línia sense canvis",
     "unchanged_lines": "{{count}} línies sense canvis",
     "error": "No s'ha pogut carregar la versió desada."
+  },
+  "mcp_server": {
+    "title": "Servidor MCP",
+    "badge": {
+      "never": "No detectat",
+      "none": "Sense autenticació",
+      "loopback": "Només aquesta màquina",
+      "token": "Token obligatori",
+      "per_caller": "Inici de sessió per compte"
+    },
+    "last_report": "Últim avís: {{date}}",
+    "intro": "El servidor MCP permet que assistents d'IA com Claude, ChatGPT o VS Code Copilot llegeixin i modifiquin les notes.",
+    "intro_reach": "Pot actuar sobre tots els comptes d'aquesta instància, de manera que qualsevol que el pugui fer servir té el mateix abast que un administrador.",
+    "stale": "Fa més d'un dia que no dona senyals, així que potser s'ha aturat o s'ha configurat d'una altra manera. El que segueix correspon al seu últim avís.",
+    "never": "Cap servidor MCP no s'ha comunicat amb aquesta instància. Si no en feu servir cap, no cal fer res. Un servidor MCP en marxa apareix aquí uns segons després d'arrencar, tret que sigui d'una versió més antiga de Poznote.",
+    "situation": "Situació actual",
+    "none": {
+      "accepts": "Accepta totes les connexions sense demanar cap token.",
+      "default": "Per defecte, no és cap risc. Amb el docker-compose.yml per defecte, el seu port només escolta en aquest servidor (127.0.0.1), de manera que altres ordinadors no hi poden arribar, només els programes i usuaris d'aquest servidor i els altres contenidors de la mateixa xarxa Docker.",
+      "ok": "Si sou l'única persona que fa servir aquest servidor i no heu obert el port més enllà, no cal fer res.",
+      "risk": "Exigiu un token si altres persones o serveis fan servir aquest servidor, o tan bon punt el port sigui accessible des d'un altre lloc, per exemple si es publica a totes les interfícies de xarxa, es col·loca darrere d'un servidor intermediari invers o s'hi arriba a través d'un túnel."
+    },
+    "loopback": {
+      "accepts": "Accepta totes les connexions sense demanar cap token, però només escolta en aquesta màquina (127.0.0.1), de manera que altres ordinadors no hi poden arribar. Els programes i usuaris d'aquesta màquina sí que hi poden arribar."
+    },
+    "token": {
+      "accepts": "Els assistents d'IA han d'enviar el token definit a POZNOTE_MCP_AUTH_TOKEN. Les connexions sense token es rebutgen.",
+      "keep_private": "Qui tingui aquest token pot actuar sobre tots els comptes. Manteniu-lo en secret i substituïu-lo si es filtra.",
+      "per_account": "Perquè cada persona accedeixi només al seu propi compte, feu servir l'inici de sessió des d'apps de xat o l'autenticació per usuari, descrits a la documentació."
+    },
+    "per_caller": {
+      "accepts": "Cada assistent d'IA inicia sessió amb el seu propi compte i només arriba a les notes d'aquest compte, amb el nivell d'accés que se li ha concedit."
+    },
+    "steps": {
+      "title": "Exigir un token",
+      "generate": "Genereu un valor aleatori llarg, per exemple amb aquesta ordre:",
+      "env": "Afegiu-lo al fitxer .env:",
+      "restart": "Reinicieu el servidor MCP:",
+      "client": "A cada assistent d'IA, afegiu aquesta capçalera a la configuració del servidor MCP de Poznote:",
+      "after": "A partir d'aleshores, un assistent que no enviï el token serà rebutjat. Torneu a carregar aquesta pàgina després del reinici per veure l'estat nou."
+    },
+    "docs": "Documentació del servidor MCP"
   }
 }

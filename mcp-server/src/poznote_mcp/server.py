@@ -45,6 +45,7 @@ import os
 import re
 import socket
 import sys
+import threading
 import time
 from typing import Optional, Union
 from urllib.parse import urlsplit
@@ -4809,6 +4810,44 @@ def _log_inbound_auth_status(host: str, token: str | None) -> None:
     )
 
 
+def _inbound_auth_mode(host: str) -> str:
+    """The protection reported to Poznote: one of client.INBOUND_AUTH_MODES."""
+    if _external_auth_provider is not None:
+        return "per-caller"
+    if _inbound_auth_token:
+        return "token"
+    return "none-loopback" if _is_loopback_host(host) else "none"
+
+
+# Poznote treats a report older than a day as stale, so the heartbeat comes
+# well within that. Until the first one gets through (Poznote may still be
+# starting, or data/.mcp_token not written yet), it retries every 30 seconds.
+STATUS_REPORT_INTERVAL = 6 * 3600
+STATUS_REPORT_RETRY = 30
+
+
+def _start_status_reports(mode: str) -> None:
+    """Report the inbound auth mode to Poznote at startup, then periodically.
+
+    Every tool call carries the mode too; this is for a server nobody uses
+    yet, which is exactly the one an administrator may have forgotten.
+    """
+    client = get_client()
+    client.set_inbound_auth_mode(mode)
+
+    def run() -> None:
+        while True:
+            try:
+                client.report_status()
+                delay = STATUS_REPORT_INTERVAL
+            except Exception as exc:  # network, 401 before the token exists...
+                logger.debug("Status report to Poznote failed, retrying: %s", exc)
+                delay = STATUS_REPORT_RETRY
+            time.sleep(delay)
+
+    threading.Thread(target=run, name="poznote-status-report", daemon=True).start()
+
+
 def create_parser() -> argparse.ArgumentParser:
     """Create the CLI argument parser"""
     parser = argparse.ArgumentParser(
@@ -4871,6 +4910,8 @@ def main():
             _assert_port_available(host, port)
         except OSError:
             sys.exit(1)
+
+        _start_status_reports(_inbound_auth_mode(host))
 
         # FastMCP 3.x: "http" is the canonical name of the streamable-http
         # transport; the endpoint path stays /mcp.
