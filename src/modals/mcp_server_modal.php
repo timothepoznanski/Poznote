@@ -9,6 +9,13 @@
  * $mcpServerStale and $mcpServerReportedAt (a timestamp or null).
  */
 
+// Defaults keep the window readable if it is ever included without them.
+$mcpServerView = $mcpServerView ?? 'never';
+$mcpServerStale = $mcpServerStale ?? false;
+$mcpServerReportedAt = $mcpServerReportedAt ?? null;
+$mcpServerBadgeClass = $mcpServerBadgeClass ?? '';
+$mcpServerBadgeLabel = $mcpServerBadgeLabel ?? '';
+
 $mcpServerReportedLabel = $mcpServerReportedAt ? formatDateTime($mcpServerReportedAt) : '';
 $mcpServerOpen = in_array($mcpServerView, ['none', 'none-loopback'], true);
 // The token section of the documentation while the endpoint is open, its
