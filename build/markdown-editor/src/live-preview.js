@@ -414,26 +414,12 @@ const toggleHeaderClosedDecoration = Decoration.line({ class: 'cm-live-toggle-he
 // The body of an open toggle: the lines carry the guide line the preview
 // draws along the body of a toggle (css/markdown.css)
 const toggleBodyLineDecoration = Decoration.line({ class: 'cm-live-toggle-body' })
-// Where the guide line of a toggle body sits, the same numbers as
-// .cm-live-toggle-body in css/markdown.css
-const TOGGLE_BODY_MARGIN = 6
-const TOGGLE_BODY_PADDING = 16
 
 // The size a toggle's title is shown at, from the class the <summary> carries
 // (css/components/toggle-block.css). 0 when it has none.
 function toggleHeadingLevel(doc, toggle) {
   const match = /<summary\b[^>]*\bclass\s*=\s*"[^"]*\btoggle-h([1-6])\b/i.exec(doc.line(toggle.summaryLine).text)
   return match ? Number(match[1]) : 0
-}
-
-// Is this line in the body of an open toggle? A line that sets its own left
-// offset, a list item, has to add the toggle's to it rather than replace it,
-// or the guide line would step right where the list starts.
-function isOpenToggleBodyLine(state, doc, lineFrom) {
-  const number = doc.lineAt(lineFrom).number
-  return getToggles(doc).some(toggle => number > toggle.summaryLine
-    && number < toggle.lastLine
-    && isToggleOpen(state, toggle))
 }
 
 // The choices made on a block are also kept in the browser, per note: closing
@@ -588,6 +574,17 @@ const ruleTextDecoration = Decoration.mark({ class: 'cm-live-hr-text' })
 const inlineCodeDecoration = Decoration.mark({ class: 'cm-live-inline-code' })
 const bulletDecoration = Decoration.mark({ class: 'cm-live-bullet' })
 const listNumberDecoration = Decoration.mark({ class: 'cm-live-list-number' })
+// A list item's marker and the spaces after it, in the margin of the line,
+// and the source spaces in front of it, which take no room (see
+// ListMark in buildLivePreviewDecorations()). The marker is a box (prefix)
+// hung by its right edge on an anchor of no width at the start of the text,
+// so a marker too wide for the margin grows to the left. Both cover the same
+// text; the anchor opens first (inclusiveStart sorts it first), so it is the
+// outer one.
+const listAnchorDecoration = Decoration.mark({ class: 'cm-live-list-anchor', inclusiveStart: true })
+const listPrefixDecoration = Decoration.mark({ class: 'cm-live-list-prefix' })
+const listGapDecoration = Decoration.mark({ class: 'cm-live-list-gap' })
+const listIndentDecoration = Decoration.mark({ class: 'cm-live-list-indent' })
 const taskBulletDecoration = Decoration.mark({ class: 'cm-live-task-bullet' })
 const taskDecoration = Decoration.mark({ class: 'cm-live-task' })
 const taskCheckedDecoration = Decoration.mark({ class: 'cm-live-task cm-live-task-checked' })
@@ -2066,36 +2063,47 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
             if (!revealSyntax && list && doc.lineAt(node.from).to > node.to) {
               neverShown.push(squeezedMarker.range(node.from, skipSpaces(node.to)))
             }
-            // Set in from the margin like the lists of the preview, each
-            // level 24px further (the source indents a level by two or three
-            // spaces only)
+            const task = item && item.getChild('Task')
+            const taskMarker = task && task.getChild('TaskMarker')
+            // The text of every item starts on one column and every marker
+            // (bullet, number, letter, task box) on another, whatever its
+            // width, as the lists of the preview do (#1870): the line is set
+            // in by the list's depth (.cm-live-li in css/markdown.css) and
+            // the marker is a box as wide as the rest of that margin, its
+            // text on the left (.cm-live-list-prefix). Nothing is measured,
+            // so no font or marker width can move the text.
             if (list) {
               let depth = 0
               for (let parent = list.parent; parent; parent = parent.parent) {
                 if (parent.name === 'BulletList' || parent.name === 'OrderedList' || parent.name === 'LetteredList') depth++
               }
-              const lineFrom = doc.lineAt(node.from).from
-              if (!indentedListLines.has(lineFrom)) {
-                indentedListLines.add(lineFrom)
-                // (the base depends on how wide the marker itself is; items
-                // are spaced as the <li> of the preview are)
-                const base = list.name === 'OrderedList' || list.name === 'LetteredList' ? 13 : (item.getChild('Task') ? 22 : 19)
-                const indent = base + depth * 16
-                // Inside a toggle the margin belongs to its guide line, so
-                // the list's own offset becomes padding behind it
-                const inToggle = isOpenToggleBodyLine(state, doc, lineFrom)
-                const offset = inToggle
-                  ? 'margin-left:' + TOGGLE_BODY_MARGIN + 'px;padding-left:' + (TOGGLE_BODY_PADDING + indent) + 'px'
-                  : 'margin-left:' + indent + 'px'
+              const line = doc.lineAt(node.from)
+              if (!indentedListLines.has(line.from)) {
+                indentedListLines.add(line.from)
                 decorations.push(Decoration.line({
-                  attributes: { style: offset }
-                }).range(lineFrom))
+                  attributes: depth ? { class: 'cm-live-li', style: '--cm-live-list-depth:' + depth } : { class: 'cm-live-li' }
+                }).range(line.from))
+                // (the spaces right before the marker: a quote's "> " stays)
+                let indentFrom = node.from
+                while (indentFrom > line.from && /[ \t]/.test(doc.sliceString(indentFrom - 1, indentFrom))) indentFrom--
+                if (indentFrom < node.from) decorations.push(listIndentDecoration.range(indentFrom, node.from))
+                // The box holds the marker and the spaces after it, those
+                // pushed against its right edge (.cm-live-list-gap): the caret
+                // after them, on an item still empty, stands on the text
+                // column and not against the marker
+                const markerTo = taskMarker ? taskMarker.to : node.to
+                const prefixTo = skipSpaces(markerTo)
+                decorations.push(listAnchorDecoration.range(node.from, prefixTo))
+                decorations.push(listPrefixDecoration.range(node.from, prefixTo))
+                if (prefixTo > markerTo) decorations.push(listGapDecoration.range(markerTo, prefixTo))
               }
               if (list.name === 'OrderedList' || list.name === 'LetteredList') decorations.push(listNumberDecoration.range(node.from, node.to))
             }
             if (!list || list.name !== 'BulletList') return
-            const isTask = !!item.getChild('Task')
-            decorations.push((isTask ? taskBulletDecoration : bulletDecoration).range(node.from, node.to))
+            // The bullet of a task takes no room, with the space after it:
+            // the box stands where a bullet would
+            if (taskMarker) decorations.push(taskBulletDecoration.range(node.from, Math.min(skipSpaces(node.to), taskMarker.from)))
+            else decorations.push(bulletDecoration.range(node.from, node.to))
             return
           }
 

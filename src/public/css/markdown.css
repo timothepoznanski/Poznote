@@ -556,10 +556,10 @@ body:not(.markdown-colored) .markdown-codemirror-host .cm-live-preview .poznote-
 }
 
 /* The marker of a task takes one width, ticked or not ([ ] and [x] differ in
-   a proportional font), so that the texts of a list line up */
+   a proportional font): the box (0.95em) */
 .markdown-codemirror-host .cm-live-preview .cm-live-task {
     display: inline-block;
-    width: 1.35em;
+    width: 0.95em;
     overflow: hidden;
     vertical-align: bottom;
     white-space: pre;
@@ -1303,7 +1303,7 @@ html[data-theme='dark'] .markdown-codemirror-host .cm-live-preview .cm-live-code
 }
 
 /* Bullets and task boxes are drawn over the marker, which keeps its width
-   (the hanging indent is measured on it) and its caret positions. */
+   and its caret positions (the "- " of a task apart, see .cm-live-task-bullet). */
 .markdown-codemirror-host .cm-live-preview :is(.cm-live-bullet, .cm-live-task, .cm-live-task-bullet),
 .markdown-codemirror-host .cm-live-preview :is(.cm-live-bullet, .cm-live-task, .cm-live-task-bullet) * {
     color: transparent !important;
@@ -1316,20 +1316,19 @@ html[data-theme='dark'] .markdown-codemirror-host .cm-live-preview .cm-live-code
 .markdown-codemirror-host .cm-live-preview .cm-live-bullet::before {
     content: '\2022';
     position: absolute;
+    /* (on the marker column, as the bullets of the preview) */
     left: 0;
-    width: 100%;
-    text-align: center;
-    /* The line's hanging indent is inherited and would draw the dot that far
-       left of its marker, out of the pane. */
-    text-indent: 0;
     /* (the colour of the text, as the bullets of the preview) */
     color: var(--pz-text);
 }
 
-/* Same for the numbers, which the editor's highlighting paints as syntax */
+/* Same for the numbers, which the editor's highlighting paints as syntax.
+   Digits of one width, as a browser draws the markers of the preview's
+   lists: "1." and "2." start at the same place. */
 .markdown-codemirror-host .cm-live-preview .cm-live-list-number,
 .markdown-codemirror-host .cm-live-preview .cm-live-list-number * {
     color: var(--pz-text) !important;
+    font-variant-numeric: tabular-nums;
 }
 
 .markdown-codemirror-host .cm-live-preview .cm-live-task {
@@ -1598,38 +1597,74 @@ html[data-theme='dark'] :is(.markdown-preview, .note-embed-body) pre.indented-pr
     line-height: 1.6;
 }
 
-:is(.markdown-preview, .note-embed-body) ul {
-    list-style-type: disc;
+/* Every list draws its markers itself, on one column whatever their width:
+   the text of an item starts 2em in, 1.6em more per level, and its marker
+   --pz-list-marker-start ems after the edge of the list, a bullet, a number,
+   a letter and a task box alike (#1870). The editor's live views use the
+   same two columns (.cm-live-li further down). A native marker hangs by its
+   right edge instead, so markers of different widths started at different
+   places. Numbers stay hierarchical ("2.1."), as css/checklists.css draws
+   them in a note; the .noteentry selectors outweigh that sheet's rules. */
+:root {
+    --pz-list-marker-start: 0.4;
 }
 
-:is(.markdown-preview, .note-embed-body) ol {
-    list-style-type: decimal;
-}
-
-/* checklists.css restyles every .noteentry ol for a hierarchical numbering (list-style none, padding 0, li display:block with an
-   inline ::before counter). Inside the markdown preview that layout loses the
-   hanging indent: wrapped lines slide back under the number. Restore native
-   list-item rendering there but keep the hierarchical numbers by drawing them
-   with ::marker, which hangs outside the text like a native marker. Browsers
-   without content support in ::marker fall back to plain decimal markers.
-   The extra .noteentry ancestor outweighs the checklists.css rules. */
-.noteentry :is(.markdown-preview, .note-embed-body) ol {
-    list-style-type: decimal;
+:is(.markdown-preview, .note-embed-body) :is(ul, ol),
+.noteentry :is(.markdown-preview, .note-embed-body) :is(ul, ol) {
+    list-style: none;
     padding-left: 2em;
+}
+
+:is(.markdown-preview, .note-embed-body) ol,
+.noteentry :is(.markdown-preview, .note-embed-body) ol {
     counter-reset: item;
 }
 
+:is(.markdown-preview, .note-embed-body) li,
+.noteentry :is(.markdown-preview, .note-embed-body) :is(ul, ol)>li {
+    display: block;
+    position: relative;
+}
+
+:is(.markdown-preview, .note-embed-body) ol>li,
 .noteentry :is(.markdown-preview, .note-embed-body) ol>li {
-    display: list-item;
     counter-increment: item;
 }
 
-.noteentry :is(.markdown-preview, .note-embed-body) ol>li::marker {
-    content: counters(item, ".") ". ";
+/* (a box as wide as the margin left of the text, past the marker column,
+   held by its right edge: a marker too wide for it, "100.", grows to the
+   left instead of running into the text, as a native marker does) */
+:is(.markdown-preview, .note-embed-body) :is(ul>li:not(.task-list-item), ol>li)::before,
+.noteentry :is(.markdown-preview, .note-embed-body) :is(ul>li:not(.task-list-item), ol>li)::before {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    min-width: calc((2 - var(--pz-list-marker-start)) * 1em);
+    text-align: left;
+    margin: 0;
+    font-weight: inherit;
+    white-space: pre;
 }
 
+:is(.markdown-preview, .note-embed-body) ul>li:not(.task-list-item)::before,
+.noteentry :is(.markdown-preview, .note-embed-body) ul>li:not(.task-list-item)::before {
+    content: '\2022';
+}
+
+/* (digits of one width, as the editor draws them: "1." and "2." take the
+   same room) */
+:is(.markdown-preview, .note-embed-body) ol>li::before,
 .noteentry :is(.markdown-preview, .note-embed-body) ol>li::before {
-    content: none;
+    content: counters(item, ".") ". ";
+    font-variant-numeric: tabular-nums;
+}
+
+/* A list inside a list: one step for every kind of list, so the texts of a
+   level line up whatever their markers (#1870). The second selector outweighs
+   the nested lists of css/checklists.css. */
+:is(.markdown-preview, .note-embed-body) :is(ul, ol) :is(ul, ol),
+.noteentry :is(.markdown-preview, .note-embed-body) :is(ul, ol) :is(ul, ol) {
+    padding-left: 1.6em;
 }
 
 /* Lists numbered with letters or roman numerals ("a." "i." "A)" in the
@@ -1662,11 +1697,13 @@ html[data-theme='dark'] :is(.markdown-preview, .note-embed-body) pre.indented-pr
     --pz-ol-style: upper-roman;
 }
 
-.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol>li::marker {
+:is(.markdown-preview, .note-embed-body) ol.md-ol>li::before,
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol>li::before {
     content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
 }
 
-.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol ol:not(.md-ol)>li::marker {
+:is(.markdown-preview, .note-embed-body) ol.md-ol ol:not(.md-ol)>li::before,
+.noteentry :is(.markdown-preview, .note-embed-body) ol.md-ol ol:not(.md-ol)>li::before {
     content: counter(item) ". ";
 }
 
@@ -1936,10 +1973,12 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-
 }
 
 /* Task lists (checkboxes), and those of an embedded note (discussion 1853),
-   which the editor views show outside any preview */
+   which the editor views show outside any preview. A task list is set in
+   like any other list and the box stands on the marker column, where a
+   bullet would be (#1870). The box is taken out of the line: in it, the
+   space the parsers write after it would push the text past its column. */
 :is(.markdown-preview, .note-embed-body) ul.task-list {
     list-style: none;
-    padding-left: 0;
 }
 
 :is(.markdown-preview, .note-embed-body) li.task-list-item {
@@ -1948,10 +1987,17 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-
     padding-left: 0;
 }
 
-:is(.markdown-preview, .note-embed-body) li.task-list-item input[type="checkbox"] {
-    margin-right: 0.5em;
+:is(.markdown-preview, .note-embed-body) li.task-list-item > input[type="checkbox"] {
+    position: absolute;
+    /* (on the marker column, in the middle of the first line: the item's
+       line height is 1.6; the size of the editor's box, which follows the
+       text, .cm-live-task) */
+    left: calc((var(--pz-list-marker-start) - 2) * 1em);
+    top: calc(0.8em - 0.475em);
+    width: 0.95em;
+    height: 0.95em;
+    margin: 0;
     cursor: pointer;
-    vertical-align: middle;
 }
 
 .note-embed-body li.task-list-item input[type="checkbox"]:disabled {
@@ -1966,8 +2012,6 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-
 /* Interactive markdown checkbox styling */
 :is(.markdown-preview, .note-embed-body) .markdown-task-checkbox {
     cursor: pointer;
-    width: 16px;
-    height: 16px;
     accent-color: var(--pz-accent-text);
 }
 
@@ -1976,11 +2020,10 @@ body.markdown-colored :is(.markdown-preview, .public-note-markdown, .note-embed-
     transition: transform 0.1s ease;
 }
 
-/* Nested task lists need indentation */
+/* (a list inside a task, set in like any nested list) */
 :is(.markdown-preview, .note-embed-body) li.task-list-item>ul.task-list,
 :is(.markdown-preview, .note-embed-body) li.task-list-item>ul,
 :is(.markdown-preview, .note-embed-body) li.task-list-item>ol {
-    padding-left: 1.5em;
     margin: 0.5em 0;
 }
 
@@ -2759,6 +2802,75 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
 
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-list.cm-live-list-last {
     padding-bottom: 0;
+}
+
+/* The text of a list item starts on one column and its marker on another,
+   whatever the marker (bullet, number, letter, task box), the columns of the
+   preview's lists (#1870): the text 2em from the edge of what holds the list,
+   1.6em more per level, the marker --pz-list-marker-start ems after that edge.
+   The line is set in by that much and its marker is a box as wide as the
+   rest of the margin: the marker on its left, on the marker column, the
+   spaces after it on its right, so the text, and the caret of an item still
+   empty, start on the text column (the source spaces before the marker take
+   no room). A marker too wide for the box ("100."), with its space,
+   grows to the left, as a native list marker does, rather than running into
+   the text: the box hangs by its right edge on an anchor of no width at the
+   start of the text (a right-to-left box overflows to the left), and reads
+   left to right inside. --cm-live-list-depth is written
+   on the line by the editor (ListMark in
+   build/markdown-editor/src/live-preview.js). Kept after the quote, callout
+   and toggle rules, whose padding becomes the inset. */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-li {
+    padding-left: calc(var(--cm-live-list-inset, 0px) + (2 + 1.6 * var(--cm-live-list-depth, 0)) * var(--cm-live-em));
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-li:is(.cm-live-quote, .cm-live-toggle-body) {
+    --cm-live-list-inset: 16px;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-li.cm-live-callout {
+    --cm-live-list-inset: 12px;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-list-anchor {
+    display: inline-block;
+    width: 0;
+    direction: rtl;
+    /* (inherited from the line: an indent would move the marker) */
+    text-indent: 0;
+    white-space: pre;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-list-prefix {
+    display: inline-flex;
+    min-width: calc((2 - var(--pz-list-marker-start)) * var(--cm-live-em));
+    direction: ltr;
+}
+
+.markdown-codemirror-host .cm-live-preview .cm-live-list-gap {
+    flex: 1 0 auto;
+    text-align: right;
+}
+
+/* The source spaces before a marker: the depth sets the line in instead */
+.markdown-codemirror-host .cm-live-preview .cm-live-list-indent {
+    display: inline-block;
+    width: 0;
+    overflow: hidden;
+    vertical-align: bottom;
+    white-space: pre;
+}
+
+/* The "- " of a task takes no room: its box stands where a bullet would.
+   Its two characters lie to the left of the box (the indent), so a caret
+   walking through them in the Live preview view is not drawn over the box. */
+.markdown-codemirror-host .cm-live-preview .cm-live-task-bullet {
+    display: inline-block;
+    width: 0;
+    overflow: hidden;
+    vertical-align: bottom;
+    white-space: pre;
+    text-indent: -0.75em;
 }
 
 /* A callout is the preview's <aside> (css/tasks.css): 8px inside it above

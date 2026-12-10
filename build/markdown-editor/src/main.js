@@ -294,7 +294,10 @@ const markdownInlineCodePlugin = ViewPlugin.fromClass(class {
 // Inline padding is safe because markdown.css zeroes .cm-line padding here.
 // Lines of a code block are skipped: a "1." or "-" there is code, not a list
 // item, and the inline padding would override the line-number gutter (#1698).
-const listMarkerPrefixRegex = /^([ \t]*)(?:[-*+]|\d+(?:\.\d+)*\.)[ \t]+(?:\[[ xX]\][ \t]+)?/
+const listMarkerPrefixRegex = /^([ \t]*)(?:[-*+]|\d+(?:\.\d+)*[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/
+// "a." "ii)": a list only where the parser read one ("M. Dupont" is a
+// paragraph), so the syntax tree confirms it (./lettered-list.js)
+const letteredMarkerPrefixRegex = /^([ \t]*)[A-Za-z]+[.)][ \t]+/
 
 let hangingIndentMeasure = null
 
@@ -331,6 +334,7 @@ function getVisibleCodeBlockRanges(view) {
 function buildHangingIndentDecorations(view) {
   const builder = new RangeSetBuilder()
   const measure = getHangingIndentMeasure(view)
+  const tree = syntaxTree(view.state)
   const codeRanges = getVisibleCodeBlockRanges(view)
   let codeIndex = 0
   let lastLineFrom = -1
@@ -342,7 +346,11 @@ function buildHangingIndentDecorations(view) {
       while (codeIndex < codeRanges.length && codeRanges[codeIndex].to < line.from) codeIndex++
       const inCode = codeIndex < codeRanges.length && codeRanges[codeIndex].from <= line.from
       if (line.from > lastLineFrom && !inCode) {
-        const match = listMarkerPrefixRegex.exec(line.text)
+        let match = listMarkerPrefixRegex.exec(line.text)
+        if (!match) {
+          const lettered = letteredMarkerPrefixRegex.exec(line.text)
+          if (lettered && tree.resolveInner(line.from + lettered[1].length, 1).name === 'ListMark') match = lettered
+        }
         if (match && match[0].length < line.text.length) {
           let width = measure.widths.get(match[0])
           if (width === undefined) {
@@ -1288,8 +1296,11 @@ function createReadOnlyExtensions(readOnly) {
 // pane already shows the result: the caller turns it on and off as modes change.
 // (./copy-links.js: in the Rich text view, copying the text of a link keeps
 // the link)
+// The source view keeps the wrapped lines of a list item under its text by
+// measuring the marker (hangingIndentPlugin); the live views lay their lists
+// out themselves, on one text column (ListMark in ./live-preview.js)
 function createLivePreviewExtensions(enabled) {
-  return enabled ? [livePreview, copyKeepsLinks] : []
+  return enabled ? [livePreview, copyKeepsLinks] : [hangingIndentPlugin]
 }
 
 function isDarkThemeActive() {
@@ -2345,7 +2356,6 @@ function createEditor(host, options = {}) {
       sidewaysScroll,
       markdownCodeLinePlugin,
       markdownInlineCodePlugin,
-      hangingIndentPlugin,
       livePreviewCompartment.of(createLivePreviewExtensions(!!options.livePreview)),
       // Ctrl/Cmd + click follows a link written in the source
       sourceLinkClicks,
