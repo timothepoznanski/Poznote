@@ -2724,6 +2724,13 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
     padding-top: calc(max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px)) + var(--cm-live-own-pt, 0px));
 }
 
+/* The empty line the caret is on, right above a table, laid out as the text
+   it becomes at the first letter (#1869): that text goes behind an empty
+   line, the margin between a paragraph and a table */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-below-table {
+    padding-bottom: calc(1.4 * var(--cm-live-em));
+}
+
 /* The source line of a block copied from a Git repository, as the preview
    draws it (.markdown-preview p.git-file-source): smaller, muted, close under
    the block */

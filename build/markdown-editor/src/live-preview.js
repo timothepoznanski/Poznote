@@ -1820,6 +1820,40 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   // wherever the caret is, so nothing moves when the syntax comes back.
   const toggleList = getToggles(doc)
   const spacingCache = new Map()
+  // The empty line the caret is on is laid out as the line of text it
+  // becomes at the first letter (#1869). As a blank line it was only the
+  // margin between its two blocks, the caret drew at the top of that margin,
+  // right under a heading, and the first letter jumped a line lower. The
+  // typing filters decide what the letter becomes: next to a table or a
+  // quote it goes behind an empty line of its own (separated, the space of
+  // that empty line is the same margin); elsewhere it continues a paragraph
+  // or a list item right above it, and the paragraph right below joins it.
+  // Only once the person has placed the caret, and for one plain caret.
+  const typingLine = (() => {
+    const ranges = placedSelectionRanges(state)
+    if (ranges.length !== 1 || !ranges[0].empty) return null
+    const line = doc.lineAt(ranges[0].head)
+    if (line.text.trim()) return null
+    const separated = !!(tableNeighbourInsert(state, line.from, 'x') || quoteNeighbourInsert(state, line.from, 'x'))
+    return { number: line.number, separated }
+  })()
+  function typedLineKind(line) {
+    if (!typingLine.separated && line.number > 1) {
+      const above = spacingKindOf(line.number - 1)
+      if (above.kind === 'p' || above.kind === 'list') {
+        return { kind: above.kind, from: above.from, to: above.to }
+      }
+    }
+    return { kind: 'p', from: line.from, to: line.to, separated: typingLine.separated }
+  }
+  // A paragraph starting right under the typed line becomes part of what
+  // the typed line is part of (its paragraph, or the list item it continues)
+  function joinedBelowKind(number, info) {
+    if (!typingLine || typingLine.separated || info.kind !== 'p' || typingLine.number >= doc.lines) return info
+    if (info.from !== doc.line(typingLine.number + 1).from || number <= typingLine.number) return info
+    const typed = spacingKindOf(typingLine.number)
+    return { kind: typed.kind, from: typed.from, to: typed.to }
+  }
   function spacingKindOf(number) {
     let info = spacingCache.get(number)
     if (info) return info
@@ -1840,7 +1874,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       if (top && (top.name === 'FencedCode' || top.name === 'CodeBlock') && (!blank || (line.from > top.from && line.to < top.to))) {
         info = { kind: 'code', from: top.from, to: top.to }
       } else if (blank) {
-        info = { kind: 'blank', from: line.from, to: line.to }
+        info = typingLine && typingLine.number === number
+          ? typedLineKind(line)
+          : { kind: 'blank', from: line.from, to: line.to }
       } else if (top) {
         const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(top.name)
         let kind = heading ? 'h' + heading[1] : (SPACING_NODE_KINDS[top.name] || 'p')
@@ -1859,6 +1895,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         if (kind === 'list') info.task = TASK_ITEM_LINE_REGEX.test(line.text)
       }
     }
+    info = joinedBelowKind(number, info)
     spacingCache.set(number, info)
     return info
   }
@@ -1893,6 +1930,12 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       } else {
         if (previous && previous.kind !== 'blank' && !sameBlock(previous, info)) {
           classes.push('cm-live-gap-top', 'cm-live-gap-a-' + previous.kind, 'cm-live-gap-b-' + info.kind)
+        }
+        // Typed right above a table, the text goes behind an empty line that
+        // keeps it apart from the table (tableNeighbourInsert), and the
+        // table, with no class of its own, takes no margin
+        if (info.separated && number < doc.lines && spacingKindOf(number + 1).kind === 'table') {
+          classes.push('cm-live-gap-below-table')
         }
         if (info.kind === 'list') {
           classes.push('cm-live-list')
