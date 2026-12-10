@@ -226,6 +226,33 @@ try {
 $settingsSessionsCount = (int)($settingsPageConfig['sessions']['count'] ?? 0);
 $settingsSessionLifetimeDays = (int)($settingsPageConfig['sessions']['lifetime_days'] ?? 7);
 
+// MCP server card of Admin Tools (GHSA-558f-96pv-cm68): how the
+// MCP server last said its endpoint is protected, see lib/mcp-server-status.php.
+$mcpServerView = 'never';
+$mcpServerStale = false;
+$mcpServerReportedAt = null;
+if ($isAdmin) {
+    require_once __DIR__ . '/../lib/mcp-server-status.php';
+    $mcpServerStatus = poznoteReadMcpServerStatus();
+    if ($mcpServerStatus !== null) {
+        $mcpServerView = $mcpServerStatus['mode'];
+        $mcpServerReportedAt = $mcpServerStatus['at'];
+        $mcpServerStale = !poznoteMcpServerStatusIsFresh($mcpServerStatus, time());
+    }
+}
+$mcpServerBadges = [
+    'never' => ['neutral', t('mcp_server.badge.never', [], 'Not detected')],
+    'none' => ['disabled', t('mcp_server.badge.none', [], 'No authentication')],
+    'none-loopback' => ['neutral', t('mcp_server.badge.loopback', [], 'This machine only')],
+    'token' => ['enabled', t('mcp_server.badge.token', [], 'Token required')],
+    'per-caller' => ['enabled', t('mcp_server.badge.per_caller', [], 'Per-account sign-in')],
+];
+[$mcpServerBadgeClass, $mcpServerBadgeLabel] = $mcpServerBadges[$mcpServerView];
+if ($mcpServerStale) {
+    // An old report says what was true then, not now: no colour.
+    $mcpServerBadgeClass = 'neutral';
+}
+
 // Connected apps card: chat apps signed in to the MCP server through the
 // OAuth consent page (see src/lib/oauth-server.php). Shown whenever that
 // sign-in is configured, so everyone finds the connector address to paste in
@@ -2019,6 +2046,18 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                         <span id="embeds-status" class="setting-status"><?php echo t_h('common.loading'); ?></span>
                     </div>
                 </div>
+                <!-- How the MCP server protects its endpoint, as it reports it
+                     (lib/mcp-server-status.php, GHSA-558f-96pv-cm68) -->
+                <div class="home-card" id="mcp-server-card">
+                    <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.mcp_server', [], 'Shows how the MCP server used by AI assistants is protected, as it last reported it to this instance, and how to require a token.'); ?>"><i class="lucide lucide-help-circle"></i></span>
+                    <div class="home-card-icon">
+                        <i class="lucide lucide-bot"></i>
+                    </div>
+                    <div class="home-card-content">
+                        <span class="home-card-title"><?php echo t_h('mcp_server.title', [], 'MCP server'); ?></span>
+                        <span class="setting-status <?php echo htmlspecialchars($mcpServerBadgeClass, ENT_QUOTES); ?>"><?php echo htmlspecialchars($mcpServerBadgeLabel, ENT_QUOTES); ?></span>
+                    </div>
+                </div>
             </div>
 
             <div class="settings-group-title" data-group="storage-limits"><?php echo t_h('settings.groups.storage_limits', [], 'Storage & limits'); ?></div>
@@ -2685,6 +2724,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
     <!-- "What's new" popup, reopened by the Release notes card of the About
          section. Same markup and same script as index.php. -->
     <?php include __DIR__ . '/../modals/whats_new_modal.php'; ?>
+    <?php if ($isAdmin) { include __DIR__ . '/../modals/mcp_server_modal.php'; } ?>
     <script src="<?php echo poznoteAsset('js/whats-new.js'); ?>"></script>
 </body>
 </html>

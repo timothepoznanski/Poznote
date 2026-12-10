@@ -584,7 +584,8 @@
       "display_profiles": "Enregistrez les tailles de police, les tailles d'icônes et les polices de ce navigateur sous un nom : un profil par écran (portable, grand écran) ou pour une présentation. Passez de l'un à l'autre en un clic avec le bouton écran de la barre d'icônes, sur n'importe quelle page.",
       "idle_signout": "Déconnecter automatiquement ce compte après ce nombre de minutes sans utiliser Poznote, jusqu’à 1440 ; 0 désactive. La note ouverte est d’abord enregistrée. Les copies hors ligne de vos notes restent dans le navigateur et ne peuvent pas être ouvertes sans votre mot de passe, sauf si vous choisissez de les effacer avec le réglage ci-dessous. Seulement quand Poznote est en ligne : la version hors ligne reste ouverte jusqu’à ce que vous vous déconnectiez vous-même.",
       "idle_signout_erase_offline": "Supprimer aussi du navigateur les copies hors ligne de vos notes lors d’une déconnexion automatique, comme le fait toujours le bouton Déconnexion. Désactivé, elles sont gardées, mais personne ne peut les ouvrir sans votre mot de passe : la version hors ligne le demande, et un compte qui se connecte par SSO n’a plus d’accès hors ligne avant de s’être reconnecté en ligne.",
-      "pre7_conversion": "Voir, pour chaque compte, combien de notes en texte enrichi la mise à jour vers la 7.0 a converties en Markdown, et supprimer la sauvegarde gardée d’avant la conversion."
+      "pre7_conversion": "Voir, pour chaque compte, combien de notes en texte enrichi la mise à jour vers la 7.0 a converties en Markdown, et supprimer la sauvegarde gardée d’avant la conversion.",
+      "mcp_server": "Indique comment le serveur MCP utilisé par les assistants IA est protégé, d'après son dernier signal à cette instance, et comment exiger un jeton."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Sur mobile, la barre d'outils au-dessus du clavier a un bouton + qui ouvre le même menu, quel que soit ce réglage."
@@ -6528,5 +6529,47 @@
     "unchanged_line": "1 ligne inchangée",
     "unchanged_lines": "{{count}} lignes inchangées",
     "error": "La version enregistrée n'a pas pu être chargée."
+  },
+  "mcp_server": {
+    "title": "Serveur MCP",
+    "badge": {
+      "never": "Non détecté",
+      "none": "Sans authentification",
+      "loopback": "Cette machine seulement",
+      "token": "Jeton exigé",
+      "per_caller": "Connexion par compte"
+    },
+    "last_report": "Dernier signal : {{date}}",
+    "intro": "Le serveur MCP permet à des assistants IA comme Claude, ChatGPT ou VS Code Copilot de lire et de modifier les notes.",
+    "intro_reach": "Il peut agir sur tous les comptes de cette instance, donc quiconque peut l'utiliser a les mêmes pouvoirs qu'un administrateur.",
+    "stale": "Il ne s'est pas manifesté depuis plus d'un jour, il a donc peut-être été arrêté ou configuré autrement. Ce qui suit correspond à son dernier signal.",
+    "never": "Aucun serveur MCP ne s'est signalé à cette instance. Si vous n'en utilisez pas, il n'y a rien à faire. Un serveur MCP en marche se signale ici quelques secondes après son démarrage, sauf s'il vient d'une version plus ancienne de Poznote.",
+    "situation": "Situation actuelle",
+    "none": {
+      "accepts": "Il accepte toutes les connexions sans demander de jeton.",
+      "default": "Par défaut, ce n'est pas un risque. Avec le docker-compose.yml par défaut, son port n'écoute que sur ce serveur (127.0.0.1), donc les autres ordinateurs ne peuvent pas l'atteindre, seulement les programmes et les utilisateurs de ce serveur et les autres conteneurs du même réseau Docker.",
+      "ok": "Si vous êtes seul à utiliser ce serveur et que vous n'avez pas ouvert le port plus largement, il n'y a rien à faire.",
+      "risk": "Exigez un jeton si d'autres personnes ou d'autres services utilisent ce serveur, ou dès que le port est accessible depuis ailleurs, par exemple s'il est publié sur toutes les interfaces réseau, placé derrière un reverse proxy ou atteint par un tunnel."
+    },
+    "loopback": {
+      "accepts": "Il accepte toutes les connexions sans demander de jeton, mais il n'écoute que sur cette machine (127.0.0.1), donc les autres ordinateurs ne peuvent pas l'atteindre. Les programmes et les utilisateurs de cette machine le peuvent."
+    },
+    "token": {
+      "accepts": "Les assistants IA doivent envoyer le jeton défini dans POZNOTE_MCP_AUTH_TOKEN. Les connexions sans ce jeton sont refusées.",
+      "keep_private": "Quiconque possède ce jeton peut agir sur tous les comptes. Gardez-le secret et remplacez-le s'il a fuité.",
+      "per_account": "Pour que chaque personne n'accède qu'à son propre compte, utilisez la connexion depuis les apps de chat ou l'authentification par appelant, décrites dans la documentation."
+    },
+    "per_caller": {
+      "accepts": "Chaque assistant IA se connecte avec son propre compte et n'atteint que les notes de ce compte, au niveau d'accès qui lui a été accordé."
+    },
+    "steps": {
+      "title": "Exiger un jeton",
+      "generate": "Générez une longue valeur aléatoire, par exemple avec cette commande :",
+      "env": "Ajoutez-la au fichier .env :",
+      "restart": "Redémarrez le serveur MCP :",
+      "client": "Dans chaque assistant IA, ajoutez cet en-tête aux réglages du serveur MCP Poznote :",
+      "after": "Dès lors, un assistant qui n'envoie pas le jeton est refusé. Rechargez cette page après le redémarrage pour voir le nouvel état."
+    },
+    "docs": "Documentation du serveur MCP"
   }
 }

@@ -585,7 +585,8 @@
       "display_profiles": "Speichern Sie die Schriftgrößen, Symbolgrößen und Schriftarten dieses Browsers unter einem Namen: ein Profil pro Bildschirm (Laptop, großer Bildschirm) oder für eine Präsentation. Wechseln Sie mit einem Klick über die Bildschirm-Schaltfläche der Symbolleiste, auf jeder Seite.",
       "idle_signout": "Dieses Konto nach so vielen Minuten ohne Nutzung von Poznote automatisch abmelden, bis zu 1440; 0 schaltet es aus. Die geöffnete Notiz wird zuerst gespeichert. Die Offline-Kopien Ihrer Notizen bleiben im Browser und können nicht ohne Ihr Passwort geöffnet werden, es sei denn, Sie lassen sie mit der Einstellung darunter löschen. Nur solange Poznote online ist: Die Offline-Version bleibt geöffnet, bis Sie sich selbst abmelden.",
       "idle_signout_erase_offline": "Bei einer automatischen Abmeldung auch die Offline-Kopien Ihrer Notizen aus dem Browser entfernen, wie es die Schaltfläche Abmelden immer tut. Ausgeschaltet bleiben sie erhalten, aber niemand kann sie ohne Ihr Passwort öffnen: Die Offline-Version fragt danach, und ein Konto, das sich per SSO anmeldet, hat keinen Offline-Zugriff, bis es sich wieder online anmeldet.",
-      "pre7_conversion": "Für jedes Konto anzeigen, wie viele Rich-Text-Notizen das Update auf 7.0 in Markdown umgewandelt hat, und die vor der Umwandlung angelegte Sicherung löschen."
+      "pre7_conversion": "Für jedes Konto anzeigen, wie viele Rich-Text-Notizen das Update auf 7.0 in Markdown umgewandelt hat, und die vor der Umwandlung angelegte Sicherung löschen.",
+      "mcp_server": "Zeigt, wie der von KI-Assistenten genutzte MCP-Server geschützt ist, laut seiner letzten Meldung an diese Instanz, und wie man ein Token verlangt."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Auf Mobilgeräten hat die Leiste über der Tastatur eine +-Schaltfläche, die unabhängig von dieser Einstellung dasselbe Menü öffnet."
@@ -6423,5 +6424,47 @@
     "unchanged_line": "1 unveränderte Zeile",
     "unchanged_lines": "{{count}} unveränderte Zeilen",
     "error": "Die gespeicherte Version konnte nicht geladen werden."
+  },
+  "mcp_server": {
+    "title": "MCP-Server",
+    "badge": {
+      "never": "Nicht erkannt",
+      "none": "Ohne Authentifizierung",
+      "loopback": "Nur dieser Rechner",
+      "token": "Token erforderlich",
+      "per_caller": "Anmeldung pro Konto"
+    },
+    "last_report": "Letzte Meldung: {{date}}",
+    "intro": "Der MCP-Server erlaubt KI-Assistenten wie Claude, ChatGPT oder VS Code Copilot, Notizen zu lesen und zu ändern.",
+    "intro_reach": "Er kann auf alle Konten dieser Instanz zugreifen, wer ihn nutzen kann, hat also dieselbe Reichweite wie ein Administrator.",
+    "stale": "Er hat sich seit mehr als einem Tag nicht gemeldet, er wurde also vielleicht gestoppt oder anders eingerichtet. Das Folgende entspricht seiner letzten Meldung.",
+    "never": "Kein MCP-Server hat sich bei dieser Instanz gemeldet. Wenn Sie keinen verwenden, ist nichts zu tun. Ein laufender MCP-Server meldet sich hier wenige Sekunden nach dem Start, außer er stammt aus einer älteren Poznote-Version.",
+    "situation": "Aktuelle Lage",
+    "none": {
+      "accepts": "Er nimmt jede Verbindung an, ohne ein Token zu verlangen.",
+      "default": "Standardmäßig ist das kein Risiko. Mit der mitgelieferten docker-compose.yml lauscht sein Port nur auf diesem Server (127.0.0.1), andere Computer erreichen ihn also nicht, nur die Programme und Benutzer dieses Servers und die anderen Container im selben Docker-Netzwerk.",
+      "ok": "Wenn Sie diesen Server allein nutzen und den Port nicht weiter geöffnet haben, ist nichts zu tun.",
+      "risk": "Verlangen Sie ein Token, wenn andere Personen oder Dienste diesen Server nutzen, oder sobald der Port von anderswo erreichbar ist, zum Beispiel wenn er auf allen Netzwerkschnittstellen veröffentlicht, hinter einen Reverse Proxy gestellt oder über einen Tunnel erreicht wird."
+    },
+    "loopback": {
+      "accepts": "Er nimmt jede Verbindung an, ohne ein Token zu verlangen, lauscht aber nur auf diesem Rechner (127.0.0.1), andere Computer erreichen ihn also nicht. Programme und Benutzer auf diesem Rechner können es."
+    },
+    "token": {
+      "accepts": "KI-Assistenten müssen das in POZNOTE_MCP_AUTH_TOKEN gesetzte Token senden. Verbindungen ohne Token werden abgelehnt.",
+      "keep_private": "Wer dieses Token hat, kann auf alle Konten zugreifen. Halten Sie es geheim und ersetzen Sie es, falls es bekannt wird.",
+      "per_account": "Damit jede Person nur auf ihr eigenes Konto zugreift, verwenden Sie die Anmeldung aus Chat-Apps oder die Authentifizierung pro Aufrufer, beschrieben in der Dokumentation."
+    },
+    "per_caller": {
+      "accepts": "Jeder KI-Assistent meldet sich mit seinem eigenen Konto an und erreicht nur die Notizen dieses Kontos, mit der ihm erteilten Zugriffsstufe."
+    },
+    "steps": {
+      "title": "Token verlangen",
+      "generate": "Erzeugen Sie einen langen Zufallswert, zum Beispiel mit diesem Befehl:",
+      "env": "Tragen Sie ihn in die .env-Datei ein:",
+      "restart": "Starten Sie den MCP-Server neu:",
+      "client": "Fügen Sie in jedem KI-Assistenten diesen Header zu den Einstellungen des Poznote-MCP-Servers hinzu:",
+      "after": "Ab dann wird ein Assistent, der das Token nicht sendet, abgelehnt. Laden Sie diese Seite nach dem Neustart neu, um den neuen Status zu sehen."
+    },
+    "docs": "Dokumentation des MCP-Servers"
   }
 }

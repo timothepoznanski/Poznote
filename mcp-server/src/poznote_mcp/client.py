@@ -41,6 +41,15 @@ def _as_int(value) -> int | None:
         return None
 
 
+# How the MCP endpoint is protected, as reported to Poznote (see
+# set_inbound_auth_mode). "none" listens beyond loopback without any check
+# (the Docker image, where the port mapping decides who reaches it);
+# "none-loopback" accepts only this machine; "token" requires
+# POZNOTE_MCP_AUTH_TOKEN; "per-caller" is POZNOTE_MCP_AUTH_PROVIDER.
+INBOUND_AUTH_HEADER = "X-Poznote-MCP-Auth"
+INBOUND_AUTH_MODES = ("none", "none-loopback", "token", "per-caller")
+
+
 class PoznoteClient:
     """Client for Poznote REST API v1"""
     
@@ -105,6 +114,24 @@ class PoznoteClient:
             # would be ignored. Discard cookies after each response.
             event_hooks={"response": [self._discard_cookies]},
         )
+
+    def set_inbound_auth_mode(self, mode: str) -> None:
+        """Tell Poznote, on every request, how this server is protected.
+
+        The value is one of INBOUND_AUTH_MODES. Poznote only reads it from a
+        request carrying the service token, records it, and shows it to
+        administrators in Settings > Admin Tools > MCP server: an endpoint left
+        open is otherwise only visible in this server's own startup log.
+        """
+        if mode not in INBOUND_AUTH_MODES:
+            raise ValueError(f"unknown inbound auth mode: {mode!r}")
+        self._base_headers[INBOUND_AUTH_HEADER] = mode
+        self.client.headers[INBOUND_AUTH_HEADER] = mode
+
+    def report_status(self) -> None:
+        """One cheap authenticated call, so Poznote hears from this server."""
+        response = self.client.get("/system/version", headers=self._current_base_headers())
+        response.raise_for_status()
 
     def _discard_cookies(self, response: httpx.Response) -> None:
         self.client.cookies.clear()

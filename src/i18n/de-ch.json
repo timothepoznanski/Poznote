@@ -411,5 +411,11 @@
   },
   "quick_open": {
     "hint": "↑ ↓ zum Bewegen · Eingabe zum Öffnen · {{mod}}+Eingabe in neuem Tab · Esc zum Schliessen"
+  },
+  "mcp_server": {
+    "never": "Kein MCP-Server hat sich bei dieser Instanz gemeldet. Wenn Sie keinen verwenden, ist nichts zu tun. Ein laufender MCP-Server meldet sich hier wenige Sekunden nach dem Start, ausser er stammt aus einer älteren Poznote-Version.",
+    "none": {
+      "default": "Standardmässig ist das kein Risiko. Mit der mitgelieferten docker-compose.yml lauscht sein Port nur auf diesem Server (127.0.0.1), andere Computer erreichen ihn also nicht, nur die Programme und Benutzer dieses Servers und die anderen Container im selben Docker-Netzwerk."
+    }
   }
 }

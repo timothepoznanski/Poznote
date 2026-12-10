@@ -3635,6 +3635,17 @@
             embedsCard.addEventListener('click', showEmbedsModal);
         }
 
+        // MCP server (GHSA-558f-96pv-cm68): the window is rendered by the
+        // server with the last reported status, the card only opens it.
+        var showMcpServerModal = function () {
+            var modal = document.getElementById('mcpServerModal');
+            if (modal) modal.style.display = 'flex';
+        };
+        var mcpServerCard = document.getElementById('mcp-server-card');
+        if (mcpServerCard) {
+            mcpServerCard.addEventListener('click', showMcpServerModal);
+        }
+
         var tenantIsolationCard = document.getElementById('tenant-isolation-card');
         if (tenantIsolationCard) {
             tenantIsolationCard.addEventListener('click', showTenantIsolationModal);

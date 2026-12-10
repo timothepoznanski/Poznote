@@ -129,35 +129,13 @@ body.public-note-page {
     margin-bottom: 4px;
 }
 
-.public-note .content.public-note-markdown :is(ul, ol) ul {
-    padding-left: 24px;
+/* (css/markdown.css: one step for every kind of nested list) */
+.public-note .content.public-note-markdown :is(ul, ol) :is(ul, ol) {
+    padding-left: 1.6em;
 }
 
-/* css/markdown.css (.noteentry .markdown-preview ol): numbered lists keep
-   the native hanging marker but number hierarchically, 1., 2.1., 2.2. */
-.public-note .content.public-note-markdown ol {
-    list-style-type: decimal;
-    padding-left: 2em;
-    counter-reset: item;
-}
-
-.public-note .content.public-note-markdown ol > li {
-    display: list-item;
-    counter-increment: item;
-}
-
-.public-note .content.public-note-markdown ol > li::marker {
-    content: counters(item, ".") ". ";
-}
-
-/* css/markdown.css (md-ol): lists numbered with letters or roman numerals */
-.public-note .content.public-note-markdown ol.md-ol > li::marker {
-    content: counter(item, var(--pz-ol-style)) var(--pz-ol-delim);
-}
-
-.public-note .content.public-note-markdown ol.md-ol ol:not(.md-ol) > li::marker {
-    content: counter(item) ". ";
-}
+/* (markers and numbering of the lists: css/markdown.css, .markdown-preview
+   lists, which this content also is) */
 
 /* css/code-blocks.css: inline code and code blocks */
 .public-note .content.public-note-markdown code {

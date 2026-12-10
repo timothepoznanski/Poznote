@@ -209,7 +209,7 @@ Tous les appels d'outils s'appliquent alors à ce profil, sauf si une requête p
 
 #### Jeton d'authentification entrant
 
-Par défaut, le point de terminaison MCP accepte tout client capable de le joindre, ce qui est sûr puisque le port n'est publié que sur `127.0.0.1`. Si vous exposez le port au-delà de votre machine (reverse proxy, réseau local, installation sans Docker), définissez `POZNOTE_MCP_AUTH_TOKEN` : le serveur exigera alors un en-tête `Authorization: Bearer <token>` sur chaque requête et répondra `401 Unauthorized` sinon :
+Par défaut, le point de terminaison MCP accepte tout client capable de le joindre, ce qui est sûr puisque le port n'est publié que sur `127.0.0.1`, tant que personne d'autre n'utilise la machine ou son réseau Docker (voir [Sécurité](#sécurité)). Si vous exposez le port au-delà de votre machine (reverse proxy, réseau local, installation sans Docker), définissez `POZNOTE_MCP_AUTH_TOKEN` : le serveur exigera alors un en-tête `Authorization: Bearer <token>` sur chaque requête et répondra `401 Unauthorized` sinon :
 
 ```bash
 # Générez une seule fois un jeton robuste
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Ajoutez ensuite le même en-tête à la configuration de votre client : voir [VS Code Copilot](VSCODE-COPILOT.fr.md#utiliser-un-jeton-dauthentification) et [Claude CLI](CLAUDE-CLI.fr.md#utiliser-un-jeton-dauthentification). Les espaces en début et en fin de valeur sont ignorés, si bien qu'un jeton lu depuis un fichier de secrets avec un saut de ligne final fonctionne quand même. Une valeur vide laisse le point de terminaison ouvert. La ligne de log au démarrage indique le mode actif. Pour que le jeton n'apparaisse pas dans `docker inspect`, placez-le dans un fichier et définissez plutôt `POZNOTE_MCP_AUTH_TOKEN_FILE` avec son chemin, voir [Secrets dans des fichiers](README.fr.md#secrets-dans-des-fichiers-_file).
+Ajoutez ensuite le même en-tête à la configuration de votre client : voir [VS Code Copilot](VSCODE-COPILOT.fr.md#utiliser-un-jeton-dauthentification) et [Claude CLI](CLAUDE-CLI.fr.md#utiliser-un-jeton-dauthentification). Les espaces en début et en fin de valeur sont ignorés, si bien qu'un jeton lu depuis un fichier de secrets avec un saut de ligne final fonctionne quand même. Une valeur vide laisse le point de terminaison ouvert. La ligne de log au démarrage indique le mode actif, tout comme **Paramètres > Outils d'administration > Serveur MCP** dans Poznote. Pour que le jeton n'apparaisse pas dans `docker inspect`, placez-le dans un fichier et définissez plutôt `POZNOTE_MCP_AUTH_TOKEN_FILE` avec son chemin, voir [Secrets dans des fichiers](README.fr.md#secrets-dans-des-fichiers-_file).
 
 Ce jeton est distinct de `data/.mcp_token` : celui-là sert au serveur MCP pour dialoguer *avec* l'API Poznote, celui-ci est ce que *votre assistant IA* doit présenter au serveur MCP.
 
@@ -426,7 +426,7 @@ Ce que peut faire un client qui joint le point de terminaison MCP dépend du [mo
 1. **Accessibilité réseau.** Par défaut, le point de terminaison n'est joignable que depuis la machine locale.
 2. **Jeton bearer entrant** (facultatif). Définissez `POZNOTE_MCP_AUTH_TOKEN` et chaque requête devra comporter `Authorization: Bearer <token>`.
 
-Avec le `docker-compose.yml` par défaut, le niveau 1 suffit à lui seul. Ajoutez le niveau 2 dès que le port devient joignable depuis un endroit que vous ne maîtrisez pas entièrement.
+Avec le `docker-compose.yml` par défaut, le niveau 1 suffit à lui seul. Ajoutez le niveau 2 dès que le port devient joignable depuis un endroit que vous ne maîtrisez pas entièrement, ou quand d'autres personnes ou d'autres services partagent la machine.
 
 **Connexion depuis les applications de chat, et authentification par appelant.** Chaque requête doit porter un jeton lié au compte d'une seule personne : un client n'atteint donc que ce compte, au niveau qui lui a été accordé. Ici, le point de terminaison est censé être joignable depuis Internet, derrière HTTPS : les applications de chat se connectent depuis leurs propres serveurs.
 
@@ -441,7 +441,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-C'est voulu, et c'est la bonne configuration : seuls les processus tournant sur la même machine (ou les tunnels SSH que vous avez explicitement mis en place) peuvent se connecter. Il n'y a rien à craindre avec la configuration par défaut.
+C'est voulu, et c'est la bonne configuration : seuls les processus tournant sur la même machine (ou les tunnels SSH que vous avez explicitement mis en place) peuvent se connecter. Cela suffit sur une machine que vous êtes seul à utiliser. Sur un serveur partagé avec d'autres personnes ou d'autres services, posez aussi un jeton : tous les programmes et tous les utilisateurs de la machine peuvent se connecter, ainsi que les autres conteneurs du même réseau Docker. **Paramètres > Outils d'administration > Serveur MCP** indique comment le serveur MCP est protégé, tel qu'il le signale à Poznote.
 
 ### Exécuter le serveur MCP en dehors de Docker
 

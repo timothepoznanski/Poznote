@@ -2534,6 +2534,14 @@ function authenticateApiBearerToken(bool $requireAdmin = false): ?array {
         }
         $authUser['_api_auth_method'] = 'service_token';
 
+        // Only the MCP server holds this token: keep how it says its own
+        // endpoint is protected, for Settings > Admin Tools > MCP server.
+        if (isset($_SERVER['HTTP_X_POZNOTE_MCP_AUTH'])) {
+            require_once __DIR__ . '/users/db_master.php';
+            require_once __DIR__ . '/lib/mcp-server-status.php';
+            poznoteRecordMcpServerStatus($_SERVER['HTTP_X_POZNOTE_MCP_AUTH']);
+        }
+
         if ($requireAdmin && !(bool) $authUser['is_admin']) {
             $msg = api_t('auth.api.invalid_credentials', [], 'Invalid credentials');
             header('HTTP/1.1 401 Unauthorized');

@@ -209,7 +209,7 @@ All tool calls then apply to that profile unless a request passes an explicit `u
 
 #### Inbound authentication token
 
-By default the MCP endpoint accepts any client that can reach it, which is safe because the port is only published on `127.0.0.1`. If you expose the port beyond your machine (reverse proxy, LAN, bare-metal install), set `POZNOTE_MCP_AUTH_TOKEN` and the server will require an `Authorization: Bearer <token>` header on every request, answering `401 Unauthorized` otherwise:
+By default the MCP endpoint accepts any client that can reach it, which is safe because the port is only published on `127.0.0.1`, as long as nobody else uses the machine or its Docker network (see [Security](#security)). If you expose the port beyond your machine (reverse proxy, LAN, bare-metal install), set `POZNOTE_MCP_AUTH_TOKEN` and the server will require an `Authorization: Bearer <token>` header on every request, answering `401 Unauthorized` otherwise:
 
 ```bash
 # Generate a strong token once
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Then add the same header to your client configuration: see [VS Code Copilot](VSCODE-COPILOT.md#using-an-authentication-token) and [Claude CLI](CLAUDE-CLI.md#using-an-authentication-token). Leading and trailing whitespace is ignored, so a token read from a secrets file with a trailing newline still works. An empty value keeps the endpoint open. The startup log line tells you which mode is active. To keep the token out of `docker inspect`, put it in a file and set `POZNOTE_MCP_AUTH_TOKEN_FILE` to its path instead, see [Secrets in files](../README.md#secrets-in-files-_file).
+Then add the same header to your client configuration: see [VS Code Copilot](VSCODE-COPILOT.md#using-an-authentication-token) and [Claude CLI](CLAUDE-CLI.md#using-an-authentication-token). Leading and trailing whitespace is ignored, so a token read from a secrets file with a trailing newline still works. An empty value keeps the endpoint open. The startup log line tells you which mode is active, and so does **Settings > Admin Tools > MCP server** in Poznote. To keep the token out of `docker inspect`, put it in a file and set `POZNOTE_MCP_AUTH_TOKEN_FILE` to its path instead, see [Secrets in files](../README.md#secrets-in-files-_file).
 
 This token is separate from `data/.mcp_token`: that one is used by the MCP server to talk *to* the Poznote API, this one is what *your AI assistant* must present to the MCP server.
 
@@ -421,7 +421,7 @@ What a client that reaches the MCP endpoint can do depends on the [mode](#which-
 1. **Network reachability.** The endpoint is only reachable from the local machine by default.
 2. **Inbound bearer token** (optional). Set `POZNOTE_MCP_AUTH_TOKEN` and every request must carry `Authorization: Bearer <token>`.
 
-With the default `docker-compose.yml`, layer 1 alone is enough. Add layer 2 whenever the port becomes reachable from somewhere you do not fully control.
+With the default `docker-compose.yml`, layer 1 alone is enough. Add layer 2 whenever the port becomes reachable from somewhere you do not fully control, or when other people or services share the machine.
 
 **Sign-in from chat apps, and per-caller authentication.** Every request must carry a token bound to one person's account, so a client only reaches that account, at the level it was given. Here the endpoint is meant to be reachable from the internet, behind HTTPS: the chat apps connect from their own servers.
 
@@ -436,7 +436,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-This is intentional and the correct setup: only processes running on the same machine (or SSH tunnels you explicitly set up) can connect. There is nothing to worry about with the default configuration.
+This is intentional and the correct setup: only processes running on the same machine (or SSH tunnels you explicitly set up) can connect. That is enough on a machine you alone use. On a server shared with other people or services, set a [token](#inbound-authentication-token) as well: every program and every user of the machine can connect, and so can the other containers on the same Docker network. **Settings > Admin Tools > MCP server** shows how the MCP server is protected, as it reports it to Poznote.
 
 ### Running the MCP server outside Docker
 

@@ -209,7 +209,7 @@ Khi đó mọi lệnh gọi công cụ sẽ áp dụng cho hồ sơ đó trừ k
 
 #### Token xác thực đầu vào
 
-Mặc định endpoint MCP chấp nhận mọi client có thể kết nối tới nó, điều này an toàn vì cổng chỉ được mở trên `127.0.0.1`. Nếu bạn mở cổng ra ngoài máy cục bộ (qua reverse proxy, mạng LAN, hoặc cài đặt trực tiếp không qua container), hãy đặt `POZNOTE_MCP_AUTH_TOKEN` và server sẽ yêu cầu header `Authorization: Bearer <token>` trên mọi yêu cầu, trả về `401 Unauthorized` nếu thiếu hoặc sai:
+Mặc định endpoint MCP chấp nhận mọi client có thể kết nối tới nó, điều này an toàn vì cổng chỉ được mở trên `127.0.0.1`, miễn là không có ai khác dùng máy hoặc mạng Docker của nó (xem [Bảo mật](#bảo-mật)). Nếu bạn mở cổng ra ngoài máy cục bộ (qua reverse proxy, mạng LAN, hoặc cài đặt trực tiếp không qua container), hãy đặt `POZNOTE_MCP_AUTH_TOKEN` và server sẽ yêu cầu header `Authorization: Bearer <token>` trên mọi yêu cầu, trả về `401 Unauthorized` nếu thiếu hoặc sai:
 
 ```bash
 # Tạo một token mạnh một lần
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Sau đó thêm chính header đó vào cấu hình client của bạn: xem [VS Code Copilot](VSCODE-COPILOT.vi.md#sử-dụng-token-xác-thực) và [Claude CLI](CLAUDE-CLI.vi.md#sử-dụng-token-xác-thực). Khoảng trắng ở đầu và cuối token được bỏ qua, nên một token đọc từ tệp secrets có ký tự xuống dòng ở cuối vẫn hoạt động. Giá trị rỗng sẽ giữ nguyên trạng thái mở không yêu cầu xác thực. Dòng log lúc khởi động cho biết chế độ nào đang được kích hoạt. Để token không xuất hiện trong `docker inspect`, hãy đặt nó vào một tệp và đặt `POZNOTE_MCP_AUTH_TOKEN_FILE` bằng đường dẫn của tệp đó, xem [Bí mật trong tệp](README.vi.md#bí-mật-trong-tệp-_file).
+Sau đó thêm chính header đó vào cấu hình client của bạn: xem [VS Code Copilot](VSCODE-COPILOT.vi.md#sử-dụng-token-xác-thực) và [Claude CLI](CLAUDE-CLI.vi.md#sử-dụng-token-xác-thực). Khoảng trắng ở đầu và cuối token được bỏ qua, nên một token đọc từ tệp secrets có ký tự xuống dòng ở cuối vẫn hoạt động. Giá trị rỗng sẽ giữ nguyên trạng thái mở không yêu cầu xác thực. Dòng log lúc khởi động cho biết chế độ nào đang được kích hoạt, và **Settings > Admin Tools > MCP server** trong Poznote cũng vậy. Để token không xuất hiện trong `docker inspect`, hãy đặt nó vào một tệp và đặt `POZNOTE_MCP_AUTH_TOKEN_FILE` bằng đường dẫn của tệp đó, xem [Bí mật trong tệp](README.vi.md#bí-mật-trong-tệp-_file).
 
 Token này tách biệt hoàn toàn với `data/.mcp_token`: tệp kia là thứ MCP server dùng để gọi *tới* Poznote API, còn token này là thứ *trợ lý AI của bạn* phải xuất trình cho MCP server.
 
@@ -421,7 +421,7 @@ Những gì một client truy cập được vào endpoint MCP có thể làm ph
 1. **Phạm vi truy cập mạng.** Mặc định endpoint chỉ có thể truy cập từ chính máy cục bộ.
 2. **Bearer token đầu vào** (tùy chọn). Đặt `POZNOTE_MCP_AUTH_TOKEN` để mọi yêu cầu bắt buộc phải kèm header `Authorization: Bearer <token>`.
 
-Với `docker-compose.yml` mặc định, chỉ riêng lớp 1 là đã đủ. Hãy bổ sung thêm lớp 2 bất cứ khi nào cổng được mở ra nơi bạn không kiểm soát hoàn toàn.
+Với `docker-compose.yml` mặc định, chỉ riêng lớp 1 là đã đủ. Hãy bổ sung thêm lớp 2 bất cứ khi nào cổng được mở ra nơi bạn không kiểm soát hoàn toàn, hoặc khi có người khác hay dịch vụ khác dùng chung máy.
 
 **Đăng nhập từ các ứng dụng chat và xác thực theo từng người gọi.** Mọi yêu cầu đều phải mang một token gắn với tài khoản của một cá nhân, nên client chỉ truy cập được tài khoản đó ở đúng mức quyền được cấp. Trong trường hợp này, endpoint được chủ ý mở ra Internet phía sau HTTPS để các ứng dụng chat kết nối từ server của chúng.
 
@@ -436,7 +436,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-Đây là thiết lập có chủ đích và chuẩn xác: chỉ những tiến trình chạy trên cùng máy (hoặc các SSH tunnel do bạn chủ động thiết lập) mới kết nối được. Không có gì phải lo ngại với cấu hình mặc định này.
+Đây là thiết lập có chủ đích và chuẩn xác: chỉ những tiến trình chạy trên cùng máy (hoặc các SSH tunnel do bạn chủ động thiết lập) mới kết nối được. Như vậy là đủ trên một máy chỉ mình bạn sử dụng. Trên một máy chủ dùng chung với người khác hoặc dịch vụ khác, hãy đặt thêm token: mọi chương trình và mọi người dùng trên máy đều kết nối được, cả các container khác trong cùng mạng Docker. **Settings > Admin Tools > MCP server** cho biết máy chủ MCP được bảo vệ như thế nào, theo những gì nó báo cho Poznote.
 
 ### Chạy MCP server bên ngoài Docker
 

@@ -585,7 +585,8 @@
       "display_profiles": "Guarde os tamanhos de letra, os tamanhos dos ícones e os tipos de letra deste navegador com um nome: um perfil por ecrã (portátil, ecrã grande) ou para uma apresentação. Mude entre eles com um clique no botão de ecrã da barra de ícones, em qualquer página.",
       "idle_signout": "Encerrar a sessão desta conta automaticamente após este número de minutos sem usar o Poznote, até 1440; 0 desativa. A nota aberta é salva primeiro. As cópias offline das suas notas ficam no navegador e não podem ser abertas sem a sua senha, a não ser que você escolha apagá-las com a opção abaixo. Só enquanto o Poznote está online: a versão offline continua aberta até você mesmo sair.",
       "idle_signout_erase_offline": "Remover também do navegador as cópias offline das suas notas quando a sessão é encerrada automaticamente, como o botão Sair sempre faz. Desativado, elas são mantidas, mas ninguém pode abri-las sem a sua senha: a versão offline pede a senha, e uma conta que entra por SSO não tem acesso offline até entrar online de novo.",
-      "pre7_conversion": "Ver, para cada conta, quantas notas de texto formatado a atualização para a 7.0 converteu em Markdown, e eliminar a cópia de segurança guardada de antes da conversão."
+      "pre7_conversion": "Ver, para cada conta, quantas notas de texto formatado a atualização para a 7.0 converteu em Markdown, e eliminar a cópia de segurança guardada de antes da conversão.",
+      "mcp_server": "Mostra como o servidor MCP usado pelos assistentes de IA está protegido, conforme o último sinal enviado a esta instância, e como exigir um token."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "No telemóvel, a barra de ferramentas acima do teclado tem um botão + que abre o mesmo menu, seja qual for esta definição."
@@ -6424,5 +6425,47 @@
     "unchanged_line": "1 linha sem alterações",
     "unchanged_lines": "{{count}} linhas sem alterações",
     "error": "Não foi possível carregar a versão guardada."
+  },
+  "mcp_server": {
+    "title": "Servidor MCP",
+    "badge": {
+      "never": "Não detectado",
+      "none": "Sem autenticação",
+      "loopback": "Somente esta máquina",
+      "token": "Token obrigatório",
+      "per_caller": "Login por conta"
+    },
+    "last_report": "Último sinal: {{date}}",
+    "intro": "O servidor MCP permite que assistentes de IA como Claude, ChatGPT ou VS Code Copilot leiam e alterem as notas.",
+    "intro_reach": "Ele pode agir em todas as contas desta instância, então qualquer pessoa que consiga usá-lo tem o mesmo alcance que um administrador.",
+    "stale": "Ele não dá sinal há mais de um dia, então pode ter sido parado ou configurado de outra forma. O que segue corresponde ao último sinal dele.",
+    "never": "Nenhum servidor MCP se comunicou com esta instância. Se você não usa um, não há nada a fazer. Um servidor MCP em execução aparece aqui alguns segundos depois de iniciar, exceto se for de uma versão mais antiga do Poznote.",
+    "situation": "Situação atual",
+    "none": {
+      "accepts": "Ele aceita todas as conexões sem pedir um token.",
+      "default": "Por padrão, isso não é um risco. Com o docker-compose.yml padrão, a porta dele só escuta neste servidor (127.0.0.1), então outros computadores não conseguem alcançá-lo, apenas os programas e usuários deste servidor e os outros contêineres da mesma rede Docker.",
+      "ok": "Se você é a única pessoa que usa este servidor e não abriu a porta para além disso, não há nada a fazer.",
+      "risk": "Exija um token se outras pessoas ou serviços usam este servidor, ou assim que a porta puder ser alcançada de outro lugar, por exemplo quando é publicada em todas as interfaces de rede, colocada atrás de um proxy reverso ou acessada por um túnel."
+    },
+    "loopback": {
+      "accepts": "Ele aceita todas as conexões sem pedir um token, mas só escuta nesta máquina (127.0.0.1), então outros computadores não conseguem alcançá-lo. Os programas e usuários desta máquina conseguem."
+    },
+    "token": {
+      "accepts": "Os assistentes de IA precisam enviar o token definido em POZNOTE_MCP_AUTH_TOKEN. Conexões sem ele são recusadas.",
+      "keep_private": "Quem tiver este token pode agir em todas as contas. Mantenha-o em sigilo e substitua-o se ele vazar.",
+      "per_account": "Para que cada pessoa acesse apenas a própria conta, use o login a partir de apps de chat ou a autenticação por chamador, descritos na documentação."
+    },
+    "per_caller": {
+      "accepts": "Cada assistente de IA entra com a própria conta e só alcança as notas dessa conta, no nível de acesso que recebeu."
+    },
+    "steps": {
+      "title": "Exigir um token",
+      "generate": "Gere um valor aleatório longo, por exemplo com este comando:",
+      "env": "Adicione-o ao arquivo .env:",
+      "restart": "Reinicie o servidor MCP:",
+      "client": "Em cada assistente de IA, adicione este cabeçalho às configurações do servidor MCP do Poznote:",
+      "after": "A partir daí, um assistente que não enviar o token será recusado. Recarregue esta página após a reinicialização para ver o novo status."
+    },
+    "docs": "Documentação do servidor MCP"
   }
 }

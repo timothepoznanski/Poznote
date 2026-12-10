@@ -228,7 +228,8 @@
       "display_profiles": "Sla de lettergroottes, pictogramgroottes en lettertypen van deze browser op onder een naam: een profiel per scherm (laptop, groot scherm) of voor een presentatie. Wissel er met één klik tussen via de schermknop van de pictogrambalk, op elke pagina.",
       "idle_signout": "Automatisch uitloggen bij dit account na dit aantal minuten zonder Poznote te gebruiken, tot 1440; 0 zet het uit. De geopende notitie wordt eerst opgeslagen. De offline kopieën van je notities blijven in de browser en kunnen niet zonder je wachtwoord worden geopend, tenzij je ervoor kiest ze te wissen met de instelling hieronder. Alleen zolang Poznote online is: de offline versie blijft open tot je zelf uitlogt.",
       "idle_signout_erase_offline": "Ook de offline kopieën van je notities uit de browser verwijderen als je automatisch wordt uitgelogd, zoals de knop Uitloggen altijd doet. Uitgeschakeld blijven ze bewaard, maar niemand kan ze openen zonder je wachtwoord: de offline versie vraagt erom, en een account dat via SSO inlogt krijgt geen offline toegang tot het weer online inlogt.",
-      "pre7_conversion": "Bekijk per account hoeveel opgemaakte notities de update naar 7.0 naar Markdown heeft omgezet, en verwijder de back-up van vóór de conversie."
+      "pre7_conversion": "Bekijk per account hoeveel opgemaakte notities de update naar 7.0 naar Markdown heeft omgezet, en verwijder de back-up van vóór de conversie.",
+      "mcp_server": "Toont hoe de MCP-server die AI-assistenten gebruiken beveiligd is, volgens zijn laatste melding aan deze instantie, en hoe je een token vereist."
     },
     "card_notes": {
       "slash_menu_trigger_mobile": "Op mobiel heeft de werkbalk boven het toetsenbord een knop + die hetzelfde menu opent, ongeacht deze instelling."
@@ -6268,5 +6269,47 @@
     "unchanged_line": "1 ongewijzigde regel",
     "unchanged_lines": "{{count}} ongewijzigde regels",
     "error": "De opgeslagen versie kon niet worden geladen."
+  },
+  "mcp_server": {
+    "title": "MCP-server",
+    "badge": {
+      "never": "Niet gedetecteerd",
+      "none": "Zonder authenticatie",
+      "loopback": "Alleen deze machine",
+      "token": "Token vereist",
+      "per_caller": "Aanmelding per account"
+    },
+    "last_report": "Laatste melding: {{date}}",
+    "intro": "Met de MCP-server kunnen AI-assistenten zoals Claude, ChatGPT of VS Code Copilot notities lezen en wijzigen.",
+    "intro_reach": "Hij kan op elk account van deze instantie werken, dus wie hem kan gebruiken heeft hetzelfde bereik als een beheerder.",
+    "stale": "Hij heeft al meer dan een dag niets gemeld, dus misschien is hij gestopt of anders ingesteld. Wat volgt is zijn laatste melding.",
+    "never": "Er heeft zich nog geen MCP-server bij deze instantie gemeld. Gebruik je er geen, dan hoef je niets te doen. Een draaiende MCP-server meldt zich hier enkele seconden na het starten, behalve als hij uit een oudere Poznote-versie komt.",
+    "situation": "Huidige situatie",
+    "none": {
+      "accepts": "Hij accepteert elke verbinding zonder om een token te vragen.",
+      "default": "Standaard is dit geen risico. Met de standaard docker-compose.yml luistert zijn poort alleen op deze server (127.0.0.1), dus andere computers kunnen hem niet bereiken, alleen de programma's en gebruikers van deze server en de andere containers in hetzelfde Docker-netwerk.",
+      "ok": "Ben je de enige die deze server gebruikt en heb je de poort niet verder opengezet, dan hoef je niets te doen.",
+      "risk": "Vereis een token als andere mensen of diensten deze server gebruiken, of zodra de poort van elders bereikbaar is, bijvoorbeeld als hij op alle netwerkinterfaces wordt gepubliceerd, achter een reverse proxy staat of via een tunnel wordt bereikt."
+    },
+    "loopback": {
+      "accepts": "Hij accepteert elke verbinding zonder om een token te vragen, maar luistert alleen op deze machine (127.0.0.1), dus andere computers kunnen hem niet bereiken. Programma's en gebruikers op deze machine wel."
+    },
+    "token": {
+      "accepts": "AI-assistenten moeten het token sturen dat in POZNOTE_MCP_AUTH_TOKEN is ingesteld. Verbindingen zonder token worden geweigerd.",
+      "keep_private": "Wie dit token heeft, kan op elk account werken. Houd het geheim en vervang het als het uitlekt.",
+      "per_account": "Wil je dat iedereen alleen bij zijn eigen account kan, gebruik dan aanmelden vanuit chat-apps of authenticatie per aanroeper, beschreven in de documentatie."
+    },
+    "per_caller": {
+      "accepts": "Elke AI-assistent meldt zich aan met zijn eigen account en bereikt alleen de notities van dat account, met het toegangsniveau dat hij heeft gekregen."
+    },
+    "steps": {
+      "title": "Een token vereisen",
+      "generate": "Maak een lange willekeurige waarde, bijvoorbeeld met dit commando:",
+      "env": "Zet hem in het .env-bestand:",
+      "restart": "Start de MCP-server opnieuw:",
+      "client": "Voeg in elke AI-assistent deze header toe aan de instellingen van de Poznote MCP-server:",
+      "after": "Vanaf dan wordt een assistent die het token niet stuurt geweigerd. Laad deze pagina na de herstart opnieuw om de nieuwe status te zien."
+    },
+    "docs": "Documentatie van de MCP-server"
   }
 }

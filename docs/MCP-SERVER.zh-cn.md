@@ -209,7 +209,7 @@ POZNOTE_USER_ID=2 docker compose up -d --force-recreate mcp-server
 
 #### 入站身份验证令牌
 
-默认情况下，MCP 端点接受任何能够访问它的客户端，这是安全的，因为端口只发布在 `127.0.0.1` 上。如果您将端口暴露到本机之外（反向代理、局域网、裸机安装），请设置 `POZNOTE_MCP_AUTH_TOKEN`，服务器将要求每个请求都带有 `Authorization: Bearer <token>` 标头，否则返回 `401 Unauthorized`：
+默认情况下，MCP 端点接受任何能够访问它的客户端，这是安全的，因为端口只发布在 `127.0.0.1` 上，前提是没有其他人使用本机或其 Docker 网络（参见[安全](#安全)）。如果您将端口暴露到本机之外（反向代理、局域网、裸机安装），请设置 `POZNOTE_MCP_AUTH_TOKEN`，服务器将要求每个请求都带有 `Authorization: Bearer <token>` 标头，否则返回 `401 Unauthorized`：
 
 ```bash
 # 生成一次高强度令牌
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-然后在客户端配置中添加相同的标头：参见 [VS Code Copilot](VSCODE-COPILOT.zh-cn.md#使用身份验证令牌) 和 [Claude CLI](CLAUDE-CLI.zh-cn.md#使用身份验证令牌)。首尾空白会被忽略，因此从密钥文件中读取、末尾带换行符的令牌仍然有效。值为空时端点保持开放。启动日志中的一行会告诉您当前启用的是哪种模式。若不想让令牌出现在 `docker inspect` 中，可将其放入文件，改为设置 `POZNOTE_MCP_AUTH_TOKEN_FILE` 为该文件路径，参见[从文件读取密钥](README.zh-cn.md#从文件读取密钥_file)。
+然后在客户端配置中添加相同的标头：参见 [VS Code Copilot](VSCODE-COPILOT.zh-cn.md#使用身份验证令牌) 和 [Claude CLI](CLAUDE-CLI.zh-cn.md#使用身份验证令牌)。首尾空白会被忽略，因此从密钥文件中读取、末尾带换行符的令牌仍然有效。值为空时端点保持开放。启动日志中的一行会告诉您当前启用的是哪种模式，Poznote 的 **设置 > 管理工具 > MCP 服务器** 也会显示。若不想让令牌出现在 `docker inspect` 中，可将其放入文件，改为设置 `POZNOTE_MCP_AUTH_TOKEN_FILE` 为该文件路径，参见[从文件读取密钥](README.zh-cn.md#从文件读取密钥_file)。
 
 此令牌与 `data/.mcp_token` 相互独立：后者由 MCP 服务器用于与 Poznote API *通信*，前者则是*您的 AI 助手*必须向 MCP 服务器出示的令牌。
 
@@ -412,7 +412,7 @@ curl http://127.0.0.1:8045/mcp
 1. **网络可达性。** 默认情况下，只能从本机访问该端点。
 2. **入站 Bearer 令牌**（可选）。设置 `POZNOTE_MCP_AUTH_TOKEN` 后，每个请求都必须携带 `Authorization: Bearer <token>`。
 
-使用默认的 `docker-compose.yml` 时，仅第 1 层就已足够。一旦端口可以从您无法完全掌控的地方访问，请加上第 2 层。
+使用默认的 `docker-compose.yml` 时，仅第 1 层就已足够。一旦端口可以从您无法完全掌控的地方访问，或者有其他人或其他服务共用本机，请加上第 2 层。
 
 **从聊天应用登录，以及按调用方身份认证。** 每个请求都必须携带绑定到某一个人账户的令牌，因此客户端只能访问该账户，且只能以授予它的级别访问。这种情况下，端点本就应当可以从互联网访问，并位于 HTTPS 之后：聊天应用从它们自己的服务器连接。
 
@@ -427,7 +427,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-这是有意为之，也是正确的配置：只有运行在同一台机器上的进程（或您明确建立的 SSH 隧道）才能连接。使用默认配置时无需担心。
+这是有意为之，也是正确的配置：只有运行在同一台机器上的进程（或您明确建立的 SSH 隧道）才能连接。在只有您自己使用的机器上，这样就够了。在与他人或其他服务共享的服务器上，请同时设置令牌：该机器上的所有程序和用户，以及同一 Docker 网络中的其他容器，都可以连接。**设置 > 管理工具 > MCP 服务器** 会显示 MCP 服务器向 Poznote 报告的保护方式。
 
 ### 在 Docker 之外运行 MCP 服务器
 

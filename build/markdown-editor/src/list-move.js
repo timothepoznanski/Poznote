@@ -11,7 +11,13 @@
 // "  - b" is two lists there and one list with a sub-item for the eye.
 // Lines inside a fenced code block are never items. A numbered list keeps
 // its numbers in place: the moved items take the numbers of their new rows.
+//
+// Alt+ArrowUp / Alt+ArrowDown stays CodeMirror's line move, which knows
+// nothing of lists, but a numbered or lettered marker keeps its row there
+// too (#1871): a lettered list only starts at a, A, i or I, so a moved
+// "b." landing first would turn the whole list back into text.
 import { EditorSelection } from '@codemirror/state'
+import { moveLineDown, moveLineUp } from '@codemirror/commands'
 
 const QUOTE_RE = /^(?: {0,3}>[ \t]?)*/
 // (a lettered or roman marker keeps its place like a number: lettered-list.js)
@@ -278,7 +284,59 @@ function moveListItems(view, down) {
   return true
 }
 
+// Digits, lower case (letters and roman numerals), upper case: a marker is
+// only handed to an item of the same kind
+function markerClass(marker) {
+  if (/^\d/.test(marker)) return 'number'
+  return marker === marker.toLowerCase() ? 'lower' : 'upper'
+}
+
+// The line move, then on each row of the moved span that held an ordered
+// item and still does (same list level, same kind of marker), the marker
+// that row had before the move
+function moveLinesKeepingMarkers(view, down) {
+  let moved = null
+  const command = down ? moveLineDown : moveLineUp
+  if (!command({ state: view.state, dispatch: tr => { moved = tr } }) || !moved) return false
+
+  // The rows a line move touches: each block of selected lines and the line
+  // it passes (the line count does not change, so a row keeps its number)
+  const startDoc = moved.startState.doc
+  const rows = new Set()
+  for (const range of moved.startState.selection.ranges) {
+    const first = startDoc.lineAt(range.from).number
+    let last = startDoc.lineAt(range.to).number
+    if (!range.empty && last > first && startDoc.line(last).from === range.to) last--
+    for (let row = down ? first : first - 1; row <= (down ? last + 1 : last); row++) {
+      if (row >= 1 && row <= startDoc.lines) rows.add(row)
+    }
+  }
+
+  const before = createLineReader(startDoc)
+  const after = createLineReader(moved.state.doc)
+  const fixes = []
+  for (const row of [...rows].sort((a, b) => a - b)) {
+    if (!before.isItemLine(row) || !after.isItemLine(row)) continue
+    const old = before.read(row)
+    const now = after.read(row)
+    if (!old.ordered || !now.ordered || old.number === now.number) continue
+    if (old.depth !== now.depth || old.indent !== now.indent) continue
+    if (markerClass(old.number) !== markerClass(now.number)) continue
+    const from = moved.state.doc.line(row).from + now.numberAt
+    fixes.push({ from, to: from + now.number.length, insert: old.number })
+  }
+
+  view.dispatch(
+    { changes: moved.changes, selection: moved.selection, scrollIntoView: true, userEvent: 'move.line' },
+    ...(fixes.length ? [{ changes: fixes, sequential: true }] : [])
+  )
+  return true
+}
+
 export const listMoveKeymap = [
   { key: 'Mod-Shift-ArrowUp', run: view => moveListItems(view, false), preventDefault: false },
-  { key: 'Mod-Shift-ArrowDown', run: view => moveListItems(view, true), preventDefault: false }
+  { key: 'Mod-Shift-ArrowDown', run: view => moveListItems(view, true), preventDefault: false },
+  // Before defaultKeymap, whose Alt+Arrow is the plain line move
+  { key: 'Alt-ArrowUp', run: view => moveLinesKeepingMarkers(view, false) },
+  { key: 'Alt-ArrowDown', run: view => moveLinesKeepingMarkers(view, true) }
 ]

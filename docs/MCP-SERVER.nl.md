@@ -209,7 +209,7 @@ Alle tool-aanroepen gelden dan voor dat profiel, tenzij een verzoek expliciet ee
 
 #### Inkomend authenticatietoken
 
-Standaard accepteert het MCP-endpoint elke client die het kan bereiken. Dat is veilig, omdat de poort alleen op `127.0.0.1` gepubliceerd wordt. Stel je de poort buiten je machine open (reverse proxy, lokaal netwerk, installatie zonder Docker), zet dan `POZNOTE_MCP_AUTH_TOKEN`: de server eist dan bij elk verzoek een header `Authorization: Bearer <token>` en antwoordt anders met `401 Unauthorized`:
+Standaard accepteert het MCP-endpoint elke client die het kan bereiken. Dat is veilig, omdat de poort alleen op `127.0.0.1` gepubliceerd wordt, zolang niemand anders de machine of zijn Docker-netwerk gebruikt (zie [Beveiliging](#beveiliging)). Stel je de poort buiten je machine open (reverse proxy, lokaal netwerk, installatie zonder Docker), zet dan `POZNOTE_MCP_AUTH_TOKEN`: de server eist dan bij elk verzoek een header `Authorization: Bearer <token>` en antwoordt anders met `401 Unauthorized`:
 
 ```bash
 # Generate a strong token once
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Voeg daarna dezelfde header toe aan de configuratie van je client: zie [VS Code Copilot](VSCODE-COPILOT.nl.md#een-authenticatietoken-gebruiken) en [Claude CLI](CLAUDE-CLI.nl.md#een-authenticatietoken-gebruiken). Spaties aan het begin en eind worden genegeerd, dus een token uit een geheimenbestand met een afsluitend regeleinde werkt ook. Een lege waarde laat het endpoint open. De logregel bij het opstarten vertelt welke modus actief is. Om het token uit `docker inspect` te houden, zet je het in een bestand en zet je in plaats daarvan `POZNOTE_MCP_AUTH_TOKEN_FILE` op het pad ervan, zie [Geheimen in bestanden](README.nl.md#geheimen-in-bestanden-_file).
+Voeg daarna dezelfde header toe aan de configuratie van je client: zie [VS Code Copilot](VSCODE-COPILOT.nl.md#een-authenticatietoken-gebruiken) en [Claude CLI](CLAUDE-CLI.nl.md#een-authenticatietoken-gebruiken). Spaties aan het begin en eind worden genegeerd, dus een token uit een geheimenbestand met een afsluitend regeleinde werkt ook. Een lege waarde laat het endpoint open. De logregel bij het opstarten vertelt welke modus actief is, net als **Instellingen > Beheertools > MCP-server** in Poznote. Om het token uit `docker inspect` te houden, zet je het in een bestand en zet je in plaats daarvan `POZNOTE_MCP_AUTH_TOKEN_FILE` op het pad ervan, zie [Geheimen in bestanden](README.nl.md#geheimen-in-bestanden-_file).
 
 Dit token staat los van `data/.mcp_token`: dat gebruikt de MCP-server om *met* de Poznote-API te praten, dit is wat *je AI-assistent* aan de MCP-server moet laten zien.
 
@@ -423,7 +423,7 @@ Wat een client die het MCP-endpoint bereikt kan doen, hangt af van de [modus](#w
 1. **Bereikbaarheid via het netwerk.** Het endpoint is standaard alleen vanaf de lokale machine bereikbaar.
 2. **Inkomend bearer-token** (optioneel). Zet `POZNOTE_MCP_AUTH_TOKEN`, en elk verzoek moet `Authorization: Bearer <token>` meesturen.
 
-Met het standaard `docker-compose.yml` is laag 1 alleen genoeg. Voeg laag 2 toe zodra de poort bereikbaar wordt vanaf een plek die je niet volledig in de hand hebt.
+Met het standaard `docker-compose.yml` is laag 1 alleen genoeg. Voeg laag 2 toe zodra de poort bereikbaar wordt vanaf een plek die je niet volledig in de hand hebt, of als andere mensen of diensten de machine delen.
 
 **Inloggen vanuit chat-apps, en authenticatie per aanroeper.** Elk verzoek moet een token meesturen dat aan het account van één persoon gebonden is, zodat een client alleen bij dat account komt, op het niveau dat hij gekregen heeft. Hier is het juist de bedoeling dat het endpoint vanaf internet bereikbaar is, achter HTTPS: de chat-apps maken verbinding vanaf hun eigen servers.
 
@@ -438,7 +438,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-Dit is bewust zo en de juiste opzet: alleen processen op dezelfde machine (of SSH-tunnels die je zelf expliciet opzet) kunnen verbinding maken. Met de standaardconfiguratie hoef je je nergens zorgen over te maken.
+Dit is bewust zo en de juiste opzet: alleen processen op dezelfde machine (of SSH-tunnels die je zelf expliciet opzet) kunnen verbinding maken. Op een machine die alleen jij gebruikt is dat genoeg. Op een server die je deelt met andere mensen of diensten stel je ook een token in: elk programma en elke gebruiker op de machine kan verbinding maken, net als de andere containers in hetzelfde Docker-netwerk. **Instellingen > Beheertools > MCP-server** toont hoe de MCP-server beveiligd is, zoals hij dat aan Poznote meldt.
 
 ### De MCP-server buiten Docker draaien
 

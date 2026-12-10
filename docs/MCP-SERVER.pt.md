@@ -209,7 +209,7 @@ Todas as chamadas de ferramentas passam então a se aplicar a esse perfil, a men
 
 #### Token de autenticação de entrada
 
-Por padrão, o endpoint MCP aceita qualquer cliente que consiga alcançá-lo, o que é seguro porque a porta só é publicada em `127.0.0.1`. Se você expuser a porta além da sua máquina (proxy reverso, rede local, instalação bare-metal), defina `POZNOTE_MCP_AUTH_TOKEN` e o servidor passará a exigir um cabeçalho `Authorization: Bearer <token>` em todas as requisições, respondendo `401 Unauthorized` caso contrário:
+Por padrão, o endpoint MCP aceita qualquer cliente que consiga alcançá-lo, o que é seguro porque a porta só é publicada em `127.0.0.1`, desde que ninguém mais use a máquina ou a rede Docker dela (veja [Segurança](#segurança)). Se você expuser a porta além da sua máquina (proxy reverso, rede local, instalação bare-metal), defina `POZNOTE_MCP_AUTH_TOKEN` e o servidor passará a exigir um cabeçalho `Authorization: Bearer <token>` em todas as requisições, respondendo `401 Unauthorized` caso contrário:
 
 ```bash
 # Gere um token forte uma única vez
@@ -222,7 +222,7 @@ POZNOTE_MCP_AUTH_TOKEN=paste-the-token-here
 docker compose up -d --force-recreate mcp-server
 ```
 
-Depois adicione o mesmo cabeçalho à configuração do seu cliente: veja [VS Code Copilot](VSCODE-COPILOT.pt.md#usar-um-token-de-autenticação) e [Claude CLI](CLAUDE-CLI.pt.md#usar-um-token-de-autenticação). Espaços em branco no início e no fim são ignorados, então um token lido de um arquivo de segredos com uma quebra de linha no final continua funcionando. Um valor vazio mantém o endpoint aberto. A linha de log da inicialização informa qual modo está ativo. Para que o token não apareça no `docker inspect`, coloque-o em um arquivo e defina `POZNOTE_MCP_AUTH_TOKEN_FILE` com o caminho dele, veja [Segredos em arquivos](README.pt.md#segredos-em-arquivos-_file).
+Depois adicione o mesmo cabeçalho à configuração do seu cliente: veja [VS Code Copilot](VSCODE-COPILOT.pt.md#usar-um-token-de-autenticação) e [Claude CLI](CLAUDE-CLI.pt.md#usar-um-token-de-autenticação). Espaços em branco no início e no fim são ignorados, então um token lido de um arquivo de segredos com uma quebra de linha no final continua funcionando. Um valor vazio mantém o endpoint aberto. A linha de log da inicialização informa qual modo está ativo, assim como **Configurações > Ferramentas de administração > Servidor MCP** no Poznote. Para que o token não apareça no `docker inspect`, coloque-o em um arquivo e defina `POZNOTE_MCP_AUTH_TOKEN_FILE` com o caminho dele, veja [Segredos em arquivos](README.pt.md#segredos-em-arquivos-_file).
 
 Esse token é diferente de `data/.mcp_token`: aquele é usado pelo servidor MCP para falar *com* a API do Poznote, este é o que *o seu assistente de IA* precisa apresentar ao servidor MCP.
 
@@ -424,7 +424,7 @@ O que um cliente que alcança o endpoint MCP pode fazer depende do [modo](#qual-
 1. **Acessibilidade de rede.** Por padrão, o endpoint só é acessível a partir da máquina local.
 2. **Token bearer de entrada** (opcional). Defina `POZNOTE_MCP_AUTH_TOKEN` e toda requisição precisará trazer `Authorization: Bearer <token>`.
 
-Com o `docker-compose.yml` padrão, a camada 1 sozinha basta. Adicione a camada 2 sempre que a porta ficar acessível a partir de algum lugar que você não controla totalmente.
+Com o `docker-compose.yml` padrão, a camada 1 sozinha basta. Adicione a camada 2 sempre que a porta ficar acessível a partir de algum lugar que você não controla totalmente, ou quando outras pessoas ou serviços compartilharem a máquina.
 
 **Login a partir de aplicativos de chat, e autenticação por chamador.** Toda requisição precisa trazer um token vinculado à conta de uma única pessoa, então um cliente só alcança essa conta, no nível que recebeu. Aqui o endpoint deve ficar acessível pela internet, atrás de HTTPS: os aplicativos de chat se conectam a partir dos próprios servidores.
 
@@ -439,7 +439,7 @@ ports:
   - "127.0.0.1:${POZNOTE_MCP_PORT:-8045}:8045"
 ```
 
-Isso é intencional e é a configuração correta: só processos rodando na mesma máquina (ou túneis SSH que você configurar explicitamente) conseguem se conectar. Não há nada com que se preocupar na configuração padrão.
+Isso é intencional e é a configuração correta: só processos rodando na mesma máquina (ou túneis SSH que você configurar explicitamente) conseguem se conectar. Isso basta em uma máquina que só você usa. Em um servidor compartilhado com outras pessoas ou serviços, defina também um token: todos os programas e usuários da máquina conseguem se conectar, assim como os outros contêineres da mesma rede Docker. **Configurações > Ferramentas de administração > Servidor MCP** mostra como o servidor MCP está protegido, conforme ele informa ao Poznote.
 
 ### Executar o servidor MCP fora do Docker
 
