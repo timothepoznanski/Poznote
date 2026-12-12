@@ -1411,11 +1411,12 @@ Um ZIP pode conter até 300 notas (imagens e PDFs não contam), limite que um ad
   - Links entre notas: `[[Título da nota]]` funciona como está. O Poznote o resolve pelo título, exibe como link interno e o conta nos backlinks e no grafo.
   - Imagens: `![[imagem.png]]`, `![[imagem.png|legenda]]` e `![legenda](imagem.png)` viram anexos da nota e são exibidas no lugar, onde quer que a imagem esteja no vault (ao lado das notas, em uma subpasta ou em uma pasta `attachments`).
   - Arquivos PDF: um PDF referenciado em uma nota (`![[arquivo.pdf]]`, `[[arquivo.pdf]]` ou um link Markdown) é anexado a essa nota, e o link aponta para o anexo. Qualquer outro PDF, ao lado das notas ou em uma pasta `attachments`, vira uma nota com o nome do arquivo e o PDF como anexo, na pasta que corresponde ao seu lugar no vault.
+  - Notas incorporadas: `![[Outra nota]]`, `![[Outra nota#Título]]` e `![[Outra nota#^id-do-bloco]]` mostram a outra nota, uma das suas seções ou um dos seus blocos (o marcado com ` ^id-do-bloco` nessa nota), somente leitura e sempre atualizados.
 
 **O que não é mantido**
 
   - Links com alias ou para um título (`[[Nota|alias]]`, `[[Nota#Título]]`) permanecem no texto, mas não levam a nenhuma nota.
-  - Notas incorporadas (`![[Outra nota]]`) e conteúdo de plugins: consultas Dataview, arquivos `.canvas`, desenhos feitos com o plugin Excalidraw do Obsidian.
+  - Conteúdo de plugins: consultas Dataview, arquivos `.canvas`, desenhos feitos com o plugin Excalidraw do Obsidian.
   - Tags escritas no meio de uma nota permanecem como texto.
   - Arquivos de outros tipos ao lado das notas (áudio, vídeo, documentos do Office) são ignorados. Anexe-os depois à nota correspondente.
 

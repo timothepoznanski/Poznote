@@ -2459,6 +2459,7 @@
     "link_to_note": "Link zur Notiz",
     "link_to_folder": "Link zum Ordner",
     "note_embed": "Notiz einbetten",
+    "block_reference": "Blockverweis kopieren",
     "link_to_attachment": "Link zum Anhang",
     "link": "Link",
     "cancel": "Abbrechen",
@@ -6394,7 +6395,14 @@
     "circular": "Diese Notiz wird bereits weiter oben angezeigt und daher nicht erneut eingebettet",
     "public_unavailable": "Eingebetteter Inhalt, der auf dieser Seite nicht verfügbar ist",
     "delete": "Diese eingebettete Notiz aus der Notiz entfernen",
-    "visibility": "Sichtbarkeit der Elemente"
+    "visibility": "Sichtbarkeit der Elemente",
+    "block_not_found": "Diese Passage ist nicht mehr in der Notiz. Ihr Verweis wurde entfernt",
+    "block_duplicate": "Mehrere Passagen dieser Notiz tragen diesen Verweis. Entfernen Sie die überzähligen Kopien",
+    "block_reference_hint": "Blockverweis: Andere Notizen können diese Passage einbetten",
+    "block_reference_heading": "Um eine Überschrift einzubetten, verwenden Sie Notiz einbetten und die Schaltfläche #",
+    "block_reference_none": "Setzen Sie den Cursor in einen Absatz, ein Listenelement, eine Tabelle, einen Codeblock oder ein Zitat",
+    "block_reference_copied": "Blockverweis kopiert. Fügen Sie ihn in einer eigenen Zeile in eine andere Notiz ein",
+    "block_reference_copy_failed": "Der Verweis konnte nicht kopiert werden"
   },
   "drawio": {
     "viewer": {

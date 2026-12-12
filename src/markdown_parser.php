@@ -1007,6 +1007,23 @@ function poznoteSectionSlug(string $text): string {
     return rtrim(substr($slug, 0, 80), '-');
 }
 
+// Block references (discussion 1853, the Obsidian syntax): " ^id" at the end
+// of a paragraph or list item line names that block, "^id" alone on a line
+// names the block just above it. The marker is not shown, it becomes an
+// empty anchor carrying the id (lib/note-embed.php takes the block it marks).
+// Same rules as js/markdown-parser.js (_MD_BLOCK_ID_LINE, _MD_BLOCK_ID_END).
+const POZNOTE_MARKDOWN_BLOCK_ID_LINE = '/^[ \t]{0,3}\^([A-Za-z0-9-]{1,64})[ \t]*$/m';
+const POZNOTE_MARKDOWN_BLOCK_ID_END = '/^((?! {0,3}#{1,6}(?:[ \t]|$))(?![ \t]*\|).*?\S)[ \t]+\^([A-Za-z0-9-]{1,64})[ \t]*$/m';
+
+/** An id has at least one letter, so "2 ^10" stays text. */
+function markdownIsBlockId(string $id): bool {
+    return preg_match('/[A-Za-z]/', $id) === 1;
+}
+
+function markdownBlockAnchorHtml(string $id): string {
+    return '<span class="md-block-id" data-block-id="' . htmlspecialchars($id, ENT_QUOTES, 'UTF-8') . '"></span>';
+}
+
 /**
  * The block an embedded note becomes: from its id (the marker) or its path
  * (the Obsidian form), its section and its label, nothing else.
@@ -1017,7 +1034,8 @@ function markdownNoteEmbedHtml(array $target): string {
     $label = trim((string)($target['label'] ?? ''));
     if (!empty($target['id'])) {
         $noteId = (int)$target['id'];
-        $slug = poznoteSectionSlug($section);
+        // A block (^id) is not a heading the note can scroll to
+        $slug = str_starts_with($section, '^') ? '' : poznoteSectionSlug($section);
         $hash = $slug !== '' ? '#section-' . $slug : '';
         return '<div class="note-embed" data-note-embed="' . $noteId . '"' . $sectionAttr . ' contenteditable="false">'
             . '<a class="note-embed-link" href="index.php?note=' . $noteId . $hash . '">'
@@ -1273,6 +1291,25 @@ function parseMarkdown($text, array $options = []) {
     // STEP 4: Extract and protect images, links, and HTML elements from escaping
     $protectedElements = [];
     $protectedIndex = 0;
+
+    // Block references: the marker becomes an anchor. Fenced and inline code
+    // are placeholders by now, and an escaped \^ is text.
+    $protectBlockId = function (string $id, string $source) use (&$protectedElements, &$protectedIndex, &$placeholderSources): string {
+        $placeholder = "\x00PBLOCKID" . $protectedIndex . "\x00";
+        $protectedElements[$protectedIndex] = markdownBlockAnchorHtml($id);
+        $placeholderSources[$placeholder] = $source;
+        $protectedIndex++;
+        return $placeholder;
+    };
+    $text = preg_replace_callback(POZNOTE_MARKDOWN_BLOCK_ID_LINE, function ($matches) use ($protectBlockId) {
+        return markdownIsBlockId($matches[1]) ? $protectBlockId($matches[1], $matches[0]) : $matches[0];
+    }, $text) ?? $text;
+    $text = preg_replace_callback(POZNOTE_MARKDOWN_BLOCK_ID_END, function ($matches) use ($protectBlockId) {
+        if (!markdownIsBlockId($matches[2])) {
+            return $matches[0];
+        }
+        return $matches[1] . $protectBlockId($matches[2], substr($matches[0], strlen($matches[1])));
+    }, $text) ?? $text;
 
     // "Attachment links as cards" on: a plain link to an attachment alone on
     // its line is drawn as a card too, the source keeping its link. One in a
@@ -1636,7 +1673,7 @@ function parseMarkdown($text, array $options = []) {
         // (as js/markdown-parser.js has always done: the single pass here left
         // the raw placeholder in the link, and the image was lost).
         for ($pass = 0; $pass < 3; $pass++) {
-            $restored = preg_replace_callback('/\x00P(IMG|LNK|SPAN|TAG|IFRAME|VIDEO|AUDIO|EXCALIDRAW)(\d+)\x00/', function($matches) use ($protectedElements) {
+            $restored = preg_replace_callback('/\x00P(IMG|LNK|SPAN|TAG|IFRAME|VIDEO|AUDIO|EXCALIDRAW|BLOCKID)(\d+)\x00/', function($matches) use ($protectedElements) {
                 $index = (int)$matches[2];
                 return isset($protectedElements[$index]) ? $protectedElements[$index] : $matches[0];
             }, $text);
@@ -1820,6 +1857,15 @@ function parseMarkdown($text, array $options = []) {
     
     for ($i = 0; $i < count($lines); $i++) {
         $line = $lines[$i];
+
+        // "^id" alone on its line: it names the block above, and takes no
+        // room of its own (lib/note-embed.php reads it)
+        if (preg_match('/^\s*\x00PBLOCKID(\d+)\x00\s*$/', $line, $matches)
+            && preg_match('/data-block-id="([^"]*)"/', $protectedElements[(int)$matches[1]] ?? '', $idMatch)) {
+            $flushParagraph();
+            $result[] = '<div class="md-block-id-line" data-block-id="' . $idMatch[1] . '" data-line="' . $i . '" hidden></div>';
+            continue;
+        }
 
         if (preg_match('/^\s*\x00PEXCALIDRAW(\d+)\x00\s*$/', $line, $matches)) {
             $flushParagraph();

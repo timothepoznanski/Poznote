@@ -1909,6 +1909,7 @@
     "link_to_note": "노트에 링크",
     "link_to_folder": "폴더로 연결",
     "note_embed": "노트 삽입",
+    "block_reference": "블록 참조 복사",
     "link_to_attachment": "첨부 파일 링크",
     "link": "링크",
     "cancel": "취소",
@@ -6239,7 +6240,14 @@
     "circular": "이 노트는 이미 위에 표시되어 있어 다시 삽입되지 않습니다",
     "public_unavailable": "이 페이지에서 사용할 수 없는 삽입된 콘텐츠",
     "delete": "이 포함을 노트에서 제거",
-    "visibility": "요소 표시"
+    "visibility": "요소 표시",
+    "block_not_found": "이 부분은 더 이상 노트에 없습니다. 참조가 삭제되었습니다",
+    "block_duplicate": "이 노트의 여러 부분에 이 참조가 있습니다. 남는 사본을 삭제하세요",
+    "block_reference_hint": "블록 참조: 다른 노트에서 이 부분을 삽입할 수 있습니다",
+    "block_reference_heading": "제목을 삽입하려면 노트 삽입과 # 버튼을 사용하세요",
+    "block_reference_none": "문단, 목록 항목, 표, 코드 블록 또는 인용문에 커서를 놓으세요",
+    "block_reference_copied": "블록 참조를 복사했습니다. 다른 노트의 별도 줄에 붙여 넣으세요",
+    "block_reference_copy_failed": "참조를 복사하지 못했습니다"
   },
   "drawio": {
     "viewer": {

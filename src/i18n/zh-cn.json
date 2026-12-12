@@ -2456,6 +2456,7 @@
     "link_to_note": "链接到笔记",
     "link_to_folder": "链接到文件夹",
     "note_embed": "嵌入笔记",
+    "block_reference": "复制块引用",
     "link_to_attachment": "链接到附件",
     "link": "链接",
     "cancel": "取消",
@@ -6491,7 +6492,14 @@
     "circular": "此笔记已在上方显示，因此不再重复嵌入",
     "public_unavailable": "此页面上不可用的嵌入内容",
     "delete": "从笔记中移除此嵌入",
-    "visibility": "元素可见性"
+    "visibility": "元素可见性",
+    "block_not_found": "这段内容已不在笔记中。它的引用已被删除",
+    "block_duplicate": "这篇笔记有多段内容带有此引用。请删除多余的副本",
+    "block_reference_hint": "块引用：其他笔记可以嵌入这段内容",
+    "block_reference_heading": "要嵌入标题，请使用“嵌入笔记”及其 # 按钮",
+    "block_reference_none": "请将光标放在段落、列表项、表格、代码块或引用中",
+    "block_reference_copied": "已复制块引用。请将其粘贴到另一篇笔记中的单独一行",
+    "block_reference_copy_failed": "无法复制引用"
   },
   "drawio": {
     "viewer": {

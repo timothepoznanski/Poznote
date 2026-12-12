@@ -1909,6 +1909,7 @@
     "link_to_note": "ノートへのリンク",
     "link_to_folder": "フォルダーへのリンク",
     "note_embed": "ノートを埋め込む",
+    "block_reference": "ブロック参照をコピー",
     "link_to_attachment": "添付ファイルへのリンク",
     "link": "リンク",
     "cancel": "キャンセル",
@@ -6239,7 +6240,14 @@
     "circular": "このノートはすでに上に表示されているため、再度埋め込まれません",
     "public_unavailable": "このページでは利用できない埋め込みコンテンツ",
     "delete": "この埋め込みをノートから削除",
-    "visibility": "要素の表示"
+    "visibility": "要素の表示",
+    "block_not_found": "この部分はもうノートにありません。参照が削除されました",
+    "block_duplicate": "このノートの複数の部分にこの参照があります。余分なコピーを削除してください",
+    "block_reference_hint": "ブロック参照: 他のノートがこの部分を埋め込めます",
+    "block_reference_heading": "見出しを埋め込むには、「ノートを埋め込む」とその # ボタンを使います",
+    "block_reference_none": "段落、リスト項目、表、コードブロック、引用のいずれかにカーソルを置いてください",
+    "block_reference_copied": "ブロック参照をコピーしました。別のノートの独立した行に貼り付けてください",
+    "block_reference_copy_failed": "参照をコピーできませんでした"
   },
   "drawio": {
     "viewer": {

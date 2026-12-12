@@ -1411,11 +1411,12 @@ Un ZIP peut contenir jusqu'à 300 notes (les images et les PDF ne comptent pas),
   - Liens entre notes : `[[Titre de la note]]` fonctionne tel quel. Poznote le résout par le titre, l'affiche comme un lien interne et le compte dans les rétroliens et dans le graphe.
   - Images : `![[image.png]]`, `![[image.png|légende]]` et `![légende](image.png)` deviennent des pièces jointes de la note et s'affichent à leur place, où que l'image soit rangée dans le vault (à côté des notes, dans un sous-dossier ou dans un dossier `attachments`).
   - Fichiers PDF : un PDF lié depuis une note (`![[fichier.pdf]]`, `[[fichier.pdf]]` ou un lien Markdown) est mis en pièce jointe de cette note, et le lien pointe vers la pièce jointe. Tout autre PDF, à côté des notes ou dans un dossier `attachments`, devient une note portant le nom du fichier, avec le PDF en pièce jointe, dans le dossier qui correspond à sa place dans le vault.
+  - Notes intégrées : `![[Autre note]]`, `![[Autre note#Titre]]` et `![[Autre note#^id-du-bloc]]` affichent l'autre note, une de ses sections ou un de ses blocs (celui marqué ` ^id-du-bloc` dans cette note), en lecture seule et toujours à jour.
 
 **Ce qui ne l'est pas**
 
   - Les liens avec alias ou vers un titre (`[[Note|alias]]`, `[[Note#Titre]]`) restent dans le texte mais ne mènent à aucune note.
-  - Les notes incluses (`![[Autre note]]`) et le contenu des plugins : requêtes Dataview, fichiers `.canvas`, dessins faits avec le plugin Excalidraw d'Obsidian.
+  - Le contenu des plugins : requêtes Dataview, fichiers `.canvas`, dessins faits avec le plugin Excalidraw d'Obsidian.
   - Les tags écrits au milieu d'une note restent du texte.
   - Les fichiers d'autres types posés à côté des notes (audio, vidéo, documents Office) sont ignorés. Ajoutez-les ensuite en pièce jointe de la note concernée.
 

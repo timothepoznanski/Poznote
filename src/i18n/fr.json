@@ -2465,6 +2465,7 @@
     "link_to_note": "Lien vers une note",
     "link_to_folder": "Lien vers un dossier",
     "note_embed": "Intégrer une note",
+    "block_reference": "Copier la référence du bloc",
     "link_to_attachment": "Lien vers une pièce jointe",
     "link": "Lien",
     "cancel": "Annuler",
@@ -6499,7 +6500,14 @@
     "circular": "Cette note est déjà affichée plus haut, elle n'est donc pas intégrée une nouvelle fois",
     "public_unavailable": "Contenu intégré non disponible sur cette page",
     "delete": "Retirer cette note intégrée de la note",
-    "visibility": "Visibilité des éléments"
+    "visibility": "Visibilité des éléments",
+    "block_not_found": "Ce passage n'est plus dans la note. Sa référence a été retirée",
+    "block_duplicate": "Plusieurs passages de cette note portent cette référence. Retirez-en les copies en trop",
+    "block_reference_hint": "Référence de bloc : d'autres notes peuvent intégrer ce passage",
+    "block_reference_heading": "Pour intégrer un titre, utilisez Intégrer une note et son bouton #",
+    "block_reference_none": "Placez le curseur dans un paragraphe, un élément de liste, un tableau, un bloc de code ou une citation",
+    "block_reference_copied": "Référence du bloc copiée. Collez-la sur une ligne à part dans une autre note",
+    "block_reference_copy_failed": "La référence n'a pas pu être copiée"
   },
   "drawio": {
     "viewer": {

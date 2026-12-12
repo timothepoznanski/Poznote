@@ -1416,11 +1416,12 @@ A ZIP can hold up to 300 notes (images and PDF files do not count), a limit an a
   - Links between notes: `[[Note title]]` works as it is. Poznote resolves it by title, shows it as an internal link and counts it in the backlinks and in the graph.
   - Images: `![[image.png]]`, `![[image.png|caption]]` and `![caption](image.png)` become attachments of the note and are displayed in place, wherever the image is stored in the vault (next to the notes, in a subfolder or in an `attachments` folder).
   - PDF files: a PDF linked from a note (`![[file.pdf]]`, `[[file.pdf]]` or a Markdown link) is attached to that note, and the link points to the attachment. Any other PDF, next to the notes or in an `attachments` folder, becomes a note named after the file, with the PDF as its attachment, in the folder matching its place in the vault.
+  - Note embeds: `![[Other note]]`, `![[Other note#Heading]]` and `![[Other note#^block-id]]` show the other note, one of its sections or one of its blocks (the one marked ` ^block-id` in that note), read only and always up to date.
 
 **What is not**
 
   - Links with an alias or a heading (`[[Note|alias]]`, `[[Note#Heading]]`) stay in the text but do not resolve to a note.
-  - Note embeds (`![[Other note]]`) and plugin content: Dataview queries, `.canvas` files, drawings made with the Obsidian Excalidraw plugin.
+  - Plugin content: Dataview queries, `.canvas` files, drawings made with the Obsidian Excalidraw plugin.
   - Tags written in the middle of a note stay as plain text.
   - Files of other types lying next to the notes (audio, video, Office documents) are ignored. Attach them to the relevant note afterwards.
 

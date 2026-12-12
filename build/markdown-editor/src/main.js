@@ -37,6 +37,7 @@ import { tags as syntaxTags } from '@lezer/highlight'
 import './selection-inset.js'
 import { armPendingFormat, dropPendingFormat, insertTabSpacesInText, swallowShiftTabInText, clearSpanChanges, leavePendingSpace, isFormatActiveAt, findInlineFormatEnd, findInlineFormatExit, findUntypedPair, wrapSelectionChanges, leaveInlineFormat, livePreview, stepCaretPastHiddenStart, refreshLivePreviewEffect, sourceLinkClicks, getEditingTableRange, getTableCellAt, getTableCellAtSelection, getTableCellTarget, getTableBlockElement, finishTableCellEdit, formatEditingTableCell, focusTableCell, moveTableCell, insertTableLineBreak, openNoteReferenceAtCaret } from './live-preview.js'
 import { copyKeepsLinks } from './copy-links.js'
+import { blockReferenceMarks } from './block-reference.js'
 
 const instances = new WeakMap()
 let lastActiveHost = null
@@ -1296,11 +1297,12 @@ function createReadOnlyExtensions(readOnly) {
 // pane already shows the result: the caller turns it on and off as modes change.
 // (./copy-links.js: in the Rich text view, copying the text of a link keeps
 // the link)
+// (./block-reference.js: a " ^id" block reference shown in grey)
 // The source view keeps the wrapped lines of a list item under its text by
 // measuring the marker (hangingIndentPlugin); the live views lay their lists
 // out themselves, on one text column (ListMark in ./live-preview.js)
 function createLivePreviewExtensions(enabled) {
-  return enabled ? [livePreview, copyKeepsLinks] : [hangingIndentPlugin]
+  return enabled ? [livePreview, copyKeepsLinks, blockReferenceMarks] : [hangingIndentPlugin]
 }
 
 function isDarkThemeActive() {

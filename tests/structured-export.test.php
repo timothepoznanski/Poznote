@@ -128,3 +128,11 @@ test('an attachment of an export is not a note to import', function () {
     assertTrue(poznoteIsExportedAttachmentPath('export/attachments/6b15b5e427677.md'));
     assertFalse(poznoteIsExportedAttachmentPath('attachments/Meeting notes.md'));
 });
+
+test('an embedded block keeps its reference through an export and an import', function () {
+    $exported = poznoteExportRewriteContent('<div class="note-embed" data-note-embed="7" data-section="^decision-1"><a class="note-embed-link" href="index.php?note=7">Plan › ^decision-1</a></div>', '', ['notes' => [7 => 'Projects/Plan.md']]);
+    assertSame('![[Projects/Plan#^decision-1]]', $exported);
+    $imported = poznoteImportRewriteLinks('![[Projects/Plan#^decision-1]]', '', ['projects/plan.md' => ['id' => 9, 'title' => 'Plan']], []);
+    assertContains('data-section="^decision-1"', $imported);
+    assertContains('href="index.php?note=9"', $imported);
+});

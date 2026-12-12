@@ -1909,6 +1909,7 @@
     "link_to_note": "Enllaç a una nota",
     "link_to_folder": "Enllaç a una carpeta",
     "note_embed": "Incrusta una nota",
+    "block_reference": "Copia la referència del bloc",
     "link_to_attachment": "Enllaç a fitxer adjunt",
     "link": "Enllaç",
     "cancel": "Cancel·la",
@@ -6239,7 +6240,14 @@
     "circular": "Aquesta nota ja es mostra més amunt, per tant no s'incrusta de nou",
     "public_unavailable": "Contingut incrustat no disponible en aquesta pàgina",
     "delete": "Treu aquesta nota incrustada de la nota",
-    "visibility": "Visibilitat dels elements"
+    "visibility": "Visibilitat dels elements",
+    "block_not_found": "Aquest fragment ja no és a la nota. La seva referència s'ha eliminat",
+    "block_duplicate": "Diversos fragments d'aquesta nota porten aquesta referència. Elimineu-ne les còpies sobrants",
+    "block_reference_hint": "Referència de bloc: altres notes poden incrustar aquest fragment",
+    "block_reference_heading": "Per incrustar un títol, feu servir Incrusta una nota i el seu botó #",
+    "block_reference_none": "Poseu el cursor en un paràgraf, un element de llista, una taula, un bloc de codi o una cita",
+    "block_reference_copied": "Referència del bloc copiada. Enganxeu-la en una línia a part en una altra nota",
+    "block_reference_copy_failed": "No s'ha pogut copiar la referència"
   },
   "drawio": {
     "viewer": {

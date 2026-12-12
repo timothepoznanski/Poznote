@@ -2458,6 +2458,7 @@
     "link_to_note": "Enlace a nota",
     "link_to_folder": "Enlace a una carpeta",
     "note_embed": "Insertar nota",
+    "block_reference": "Copiar la referencia del bloque",
     "link_to_attachment": "Enlace a adjunto",
     "link": "Enlace",
     "cancel": "Cancelar",
@@ -6395,7 +6396,14 @@
     "circular": "Esta nota ya se muestra más arriba, así que no se vuelve a insertar",
     "public_unavailable": "Contenido insertado no disponible en esta página",
     "delete": "Quitar esta nota incrustada de la nota",
-    "visibility": "Visibilidad de elementos"
+    "visibility": "Visibilidad de elementos",
+    "block_not_found": "Este fragmento ya no está en la nota. Su referencia se ha eliminado",
+    "block_duplicate": "Varios fragmentos de esta nota llevan esta referencia. Elimine las copias sobrantes",
+    "block_reference_hint": "Referencia de bloque: otras notas pueden insertar este fragmento",
+    "block_reference_heading": "Para insertar un título, use Insertar nota y su botón #",
+    "block_reference_none": "Coloque el cursor en un párrafo, un elemento de lista, una tabla, un bloque de código o una cita",
+    "block_reference_copied": "Referencia del bloque copiada. Péguela en una línea aparte en otra nota",
+    "block_reference_copy_failed": "No se pudo copiar la referencia"
   },
   "drawio": {
     "viewer": {

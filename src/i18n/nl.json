@@ -1909,6 +1909,7 @@
     "link_to_note": "Link naar notitie",
     "link_to_folder": "Link naar map",
     "note_embed": "Notitie insluiten",
+    "block_reference": "Blokverwijzing kopiëren",
     "link_to_attachment": "Link naar bijlage",
     "link": "Link",
     "cancel": "Annuleren",
@@ -6239,7 +6240,14 @@
     "circular": "Deze notitie staat al hierboven en wordt daarom niet opnieuw ingesloten",
     "public_unavailable": "Ingesloten inhoud die op deze pagina niet beschikbaar is",
     "delete": "Deze ingesloten notitie uit de notitie verwijderen",
-    "visibility": "Zichtbaarheid van elementen"
+    "visibility": "Zichtbaarheid van elementen",
+    "block_not_found": "Deze passage staat niet meer in de notitie. De verwijzing is verwijderd",
+    "block_duplicate": "Meerdere passages van deze notitie hebben deze verwijzing. Verwijder de extra kopieën",
+    "block_reference_hint": "Blokverwijzing: andere notities kunnen deze passage insluiten",
+    "block_reference_heading": "Om een kop in te sluiten, gebruik je Notitie insluiten en de knop #",
+    "block_reference_none": "Zet de cursor in een alinea, een lijstitem, een tabel, een codeblok of een citaat",
+    "block_reference_copied": "Blokverwijzing gekopieerd. Plak hem op een eigen regel in een andere notitie",
+    "block_reference_copy_failed": "De verwijzing kon niet worden gekopieerd"
   },
   "drawio": {
     "viewer": {

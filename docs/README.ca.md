@@ -1411,11 +1411,12 @@ Un ZIP pot contenir fins a 300 notes (les imatges i els fitxers PDF no compten),
   - Enllaços entre notes: `[[Títol de la nota]]` funciona tal com és. El Poznote el resol pel títol, el mostra com a enllaç intern i el compta als enllaços entrants i al graf.
   - Imatges: `![[image.png]]`, `![[image.png|caption]]` i `![caption](image.png)` es converteixen en fitxers adjunts de la nota i es mostren al seu lloc, sigui on sigui la imatge a la caixa forta (al costat de les notes, en una subcarpeta o en una carpeta `attachments`).
   - Fitxers PDF: un PDF enllaçat des d'una nota (`![[file.pdf]]`, `[[file.pdf]]` o un enllaç Markdown) s'adjunta a aquella nota, i l'enllaç apunta al fitxer adjunt. Qualsevol altre PDF, al costat de les notes o en una carpeta `attachments`, es converteix en una nota amb el nom del fitxer, amb el PDF com a fitxer adjunt, a la carpeta que correspon a la seva ubicació a la caixa forta.
+  - Notes incrustades: `![[Altra nota]]`, `![[Altra nota#Títol]]` i `![[Altra nota#^id-del-bloc]]` mostren l'altra nota, una de les seves seccions o un dels seus blocs (el que porta ` ^id-del-bloc` en aquella nota), només de lectura i sempre al dia.
 
 **Què no es conserva**
 
   - Els enllaços amb un àlies o un títol (`[[Note|alias]]`, `[[Note#Heading]]`) es queden al text però no es resolen en una nota.
-  - Les notes incrustades (`![[Other note]]`) i el contingut dels connectors: consultes de Dataview, fitxers `.canvas`, dibuixos fets amb el connector Excalidraw d'Obsidian.
+  - El contingut dels connectors: consultes de Dataview, fitxers `.canvas`, dibuixos fets amb el connector Excalidraw d'Obsidian.
   - Les etiquetes escrites al mig d'una nota es queden com a text normal.
   - Els fitxers d'altres tipus que hi ha al costat de les notes (àudio, vídeo, documents d'Office) s'ignoren. Adjunteu-los després a la nota corresponent.
 
