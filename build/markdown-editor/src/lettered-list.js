@@ -163,7 +163,7 @@ export function listItemOfLine(state, line) {
   if (!list) return null
   const markerText = state.doc.sliceString(mark.from, mark.to)
   const textFrom = line.from + indent.length + (/^\S+[ \t]*/.exec(line.text.slice(indent.length)) || [''])[0].length
-  const base = { indent, markerText, markFrom: mark.from, markTo: mark.to, textFrom, list }
+  const base = { indent, markerText, markFrom: mark.from, markTo: mark.to, textFrom, list, node: mark.parent }
   if (list.name === 'BulletList') return { ...base, type: 'bullet', value: 1, delim: '' }
   if (list.name === 'OrderedList') {
     const m = /^(\d+)([.)])/.exec(markerText)
@@ -185,9 +185,33 @@ const isLettered = item => !!item && /alpha|roman/.test(item.type)
 
 // --- Enter ---------------------------------------------------------------
 
+// The items after this one in its list (same level, nested lists untouched)
+// take the values from `value` on, as CodeMirror renumbers a numbered list on
+// Enter: only while they follow on from it (e. f. g. after d.), so a list
+// someone numbered on purpose ("a. b. e.") keeps its gap. An alpha list stops
+// at z, where formatListMarker() has no next letter. (#1875)
+function renumberFollowing(state, item, value, changes) {
+  let prev = item.value
+  for (let node = item.node && item.node.nextSibling; node; node = node.nextSibling) {
+    if (node.name !== 'ListItem') continue
+    const mark = node.getChild('ListMark')
+    if (!mark) return
+    const next = listItemOfLine(state, state.doc.lineAt(mark.from))
+    if (!next || next.markFrom !== mark.from || next.type !== item.type || next.value !== prev + 1) return
+    if (value < 1 || (next.type.endsWith('alpha') && value > 26)) return
+    if (value !== next.value) {
+      changes.push({ from: mark.from, to: mark.to, insert: formatListMarker(next.type, value, next.delim) })
+    }
+    prev = next.value
+    value++
+  }
+}
+
 // Enter in a lettered or roman item: the next line starts with the next
 // letter or numeral; on an item with no text the marker goes and the list
-// ends. Numbered and bulleted lists keep the editor's own Enter.
+// ends. The items below follow: one letter on when an item is added, one
+// letter back when an empty one goes. Numbered and bulleted lists keep the
+// editor's own Enter.
 export function continueLetteredList(view) {
   const { state } = view
   if (state.readOnly) return false
@@ -198,8 +222,10 @@ export function continueLetteredList(view) {
   if (!isLettered(item) || main.from < item.textFrom) return false
 
   if (state.doc.sliceString(item.textFrom, line.to).trim() === '') {
+    const changes = [{ from: line.from, to: line.to, insert: '' }]
+    renumberFollowing(state, item, item.value, changes)
     view.dispatch({
-      changes: { from: line.from, to: line.to, insert: '' },
+      changes,
       selection: { anchor: line.from },
       userEvent: 'delete',
       scrollIntoView: true
@@ -209,8 +235,10 @@ export function continueLetteredList(view) {
 
   const spacing = /[ \t]*$/.exec(state.doc.sliceString(item.markTo, item.textFrom))[0] || ' '
   const insert = state.lineBreak + item.indent + formatListMarker(item.type, item.value + 1, item.delim) + spacing
+  const changes = [{ from: main.from, to: main.to, insert }]
+  renumberFollowing(state, item, item.value + 2, changes)
   view.dispatch(state.update({
-    changes: { from: main.from, to: main.to, insert },
+    changes,
     selection: EditorSelection.cursor(main.from + insert.length),
     userEvent: 'input',
     scrollIntoView: true
