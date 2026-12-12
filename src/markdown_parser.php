@@ -1465,14 +1465,18 @@ function parseMarkdown($text, array $options = []) {
     // is placeholders, and a single pass left the outer one as escaped text.
     $spanTagPattern = '/<span\s+style="([^"]+)">((?:(?!<\/?span\b).)*)<\/span>/is';
     for ($spanPass = 0; $spanPass < 16 && preg_match($spanTagPattern, $text); $spanPass++) {
-        $text = preg_replace_callback($spanTagPattern, function($matches) use (&$protectedElements, &$protectedIndex) {
+        $text = preg_replace_callback($spanTagPattern, function($matches) use (&$protectedElements, &$protectedIndex, &$placeholderSources) {
             $openTag = '<span style="' . htmlspecialchars($matches[1], ENT_QUOTES, 'UTF-8') . '">';
+            $openTagSource = substr($matches[0], 0, strpos($matches[0], '>') + 1);
             $content = $matches[2];
 
-            $protect = function($html) use (&$protectedElements, &$protectedIndex) {
+            // The tag's source is kept, for an indented code block or a task
+            // text that shows it as typed (as in js/markdown-parser.js)
+            $protect = function($html, $source) use (&$protectedElements, &$protectedIndex, &$placeholderSources) {
                 $placeholder = "\x00PSPAN" . $protectedIndex . "\x00";
                 $protectedElements[$protectedIndex] = $html;
                 $protectedIndex++;
+                $placeholderSources[$placeholder] = $source;
                 return $placeholder;
             };
 
@@ -1490,7 +1494,7 @@ function parseMarkdown($text, array $options = []) {
                 if ($block === '') {
                     continue;
                 }
-                $result .= $protect($openTag) . $block . $protect('</span>');
+                $result .= $protect($openTag, $openTagSource) . $block . $protect('</span>', '</span>');
             }
 
             return $result;
@@ -1835,6 +1839,33 @@ function parseMarkdown($text, array $options = []) {
         return implode('', $htmlParts);
     };
 
+    // An indented code block shows its source as typed: the placeholders of
+    // links, images, inline code... go back to their (escaped) Markdown, as
+    // restorePlaceholderSources() does in js/markdown-parser.js, and a "\*"
+    // keeps its backslash. A NUL byte left in the markup would truncate the
+    // page in DOMDocument, so whatever has no source is dropped.
+    $restorePlaceholderSources = function (string $escapedText) use (&$placeholderSources, &$protectedEscapes): string {
+        $output = $escapedText;
+        for ($pass = 0; $pass < 5; $pass++) {
+            $changed = false;
+            $output = preg_replace_callback('/\x00[A-Z]+\d+\x00/', function ($match) use (&$placeholderSources, &$changed) {
+                if (!array_key_exists($match[0], $placeholderSources)) {
+                    return $match[0];
+                }
+                $changed = true;
+                return htmlspecialchars($placeholderSources[$match[0]], ENT_QUOTES, 'UTF-8');
+            }, $output);
+            if (!$changed) {
+                break;
+            }
+        }
+        $output = preg_replace_callback('/\x00MDESC(\d+)\x00/', function ($match) use (&$protectedEscapes) {
+            $index = (int)$match[1];
+            return isset($protectedEscapes[$index]) ? '\\' . $protectedEscapes[$index] : '';
+        }, $output);
+        return preg_replace('/\x00[A-Z]+\d+\x00/', '', $output);
+    };
+
     // STEP 7: Process block-level elements (headers, lists, tables, etc.)
     $lines = explode("\n", $html);
     $result = [];
@@ -1876,6 +1907,28 @@ function parseMarkdown($text, array $options = []) {
     
     for ($i = 0; $i < count($lines); $i++) {
         $line = $lines[$i];
+
+        // Indented code blocks: lines starting with 4 spaces or a tab (#1110).
+        // As in CommonMark and the editor, such a line right under a line of
+        // a paragraph cannot start one (#1876): it goes through the rules
+        // below like any other line, so it is a list item or more text of the
+        // paragraph. Same in js/markdown-parser.js.
+        if (count($currentParagraph) === 0 && preg_match('/^(    |\t)/', $line)) {
+            $flushParagraph();
+            $indentedStartLine = $i;
+            $indentedLines = [];
+            while ($i < count($lines) && (preg_match('/^(    |\t)/', $lines[$i]) || trim($lines[$i]) === '')) {
+                $indentedLines[] = preg_replace('/^(    |\t)/', '', $lines[$i]);
+                $i++;
+            }
+            while (count($indentedLines) > 0 && trim(end($indentedLines)) === '') {
+                array_pop($indentedLines);
+            }
+            $i--; // The for loop will increment
+            $result[] = '<pre class="indented-pre" data-line="' . $indentedStartLine . '">'
+                . $restorePlaceholderSources(implode("\n", $indentedLines)) . '</pre>';
+            continue;
+        }
 
         // "^id" alone on its line: it names the block above, and takes no
         // room of its own (lib/note-embed.php reads it)

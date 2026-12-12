@@ -2230,8 +2230,12 @@ function parseMarkdown(text) {
             continue;
         }
 
-        // Indented code blocks: lines starting with 4 spaces or a tab
-        if (line.match(/^(    |\t)/)) {
+        // Indented code blocks: lines starting with 4 spaces or a tab (#1110).
+        // As in CommonMark and the editor, such a line right under a line of
+        // a paragraph cannot start one (#1876): it goes through the rules
+        // below like any other line, so it is a list item or more text of the
+        // paragraph. Same in markdown_parser.php.
+        if (currentParagraph.length === 0 && line.match(/^(    |\t)/)) {
             flushParagraph();
             let indentedBlockStartLine = sourceLineOf(i);
             let indentedLines = [];
