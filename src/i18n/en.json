@@ -1909,6 +1909,7 @@
     "link_to_note": "Link to note",
     "link_to_folder": "Link to folder",
     "note_embed": "Embed note",
+    "block_reference": "Copy block reference",
     "link_to_attachment": "Link to attachment",
     "link": "Link",
     "cancel": "Cancel",
@@ -6239,7 +6240,14 @@
     "circular": "This note is already shown above, so it is not embedded again",
     "public_unavailable": "Embedded content that is not available on this page",
     "delete": "Remove this embed from the note",
-    "visibility": "Element visibility"
+    "visibility": "Element visibility",
+    "block_not_found": "This passage is no longer in the note. Its reference was removed",
+    "block_duplicate": "Several passages of this note carry this reference. Remove the extra copies of it",
+    "block_reference_hint": "Block reference: other notes can embed this passage",
+    "block_reference_heading": "To embed a heading, use Embed note and its # button",
+    "block_reference_none": "Put the cursor in a paragraph, a list item, a table, a code block or a quote",
+    "block_reference_copied": "Block reference copied. Paste it on a line of its own in another note",
+    "block_reference_copy_failed": "The reference could not be copied"
   },
   "drawio": {
     "viewer": {

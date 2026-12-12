@@ -1416,11 +1416,12 @@ Một tệp ZIP chứa được tối đa 300 ghi chú (không tính hình ảnh
   - Liên kết giữa các ghi chú: `[[Note title]]` hoạt động ngay lập tức. Poznote phân giải theo tiêu đề, hiển thị thành liên kết nội bộ và thống kê trong phần backlink cũng như biểu đồ graph.
   - Hình ảnh: `![[image.png]]`, `![[image.png|caption]]` và `![caption](image.png)` trở thành tệp đính kèm của ghi chú và hiển thị ngay đúng vị trí, bất kể ảnh nằm ở đâu trong vault (cạnh ghi chú, trong thư mục con hay trong thư mục `attachments`).
   - Tệp PDF: một tệp PDF được liên kết từ ghi chú (`![[file.pdf]]`, `[[file.pdf]]` hoặc liên kết Markdown) sẽ được đính kèm vào ghi chú đó và liên kết trỏ tới tệp đính kèm. Mọi tệp PDF khác nằm cạnh ghi chú hoặc trong thư mục `attachments` trở thành một ghi chú đặt tên theo tệp, có chính tệp PDF đó làm tệp đính kèm, nằm đúng vị trí thư mục tương ứng trong vault.
+  - Nhúng ghi chú: `![[Other note]]`, `![[Other note#Tiêu đề]]` và `![[Other note#^block-id]]` hiển thị ghi chú kia, một phần hoặc một khối của nó (khối được đánh dấu ` ^block-id` trong ghi chú đó), chỉ đọc và luôn được cập nhật.
 
 **Những gì không được chuyển đổi**
 
   - Liên kết có tên thay thế hoặc trỏ tới tiêu đề con (`[[Note|alias]]`, `[[Note#Heading]]`) được giữ nguyên dạng văn bản nhưng không trỏ thành liên kết sang ghi chú.
-  - Nhúng ghi chú (`![[Other note]]`) và nội dung của plugin: truy vấn Dataview, tệp `.canvas`, hình vẽ tạo bằng plugin Obsidian Excalidraw.
+  - Nội dung của plugin: truy vấn Dataview, tệp `.canvas`, hình vẽ tạo bằng plugin Obsidian Excalidraw.
   - Tag viết ở giữa thân ghi chú vẫn giữ nguyên dạng văn bản thuần.
   - Các loại tệp khác nằm cạnh ghi chú (âm thanh, video, tài liệu Office) sẽ bị bỏ qua. Bạn có thể đính kèm thủ công vào ghi chú tương ứng sau đó.
 

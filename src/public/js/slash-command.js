@@ -319,6 +319,19 @@
             .replace(/>/g, '&gt;');
     }
 
+    // A note that takes no text (locked, held by someone else, in a
+    // read-only shared workspace, or still being checked when it opens): the
+    // menu would have nothing to do there, so it does not open, and a
+    // right-click keeps the browser menu (Copy).
+    function isReadOnlyMenuTarget(target) {
+        if (!target || !target.closest) return true;
+        if (target.closest('.notecard.note-edit-locked, .notecard[data-note-locked="1"]')) return true;
+        const editor = target.closest('.markdown-editor');
+        if (editor && editor.classList.contains('markdown-editor-readonly')) return true;
+        if ((target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && (target.readOnly || target.disabled)) return true;
+        return false;
+    }
+
     function getCodeMirrorEditorFromTarget(target) {
         if (!target || !target.closest) return null;
         const editor = target.closest('.markdown-editor');
@@ -1547,6 +1560,7 @@
         'journal-link': true,
         'tasklist-embed': true,
         'note-embed': true,
+        'block-reference': true,
         'link-to-attachment': true,
         'mp4-video': true,
         'audio-file': true,
@@ -2498,6 +2512,18 @@
                         }
                     },
                     {
+                        // The block the caret is in gets a reference
+                        // (" ^id"), and the line that embeds it in another
+                        // note is copied (discussion 1853, js/note-embed.js)
+                        id: 'block-reference',
+                        icon: 'lucide lucide-pilcrow',
+                        label: t('slash_menu.block_reference', null, 'Copy block reference'),
+                        action: function () {
+                            if (typeof window.poznoteCopyBlockReference !== 'function') return;
+                            window.poznoteCopyBlockReference(captureEditorInsertionContext());
+                        }
+                    },
+                    {
                         id: 'link-to-attachment',
                         icon: 'lucide lucide-paperclip',
                         label: t('slash_menu.link_to_attachment', null, 'Link to attachment'),
@@ -2903,6 +2929,7 @@
     // opens (the pointer for a right-click), the selection end otherwise.
     function showSlashMenuForSelection(target, anchorRect) {
         if (!target || !target.closest || slashMenuElement) return false;
+        if (isReadOnlyMenuTarget(target)) return false;
 
         let context = null;
         const codeMirrorEditor = getCodeMirrorEditorFromTarget(target);
@@ -4821,6 +4848,7 @@
     // right-click and the mobile Insert button, not Alt + /)
     function openSlashMenuAtCaret(target, options) {
         if (!target) return false;
+        if (isReadOnlyMenuTarget(target)) return false;
         const hideSlash = !!(options && options.hideSlash);
 
         // Title inputs and task inputs
@@ -4995,6 +5023,7 @@
     function openSlashMenuAtPointer(e) {
         const target = e.target;
         if (!target || !target.closest) return false;
+        if (isReadOnlyMenuTarget(target)) return false;
 
         // The table menu (js/table-context-menu.js) listens on the document too
         // and is registered after this one, so a cell has to be left to it here

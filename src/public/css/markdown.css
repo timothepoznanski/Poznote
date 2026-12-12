@@ -900,9 +900,8 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
     border-top-width: 1px;
     border-radius: var(--pz-radius-sm) var(--pz-radius-sm) 0 0;
     /* The fence line and these paddings are the preview's 36px above the
-       first line of code (css/code-blocks.css); the space above the block
-       adds to the 4px (--cm-live-own-pt, see the spacing rules below) */
-    --cm-live-own-pt: 4px;
+       first line of code (css/code-blocks.css); the space above the block is
+       outside the frame (.cm-live-block-gap, see the spacing rules below) */
     padding-top: 4px;
     padding-bottom: 11px;
 }
@@ -911,7 +910,6 @@ body.pz-toggle-marker-hover .markdown-codemirror-host .cm-live-preview .cm-line.
    first line of code (css/code-blocks.css) instead of 36px, a badge no longer
    needing the room (live-preview.js, the caret away from the block) */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-code-open.cm-live-code-open-bare {
-    --cm-live-own-pt: 0px;
     height: 20px;
     padding-top: 0;
     padding-bottom: 0;
@@ -2723,32 +2721,32 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
 }
 
 /* Margin under a block (a) and above it (b) */
-.markdown-codemirror-host .cm-live-preview .cm-line:is(.cm-live-gap-a-p, .cm-live-gap-a-card, .cm-live-gap-a-toggle,
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap):is(.cm-live-gap-a-p, .cm-live-gap-a-card, .cm-live-gap-a-toggle,
     .cm-live-gap-a-quote, .cm-live-gap-a-list, .cm-live-gap-a-code, .cm-live-gap-a-table) {
     --cm-live-gap-a: calc(1.4 * var(--cm-live-em));
 }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h1 { --cm-live-gap-a: calc(0.7 * 2 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h2 { --cm-live-gap-a: calc(0.95 * 1.5 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h3 { --cm-live-gap-a: calc(1.35 * 1.17 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h4 { --cm-live-gap-a: calc(1.55 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h5 { --cm-live-gap-a: calc(1.85 * 0.83 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-h6 { --cm-live-gap-a: calc(2.25 * 0.67 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-callout { --cm-live-gap-a: 12px; }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h1 { --cm-live-gap-a: calc(0.7 * 2 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h2 { --cm-live-gap-a: calc(0.95 * 1.5 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h3 { --cm-live-gap-a: calc(1.35 * 1.17 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h4 { --cm-live-gap-a: calc(1.55 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h5 { --cm-live-gap-a: calc(1.85 * 0.83 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-h6 { --cm-live-gap-a: calc(2.25 * 0.67 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-callout { --cm-live-gap-a: 12px; }
 /* (the rule is drawn in the middle of its 1.2em line, the preview's 2em
    margin counts from the rule itself) */
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-a-hr { --cm-live-gap-a: calc(1.4 * var(--cm-live-em) + 1px); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-a-hr { --cm-live-gap-a: calc(1.4 * var(--cm-live-em) + 1px); }
 
-.markdown-codemirror-host .cm-live-preview .cm-line:is(.cm-live-gap-b-quote, .cm-live-gap-b-list, .cm-live-gap-b-code, .cm-live-gap-b-table) {
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap):is(.cm-live-gap-b-quote, .cm-live-gap-b-list, .cm-live-gap-b-code, .cm-live-gap-b-table) {
     --cm-live-gap-b: calc(1.4 * var(--cm-live-em));
 }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h1 { --cm-live-gap-b: calc(1.05 * 2 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h2 { --cm-live-gap-b: calc(1.3 * 1.5 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h3 { --cm-live-gap-b: calc(1.55 * 1.17 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h4 { --cm-live-gap-b: calc(1.75 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h5 { --cm-live-gap-b: calc(2.05 * 0.83 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-h6 { --cm-live-gap-b: calc(2.45 * 0.67 * var(--cm-live-em)); }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-callout { --cm-live-gap-b: 12px; }
-.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-b-hr { --cm-live-gap-b: calc(1.4 * var(--cm-live-em) + 1px); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h1 { --cm-live-gap-b: calc(1.05 * 2 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h2 { --cm-live-gap-b: calc(1.3 * 1.5 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h3 { --cm-live-gap-b: calc(1.55 * 1.17 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h4 { --cm-live-gap-b: calc(1.75 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h5 { --cm-live-gap-b: calc(2.05 * 0.83 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-h6 { --cm-live-gap-b: calc(2.45 * 0.67 * var(--cm-live-em)); }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-callout { --cm-live-gap-b: 12px; }
+.markdown-codemirror-host .cm-live-preview :is(.cm-line, .cm-live-block-gap).cm-live-gap-b-hr { --cm-live-gap-b: calc(1.4 * var(--cm-live-em) + 1px); }
 
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap {
     box-sizing: border-box;
@@ -2761,10 +2759,18 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
     line-height: var(--cm-live-em);
 }
 
-/* A line that already has a padding above it (the opening line of a code
-   block, the first line of a callout) says so in --cm-live-own-pt */
+/* (a line with a padding of its own above it, the opening line of a code
+   block or the first line of a callout, never takes this: its block takes
+   the margin on an element around it, the rule below) */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-gap-top {
-    padding-top: calc(max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px)) + var(--cm-live-own-pt, 0px));
+    padding-top: max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px));
+}
+
+/* A block drawing on its first line (a framed code block, a quote, a
+   callout, a rule) takes that margin on an element around its lines, outside
+   what it draws (blockGapWrapper in live-preview.js, discussion #1873) */
+.markdown-codemirror-host .cm-live-preview .cm-live-block-gap {
+    padding-top: max(var(--cm-live-gap-a, 0px), var(--cm-live-gap-b, 0px));
 }
 
 /* The empty line the caret is on, right above a table, laid out as the text
@@ -2876,7 +2882,6 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
 /* A callout is the preview's <aside> (css/tasks.css): 8px inside it above
    and below, 15px under its title, its body at a 1.45 line height */
 .markdown-codemirror-host .cm-live-preview .cm-line.cm-live-callout-first {
-    --cm-live-own-pt: 8px;
     padding-top: 8px;
     padding-bottom: 15px;
 }

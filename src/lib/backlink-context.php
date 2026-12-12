@@ -409,7 +409,9 @@ function poznoteBacklinkUrlTargets(string $url, int $targetId): bool
  */
 function poznoteBacklinkRenderMarkdownLine(string $line): string
 {
-    $text = $line;
+    // A block reference at the end of the line (" ^id", discussion 1853) is
+    // not shown by the note, so it is not part of the passage either
+    $text = preg_replace('/(?<=\S)[ \t]+\^[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*[ \t]*$/u', '', $line) ?? $line;
 
     // Leading block markers, repeated for a nested "> - [ ] item"
     for ($i = 0; $i < 4; $i++) {

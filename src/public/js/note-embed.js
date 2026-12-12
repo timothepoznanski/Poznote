@@ -193,6 +193,306 @@
     }
 
     // ========================================================================
+    // BLOCKS (^id)
+    // ========================================================================
+
+    var LIST_BLOCK = 'li';
+    var TEXT_BLOCK = 'p, li, dd, dt, td, th, blockquote, aside';
+
+    function blockIdOf(key) {
+        var match = /^\^([A-Za-z0-9-]{1,64})$/.exec(String(key || '').trim());
+        return match ? match[1] : '';
+    }
+
+    /**
+     * The block a reference names, taken out of `container`: the paragraph or
+     * list item a " ^id" ends (js/markdown-parser.js leaves an empty anchor
+     * there), or the block just above a "^id" line of its own (a table, a
+     * code block, a quote, a list). A list item comes in a list of its kind,
+     * numbered as it was. { fragment } or { error: 'not_found' | 'duplicate' }.
+     */
+    function takeBlock(container, id) {
+        var anchors = Array.prototype.filter.call(container.querySelectorAll('[data-block-id]'), function (element) {
+            return element.getAttribute('data-block-id') === id
+                && !(element.parentElement && element.parentElement.closest('.note-embed'));
+        });
+        if (!anchors.length) return { error: 'not_found' };
+        // Two blocks with one id (a paragraph copied with its reference):
+        // nothing is picked for the reader
+        if (anchors.length > 1) return { error: 'duplicate' };
+
+        var anchor = anchors[0];
+        var block = null;
+        if (anchor.classList.contains('md-block-id-line')) {
+            block = anchor.previousElementSibling;
+            while (block && (block.classList.contains('blank-line') || block.classList.contains('md-block-id-line'))) {
+                block = block.previousElementSibling;
+            }
+        } else {
+            block = anchor.parentElement ? anchor.parentElement.closest(TEXT_BLOCK) : null;
+            // A paragraph of a loose list item: the item
+            if (block && block.tagName === 'P' && block.parentElement && block.parentElement.tagName === 'LI') {
+                block = block.parentElement;
+            }
+            if (block && !container.contains(block)) block = null;
+            if (!block) block = anchor.parentElement !== container ? anchor.parentElement : null;
+        }
+        if (!block || block === container) return { error: 'not_found' };
+
+        var fragment = document.createDocumentFragment();
+        if (block.tagName === LIST_BLOCK.toUpperCase() && block.parentElement && /^(UL|OL)$/.test(block.parentElement.tagName)) {
+            var list = block.parentElement;
+            var wrapper = list.cloneNode(false);
+            if (list.tagName === 'OL') {
+                var start = parseInt(list.getAttribute('start') || '1', 10) || 1;
+                var position = start + Array.prototype.filter.call(list.children, function (child) {
+                    return child.tagName === 'LI';
+                }).indexOf(block);
+                wrapper.setAttribute('start', String(position));
+                wrapper.style.counterReset = 'item ' + (position - 1);
+            }
+            wrapper.appendChild(block);
+            fragment.appendChild(wrapper);
+        } else {
+            fragment.appendChild(block);
+        }
+        return { fragment: fragment };
+    }
+
+    // ========================================================================
+    // COPY BLOCK REFERENCE (slash menu)
+    // ========================================================================
+
+    var REF_FENCE = /^[ \t]{0,3}(```|~~~)/;
+    var REF_LIST_MARKER = /^([ \t]*)(?:[-*+]|\d{1,9}[.)]|[A-Za-z][.)]|[ivxlcdmIVXLCDM]{1,8}[.)])[ \t]+\S/;
+    var REF_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+    var REF_TABLE = /^[ \t]*\|/;
+    var REF_QUOTE = /^[ \t]{0,3}>/;
+    var REF_HTML = /^[ \t]*</;
+    var REF_MATH = /^[ \t]*\$\$/;
+    var REF_ID_END = /\S[ \t]+\^([A-Za-z0-9-]{1,64})[ \t]*$/;
+    var REF_ID_LINE = /^[ \t]{0,3}\^([A-Za-z0-9-]{1,64})[ \t]*$/;
+
+    function isRefId(id) {
+        return !!id && /[A-Za-z]/.test(id);
+    }
+
+    function startsBlock(line) {
+        return REF_HEADING.test(line) || REF_FENCE.test(line) || REF_TABLE.test(line) || REF_QUOTE.test(line)
+            || REF_HTML.test(line) || REF_MATH.test(line) || REF_LIST_MARKER.test(line) || REF_ID_LINE.test(line);
+    }
+
+    // For each line, the fenced code block or $$ block it belongs to:
+    // [first line, last line], or null
+    function fencedRanges(lines) {
+        var ranges = new Array(lines.length).fill(null);
+        var open = -1;
+        var closer = '';
+        for (var i = 0; i < lines.length; i++) {
+            if (open === -1) {
+                var fence = REF_FENCE.exec(lines[i]);
+                if (fence) {
+                    open = i;
+                    closer = fence[1];
+                } else if (lines[i].trim() === '$$') {
+                    open = i;
+                    closer = '$$';
+                }
+                continue;
+            }
+            var closes = closer === '$$'
+                ? lines[i].trim() === '$$'
+                : lines[i].replace(/^[ \t]{0,3}/, '').replace(/[ \t]+$/, '') === closer;
+            if (closes) {
+                for (var k = open; k <= i; k++) ranges[k] = [open, i];
+                open = -1;
+            }
+        }
+        // An unclosed fence runs to the end of the note
+        if (open !== -1) {
+            for (var m = open; m < lines.length; m++) ranges[m] = [open, lines.length - 1];
+        }
+        return ranges;
+    }
+
+    /**
+     * Where the block the caret is in takes its reference (pure, exposed for
+     * the tests): { mode: 'end', line } puts " ^id" at the end of that line
+     * (a paragraph, a list item), { mode: 'line', line } puts "^id" on a line
+     * of its own under that line (a code block, a table, a quote), each with
+     * the id the block already has, if any; or { error: 'empty' | 'heading' |
+     * 'unsupported' }.
+     */
+    function blockReferenceTarget(source, offset) {
+        var lines = String(source || '').split('\n');
+        var index = String(source || '').slice(0, Math.max(0, offset)).split('\n').length - 1;
+        if (index < 0 || index >= lines.length) return { error: 'empty' };
+        var fences = fencedRanges(lines);
+        var line = lines[index];
+
+        function under(lastLine) {
+            // The id already on a line of its own under the block
+            var next = lastLine + 1;
+            if (next < lines.length && lines[next].trim() === '') next++;
+            var match = next < lines.length && !fences[next] ? REF_ID_LINE.exec(lines[next]) : null;
+            return { mode: 'line', line: lastLine, id: match && isRefId(match[1]) ? match[1] : '' };
+        }
+
+        function atEnd(lastLine) {
+            var match = REF_ID_END.exec(lines[lastLine]);
+            return { mode: 'end', line: lastLine, id: match && isRefId(match[1]) ? match[1] : '' };
+        }
+
+        if (fences[index]) return under(fences[index][1]);
+        if (line.trim() === '') return { error: 'empty' };
+        if (REF_HEADING.test(line)) return { error: 'heading' };
+
+        var idLine = REF_ID_LINE.exec(line);
+        if (idLine && isRefId(idLine[1])) {
+            // The caret is on the reference itself: the block above
+            var above = index - 1;
+            while (above >= 0 && lines[above].trim() === '') above--;
+            if (above < 0) return { error: 'empty' };
+            return { mode: 'line', line: above, id: idLine[1], onIdLine: index };
+        }
+
+        if (REF_TABLE.test(line) || REF_QUOTE.test(line)) {
+            var pattern = REF_TABLE.test(line) ? REF_TABLE : REF_QUOTE;
+            var last = index;
+            while (last + 1 < lines.length && pattern.test(lines[last + 1])) last++;
+            return under(last);
+        }
+        if (REF_HTML.test(line) || REF_MATH.test(line)) return { error: 'unsupported' };
+
+        // A list item: its marker line, then its own lines up to the next
+        // item, a blank line or another block
+        var item = -1;
+        for (var up = index; up >= 0; up--) {
+            if (lines[up].trim() === '' || fences[up]) break;
+            if (REF_LIST_MARKER.test(lines[up])) {
+                item = up;
+                break;
+            }
+            if (up !== index && startsBlock(lines[up])) break;
+        }
+        // A paragraph runs on from the caret's line; a list item from its
+        // marker line. Either way the reference goes on its last line.
+        var end = item !== -1 ? item : index;
+        while (end + 1 < lines.length && lines[end + 1].trim() !== '' && !fences[end + 1] && !startsBlock(lines[end + 1])) {
+            end++;
+        }
+        return atEnd(end);
+    }
+
+    function newBlockId(source) {
+        var letters = 'abcdefghijklmnopqrstuvwxyz';
+        var chars = letters + '0123456789';
+        for (var attempt = 0; attempt < 50; attempt++) {
+            var id = letters.charAt(Math.floor(Math.random() * letters.length));
+            for (var i = 0; i < 5; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
+            if (String(source).indexOf('^' + id) === -1) return id;
+        }
+        return 'ref-' + Date.now().toString(36);
+    }
+
+    function copyText(text, done) {
+        var fallback = function () {
+            var area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.top = '-1000px';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            area.remove();
+            done(ok);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function escapeAttr(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function toast(text, warning) {
+        if (typeof window.poznoteShowToast === 'function') {
+            window.poznoteShowToast(text, warning ? { variant: 'warning' } : undefined);
+        }
+    }
+
+    /**
+     * Give the block the caret is in a reference (" ^id", written into this
+     * note, only now that someone asked for it, and kept when it already has
+     * one), then copy the line that embeds it, by the note's id so it
+     * survives a rename or a move. context: the slash menu's
+     * { noteEntry, codeMirrorSelection: { editor, start, end } }.
+     */
+    function copyBlockReference(context) {
+        var api = window.PoznoteMarkdownCodeMirror;
+        var selection = context && context.codeMirrorSelection;
+        var note = (context && context.noteEntry) || (selection && selection.editor && selection.editor.closest('.noteentry'));
+        if (!api || !selection || !selection.editor || !note || typeof api.getValue !== 'function') return;
+        if (noteIsReadOnly(note)) return;
+
+        var noteId = note.getAttribute('data-note-id') || String(note.id || '').replace(/^entry/, '');
+        if (!/^\d+$/.test(noteId)) return;
+
+        var source = api.getValue(selection.editor);
+        var target = blockReferenceTarget(source, Math.min(selection.start, selection.end));
+        if (target.error) {
+            toast(target.error === 'heading'
+                ? tr('note_embed.block_reference_heading', null, 'A heading is embedded with its section: Embed note, then the # button')
+                : tr('note_embed.block_reference_none', null, 'Put the cursor in a paragraph, a list item, a table, a code block or a quote'), true);
+            return;
+        }
+
+        var id = target.id;
+        if (!id) {
+            id = newBlockId(source);
+            var lines = source.split('\n');
+            var lineStart = 0;
+            for (var i = 0; i < target.line; i++) lineStart += lines[i].length + 1;
+            var text = lines[target.line];
+            var lineEnd = lineStart + text.length;
+            var from;
+            var insert;
+            if (target.mode === 'end') {
+                from = lineStart + text.replace(/[ \t]+$/, '').length;
+                insert = ' ^' + id;
+            } else {
+                from = lineEnd;
+                var nextLine = target.line + 1 < lines.length ? lines[target.line + 1] : null;
+                insert = '\n\n^' + id + (nextLine !== null && nextLine.trim() !== '' ? '\n' : '');
+            }
+            var keep = typeof api.replaceRangeKeepSelection === 'function'
+                && api.replaceRangeKeepSelection(selection.editor, from, lineEnd, insert);
+            if (!keep && typeof api.replaceRange === 'function') api.replaceRange(selection.editor, from, lineEnd, insert);
+            window.noteid = noteId;
+            if (typeof window.markNoteAsModified === 'function') window.markNoteAsModified();
+        }
+
+        var titleInput = document.getElementById('inp' + noteId);
+        var title = titleInput && typeof titleInput.value === 'string' ? titleInput.value.trim() : '';
+        if (!title) title = tr('index.note.new_note', null, 'New note');
+        var label = title + ' › ^' + id;
+        var marker = '<div class="note-embed" data-note-embed="' + noteId + '" data-section="^' + id + '">'
+            + '<a class="note-embed-link" href="index.php?note=' + noteId + '">' + escapeAttr(label) + '</a></div>';
+
+        copyText(marker, function (ok) {
+            toast(ok
+                ? tr('note_embed.block_reference_copied', null, 'Block reference copied. Paste it on a line of its own in another note')
+                : tr('note_embed.block_reference_copy_failed', null, 'The reference could not be copied'), !ok);
+        });
+    }
+
+    // ========================================================================
     // RENDERING
     // ========================================================================
 
@@ -206,6 +506,8 @@
     function errorText(error) {
         if (error === 'not_found') return tr('note_embed.not_found', null, 'This note does not exist, or it was deleted');
         if (error === 'forbidden') return tr('note_embed.forbidden', null, 'You do not have access to this note');
+        if (error === 'block_not_found') return tr('note_embed.block_not_found', null, 'This passage is no longer in the note. Its reference was removed');
+        if (error === 'block_duplicate') return tr('note_embed.block_duplicate', null, 'Several passages of this note carry this reference. Remove the extra copies of it');
         if (error === 'ambiguous') return tr('note_embed.ambiguous', null, 'Several notes have this name. Embed it from the slash menu, which names the note by its id');
         return tr('note_embed.error', null, 'This note could not be loaded');
     }
@@ -548,7 +850,18 @@
 
         var sectionText = '';
         var sectionSlug = '';
-        if (sectionKey) {
+        var blockId = blockIdOf(sectionKey);
+        if (blockId) {
+            var taken = takeBlock(content, blockId);
+            if (taken.error) {
+                buildHeader(embed, title, noteId, '^' + blockId, '');
+                buildBody(embed).appendChild(message(errorText('block_' + taken.error), 'error'));
+                embed.setAttribute('data-embed-state', 'error');
+                return;
+            }
+            sectionText = '^' + blockId;
+            content.replaceChildren(taken.fragment);
+        } else if (sectionKey) {
             var section = takeSection(content, sectionKey);
             if (!section) {
                 buildHeader(embed, title, noteId, String(sectionKey).replace(/^section-/, ''), '');
@@ -758,6 +1071,9 @@
     };
     // Exposed for the tests of the section rules
     window.poznoteNoteEmbedTakeSection = takeSection;
+    window.poznoteNoteEmbedTakeBlock = takeBlock;
+    window.poznoteBlockReferenceTarget = blockReferenceTarget;
+    window.poznoteCopyBlockReference = copyBlockReference;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start);

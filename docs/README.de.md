@@ -1411,11 +1411,12 @@ Eine ZIP-Datei kann bis zu 300 Notizen enthalten (Bilder und PDF-Dateien zählen
   - Links zwischen Notizen: `[[Titel der Notiz]]` funktioniert unverändert. Poznote löst den Link über den Titel auf, zeigt ihn als internen Link an und berücksichtigt ihn in den Backlinks und im Graphen.
   - Bilder: `![[bild.png]]`, `![[bild.png|Beschriftung]]` und `![Beschriftung](bild.png)` werden zu Anhängen der Notiz und an Ort und Stelle angezeigt, egal wo das Bild im Vault liegt (neben den Notizen, in einem Unterordner oder in einem Ordner `attachments`).
   - PDF-Dateien: Ein aus einer Notiz verlinktes PDF (`![[datei.pdf]]`, `[[datei.pdf]]` oder ein Markdown-Link) wird an diese Notiz angehängt, und der Link zeigt auf den Anhang. Jedes andere PDF, neben den Notizen oder in einem Ordner `attachments`, wird zu einer nach der Datei benannten Notiz mit dem PDF als Anhang, im Ordner, der seinem Platz im Vault entspricht.
+  - Eingebettete Notizen: `![[Andere Notiz]]`, `![[Andere Notiz#Überschrift]]` und `![[Andere Notiz#^block-id]]` zeigen die andere Notiz, einen ihrer Abschnitte oder einen ihrer Blöcke (den mit ` ^block-id` markierten), schreibgeschützt und immer aktuell.
 
 **Was nicht übernommen wird**
 
   - Links mit Alias oder auf eine Überschrift (`[[Notiz|Alias]]`, `[[Notiz#Überschrift]]`) bleiben im Text, führen aber zu keiner Notiz.
-  - Eingebettete Notizen (`![[Andere Notiz]]`) und Plugin-Inhalte: Dataview-Abfragen, `.canvas`-Dateien, Zeichnungen aus dem Excalidraw-Plugin von Obsidian.
+  - Plugin-Inhalte: Dataview-Abfragen, `.canvas`-Dateien, Zeichnungen aus dem Excalidraw-Plugin von Obsidian.
   - Tags mitten in einer Notiz bleiben einfacher Text.
   - Dateien anderer Typen neben den Notizen (Audio, Video, Office-Dokumente) werden ignoriert. Hängen Sie sie anschließend an die betreffende Notiz an.
 

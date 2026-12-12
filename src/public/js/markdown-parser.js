@@ -655,6 +655,25 @@ var _MD_NOTE_EMBED_WIKI_LINE = /^[ \t]{0,3}!\[\[([^\]\n|#]+)(?:#([^\]\n|]*))?(?:
 var _MD_NOTE_EMBED_FILE_TARGET = /\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico|pdf|mp3|wav|m4a|ogg|oga|flac|aac|mp4|webm|mov|m4v|zip|excalidraw|canvas)$/i;
 var _MD_SECTION_SLUG_MAX_LENGTH = 80;
 
+// Block references (discussion 1853, the Obsidian syntax): " ^id" at the end
+// of a paragraph or list item line names that block, and "^id" alone on a
+// line names the block just above it (a table, a code block, a quote, a
+// list). The marker is not shown: it becomes an empty anchor carrying the id,
+// and js/note-embed.js (lib/note-embed.php on a public page) takes the block
+// it marks when an embed names "^id" as its section. An id has letters,
+// digits and dashes, at least one letter ("2 ^10" stays text), 64 at most.
+// Not on a heading (embedded by its section) nor a table row, as in Obsidian.
+var _MD_BLOCK_ID_LINE = /^[ \t]{0,3}\^([A-Za-z0-9-]{1,64})[ \t]*$/gm;
+var _MD_BLOCK_ID_END = /^((?! {0,3}#{1,6}(?:[ \t]|$))(?![ \t]*\|).*?\S)[ \t]+\^([A-Za-z0-9-]{1,64})[ \t]*$/gm;
+
+function _mdIsBlockId(id) {
+    return /[A-Za-z]/.test(String(id || ''));
+}
+
+function _mdBlockAnchorHtml(id) {
+    return '<span class="md-block-id" data-block-id="' + _mdEscapeHtml(id) + '"></span>';
+}
+
 // The slug a heading's text gives (poznoteSectionSlug() of js/outline-panel.js,
 // which is not on every page that parses Markdown)
 function _mdSectionSlug(text) {
@@ -676,7 +695,8 @@ function _mdNoteEmbedHtml(target) {
     var sectionAttr = section ? ' data-section="' + _mdEscapeHtml(section) + '"' : '';
     var label = String(target.label || '').trim();
     if (target.id) {
-        var slug = _mdSectionSlug(section);
+        // A block (^id) is not a heading the note can scroll to
+        var slug = section.charAt(0) === '^' ? '' : _mdSectionSlug(section);
         var hash = slug ? '#section-' + slug : '';
         return '<div class="note-embed" data-note-embed="' + target.id + '"' + sectionAttr + ' contenteditable="false">'
             + '<a class="note-embed-link" href="index.php?note=' + target.id + hash + '">' + _mdEscapeHtml(label) + '</a></div>';
@@ -1470,6 +1490,22 @@ function parseMarkdown(text) {
     let protectedElements = [];
     let protectedIndex = 0;
 
+    // Block references: the marker becomes an anchor (_MD_BLOCK_ID_LINE).
+    // Fenced and inline code are placeholders by now, and an escaped \^ is
+    // text, so neither is read as one.
+    function protectBlockId(id, source) {
+        let placeholder = '\x00PBLOCKID' + protectedIndex + '\x00';
+        protectedElements[protectedIndex] = _mdBlockAnchorHtml(id);
+        protectedIndex++;
+        return rememberPlaceholderSource(placeholder, source);
+    }
+    text = text.replace(_MD_BLOCK_ID_LINE, function (match, id) {
+        return _mdIsBlockId(id) ? protectBlockId(id, match) : match;
+    });
+    text = text.replace(_MD_BLOCK_ID_END, function (match, before, id) {
+        return _mdIsBlockId(id) ? before + protectBlockId(id, match.slice(before.length)) : match;
+    });
+
     // "Attachment links as cards" on: a plain link to an attachment alone on
     // its line ([name](/api/v1/notes/N/attachments/ID)) is drawn as a card
     // too, the source keeping its link. One in a sentence stays a link.
@@ -1888,7 +1924,7 @@ function parseMarkdown(text) {
         // Restore protected elements (images, links, spans, tags, iframes, videos, audio, and Excalidraw).
         // A link around an image ([![alt](src)](url)) holds the image's placeholder
         // in its text, so the restore runs again until nothing nested is left.
-        const protectedElementPattern = /\x00P(IMG|LNK|SPAN|TAG|IFRAME|VIDEO|AUDIO|EXCALIDRAW)(\d+)\x00/g;
+        const protectedElementPattern = /\x00P(IMG|LNK|SPAN|TAG|IFRAME|VIDEO|AUDIO|EXCALIDRAW|BLOCKID)(\d+)\x00/g;
         for (let pass = 0; pass < 3; pass++) {
             const restored = text.replace(protectedElementPattern, function (match, type, index) {
                 return protectedElements[parseInt(index)] || match;
@@ -2093,7 +2129,7 @@ function parseMarkdown(text) {
     let sourceLineNumbers = [];
     let placeholderShift = 0;
     for (let li = 0; li < lines.length; li++) {
-        let placeholders = lines[li].match(/\x00(?:MATHBLOCK|PEXCALIDRAW|PTASKEMBED|PATTCARD)\d+\x00/g);
+        let placeholders = lines[li].match(/\x00(?:MATHBLOCK|PEXCALIDRAW|PTASKEMBED|PATTCARD|PNOTEEMBED)\d+\x00/g);
         if (!placeholders) {
             sourceLineNumbers.push(li - placeholderShift);
             continue;
@@ -2200,6 +2236,19 @@ function parseMarkdown(text) {
             // still need to be swapped back for their (escaped) markdown source.
             result.push('<pre class="indented-pre" data-line="' + indentedBlockStartLine + '">' + restorePlaceholderSources(indentedLines.join('\n')) + '</pre>');
             continue;
+        }
+
+        // "^id" alone on its line: it names the block above, and takes no
+        // room of its own (js/note-embed.js reads it)
+        let blockIdLineMatch = line.match(/^\s*\x00PBLOCKID(\d+)\x00\s*$/);
+        if (blockIdLineMatch) {
+            flushParagraph();
+            let anchor = protectedElements[parseInt(blockIdLineMatch[1], 10)] || '';
+            let idMatch = anchor.match(/data-block-id="([^"]*)"/);
+            if (idMatch) {
+                result.push('<div class="md-block-id-line" data-block-id="' + idMatch[1] + '" data-line="' + sourceLineOf(i) + '" hidden></div>');
+                continue;
+            }
         }
 
         let excalidrawMatch = line.match(/^\s*\x00PEXCALIDRAW(\d+)\x00\s*$/);

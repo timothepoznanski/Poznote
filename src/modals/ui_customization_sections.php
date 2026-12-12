@@ -329,6 +329,7 @@ if (!function_exists('poznoteUiCustomizationSectionHeader')) {
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:note-reference" checked><span><?php echo t_h('slash_menu.link_to_note', [], 'Link to note'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:folder-reference" checked><span><?php echo t_h('slash_menu.link_to_folder', [], 'Link to folder'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:note-embed" checked><span><?php echo t_h('slash_menu.note_embed', [], 'Embed note'); ?></span></label>
+    <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:block-reference" checked><span><?php echo t_h('slash_menu.block_reference', [], 'Copy block reference'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:template" checked><span><?php echo t_h('slash_menu.template', [], 'Template'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:link-to-attachment" checked><span><?php echo t_h('slash_menu.link_to_attachment', [], 'Link to attachment'); ?></span></label>
     <label class="ui-custom-item"><input type="checkbox" data-ui-key="slash:link" checked><span><?php echo t_h('slash_menu.link', [], 'Link'); ?></span></label>

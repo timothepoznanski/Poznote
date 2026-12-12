@@ -297,3 +297,9 @@ test('a file merely ending in diary.php is not a diary link', function () {
     $md = '[d](mydiary.php?date=2026-11-14)';
     assertSame($md, poznoteRewriteDiaryLinksToNote($md, '2026-11-14', 5, 'Poznote', diaryResolver()));
 });
+
+test('a block reference at the end of a line is not part of the passage', function () {
+    $mentions = poznoteExtractBacklinkMentions("Decision about [Arch](index.php?note=12) is final. ^dec-1\n\n- [Arch](index.php?note=12) ^it-2", 'markdown', 12, 'Arch');
+    assertSame(1, count($mentions), 'a line that is only the link and its reference is not a mention');
+    assertSame('Decision about Arch is final.', $mentions[0]['text']);
+});

@@ -1411,11 +1411,12 @@ Un ZIP puede contener hasta 300 notas (las imágenes y los PDF no cuentan), un l
   - Enlaces entre notas: `[[Título de la nota]]` funciona tal cual. Poznote lo resuelve por el título, lo muestra como enlace interno y lo cuenta en los backlinks y en el grafo.
   - Imágenes: `![[imagen.png]]`, `![[imagen.png|leyenda]]` y `![leyenda](imagen.png)` se convierten en adjuntos de la nota y se muestran en su sitio, esté donde esté la imagen en el vault (junto a las notas, en una subcarpeta o en una carpeta `attachments`).
   - Archivos PDF: un PDF enlazado desde una nota (`![[archivo.pdf]]`, `[[archivo.pdf]]` o un enlace Markdown) se adjunta a esa nota, y el enlace apunta al adjunto. Cualquier otro PDF, junto a las notas o en una carpeta `attachments`, se convierte en una nota con el nombre del archivo y el PDF como adjunto, en la carpeta que corresponde a su lugar en el vault.
+  - Notas incrustadas: `![[Otra nota]]`, `![[Otra nota#Título]]` y `![[Otra nota#^id-del-bloque]]` muestran la otra nota, una de sus secciones o uno de sus bloques (el marcado con ` ^id-del-bloque` en esa nota), en solo lectura y siempre al día.
 
 **Lo que no se conserva**
 
   - Los enlaces con alias o a un encabezado (`[[Nota|alias]]`, `[[Nota#Encabezado]]`) permanecen en el texto pero no llevan a ninguna nota.
-  - Las notas incrustadas (`![[Otra nota]]`) y el contenido de plugins: consultas Dataview, archivos `.canvas`, dibujos hechos con el plugin Excalidraw de Obsidian.
+  - El contenido de plugins: consultas Dataview, archivos `.canvas`, dibujos hechos con el plugin Excalidraw de Obsidian.
   - Las etiquetas escritas en medio de una nota quedan como texto.
   - Los archivos de otros tipos situados junto a las notas (audio, vídeo, documentos de Office) se ignoran. Adjúntalos después a la nota correspondiente.
 

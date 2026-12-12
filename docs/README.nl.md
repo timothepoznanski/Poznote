@@ -1416,11 +1416,12 @@ Een ZIP kan tot 300 notities bevatten (afbeeldingen en PDF-bestanden tellen niet
   - Links tussen notities: `[[Note title]]` werkt zoals het is. Poznote zoekt de notitie op titel, toont de link als interne link en telt hem mee in de backlinks en in de grafiek.
   - Afbeeldingen: `![[image.png]]`, `![[image.png|caption]]` en `![caption](image.png)` worden bijlagen van de notitie en worden ter plekke getoond, waar de afbeelding ook in de vault staat (naast de notities, in een submap of in een map `attachments`).
   - PDF-bestanden: een PDF waarnaar een notitie linkt (`![[file.pdf]]`, `[[file.pdf]]` of een Markdown-link) wordt aan die notitie toegevoegd, en de link wijst naar de bijlage. Elke andere PDF, naast de notities of in een map `attachments`, wordt een notitie met de naam van het bestand, met de PDF als bijlage, in de map die overeenkomt met zijn plek in de vault.
+  - Ingesloten notities: `![[Andere notitie]]`, `![[Andere notitie#Kop]]` en `![[Andere notitie#^blok-id]]` tonen de andere notitie, een van de secties of een van de blokken (het blok met ` ^blok-id` in die notitie), alleen-lezen en altijd bijgewerkt.
 
 **Wat niet**
 
   - Links met een alias of een kop (`[[Note|alias]]`, `[[Note#Heading]]`) blijven in de tekst staan maar verwijzen niet naar een notitie.
-  - Ingesloten notities (`![[Other note]]`) en inhoud van plug-ins: Dataview-query's, `.canvas`-bestanden, tekeningen gemaakt met de Excalidraw-plug-in van Obsidian.
+  - Inhoud van plug-ins: Dataview-query's, `.canvas`-bestanden, tekeningen gemaakt met de Excalidraw-plug-in van Obsidian.
   - Tags midden in een notitie blijven gewone tekst.
   - Bestanden van andere typen naast de notities (audio, video, Office-documenten) worden genegeerd. Voeg ze daarna toe aan de betreffende notitie.
 

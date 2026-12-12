@@ -334,7 +334,8 @@ function poznoteImportRewriteLinks(string $content, string $fromDir, array $note
             return $m[0];
         }
         $section = trim($m[3] ?? '');
-        $sectionSlug = $section !== '' ? ($slug !== null ? $slug($section) : $section) : '';
+        // A block reference (^id) is not a heading the note can scroll to
+        $sectionSlug = $section !== '' && $section[0] !== '^' ? ($slug !== null ? $slug($section) : $section) : '';
         $label = $note['title'] . ($section !== '' ? ' › ' . $section : '');
         return $m[1] . '<div class="note-embed" data-note-embed="' . $note['id'] . '"'
             . ($section !== '' ? ' data-section="' . htmlspecialchars($section, ENT_QUOTES, 'UTF-8') . '"' : '') . '>'

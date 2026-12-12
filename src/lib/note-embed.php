@@ -192,6 +192,94 @@ function poznoteNoteEmbedSection(string $html, string $key): ?array {
     return ['html' => $out, 'heading' => trim($target->textContent)];
 }
 
+/**
+ * The block a reference names (discussion 1853, "^id"): the paragraph or list
+ * item a " ^id" ends (markdown_parser.php leaves an empty anchor there), or
+ * the block just above a "^id" line of its own. A list item comes in a list
+ * of its kind, numbered as it was. Same rules as takeBlock() of
+ * js/note-embed.js. Returns the block's HTML, or null when the note has no
+ * such block, or two of them (nothing is picked for the visitor).
+ */
+function poznoteNoteEmbedBlock(string $html, string $id): ?string {
+    if (!preg_match('/^[A-Za-z0-9-]{1,64}$/', $id)) {
+        return null;
+    }
+    $doc = new DOMDocument();
+    $previous = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="pz-embed-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $root = $doc->getElementById('pz-embed-root');
+    if (!$root) {
+        return null;
+    }
+
+    $xpath = new DOMXPath($doc);
+    $anchors = [];
+    foreach ($xpath->query('.//*[@data-block-id]', $root) as $node) {
+        if ($node instanceof DOMElement && $node->getAttribute('data-block-id') === $id
+            && $xpath->query('ancestor::*[contains(concat(" ", normalize-space(@class), " "), " note-embed ")]', $node)->length === 0) {
+            $anchors[] = $node;
+        }
+    }
+    if (count($anchors) !== 1) {
+        return null;
+    }
+    $anchor = $anchors[0];
+    $hasClass = static function (DOMNode $node, string $class): bool {
+        return $node instanceof DOMElement && in_array($class, preg_split('/\s+/', $node->getAttribute('class')) ?: [], true);
+    };
+
+    $block = null;
+    if ($hasClass($anchor, 'md-block-id-line')) {
+        $block = $anchor->previousSibling;
+        while ($block !== null && (!$block instanceof DOMElement || $hasClass($block, 'blank-line') || $hasClass($block, 'md-block-id-line'))) {
+            $block = $block->previousSibling;
+        }
+    } else {
+        $textBlocks = ['p', 'li', 'dd', 'dt', 'td', 'th', 'blockquote', 'aside'];
+        for ($node = $anchor->parentNode; $node !== null && $node !== $root; $node = $node->parentNode) {
+            if (in_array(strtolower($node->nodeName), $textBlocks, true)) {
+                $block = $node;
+                break;
+            }
+        }
+        // A paragraph of a loose list item: the item
+        if ($block !== null && strtolower($block->nodeName) === 'p' && $block->parentNode !== null
+            && strtolower($block->parentNode->nodeName) === 'li') {
+            $block = $block->parentNode;
+        }
+        if ($block === null && $anchor->parentNode !== $root) {
+            $block = $anchor->parentNode;
+        }
+    }
+    if (!$block instanceof DOMElement) {
+        return null;
+    }
+
+    $list = $block->parentNode;
+    if (strtolower($block->nodeName) === 'li' && $list instanceof DOMElement && in_array(strtolower($list->nodeName), ['ul', 'ol'], true)) {
+        $wrapper = $list->cloneNode(false);
+        if ($wrapper instanceof DOMElement && strtolower($list->nodeName) === 'ol') {
+            $start = (int)($list->getAttribute('start') ?: 1) ?: 1;
+            $position = $start;
+            foreach ($list->childNodes as $child) {
+                if ($child === $block) {
+                    break;
+                }
+                if ($child instanceof DOMElement && strtolower($child->nodeName) === 'li') {
+                    $position++;
+                }
+            }
+            $wrapper->setAttribute('start', (string)$position);
+            $wrapper->setAttribute('style', 'counter-reset: item ' . ($position - 1) . ';');
+        }
+        $wrapper->appendChild($block);
+        return $doc->saveHTML($wrapper);
+    }
+    return $doc->saveHTML($block);
+}
+
 function poznoteNoteEmbedHeadingLevel(DOMNode $node): int {
     if (preg_match('/^h([1-6])$/i', $node->nodeName, $match)) {
         return (int)$match[1];
@@ -306,7 +394,15 @@ function poznotePublicRenderNoteEmbeds(PDO $con, string $html, array $context, i
         $body = parseMarkdown($source, ['attachment_cards' => !empty($context['attachment_cards'])]);
 
         $sectionHtml = '';
-        if ($target['section'] !== '') {
+        if (str_starts_with($target['section'], '^')) {
+            $blockId = substr($target['section'], 1);
+            $block = poznoteNoteEmbedBlock($body, $blockId);
+            if ($block === null) {
+                return poznoteNoteEmbedNotice($unavailable);
+            }
+            $body = $block;
+            $sectionHtml = '<span class="note-embed-section">› ^' . htmlspecialchars($blockId, ENT_QUOTES, 'UTF-8') . '</span>';
+        } elseif ($target['section'] !== '') {
             $section = poznoteNoteEmbedSection($body, $target['section']);
             if ($section === null) {
                 return poznoteNoteEmbedNotice($unavailable);

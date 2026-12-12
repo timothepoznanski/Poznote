@@ -210,3 +210,18 @@
 .note-embed .note-embed-task input {
     margin: 3px 0 0;
 }
+
+/* Block references (" ^id", discussion 1853): the anchor a reference leaves
+ * in the rendered note is empty, and a "^id" on a line of its own takes no
+ * room at all, in the preview, on a share and in an export. */
+.md-block-id-line {
+    display: none !important;
+}
+
+/* In the Live preview and Rich text views the reference stays in sight, in
+ * grey (build/markdown-editor/src/block-reference.js): it is text of the
+ * note, which other notes rely on. At the note's size: .noteentry * forces
+ * it (css/notes/noteentry.css). */
+.cm-live-block-id {
+    color: var(--pz-text-subtle);
+}

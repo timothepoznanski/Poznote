@@ -130,3 +130,80 @@ test('an embedded note addresses its files through the share that shows it', fun
     assertContains('src="/api/v1/notes/13/attachments/abc?token=open-token"', $html);
     assertContains('href="/api/v1/notes/99/attachments/zz"', $html, 'another note\'s file is left alone');
 });
+
+// Block references (" ^id" at the end of a block, "^id" on a line of its
+// own after a table, a code block, a quote or a list), the Obsidian syntax
+
+test('a block reference becomes an empty anchor, its marker is not shown', function () {
+    $html = parseMarkdown("The decision we took. ^decision-1\n\n- first ^item-a\n- second");
+    assertContains('<p data-line="0">The decision we took.<span class="md-block-id" data-block-id="decision-1"></span></p>', $html);
+    assertContains('<li data-line="2">first<span class="md-block-id" data-block-id="item-a"></span></li>', $html);
+    assertNotContains('^', $html);
+});
+
+test('a reference on a line of its own takes no room', function () {
+    $html = parseMarkdown("| a | b |\n|---|---|\n| 1 | 2 |\n\n^table-1\n\nAfter");
+    assertContains('<div class="md-block-id-line" data-block-id="table-1" data-line="4" hidden></div>', $html);
+    assertNotContains('blank-line', $html);
+});
+
+test('what is not a block reference stays text', function () {
+    assertContains('Head ^h1</h1>', parseMarkdown('# Head ^h1'));
+    assertContains('2 ^10', parseMarkdown('Value 2 ^10'));
+    assertContains('code ^c1', parseMarkdown("```\ncode ^c1\n```"));
+    assertContains('^esc', parseMarkdown('\\^esc'));
+    assertContains('a ^b in the middle', parseMarkdown('a ^b in the middle'));
+    assertNotContains('md-block-id', parseMarkdown('| a | b | ^row'));
+});
+
+test('a block reference is kept in a task line\'s editable text', function () {
+    $html = parseMarkdown("- [ ] call the vendor ^task-1");
+    assertContains('data-block-id="task-1"', $html);
+});
+
+test('an embed of a block has no section hash in its fallback link', function () {
+    $html = parseMarkdown('<div class="note-embed" data-note-embed="12" data-section="^decision-1"><a class="note-embed-link" href="#">A</a></div>');
+    assertContains('data-section="^decision-1"', $html);
+    assertContains('href="index.php?note=12"', $html);
+});
+
+test('the block a reference names is taken out of the note', function () {
+    $html = parseMarkdown("Intro paragraph.\n\nThe decision we took,\nand why. ^decision-1\n\nLater text.");
+    $block = poznoteNoteEmbedBlock($html, 'decision-1');
+    assertTrue($block !== null, 'block found');
+    assertContains('The decision we took,', $block);
+    assertContains('and why.', $block);
+    assertNotContains('Intro', $block);
+    assertNotContains('Later', $block);
+    assertTrue(poznoteNoteEmbedBlock($html, 'missing') === null, 'unknown id');
+});
+
+test('a list item comes in its list, numbered as it was', function () {
+    $html = parseMarkdown("1. one\n2. two\n3. three ^step-3\n4. four");
+    $block = poznoteNoteEmbedBlock($html, 'step-3');
+    assertTrue($block !== null, 'item found');
+    assertContains('<ol', $block);
+    assertContains('start="3"', $block);
+    assertContains('counter-reset: item 2;', $block);
+    assertContains('three', $block);
+    assertNotContains('two', $block);
+    assertNotContains('four', $block);
+});
+
+test('a reference on its own line names the block above it', function () {
+    $html = parseMarkdown("Before.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n^table-1\n\nAfter.");
+    $block = poznoteNoteEmbedBlock($html, 'table-1');
+    assertTrue($block !== null, 'table found');
+    assertContains('<table', $block);
+    assertNotContains('Before', $block);
+    $code = parseMarkdown("Text.\n\n```bash\nmake deploy\n```\n\n^deploy-cmd");
+    $codeBlock = poznoteNoteEmbedBlock($code, 'deploy-cmd');
+    assertTrue($codeBlock !== null, 'code block found');
+    assertContains('make deploy', $codeBlock);
+    assertNotContains('Text.', $codeBlock);
+});
+
+test('two blocks with one reference name nothing', function () {
+    $html = parseMarkdown("First. ^dup-1\n\nSecond. ^dup-1");
+    assertTrue(poznoteNoteEmbedBlock($html, 'dup-1') === null, 'duplicate refused');
+});

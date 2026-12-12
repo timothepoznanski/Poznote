@@ -792,6 +792,34 @@ const codeBlockWrapper = BlockWrapper.create({ tagName: 'div', attributes: { cla
 const codeBlockWrapperWrap = BlockWrapper.create({ tagName: 'div', attributes: { class: 'cm-live-code-block cm-live-code-block-wrap' } })
 const codeBlockWrapperNoWrap = BlockWrapper.create({ tagName: 'div', attributes: { class: 'cm-live-code-block cm-live-code-block-nowrap' } })
 
+// The margin above a block that starts right under another one, with no
+// blank line between them, is padding on the block's first line
+// (cm-live-gap-top). A block whose first line draws something (the frame and
+// ground of a code block, the bar of a quote or a callout, the rule of an hr)
+// takes it on an element of its own around its lines instead, outside what
+// it draws: as padding of that first line it showed inside the frame of a
+// code block, under its badge (discussion #1873), ran a quote's bar up into
+// it, put a rule off the middle of its line, and lost to the own padding of
+// a bare code block or a callout, which then touched the text above. A block
+// wrapper, not a margin: CodeMirror measures a wrapper's padding into the
+// height of its first line, it does not measure margins. Ranked above the
+// code block's wrapper, which with "Code block word wrap" off draws the
+// frame itself, so that this one goes around it.
+const blockGapWrappers = new Map()
+function blockGapWrapper(kindAbove, kind) {
+  const key = kindAbove + ' ' + kind
+  let wrapper = blockGapWrappers.get(key)
+  if (!wrapper) {
+    wrapper = BlockWrapper.create({
+      tagName: 'div',
+      rank: 60,
+      attributes: { class: 'cm-live-block-gap cm-live-gap-a-' + kindAbove + ' cm-live-gap-b-' + kind }
+    })
+    blockGapWrappers.set(key, wrapper)
+  }
+  return wrapper
+}
+
 // Bringing the caret into view in the block and redrawing the selection when
 // it scrolls are in sideways-scroll.js, shared with the rows of a table.
 
@@ -1261,8 +1289,11 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
   const tree = syntaxTree(state)
   const decorations = []
   // The lines of each fenced code block, wrapped in one element
-  // (codeBlockWrapper)
+  // (codeBlockWrapper), and the block wrappers that hold the margin above a
+  // block drawing on its first line (blockGapWrapper)
   const codeBlocks = []
+  // The first line of each fenced code block drawn in a frame
+  const framedCodeLines = new Set()
   const indentedListLines = new Set()
 
   // Nothing is revealed while the editor is not the one being typed in
@@ -1548,6 +1579,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     const wrapChoice = codeWrapChoice(state, node.from)
     const blockWrapper = wrapChoice === null ? codeBlockWrapper : (wrapChoice ? codeBlockWrapperWrap : codeBlockWrapperNoWrap)
     codeBlocks.push(blockWrapper.range(firstLine.from, lastLine.to))
+    framedCodeLines.add(firstLine.number)
     decorations.push(Decoration.widget({
       widget: new CodeActionsWidget(numbered, collapsible, collapsed, codeLines, isCodeWrapOn(state, node.from), !!language),
       side: 1
@@ -1906,6 +1938,13 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     return null
   }
   const sameBlock = (a, b) => a.from === b.from && a.to === b.to
+  // A block whose first line draws something: its margin goes on a wrapper
+  // around it (blockGapWrapper). An indented code block, or a fence not
+  // drawn as a frame, draws nothing and keeps the padding.
+  function drawsOnFirstLine(info, number) {
+    if (info.kind === 'code') return framedCodeLines.has(number)
+    return info.kind === 'quote' || info.kind === 'callout' || info.kind === 'hr'
+  }
   function decorateSpacing(from, to) {
     const last = doc.lineAt(to).number
     for (let number = doc.lineAt(from).number; number <= last; number++) {
@@ -1926,7 +1965,13 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         }
       } else {
         if (previous && previous.kind !== 'blank' && !sameBlock(previous, info)) {
-          classes.push('cm-live-gap-top', 'cm-live-gap-a-' + previous.kind, 'cm-live-gap-b-' + info.kind)
+          if (drawsOnFirstLine(info, number)) {
+            const line = doc.line(number)
+            const lastLine = doc.lineAt(Math.max(line.from, info.to))
+            codeBlocks.push(blockGapWrapper(previous.kind, info.kind).range(line.from, lastLine.to))
+          } else {
+            classes.push('cm-live-gap-top', 'cm-live-gap-a-' + previous.kind, 'cm-live-gap-b-' + info.kind)
+          }
         }
         // Typed right above a table, the text goes behind an empty line that
         // keeps it apart from the table (tableNeighbourInsert), and the
@@ -5957,17 +6002,52 @@ function caretRowRect(view, pos, side) {
   return null
 }
 
+// The line of text at a probe's height (y, on the screen), and the height to
+// probe it at, or null. The margin above a block right under another
+// (blockGapWrapper) is padding of an element around it, which the editor
+// keeps as a space of its own at the top of the block's first line, making
+// that line a composite block: a probe in that space is over no text and
+// steps past it the way the caret goes. A line holding a block widget is
+// left to the editor, as before.
+function textLineAtProbe(view, y, forward, depth = 0) {
+  const line = view.lineBlockAtHeight(y - view.documentTop)
+  if (!Array.isArray(line.type)) return line.type === BlockType.Text ? { y, block: line } : null
+  if (line.type.some(part => part.type !== BlockType.Text && part.widget)) return null
+  const text = line.type.find(part => part.type === BlockType.Text)
+  if (!text) return null
+  if (y - view.documentTop >= text.top) return { y, block: text }
+  const half = view.defaultLineHeight / 2
+  if (forward) return { y: view.documentTop + text.top + Math.min(half, text.height / 2), block: text }
+  return depth < 2 ? textLineAtProbe(view, view.documentTop + line.top - half, forward, depth + 1) : null
+}
+
+// The row of a line with nothing drawn (a bare block's opening fence) that
+// opens a block under a margin of its own (blockGapWrapper): the editor's
+// motion steps from the top of that margin and goes past the line above, so
+// the line's text part stands for the row. Any other line with nothing drawn
+// is left to the editor, as before.
+function spacedLineRowRect(view, pos) {
+  const line = view.lineBlockAt(pos)
+  if (!Array.isArray(line.type) || line.type.some(part => part.type !== BlockType.Text && part.widget)) return null
+  const text = line.type.find(part => part.type === BlockType.Text)
+  if (!text) return null
+  const caret = view.coordsAtPos(pos)
+  const left = caret ? caret.left : view.contentDOM.getBoundingClientRect().left
+  return { left, top: view.documentTop + text.top, bottom: view.documentTop + text.bottom }
+}
+
 function verticalTargetOverHiddenStart(view, range, forward) {
   const moved = view.moveVertically(range, forward)
-  const start = caretRowRect(view, range.head, range.assoc || (forward ? 1 : -1))
+  const start = caretRowRect(view, range.head, range.assoc || (forward ? 1 : -1)) || spacedLineRowRect(view, range.head)
   if (!start) return null
   const contentRect = view.contentDOM.getBoundingClientRect()
   const goal = moved.goalColumn != null ? moved.goalColumn : start.left - contentRect.left
   const half = view.defaultLineHeight / 2
-  const y = forward ? start.bottom + half : start.top - half
+  const probe = textLineAtProbe(view, forward ? start.bottom + half : start.top - half, forward)
+  if (!probe) return null
+  const { y, block } = probe
   if (y < contentRect.top || y > contentRect.bottom) return null
-  const block = view.lineBlockAtHeight(y - view.documentTop)
-  if (block.type !== BlockType.Text || (moved.head >= block.from && moved.head <= block.to)) return null
+  if (moved.head >= block.from && moved.head <= block.to) return null
   // Only the case the editor gets wrong: an edge it could not measure, or
   // measured as a flat line on the baseline (a closing fence, hidden at a
   // size of nothing, is all its line holds: Firefox stepped over it)

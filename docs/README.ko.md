@@ -1411,11 +1411,12 @@ ZIP에는 기본 300개 노트를 포함할 수 있습니다(이미지·PDF 제�
   - 노트 간 링크: `[[Note title]]`를 제목으로 연결하고 내부 링크·백링크·그래프에 반영
   - 이미지: `![[image.png]]`, `![[image.png|caption]]`, `![caption](image.png)`를 첨부하고 원래 위치에 표시. 노트 옆·하위 폴더·`attachments` 등 저장 위치 무관
   - PDF: `![[file.pdf]]`, `[[file.pdf]]`, 마크다운 링크로 참조하면 해당 노트에 첨부하고 링크를 변경합니다. 노트 옆이나 `attachments` 폴더의 나머지 PDF는 파일명 제목의 새 노트를 보관함의 대응 폴더에 생성하고 첨부합니다.
+  - 노트 임베드: `![[Other note]]`, `![[Other note#제목]]`, `![[Other note#^block-id]]`는 다른 노트, 그 섹션 또는 블록(그 노트에서 ` ^block-id`가 붙은 블록)을 읽기 전용으로, 항상 최신 상태로 보여 줍니다.
 
 **가져오지 않는 항목**
 
   - 별칭·제목 링크(`[[Note|alias]]`, `[[Note#Heading]]`)는 텍스트에 남지만 연결되지 않음
-  - 노트 임베드(`![[Other note]]`)와 플러그인 콘텐츠: Dataview 쿼리, `.canvas`, Obsidian Excalidraw 그림
+  - 플러그인 콘텐츠: Dataview 쿼리, `.canvas`, Obsidian Excalidraw 그림
   - 본문 중간 태그는 일반 텍스트 유지
   - 노트 옆 오디오·동영상·Office 문서 등은 무시. 가져온 뒤 직접 첨부
 
