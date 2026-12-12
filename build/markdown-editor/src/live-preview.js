@@ -15,7 +15,7 @@
 // (renderedBlocksField below), nothing of js/markdown-parser.js is redone here.
 import { redo, undo } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
-import { LETTERED_MARKER_SOURCE, listItemOfLine } from './lettered-list.js'
+import { LETTERED_MARKER_SOURCE, formatListMarker, listItemOfLine } from './lettered-list.js'
 import { EditorSelection, EditorState, Prec, countColumn, findClusterBreak, findColumn, RangeSet, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { BlockType, BlockWrapper, Decoration, EditorView, ViewPlugin, WidgetType, keymap } from '@codemirror/view'
 
@@ -1981,7 +1981,14 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         }
         if (info.kind === 'list') {
           classes.push('cm-live-list')
-          if (info.task) classes.push('cm-live-list-task')
+          // A line with a continuation line under it: the two are one item
+          // of the preview, a line break apart, with no space between them;
+          // a continuation of a task has the task's line height (#1877)
+          const continuation = /^[ \t]/.test(doc.line(number).text) ? listContinuation(state, doc.line(number)) : null
+          if (info.task || (continuation && continuation.task)) classes.push('cm-live-list-task')
+          if (number < doc.lines && /^[ \t]/.test(doc.line(number + 1).text) && listContinuation(state, doc.line(number + 1))) {
+            classes.push('cm-live-list-joined')
+          }
           const next = number < doc.lines ? spacingKindOf(number + 1) : null
           if (!next || !sameBlock(next, info)) classes.push('cm-live-list-last')
         } else if (info.kind === 'callout') {
@@ -1991,6 +1998,22 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       }
       if (classes.length) decorations.push(spacingLineDecoration(classes.join(' ')).range(doc.line(number).from))
     }
+  }
+
+  // A continuation line of a list item (#1877) stands on the item's text
+  // column, set in as the item's first line is (.cm-live-li), its source
+  // spaces taking no room; in Rich text the caret crosses them in one step
+  function decorateListContinuation(line) {
+    if (!/^[ \t]/.test(line.text)) return
+    const continuation = listContinuation(state, line)
+    if (!continuation) return
+    decorations.push(Decoration.line({
+      attributes: continuation.depth
+        ? { class: 'cm-live-li cm-live-li-cont', style: '--cm-live-list-depth:' + continuation.depth }
+        : { class: 'cm-live-li cm-live-li-cont' }
+    }).range(line.from))
+    decorations.push(listIndentDecoration.range(line.from, continuation.textFrom))
+    if (!revealSyntax) neverShown.push(squeezedMarker.range(line.from, continuation.textFrom))
   }
 
   for (const visible of view.visibleRanges) {
@@ -2209,6 +2232,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           decorateBareUrls(line)
           decorateNoteReferences(line, true)
         } else {
+          decorateListContinuation(line)
           decorateAlignment(line)
           decorateMedia(line)
           decorateMath(line)
@@ -4631,8 +4655,15 @@ function leaveEmptyItemOnEnter(view) {
   // Out of a quote, an empty line stays between it and what is typed next:
   // a line of text right under a quote is read as one more line of the quote
   const quote = name === 'QuoteMark'
+  const changes = [{ from: line.from, to: line.to, insert: quote ? '\n' : '' }]
+  // The items after it move back one number or letter, as the editor's own
+  // Enter does in a numbered list (#1875)
+  if (!quote) {
+    const info = listItemOfLine(state, line)
+    if (info && info.type !== 'bullet' && info.node) shiftFollowingItems(state, info.node, info.value, -1, changes)
+  }
   view.dispatch({
-    changes: { from: line.from, to: line.to, insert: quote ? '\n' : '' },
+    changes,
     selection: { anchor: line.from + (quote ? 1 : 0) },
     userEvent: 'delete',
     scrollIntoView: true
@@ -6176,6 +6207,239 @@ export function swallowShiftTabInText(view) {
 
 // Where the text of a line starts, past the bullet, number, task box, "#" or
 // ">" that rich text never shows
+// --- #1877 Continuation lines of a list item (start) ---
+// A line with no marker, right under a list item (no blank line between) and
+// set in further than the item's marker, is more text of that item on a line
+// of its own: the preview's parsers draw it there (_mdAppendListContinuation()
+// of js/markdown-parser.js, markdownAppendListContinuation() of
+// markdown_parser.php), and the editor lays it out on the item's text column.
+// A line typed at the margin under an item ends the list for the preview, and
+// with a lettered list the items after it were read as text (#1877): Backspace
+// on an empty item now makes its line such a continuation, Shift+Enter opens
+// one, Enter on one starts the next item.
+const LIST_NODE_NAMES = ['BulletList', 'OrderedList', 'LetteredList']
+const LIST_MARKER_START_REGEX = new RegExp('^([ \\t]*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')(?=[ \\t]|$)')
+const EMPTY_LIST_ITEM_REGEX = new RegExp('^([ \\t]*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]*$')
+const NOT_LIST_TEXT_NODES = ['FencedCode', 'CodeBlock', 'HTMLBlock', 'Table', 'CommentBlock']
+
+function isListMarkerLine(state, line) {
+  const marker = LIST_MARKER_START_REGEX.exec(line.text)
+  return !!marker && syntaxTree(state).resolveInner(line.from + marker[1].length, 1).name === 'ListMark'
+}
+
+// How many lists hold the item's own list (0 for an item of a top-level list)
+function listItemDepth(item) {
+  let depth = 0
+  for (let parent = item.parent && item.parent.parent; parent; parent = parent.parent) {
+    if (LIST_NODE_NAMES.includes(parent.name)) depth++
+  }
+  return depth
+}
+
+// The whitespace a continuation line of the item starts with: up to the
+// column of the item's text (after a task's box too). Null for an item the
+// editor cannot continue that way (in a quote: its lines start with ">").
+function listItemContinuationIndent(state, item) {
+  const mark = item.getChild('ListMark')
+  if (!mark) return null
+  const markerLine = state.doc.lineAt(mark.from)
+  const lead = markerLine.text.slice(0, mark.from - markerLine.from)
+  if (/[^ \t]/.test(lead)) return null
+  const prefix = LIST_ITEM_PREFIX_REGEX.exec(markerLine.text)
+  const column = prefix ? prefix[0].length : mark.to - markerLine.from + 1
+  return lead + ' '.repeat(Math.max(1, column - lead.length))
+}
+
+// The list item a line continues, or null: { item, depth, textFrom, blank,
+// task }. A line of nothing but spaces right under an item (what Backspace on
+// an empty item leaves) counts, so the caret on it already stands on the
+// item's text column.
+function listContinuation(state, line) {
+  const indent = /^[ \t]*/.exec(line.text)[0].length
+  if (!indent || line.number === 1 || isListMarkerLine(state, line)) return null
+  const doc = state.doc
+  // Every line up to the item's first line has text and is set in: a blank
+  // line or a line at the margin ends the list for the preview
+  let found = false
+  for (let n = line.number - 1, seen = 0; n >= 1 && seen < 200; n--, seen++) {
+    const above = doc.line(n)
+    if (!above.text.trim()) return null
+    if (isListMarkerLine(state, above)) { found = true; break }
+    if (!/^[ \t]/.test(above.text)) return null
+  }
+  if (!found) return null
+  const tree = syntaxTree(state)
+  for (let node = tree.resolveInner(line.from + indent, 1); node; node = node.parent) {
+    if (NOT_LIST_TEXT_NODES.includes(node.name)) return null
+  }
+  const above = doc.line(line.number - 1)
+  let item = null
+  for (let node = tree.resolveInner(above.to, -1); node; node = node.parent) {
+    if (NOT_LIST_TEXT_NODES.includes(node.name)) return null
+    if (node.name === 'ListItem') { item = node; break }
+  }
+  // The innermost item set in less than the line: a line under a nested
+  // item, set in no further than its marker, continues the item holding it
+  while (item) {
+    const mark = item.getChild('ListMark')
+    if (mark && mark.from - doc.lineAt(mark.from).from < indent) break
+    const parent = item.parent && item.parent.parent
+    item = parent && parent.name === 'ListItem' ? parent : null
+  }
+  if (!item || listItemContinuationIndent(state, item) === null) return null
+  return {
+    item,
+    depth: listItemDepth(item),
+    textFrom: line.from + indent,
+    blank: indent === line.text.length,
+    task: !!item.getChild('Task')
+  }
+}
+
+// The list item a line opens or continues, with where its text starts
+function listItemAtLine(state, line) {
+  const continuation = listContinuation(state, line)
+  if (continuation) return { item: continuation.item, textFrom: continuation.textFrom, continuation }
+  const marker = LIST_MARKER_START_REGEX.exec(line.text)
+  if (!marker) return null
+  const mark = syntaxTree(state).resolveInner(line.from + marker[1].length, 1)
+  if (mark.name !== 'ListMark' || !mark.parent || mark.parent.name !== 'ListItem') return null
+  const prefix = LIST_ITEM_PREFIX_REGEX.exec(line.text)
+  return { item: mark.parent, textFrom: prefix ? line.from + prefix[0].length : line.to, continuation: null }
+}
+
+// The changes that move the numbers (or letters) of the items after `item`
+// by `step`, as long as they follow on from `value` (an item inserted or
+// taken out), as Enter renumbers numbered and lettered lists: a list someone
+// numbered with a gap on purpose keeps it.
+function shiftFollowingItems(state, item, value, step, changes) {
+  let expected = value + 1
+  for (let next = item.nextSibling; next; next = next.nextSibling) {
+    if (next.name !== 'ListItem') continue
+    const info = listItemOfLine(state, state.doc.lineAt(next.from))
+    if (!info || info.type === 'bullet' || info.value !== expected) return
+    const marker = info.type === 'number' ? String(info.value + step) + info.delim : formatListMarker(info.type, info.value + step, info.delim)
+    changes.push({ from: info.markFrom, to: info.markTo, insert: marker })
+    expected++
+  }
+}
+
+// Backspace on a list item: an empty item that is not the first of its list
+// becomes a line of more text of the item above it, on its text column, as
+// in the editor's own Markdown keymap; at the start of such a line, it joins
+// the line above (the next press after that). Either way no line is left at
+// the margin under the item, which ends the list for the preview.
+function backspaceInListItem(view) {
+  const { state } = view
+  if (state.readOnly) return false
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const continuation = listContinuation(state, line)
+  if (continuation) {
+    if (main.head > continuation.textFrom) return false
+    const above = state.doc.line(line.number - 1)
+    view.dispatch({
+      changes: { from: above.to, to: continuation.textFrom },
+      selection: { anchor: above.to },
+      userEvent: 'delete.backward',
+      scrollIntoView: true
+    })
+    return true
+  }
+  const empty = EMPTY_LIST_ITEM_REGEX.exec(line.text)
+  if (!empty || main.head !== line.to) return false
+  const mark = syntaxTree(state).resolveInner(line.from + empty[1].length, 1)
+  const item = mark.name === 'ListMark' ? mark.parent : null
+  if (!item || item.name !== 'ListItem') return false
+  let target = item.prevSibling
+  while (target && target.name !== 'ListItem') target = target.prevSibling
+  if (!target) {
+    const parent = item.parent && item.parent.parent
+    target = parent && parent.name === 'ListItem' ? parent : null
+  }
+  const indent = target ? listItemContinuationIndent(state, target) : null
+  if (indent === null) return false
+  const changes = [{ from: line.from, to: line.to, insert: indent }]
+  const info = listItemOfLine(state, line)
+  if (info && info.type !== 'bullet') shiftFollowingItems(state, item, info.value, -1, changes)
+  view.dispatch({
+    changes,
+    selection: { anchor: line.from + indent.length },
+    userEvent: 'delete.backward',
+    scrollIntoView: true
+  })
+  return true
+}
+
+// Enter on a continuation line starts the next item, as Enter at the end of
+// the item's first line does; on a continuation line still empty, the line
+// itself becomes that item
+function newItemFromContinuationOnEnter(view) {
+  const { state } = view
+  if (state.readOnly) return false
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const continuation = listContinuation(state, line)
+  if (!continuation || main.head < continuation.textFrom) return false
+  const mark = continuation.item.getChild('ListMark')
+  const info = mark && listItemOfLine(state, state.doc.lineAt(mark.from))
+  if (!info) return false
+  const value = info.value + 1
+  const marker = info.type === 'bullet' ? info.markerText
+    : info.type === 'number' ? String(value) + info.delim
+      : formatListMarker(info.type, value, info.delim)
+  const spacing = /[ \t]*$/.exec(state.doc.sliceString(info.markTo, info.textFrom))[0] || ' '
+  const prefix = info.indent + marker + spacing + (continuation.task ? '[ ] ' : '')
+  const changes = []
+  let caret
+  if (continuation.blank) {
+    changes.push({ from: line.from, to: line.to, insert: prefix })
+    caret = line.from + prefix.length
+  } else {
+    let from = main.head
+    while (from > continuation.textFrom && /[ \t]/.test(state.sliceDoc(from - 1, from))) from--
+    let to = main.head
+    while (to < line.to && /[ \t]/.test(state.sliceDoc(to, to + 1))) to++
+    changes.push({ from, to, insert: state.lineBreak + prefix })
+    caret = from + 1 + prefix.length
+  }
+  if (info.type !== 'bullet') shiftFollowingItems(state, continuation.item, info.value, 1, changes)
+  view.dispatch(state.update({
+    changes,
+    selection: { anchor: state.changes(changes).mapPos(caret, -1) },
+    userEvent: 'input',
+    scrollIntoView: true
+  }))
+  return true
+}
+
+// Shift+Enter in a list item: a new line of the same item, on its text
+// column, as Shift+Enter in a bulleted paragraph of a word processor
+function lineBreakInListItem(view) {
+  const { state } = view
+  if (state.readOnly) return false
+  const main = state.selection.main
+  if (!main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const at = listItemAtLine(state, line)
+  if (!at || main.head < at.textFrom) return false
+  const indent = listItemContinuationIndent(state, at.item)
+  if (indent === null) return false
+  let to = main.head
+  while (to < line.to && /[ \t]/.test(state.sliceDoc(to, to + 1))) to++
+  const insert = state.lineBreak + indent
+  view.dispatch({
+    changes: { from: main.head, to, insert },
+    selection: { anchor: main.head + insert.length },
+    userEvent: 'input',
+    scrollIntoView: true
+  })
+  return true
+}
+// --- #1877 Continuation lines of a list item (end) ---
+
 function lineTextStart(state, line) {
   const item = LIST_ITEM_PREFIX_REGEX.exec(line.text)
   if (item && syntaxTree(state).resolveInner(line.from + item[1].length, 1).name === 'ListMark') return line.from + item[0].length
@@ -6183,6 +6447,11 @@ function lineTextStart(state, line) {
   if (block) {
     const name = syntaxTree(state).resolveInner(line.from + /^ */.exec(line.text)[0].length, 1).name
     if (name === 'HeaderMark' || name === 'QuoteMark') return line.from + block[0].length
+  }
+  // (the spaces a continuation line of a list item starts with, #1877)
+  if (/^[ \t]/.test(line.text)) {
+    const continuation = listContinuation(state, line)
+    if (continuation) return continuation.textFrom
   }
   return line.from
 }
@@ -6249,6 +6518,8 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Home', run: view => homeToTextStart(view, false), shift: view => homeToTextStart(view, true) },
   { key: 'Backspace', run: backspaceBeforeHiddenMarker },
   { key: 'Backspace', run: deleteTaskMarkerOnBackspace },
+  { key: 'Backspace', run: backspaceInListItem },
+  { key: 'Shift-Enter', run: lineBreakInListItem },
   { key: 'Backspace', run: guardTableOnBackspace },
   { key: 'Delete', run: guardTableOnDelete },
   { key: 'Enter', run: leaveTableOnEnter },
@@ -6278,6 +6549,7 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Enter', run: leaveEmptyItemOnEnter },
   { key: 'Enter', run: leaveMarksOnEnter },
   { key: 'Enter', run: leaveCodeBlockOnEnter },
+  { key: 'Enter', run: newItemFromContinuationOnEnter },
   { key: 'ArrowDown', run: leaveCodeBlockOnArrowDown },
   { key: 'ArrowDown', run: leaveQuoteOnArrowDown }
 ]))
@@ -6300,6 +6572,12 @@ function pastHiddenLineMarker(state, pos) {
   if (itemMarker && pos < itemLine.from + itemMarker[0].length &&
       syntaxTree(state).resolveInner(itemLine.from + itemMarker[1].length, 1).name === 'ListMark') {
     pos = itemLine.from + itemMarker[0].length
+  }
+  // In front of the spaces of a continuation line of a list item: the text
+  // would leave the item for the margin (#1877)
+  if (/^[ \t]/.test(itemLine.text)) {
+    const continuation = listContinuation(state, itemLine)
+    if (continuation && pos < continuation.textFrom) pos = continuation.textFrom
   }
   return pos
 }

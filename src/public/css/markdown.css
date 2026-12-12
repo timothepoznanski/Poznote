@@ -2810,6 +2810,12 @@ body.markdown-split-preview-left:not(.markdown-split-card-view) .noteentry.markd
     padding-bottom: 0;
 }
 
+/* A line of a list item with a continuation line under it (#1877): the two
+   are one <li> of the preview, a line break apart, with no space between */
+.markdown-codemirror-host .cm-live-preview .cm-line.cm-live-list.cm-live-list-joined {
+    padding-bottom: 0;
+}
+
 /* The text of a list item starts on one column and its marker on another,
    whatever the marker (bullet, number, letter, task box), the columns of the
    preview's lists (#1870): the text 2em from the edge of what holds the list,

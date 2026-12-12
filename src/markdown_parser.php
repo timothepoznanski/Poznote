@@ -175,6 +175,25 @@ function restoreMarkdownBackslashEscapes($html, $protectedEscapes) {
  * @return int|null Null when it is 1, or out of the range the sanitizers
  *                  accept for the start attribute
  */
+/**
+ * A continuation line of a list item (indented under it, no marker of its
+ * own) is more text of the item on a line of its own, as a line break inside
+ * a paragraph is: the editor shows it there, under the item's text (#1877; it
+ * was joined with a space before). After a nested list it simply follows the
+ * list; in a task it goes in the task's text. Same as
+ * _mdAppendListContinuation() in js/markdown-parser.js.
+ */
+function markdownAppendListContinuation(string $itemHtml, string $inlineHtml): string {
+    $open = preg_replace('/<\/li>$/', '', $itemHtml);
+    if (preg_match('/<\/(?:ul|ol)>$/', $open)) {
+        return $open . $inlineHtml . '</li>';
+    }
+    if (strpos($open, '<li class="task-list-item"') === 0 && preg_match('/<\/span>$/', $open)) {
+        return substr($open, 0, -strlen('</span>')) . '<br>' . $inlineHtml . '</span></li>';
+    }
+    return $open . '<br>' . $inlineHtml . '</li>';
+}
+
 function markdownOrderedListStart($marker) {
     $parts = explode('.', rtrim((string)$marker, '.'));
     $last = end($parts);
@@ -2256,15 +2275,14 @@ function parseMarkdown($text, array $options = []) {
                 }
                 
                 if (!$listMatch) {
-                    // Wrapped continuation line (issue #1312): a non-blank line with no
-                    // list marker, indented deeper than the list's base indent, joins the
-                    // previous item instead of ending the list.
+                    // Continuation line (issues #1312, #1877): a non-blank line with no
+                    // list marker, indented deeper than the list's base indent, is more
+                    // text of the previous item instead of ending the list
                     if ($baseIndent !== null && count($listItems) > 0 && trim($currentLine) !== '') {
                         $contIndent = strlen($currentLine) - strlen(ltrim($currentLine, " \t"));
                         if ($contIndent > $baseIndent) {
                             $lastIdx = count($listItems) - 1;
-                            $listItems[$lastIdx] = preg_replace('/<\/li>$/', '', $listItems[$lastIdx])
-                                . ' ' . $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)) . '</li>';
+                            $listItems[$lastIdx] = markdownAppendListContinuation($listItems[$lastIdx], $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)));
                             $currentIndex++;
                             continue;
                         }
@@ -2389,8 +2407,7 @@ function parseMarkdown($text, array $options = []) {
                     if (count($nestedResult['items']) === 0) {
                         // "c." deeper in a lettered list cannot start a list of
                         // its own: it is text of the item above
-                        $listItems[$lastIdx] = preg_replace('/<\/li>$/', '', $listItems[$lastIdx])
-                            . ' ' . $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)) . '</li>';
+                        $listItems[$lastIdx] = markdownAppendListContinuation($listItems[$lastIdx], $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)));
                         $currentIndex++;
                         continue;
                     }

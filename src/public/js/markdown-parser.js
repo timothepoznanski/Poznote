@@ -1059,6 +1059,20 @@ function _mdListDelim(marker) {
     return /\)$/.test(String(marker || '')) ? ')' : '.';
 }
 
+// A continuation line of a list item (indented under it, no marker of its
+// own) is more text of the item on a line of its own, as a line break inside
+// a paragraph is: the editor shows it there, under the item's text (#1877;
+// it was joined with a space before). After a nested list it simply follows
+// the list; in a task it goes in the task's text. Same in markdown_parser.php.
+function _mdAppendListContinuation(itemHtml, inlineHtml) {
+    var open = String(itemHtml).replace(/<\/li>$/, '');
+    if (/<\/(?:ul|ol)>$/.test(open)) return open + inlineHtml + '</li>';
+    if (/^<li class="task-list-item"/.test(open) && /<\/span>$/.test(open)) {
+        return open.slice(0, -'</span>'.length) + '<br>' + inlineHtml + '</span></li>';
+    }
+    return open + '<br>' + inlineHtml + '</li>';
+}
+
 /*
  * Renders one (possibly nested) markdown list starting at `startIndex`, and
  * returns { items, endIndex, start }: the <li> markup and the index of the last source
@@ -1186,15 +1200,14 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
         }
 
         if (!listMatch) {
-            // Wrapped continuation line (issue #1312): a non-blank line with no
-            // list marker, indented deeper than the list's base indent, joins the
-            // previous item instead of ending the list.
+            // Continuation line (issues #1312, #1877): a non-blank line with no
+            // list marker, indented deeper than the list's base indent, is more
+            // text of the previous item instead of ending the list
             if (baseIndent !== null && listItems.length > 0 && currentLine.trim() !== '') {
                 let contIndent = currentLine.match(/^\s*/)[0].length;
                 if (contIndent > baseIndent) {
                     let lastIdx = listItems.length - 1;
-                    listItems[lastIdx] = listItems[lastIdx].replace(/<\/li>$/, '') +
-                        ' ' + ctx.renderInline(currentLine.trim()) + '</li>';
+                    listItems[lastIdx] = _mdAppendListContinuation(listItems[lastIdx], ctx.renderInline(currentLine.trim()));
                     currentIndex++;
                     continue;
                 }
@@ -1320,8 +1333,7 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
             if (nestedResult.items.length === 0) {
                 // "c." deeper in a lettered list cannot start a list of its
                 // own: it is text of the item above
-                listItems[lastIdx] = listItems[lastIdx].replace(/<\/li>$/, '') +
-                    ' ' + ctx.renderInline(currentLine.trim()) + '</li>';
+                listItems[lastIdx] = _mdAppendListContinuation(listItems[lastIdx], ctx.renderInline(currentLine.trim()));
                 currentIndex++;
                 continue;
             }
