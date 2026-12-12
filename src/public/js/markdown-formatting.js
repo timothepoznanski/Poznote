@@ -491,12 +491,41 @@
         var blockEnd = blockStart + oldBlockLines.join('\n').length;
 
         var modified = false;
+        var isLetteredType = listType === 'alpha' || listType === 'roman';
+
+        // The lettered and roman items of the lines ("b." "iv)"), read from the
+        // editor's grammar so "M. Dupont" keeps its "M.": a line's entry holds
+        // its type and how far its marker and spaces run from the line start
+        var codeApi = getMarkdownCodeMirrorApi();
+        var letteredItems = {};
+        if (codeApi && typeof codeApi.getListItemAt === 'function'
+            && typeof codeApi.isCodeMirrorEditor === 'function' && codeApi.isCodeMirrorEditor(editor)) {
+            var scanStart = blockStart;
+            for (var li = startLine; li <= endLine; li++) {
+                var found = codeApi.getListItemAt(editor, scanStart);
+                if (found && /alpha|roman/.test(found.type)) letteredItems[li] = found;
+                scanStart += lines[li].length + 1;
+            }
+        }
+        // A line's text without any list marker or heading level, so line
+        // types convert instead of nesting
+        var stripLineMarkers = function (idx) {
+            var item = letteredItems[idx];
+            var text = item ? lines[idx].slice(item.prefixLength) : lines[idx].trimStart();
+            return text
+                .replace(/^#{1,6}\s+/, '')
+                .replace(/^[-*+]\s+\[[ xX]\]\s*/, '')
+                .replace(/^\[[ xX]\]\s+/, '')
+                .replace(/^[-*+]\s+/, '')
+                .replace(/^\d+(?:\.\d+)*[.)]\s+/, '');
+        };
 
         // Caret on an empty line (the mobile editor bar, where the buttons
         // show with no selection): start that list item there
         if (startLine === endLine && lines[startLine].trim() === '' && listType !== 'task-remove') {
             var emptyIndent = lines[startLine];
             var itemMarker = listType === 'task' ? '- [ ] ' : '- ';
+            if (isLetteredType) itemMarker = listType === 'alpha' ? 'a. ' : 'i. ';
             if (listType === 'ol') {
                 // Carry on the numbered list right above, 1. otherwise
                 var previous = startLine > 0 ? lines[startLine - 1].match(/^(\s*)(\d+)\.\s/) : null;
@@ -542,13 +571,63 @@
                     var indent = lines[idx].match(/^[\s]*/)[0];
                     // (a heading turned into a task is no longer a heading:
                     // "- [ ] ## Title" would show its hashes)
-                    var rest = lines[idx].trimStart()
-                        .replace(/^#{1,6}\s+/, '')
-                        .replace(/^[-*+]\s+/, '')
-                        .replace(/^\d+(?:\.\d+)*\.\s+/, '');
-                    lines[idx] = indent + '- [ ] ' + rest;
+                    lines[idx] = indent + '- [ ] ' + stripLineMarkers(idx);
                     modified = true;
                 });
+            }
+        } else if (isLetteredType) {
+            // "a. b. c." or "i. ii. iii.": already all of that kind, the markers
+            // go; otherwise every line takes one, counted per indentation, with
+            // the punctuation of a list already there ("a)" after "1)")
+            var wanted = listType === 'alpha' ? /alpha$/ : /roman$/;
+            var letteredLines = [];
+            var allOfKind = true;
+            for (var i = startLine; i <= endLine; i++) {
+                if (lines[i].trim() === '') continue;
+                letteredLines.push(i);
+                if (!letteredItems[i] || !wanted.test(letteredItems[i].type)) allOfKind = false;
+            }
+            if (letteredLines.length && allOfKind) {
+                letteredLines.forEach(function (idx) {
+                    var indent = lines[idx].match(/^[\s]*/)[0];
+                    lines[idx] = indent + lines[idx].slice(letteredItems[idx].prefixLength);
+                });
+                modified = true;
+            } else {
+                var delim = '.';
+                for (var d = 0; d < letteredLines.length; d++) {
+                    var idxD = letteredLines[d];
+                    var markerMatch = letteredItems[idxD]
+                        ? /([.)])$/.exec(letteredItems[idxD].marker)
+                        : /^\s*\d+(?:\.\d+)*([.)])\s/.exec(lines[idxD]);
+                    if (markerMatch) { delim = markerMatch[1]; break; }
+                }
+                var toRoman = function (value) {
+                    var table = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'],
+                        [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+                    var out = '';
+                    table.forEach(function (row) {
+                        while (value >= row[0]) { out += row[1]; value -= row[0]; }
+                    });
+                    return out;
+                };
+                // A lettered list stops at z, as Enter does in the editor
+                var markerFor = function (value) {
+                    return (listType === 'alpha'
+                        ? String.fromCharCode(96 + Math.min(value, 26))
+                        : toRoman(value)) + delim + ' ';
+                };
+                var counters = [];
+                letteredLines.forEach(function (idx) {
+                    var indent = lines[idx].match(/^[\s]*/)[0];
+                    // A shallower line ends the deeper lists under it
+                    counters = counters.filter(function (c) { return c.indent.length <= indent.length; });
+                    var counter = counters.find(function (c) { return c.indent === indent; });
+                    if (!counter) { counter = { indent: indent, value: 0 }; counters.push(counter); }
+                    counter.value++;
+                    lines[idx] = indent + markerFor(counter.value) + stripLineMarkers(idx);
+                });
+                modified = letteredLines.length > 0;
             }
         } else {
             // Toggle list markers for affected lines
@@ -558,7 +637,7 @@
             for (var i = startLine; i <= endLine; i++) {
                 if (lines[i].trim() === '') continue; // Skip empty lines
 
-                if (listPattern.test(lines[i])) {
+                if (listPattern.test(lines[i]) && !letteredItems[i]) {
                     // Remove list marker
                     lines[i] = lines[i].replace(listPattern, '');
                     modified = true;
@@ -569,12 +648,7 @@
                         listMarker = (i - startLine + 1) + '. ';
                     }
                     // Strip any other list marker first so line types convert instead of nesting
-                    var rest = lines[i].trimStart()
-                        .replace(/^#{1,6}\s+/, '')
-                        .replace(/^[-*+]\s+\[[ xX]\]\s*/, '')
-                        .replace(/^[-*+]\s+/, '')
-                        .replace(/^\d+(?:\.\d+)*\.\s+/, '');
-                    lines[i] = indent + listMarker + rest;
+                    lines[i] = indent + listMarker + stripLineMarkers(i);
                     modified = true;
                 }
             }

@@ -2656,6 +2656,8 @@
             submenu: [
                 { id: 'bullets', icon: 'lucide-list-ul', label: t('slash_menu.bullet_list', null, 'Bullet list'), action: () => applyList('ul') },
                 { id: 'numbers', icon: 'lucide-list-ol', label: t('slash_menu.numbered_list', null, 'Numbered list'), action: () => applyList('ol') },
+                { id: 'lettered-list', icon: 'lucide-list-lettered', label: t('slash_menu.lettered_list', null, 'Lettered list'), action: () => applyList('alpha') },
+                { id: 'roman-list', icon: 'lucide-list-roman', label: t('slash_menu.roman_list', null, 'Roman numeral list'), action: () => applyList('roman') },
                 { id: 'checklist', icon: 'lucide-list-check', label: t('slash_menu.checklist', null, 'Checklist'), action: () => applyList('task') },
                 { id: 'task-remove', icon: 'lucide-minus-square', label: t('editor.toolbar.remove_checklist', null, 'Remove checkboxes'), action: () => applyList('task-remove') }
             ]
