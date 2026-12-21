@@ -60,6 +60,7 @@ Een hostingbedrijf kan Poznote voor je draaien.<br>
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Draaien op PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Draaien op Caliber Node" height="44"></a>
   <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="../images/deploy-on-werkstatt.svg" alt="Implementeren op Werkstatt" height="44"></a>
+  <a href="https://weeny.cloud/deploy/poznote"><img src="../images/deploy-on-weeny-cloud.svg" alt="Implementeren op Weeny Cloud" height="44"></a>
 </p>
 
 ### Zij schrijven over Poznote
@@ -265,6 +266,7 @@ Geen zin om een server te beheren? Een hostingbedrijf kan Poznote voor je draaie
   <a href="https://www.pikapods.com/pods?run=poznote"><img src="https://www.pikapods.com/static/run-button.svg" alt="Draaien op PikaPods" height="44"></a>
   <a href="https://calibernode.com/cloud-apps/poznote"><img src="../images/run-on-calibernode.svg" alt="Draaien op Caliber Node" height="44"></a>
   <a href="https://poznote.werkstatt.site/?ref=poznote"><img src="../images/deploy-on-werkstatt.svg" alt="Implementeren op Werkstatt" height="44"></a>
+  <a href="https://weeny.cloud/deploy/poznote"><img src="../images/deploy-on-weeny-cloud.svg" alt="Implementeren op Weeny Cloud" height="44"></a>
 </p>
 
 </details>
