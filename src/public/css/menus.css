@@ -23,6 +23,15 @@
     overflow: hidden;
 }
 
+/* Their max-height is set as they open (fitMenuHeight() in
+   js/toolbar-overflow.js), and so is that of the note's 3 dots menu, whose
+   rule is in css/toolbar.css */
+.toolbar-overflow-menu,
+.tasklist-actions-menu {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .dropdown-item {
     display: flex;
     align-items: center;

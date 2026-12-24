@@ -15,6 +15,7 @@
   'use strict';
 
   var EDGE_MARGIN = 16;             // px kept free on each side of the row
+  var MENU_MARGIN = 8;              // px kept free under an open menu
   var OVERFLOWED = 'is-toolbar-overflowed';
   var ITEM = 'toolbar-overflow-item';
   var t = function (key, fallback) {
@@ -262,7 +263,34 @@
     menu.style.top = rect.bottom + 4 + 'px';
     menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
     menu.style.left = 'auto';
+    fitMenuHeight(menu, rect.bottom + 4);
   };
+
+  // The menu ends MENU_MARGIN above the bottom of the screen and scrolls
+  // inside. The limit is in dvh, so it follows a rotation or the browser's
+  // address bar. A menu that has to scroll stops halfway down an entry:
+  // cut between two of them, it looked complete.
+  function fitMenuHeight(menu, top) {
+    var wasHidden = menu.hidden;
+    menu.hidden = false;
+    var style = getComputedStyle(menu);
+    var taken = top + (parseFloat(style.marginTop) || 0) + MENU_MARGIN;
+    var borders = 0;
+    if (style.boxSizing !== 'border-box') {
+      borders = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+    }
+    var limit = 'calc(100dvh - ' + Math.ceil(taken + borders) + 'px)';
+    menu.style.maxHeight = limit;
+    if (menu.scrollHeight > menu.clientHeight + 1) {
+      var cut = 0;
+      Array.prototype.forEach.call(menu.querySelectorAll('.dropdown-item'), function (item) {
+        var middle = item.offsetTop + item.offsetHeight / 2;
+        if (item.offsetHeight && middle <= menu.clientHeight) cut = Math.max(cut, middle);
+      });
+      if (cut) menu.style.maxHeight = 'min(' + limit + ', ' + Math.round(cut) + 'px)';
+    }
+    menu.hidden = wasHidden;
+  }
 
   // Where a popup of this toolbar button opens: under the button, or under
   // the menu button that lists it while it is out of the row

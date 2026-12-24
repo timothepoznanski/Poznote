@@ -540,6 +540,7 @@ window.insertTable = insertTable;
     menu.style.top = '';
     menu.style.right = '';
     menu.style.left = '';
+    menu.style.maxHeight = '';
     const toggleBtn = toolbar.querySelector('.mobile-more-btn');
     if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
   }
@@ -550,17 +551,14 @@ window.insertTable = insertTable;
 
     // Use position: fixed to escape overflow clipping ancestors, including the single-line mobile toolbar.
     const anchor = toolbar.querySelector('.toolbar-menu-anchor');
-    if (anchor) {
-      const rect = anchor.getBoundingClientRect();
-      menu.style.position = 'fixed';
-      menu.style.top = rect.bottom + 4 + 'px';
-      menu.style.right = (window.innerWidth - rect.right) + 'px';
-      menu.style.left = 'auto';
+    if (anchor && typeof window.positionToolbarDropdown === 'function') {
+      window.positionToolbarDropdown(menu, anchor);
     } else {
       menu.style.position = '';
       menu.style.top = '';
       menu.style.right = '';
       menu.style.left = '';
+      menu.style.maxHeight = '';
     }
 
     menu.hidden = false;
