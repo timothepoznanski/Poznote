@@ -230,6 +230,11 @@
         // and let html { background-color: var(--pz-bg) } take over.
         root.style.removeProperty('background-color');
 
+        // The browser's own bar on a phone follows the theme too.
+        if (typeof window.__poznoteApplyThemeColor === 'function') {
+            window.__poznoteApplyThemeColor(selectedTheme);
+        }
+
         // Manage body class for compatibility
         if (document.body) {
             if (effectiveTheme === 'dark') {

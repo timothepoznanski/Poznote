@@ -178,6 +178,74 @@ function renderMarkdownPlainCodeBlockContent($code) {
     }, $html);
 }
 
+/**
+ * The parser sets images, links and HTML tags aside as placeholders
+ * ("\x00PIMG0\x00"...) and puts the HTML back at the end, several passes deep
+ * so that an image inside a link's text comes back too. A placeholder that
+ * ended up inside an attribute value of another protected element (a link
+ * title "![x](y)", a <video class="..."> holding an image) would come back
+ * as a tag whose quotes close that attribute: the image address then becomes
+ * attributes of the outer tag, event handlers included (GHSA-x48q-93v5-66f2).
+ *
+ * Inside every tag of $html, each placeholder in a quoted value becomes the
+ * escaped text $resolve returns for it (the Markdown it stood for, which holds
+ * no quote once escaped), and one outside a quoted value is dropped.
+ * Placeholders in the content between tags are left for the restore step.
+ * Same rules as _mdNeutralizeTagPlaceholders() in js/markdown-parser.js.
+ */
+function markdownNeutralizeTagPlaceholders(string $html, callable $resolve): string {
+    if (strpos($html, "\x00") === false) {
+        return $html;
+    }
+    $resolveValue = function (string $value) use ($resolve): string {
+        for ($pass = 0; $pass < 8 && strpos($value, "\x00") !== false; $pass++) {
+            $value = (string)preg_replace_callback('/\x00[A-Z]+\d+\x00/', function ($match) use ($resolve) {
+                return (string)$resolve($match[0]);
+            }, $value);
+        }
+        return str_replace("\x00", '', $value);
+    };
+    $out = '';
+    $inTag = false;
+    $quote = '';
+    $length = strlen($html);
+    $i = 0;
+    while ($i < $length) {
+        $ch = $html[$i];
+        if ($ch === "\x00") {
+            if (preg_match('/\G\x00[A-Z]+\d+\x00/', $html, $match, 0, $i)) {
+                if (!$inTag) {
+                    $out .= $match[0];
+                } elseif ($quote !== '') {
+                    $out .= $resolveValue($match[0]);
+                }
+                $i += strlen($match[0]);
+                continue;
+            }
+            if ($inTag) {
+                $i++;
+                continue;
+            }
+        }
+        if (!$inTag) {
+            if ($ch === '<' && $i + 1 < $length && preg_match('/[A-Za-z\/!?]/', $html[$i + 1])) {
+                $inTag = true;
+            }
+        } elseif ($quote !== '') {
+            if ($ch === $quote) {
+                $quote = '';
+            }
+        } elseif ($ch === '"' || $ch === "'") {
+            $quote = $ch;
+        } elseif ($ch === '>') {
+            $inTag = false;
+        }
+        $out .= $ch;
+        $i++;
+    }
+    return $out;
+}
+
 function protectMarkdownBackslashEscapes($text, &$protectedEscapes, &$escapeIndex) {
     $escapableChars = "!\"#\$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
     $charClass = '[' . preg_quote($escapableChars, '/') . ']';
@@ -257,7 +325,17 @@ function markdownOrderedListStart($marker) {
  * - like numbers, only the first marker counts, the next ones follow it.
  */
 const MARKDOWN_LIST_ITEM_PATTERN = '/^(\s*)([\*\-\+]|\d+(?:\.\d+)*\.|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])\s+(.+)$/';
+// The same with nothing after the marker: an item still empty (#1903). It is
+// text right under a line of text ("-" ends no paragraph, as in CommonMark),
+// an item anywhere else.
+const MARKDOWN_EMPTY_LIST_ITEM_PATTERN = '/^(\s*)([\*\-\+]|\d+(?:\.\d+)*\.|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])\s*$/';
+// Stands for the text of an empty item, one line high (css/markdown.css)
+const MARKDOWN_EMPTY_LIST_ITEM_HTML = '<span class="md-empty-item"></span>';
 const MARKDOWN_LETTERED_LIST_START_PATTERN = '/^\s*[aAiI][.)]\s+\S/';
+// A line of ordinary text, as opposed to a table, a quote, code, a tag or what
+// an earlier step already took out (\x00...)
+const MARKDOWN_LIST_PARAGRAPH_PATTERN = '/^ *(?!(?:[*_-] *){3,}$)(?:[^\s|>&<#`~$\x00]|\x00(?:CODE\d|PLNK|PSPAN|PTAG|PIMG|MATHINLINE|MDESC|MDCODESPAN|URL))/';
+const MARKDOWN_EMPTY_LETTERED_LIST_START_PATTERN = '/^\s*[aAiI][.)][ \t]+$/';
 const MARKDOWN_LIST_TYPE_ATTR = ['lower-alpha' => 'a', 'upper-alpha' => 'A', 'lower-roman' => 'i', 'upper-roman' => 'I'];
 
 function markdownIsRoman(string $letters): bool {
@@ -296,18 +374,26 @@ function markdownListMarkerType(string $marker, ?string $baseType): ?string {
 }
 
 /**
- * A list item line: the matches of MARKDOWN_LIST_ITEM_PATTERN plus 'type',
- * or null. $baseType is the type of the list the line would continue (null:
+ * A list item line: the matches of MARKDOWN_LIST_ITEM_PATTERN plus 'type'
+ * (the text is '' for an empty item), or null. $baseType is the type of the list the line would continue (null:
  * the line would start a list).
  *
  * @return array<int|string, string>|null
  */
 function markdownMatchListItem(string $line, ?string $baseType): ?array {
-    if (!preg_match(MARKDOWN_LIST_ITEM_PATTERN, $line, $m)) {
+    $empty = preg_match(MARKDOWN_EMPTY_LIST_ITEM_PATTERN, $line, $m) === 1;
+    if ($empty) {
+        $m[3] = '';
+    } elseif (!preg_match(MARKDOWN_LIST_ITEM_PATTERN, $line, $m)) {
         return null;
     }
     $type = markdownListMarkerType($m[2], $baseType);
     if ($type === null) {
+        return null;
+    }
+    // A letter with nothing after it, not even a space, only continues a list
+    if ($empty && $type !== $baseType && $type !== 'bullet' && $type !== 'number'
+        && !preg_match(MARKDOWN_EMPTY_LETTERED_LIST_START_PATTERN, $line)) {
         return null;
     }
     $m['type'] = $type;
@@ -1256,6 +1342,9 @@ function buildMarkdownImageTag($alt, $url, $title = '', $attrBlock = '') {
  */
 function parseMarkdown($text, array $options = []) {
     if (!$text) return '';
+    // The parser's placeholders are made of NUL bytes ("\x00PIMG0\x00"): one
+    // typed in the note itself must not stand for a protected element.
+    $text = str_replace("\x00", '', (string)$text);
     $attachmentCards = array_key_exists('attachment_cards', $options) ? (bool)$options['attachment_cards'] : null;
     
     // STEP 1: Extract and protect code blocks from HTML escaping
@@ -1663,6 +1752,24 @@ function parseMarkdown($text, array $options = []) {
         return $placeholder;
     }, $text);
     
+    // No placeholder may come back inside an attribute of a protected
+    // element: it stands for its escaped Markdown there instead
+    // (markdownNeutralizeTagPlaceholders(), GHSA-x48q-93v5-66f2).
+    $resolveAttributePlaceholder = function (string $placeholder) use (&$placeholderSources, &$protectedEscapes): string {
+        if (preg_match('/^\x00MDESC(\d+)\x00$/', $placeholder, $escapeMatch)) {
+            return $protectedEscapes[(int)$escapeMatch[1]] ?? '';
+        }
+        if (array_key_exists($placeholder, $placeholderSources)) {
+            return htmlspecialchars((string)$placeholderSources[$placeholder], ENT_QUOTES, 'UTF-8');
+        }
+        return '';
+    };
+    foreach ($protectedElements as $elementIndex => $elementHtml) {
+        if (is_string($elementHtml)) {
+            $protectedElements[$elementIndex] = markdownNeutralizeTagPlaceholders($elementHtml, $resolveAttributePlaceholder);
+        }
+    }
+
     // STEP 5: Escape HTML to prevent XSS attacks
     $html = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
     
@@ -1788,7 +1895,15 @@ function parseMarkdown($text, array $options = []) {
         $html = '';
         $stack = [];
         foreach ($listLines as $line) {
-            if (!preg_match('/^(\s*)([-*+]|(\d{1,9})[.)]|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/', $line, $m)) {
+            if (!preg_match('/^(\s*)([-*+]|(\d{1,9}(?:\.\d{1,9})*)[.)]|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])(?:\s+(?:\[([ xX])\]\s+)?(.*))?$/', $line, $m)) {
+                // Text further in than an item goes on with it, on a new line
+                $textIndent = strlen(str_replace("\t", '    ', substr($line, 0, strspn($line, " \t"))));
+                while (count($stack) > 1 && $textIndent <= $stack[count($stack) - 1]['indent']) {
+                    $html .= '</li></' . array_pop($stack)['tag'] . '>';
+                }
+                if ($stack) {
+                    $html .= '<br>' . $applyInlineStyles(trim($line));
+                }
                 continue;
             }
             $indent = strlen(str_replace("\t", '    ', $m[1]));
@@ -1796,7 +1911,7 @@ function parseMarkdown($text, array $options = []) {
                 $html .= '</li></' . array_pop($stack)['tag'] . '>';
             }
             $top = $stack ? $stack[count($stack) - 1] : null;
-            $type = $m[3] !== '' ? 'number'
+            $type = ($m[3] ?? '') !== '' ? 'number'
                 : markdownListMarkerType($m[2], ($top && $indent === $top['indent']) ? $top['type'] : null);
             if ($type === null) {
                 // "c." that cannot start a list: text of the item above
@@ -1807,6 +1922,7 @@ function parseMarkdown($text, array $options = []) {
             }
             $tag = $type === 'bullet' ? 'ul' : 'ol';
             $task = isset($m[4]) && $m[4] !== '';
+            $content = $m[5] ?? '';
             if ($top && $indent === $top['indent'] && $type !== $top['type']) {
                 $html .= '</li></' . array_pop($stack)['tag'] . '>';
                 $top = $stack ? $stack[count($stack) - 1] : null;
@@ -1822,9 +1938,9 @@ function parseMarkdown($text, array $options = []) {
                 $stack[] = ['indent' => $indent, 'tag' => $tag, 'type' => $type];
             }
             if ($task) {
-                $html .= '<li class="task-list-item"><input type="checkbox" class="markdown-task-checkbox" disabled' . (strtolower($m[4]) === 'x' ? ' checked' : '') . '> <span class="task-text">' . $applyInlineStyles($m[5]) . '</span>';
+                $html .= '<li class="task-list-item"><input type="checkbox" class="markdown-task-checkbox" disabled' . (strtolower($m[4]) === 'x' ? ' checked' : '') . '> <span class="task-text">' . $applyInlineStyles($content) . '</span>';
             } else {
-                $html .= '<li>' . $applyInlineStyles($m[5]);
+                $html .= '<li>' . (trim($content) === '' ? MARKDOWN_EMPTY_LIST_ITEM_HTML : $applyInlineStyles($content));
             }
         }
         while ($stack) {
@@ -1864,11 +1980,16 @@ function parseMarkdown($text, array $options = []) {
                 $flushRun();
                 $htmlParts[] = '<blockquote>' . $renderQuoteLines($nested) . '</blockquote>';
                 $skipBlankAfterBlock = true;
-            } elseif (preg_match('/^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/', $ql) || preg_match(MARKDOWN_LETTERED_LIST_START_PATTERN, $ql)) {
+            } elseif (preg_match('/^\s*(?:[-*+]|\d{1,9}(?:\.\d{1,9})*[.)])\s+\S/', $ql) || preg_match(MARKDOWN_LETTERED_LIST_START_PATTERN, $ql)
+                || ((preg_match('/^\s*(?:[-*+]|\d{1,9}(?:\.\d{1,9})*[.)])\s*$/', $ql) || preg_match(MARKDOWN_EMPTY_LETTERED_LIST_START_PATTERN, $ql)) && (count($textRun) === 0 || trim($textRun[count($textRun) - 1]) === ''))) {
+                // (an empty item starts one too, but not right under text.)
                 // A lettered or roman item starts a run at a, A, i or I only,
                 // and continues one at any letter
                 $items = [];
-                while ($qi < $count && preg_match('/^\s*(?:[-*+]|\d{1,9}[.)]|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])\s+\S/', $quoteLines[$qi])) {
+                $listIndent = strlen(str_replace("\t", '    ', substr($ql, 0, strspn($ql, " \t"))));
+                $continuesItem = fn(string $l): bool => preg_match('/^\s+(?!&gt;|>)\S/', $l) === 1
+                    && strlen(str_replace("\t", '    ', substr($l, 0, strspn($l, " \t")))) > $listIndent;
+                while ($qi < $count && ($continuesItem($quoteLines[$qi]) || preg_match('/^\s*(?:[-*+]|\d{1,9}(?:\.\d{1,9})*[.)]|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)])(?:\s+\S|\s*$)/', $quoteLines[$qi]))) {
                     $items[] = $quoteLines[$qi];
                     $qi++;
                 }
@@ -1932,6 +2053,7 @@ function parseMarkdown($text, array $options = []) {
     // Widths read on the line above the table being rendered
     $pendingColumnWidths = null;
     $currentParagraph = [];
+    $textUnderList = false; // no empty line since the last list ended
     $paragraphStartLine = -1;
     
     // Helper: Flush accumulated paragraph lines into a <p> tag
@@ -2062,6 +2184,7 @@ function parseMarkdown($text, array $options = []) {
         
         // Empty line - paragraph separator
         if (trim($line) === '') {
+            $textUnderList = false;
             $flushParagraph();
             // Preserve blank lines by adding a non-breaking space paragraph
             // Count consecutive blank lines to preserve multiple blank lines
@@ -2292,7 +2415,27 @@ function parseMarkdown($text, array $options = []) {
             $startNumber = null; // first number of an ordered list (#1831)
             $lastBaseNumber = null; // number of the last top-level item of an ordered list
             $baseDelim = '.'; // "." or ")" after a letter or a roman numeral
-            
+            $nestedFrom = 0; // column from which an item after a blank line is nested in the last one
+            $afterBlank = false; // the text that comes next is a paragraph of the last item
+
+            // A list set in deeper than this one, on lines the item's own lookahead
+            // did not see: it goes in the last item. False when there is none there.
+            $attachNestedList = function (bool $asTasks) use (&$listItems, &$currentIndex, &$parseNestedList): bool {
+                $nested = $parseNestedList($currentIndex, $asTasks);
+                if (count($nested['items']) === 0) {
+                    return false;
+                }
+                $ordered = !$asTasks && $nested['type'] !== 'bullet';
+                $tag = $ordered ? 'ol' : 'ul';
+                $openTag = $ordered ? markdownOrderedListOpenTag($nested['start'], $nested['type'], $nested['delim'])
+                    : ($asTasks ? '<ul class="task-list">' : '<ul>');
+                $last = count($listItems) - 1;
+                $listItems[$last] = preg_replace('/<\/li>$/', '', $listItems[$last])
+                    . $openTag . implode('', $nested['items']) . '</' . $tag . '></li>';
+                $currentIndex = $nested['endIndex'] + 1;
+                return true;
+            };
+
             while ($currentIndex < count($lines)) {
                 $currentLine = $lines[$currentIndex];
                 
@@ -2301,6 +2444,7 @@ function parseMarkdown($text, array $options = []) {
                     // Look ahead to see if list continues after blank line(s)
                     $lookAheadIndex = $currentIndex + 1;
                     $foundContinuation = false;
+                    $blankLines = 1;
                     
                     while ($lookAheadIndex < count($lines)) {
                         $lookAheadLine = $lines[$lookAheadIndex];
@@ -2308,6 +2452,7 @@ function parseMarkdown($text, array $options = []) {
                         // If we hit another blank line, keep looking
                         if (trim($lookAheadLine) === '') {
                             $lookAheadIndex++;
+                            $blankLines++;
                             continue;
                         }
                         
@@ -2341,6 +2486,14 @@ function parseMarkdown($text, array $options = []) {
                             && $lookMatches[2] === '1.' && $lastBaseNumber !== null && $lastBaseNumber >= 2) {
                             $foundContinuation = false;
                         }
+                        // Two blank lines or more, then "1.", "a." or "i.": a list
+                        // that starts again whatever comes before, how the editor
+                        // writes a list cut in two after its first item (#1903)
+                        if ($foundContinuation && !$isTaskList && $baseMarkerType !== 'bullet' && $baseIndent === 0
+                            && $blankLines >= 2 && preg_match('/^(?:1\.|[aAiI][.)])$/', $lookMatches[2])
+                            && markdownListMarkerType($lookMatches[2], null) === $baseMarkerType) {
+                            $foundContinuation = false;
+                        }
                         // Same for "a." or "i." after a blank line, below two items or more
                         if ($foundContinuation && !$isTaskList && isset(MARKDOWN_LIST_TYPE_ATTR[$baseMarkerType]) && $baseIndent === 0
                             && preg_match('/^[aAiI][.)]$/', $lookMatches[2]) && markdownListMarkerType($lookMatches[2], null) === $baseMarkerType
@@ -2353,6 +2506,19 @@ function parseMarkdown($text, array $options = []) {
                             $foundContinuation = false;
                         }
                         
+                        // An item set in under the text of the last one is nested in it,
+                        // blank line or not (it was read as code, #1903)
+                        if (!$foundContinuation && count($listItems) > 0) {
+                            $nestedMatches = markdownMatchListItem($lookAheadLine, null);
+                            $foundContinuation = $nestedMatches !== null && strlen($nestedMatches[1]) >= $nestedFrom;
+                            // Plain text there is one more paragraph of the item
+                            $lookIndent = strspn($lookAheadLine, ' ');
+                            if (!$foundContinuation && $nestedMatches === null && $lookIndent >= $nestedFrom && $lookIndent < $nestedFrom + 4
+                                && preg_match(MARKDOWN_LIST_PARAGRAPH_PATTERN, $lookAheadLine)) {
+                                $foundContinuation = $afterBlank = true;
+                            }
+                        }
+
                         break; // Stop after finding non-blank content
                     }
                     
@@ -2377,16 +2543,18 @@ function parseMarkdown($text, array $options = []) {
 
                     $matches = markdownMatchListItem($currentLine, $baseMarkerType) ?? [];
                     $listMatch = $matches ? 1 : 0;
-                    if (!$listMatch && preg_match('/^(\s*)(\d+(?:\.\d+)+\.)[ \t]*$/', $currentLine, $bareMatches)) {
-                        // A bare dotted marker like "2.1." with nothing after it is an
-                        // empty hierarchical item, not continuation text.
-                        $listMatch = 1;
-                        $matches = [$bareMatches[0], $bareMatches[1], $bareMatches[2], '', 'type' => 'number'];
-                    }
                     $marker = isset($matches[2]) ? $matches[2] : null;
                     $markerType = $matches['type'] ?? 'bullet';
                 }
                 
+                // Bullets or numbers nested under a task are a list, not more of its text
+                if (!$listMatch && $isTaskList && count($listItems) > 0) {
+                    $plainMatches = markdownMatchListItem($currentLine, null);
+                    if ($plainMatches !== null && strlen($plainMatches[1]) > $baseIndent && $attachNestedList(false)) {
+                        continue;
+                    }
+                }
+
                 if (!$listMatch) {
                     // Continuation line (issues #1312, #1877): a non-blank line with no
                     // list marker, indented deeper than the list's base indent, is more
@@ -2395,7 +2563,8 @@ function parseMarkdown($text, array $options = []) {
                         $contIndent = strlen($currentLine) - strlen(ltrim($currentLine, " \t"));
                         if ($contIndent > $baseIndent) {
                             $lastIdx = count($listItems) - 1;
-                            $listItems[$lastIdx] = markdownAppendListContinuation($listItems[$lastIdx], $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)));
+                            $listItems[$lastIdx] = markdownAppendListContinuation($listItems[$lastIdx], ($afterBlank ? '<br>' : '') . $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)));
+                            $afterBlank = false;
                             $currentIndex++;
                             continue;
                         }
@@ -2444,7 +2613,7 @@ function parseMarkdown($text, array $options = []) {
                             break;
                         }
                         
-                        $nestedItems[] = '<li>' . $applyInlineStyles($tempMatches[3]) . '</li>';
+                        $nestedItems[] = '<li>' . ($tempMatches[3] === '' ? MARKDOWN_EMPTY_LIST_ITEM_HTML : $applyInlineStyles($tempMatches[3])) . '</li>';
                         $tempIndex++;
                     }
                     
@@ -2464,13 +2633,14 @@ function parseMarkdown($text, array $options = []) {
                 }
                 
                 if ($indent === $baseIndent) {
+                    $nestedFrom = $baseIndent + ($isTaskList || preg_match('/\d\.\d/', $marker) ? 2 : (preg_match('/^[a-z]/i', $marker) ? 3 : strlen($marker) + 1));
                     // Same level item
                     if ($isTaskList) {
                         $isChecked = strtolower($matches[2]) === 'x';
                         $checkbox = '<input type="checkbox" class="markdown-task-checkbox" data-line="' . $currentIndex . '" ' . ($isChecked ? 'checked ' : '') . '>';
                         $itemHtml = '<li class="task-list-item" data-line="' . $currentIndex . '">' . $checkbox . ' <span class="task-text" data-text="' . htmlspecialchars($taskSourceText($content), ENT_QUOTES, 'UTF-8') . '">' . $applyInlineStyles($content) . '</span>';
                     } else {
-                        $itemHtml = '<li data-line="' . $currentIndex . '">' . $applyInlineStyles($content);
+                        $itemHtml = '<li data-line="' . $currentIndex . '">' . ($content === '' ? MARKDOWN_EMPTY_LIST_ITEM_HTML : $applyInlineStyles($content));
                     }
                     
                     // Check if next items are more indented (nested)
@@ -2515,22 +2685,13 @@ function parseMarkdown($text, array $options = []) {
                         break;
                     }
                     $nestedIsTask = !$isTaskList && preg_match($taskListLinePattern, $currentLine) === 1;
-                    $nestedResult = $parseNestedList($currentIndex, $isTaskList || $nestedIsTask);
-                    $lastIdx = count($listItems) - 1;
-                    if (count($nestedResult['items']) === 0) {
+                    if (!$attachNestedList($isTaskList || $nestedIsTask)) {
                         // "c." deeper in a lettered list cannot start a list of
                         // its own: it is text of the item above
+                        $lastIdx = count($listItems) - 1;
                         $listItems[$lastIdx] = markdownAppendListContinuation($listItems[$lastIdx], $applyInlineStyles(trimMarkdownTableWhitespace($currentLine)));
                         $currentIndex++;
-                        continue;
                     }
-                    $isOrderedNested = !$isTaskList && !$nestedIsTask && $nestedResult['type'] !== 'bullet';
-                    $listTag = $isOrderedNested ? 'ol' : 'ul';
-                    $listClass = ($isTaskList || $nestedIsTask) ? ' class="task-list"' : '';
-                    $openTag = $isOrderedNested ? markdownOrderedListOpenTag($nestedResult['start'], $nestedResult['type'], $nestedResult['delim']) : '<' . $listTag . $listClass . '>';
-                    $listItems[$lastIdx] = preg_replace('/<\/li>$/', '', $listItems[$lastIdx])
-                        . $openTag . implode('', $nestedResult['items']) . '</' . $listTag . '></li>';
-                    $currentIndex = $nestedResult['endIndex'] + 1;
                     continue;
                 }
                 
@@ -2552,24 +2713,33 @@ function parseMarkdown($text, array $options = []) {
             $listResult = $parseNestedList($i, true);
             $result[] = '<ul class="task-list">' . implode('', $listResult['items']) . '</ul>';
             $i = $listResult['endIndex'];
+            $textUnderList = true;
             continue;
         }
         
+        // An empty item opens a list, but not right under a line of text
+        // (right under a list, the text is what its last item left there)
+        $emptyItemStart = (empty($currentParagraph) || $textUnderList) && preg_match(MARKDOWN_EMPTY_LIST_ITEM_PATTERN, $line, $emptyItemMatches)
+            ? markdownListMarkerType($emptyItemMatches[2], null) : null;
+
         // Unordered lists
-        if (preg_match('/^\s*[\*\-\+]\s+(.+)$/', $line)) {
+        if (preg_match('/^\s*[\*\-\+]\s+(.+)$/', $line) || $emptyItemStart === 'bullet') {
             $flushParagraph();
             $listResult = $parseNestedList($i, false);
             $result[] = '<ul>' . implode('', $listResult['items']) . '</ul>';
             $i = $listResult['endIndex'];
+            $textUnderList = true;
             continue;
         }
         
         // Ordered lists
-        if (preg_match('/^\s*\d+(?:\.\d+)*\.\s+(.+)$/', $line) || preg_match(MARKDOWN_LETTERED_LIST_START_PATTERN, $line)) {
+        if (preg_match('/^\s*\d+(?:\.\d+)*\.\s+(.+)$/', $line) || preg_match(MARKDOWN_LETTERED_LIST_START_PATTERN, $line) || $emptyItemStart === 'number'
+            || ($emptyItemStart !== null && preg_match(MARKDOWN_EMPTY_LETTERED_LIST_START_PATTERN, $line))) {
             $flushParagraph();
             $listResult = $parseNestedList($i, false);
             $result[] = markdownOrderedListOpenTag($listResult['start'], $listResult['type'], $listResult['delim']) . implode('', $listResult['items']) . '</ol>';
             $i = $listResult['endIndex'];
+            $textUnderList = true;
             continue;
         }
         

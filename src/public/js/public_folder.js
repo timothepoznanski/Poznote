@@ -38,6 +38,9 @@ function applyPublicTheme(theme, save) {
     html.style.colorScheme = isDark ? 'dark' : 'light';
     html.style.backgroundColor = isDark ? background : '#ffffff';
     html.classList.toggle('theme-black', theme === 'black');
+    if (typeof window.poznoteSetPublicThemeColor === 'function') {
+        window.poznoteSetPublicThemeColor(isDark ? background : '#ffffff');
+    }
 
     if (save) {
         try {

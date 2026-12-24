@@ -13,9 +13,10 @@
 // a click on its triangle, an aligned paragraph takes its alignment. Tables and
 // Mermaid diagrams are whole blocks: the preview's own parser renders them
 // (renderedBlocksField below), nothing of js/markdown-parser.js is redone here.
-import { redo, undo } from '@codemirror/commands'
-import { syntaxTree } from '@codemirror/language'
-import { LETTERED_MARKER_SOURCE, formatListMarker, listItemOfLine } from './lettered-list.js'
+import { isolateHistory, redo, undo } from '@codemirror/commands'
+import { syntaxTree, forceParsing, syntaxTreeAvailable } from '@codemirror/language'
+import { LETTERED_MARKER_SOURCE, formatListMarker, liftEmptyItem, liftNestedLines, listItemOfLine, listItemOfNode, quotePrefix } from './lettered-list.js'
+import { listNumbersFilter } from './list-numbers.js'
 import { EditorSelection, EditorState, Prec, countColumn, findClusterBreak, findColumn, RangeSet, RangeValue, StateEffect, StateField } from '@codemirror/state'
 import { BlockType, BlockWrapper, Decoration, EditorView, ViewPlugin, WidgetType, keymap } from '@codemirror/view'
 
@@ -762,7 +763,7 @@ const SPACING_NODE_KINDS = {
   HorizontalRule: 'hr',
   Table: 'table'
 }
-const TASK_ITEM_LINE_REGEX = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/
+const TASK_ITEM_LINE_REGEX = /^\s*(?:[-*+]|\d+(?:\.\d+)*[.)])\s+\[[ xX]\]/
 const spacingLineDecorations = new Map()
 function spacingLineDecoration(classes) {
   let decoration = spacingLineDecorations.get(classes)
@@ -1437,19 +1438,15 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
 
   function decorateHeading(node, level) {
     const lastLine = doc.lineAt(node.to)
-    const setext = node.name.startsWith('Setext')
     for (let line = doc.lineAt(node.from); ; line = doc.line(line.number + 1)) {
-      // The === / --- line under a Setext heading keeps the text size
-      if (!(setext && line.number === lastLine.number && line.from > node.from)) {
-        decorations.push(HEADING_LINE_DECORATIONS[level - 1].range(line.from))
-      }
+      decorations.push(HEADING_LINE_DECORATIONS[level - 1].range(line.from))
       if (line.number >= lastLine.number) break
     }
 
     // Rich text: a heading just inserted from a menu is a line with nothing
     // to see on it, its "## " being hidden. A placeholder at the heading's
     // size says where the title goes, until the first character is typed.
-    if (!revealSyntax && !setext && !/[^#\s]/.test(doc.sliceString(node.from, node.to))) {
+    if (!revealSyntax && !/[^#\s]/.test(doc.sliceString(node.from, node.to))) {
       const fallback = 'Heading ' + level
       const label = typeof window.t === 'function' ? window.t('slash_menu.heading_' + level, null, fallback) : fallback
       decorations.push(Decoration.line({
@@ -1967,8 +1964,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     if (ranges.length !== 1 || !ranges[0].empty) return null
     const line = doc.lineAt(ranges[0].head)
     if (line.text.trim()) return null
-    const separated = !!(tableNeighbourInsert(state, line.from, 'x') || quoteNeighbourInsert(state, line.from, 'x'))
-    return { number: line.number, separated }
+    const separated = !!(tableNeighbourInsert(state, line.from, 'x') || quoteNeighbourInsert(state, line.from, 'x') || listNeighbourInsert(state, line.from, 'x'))
+    return { number: line.number, separated, tight: caretOnSecondEmptyLine(state, line.number) }
   })()
   function typedLineKind(line) {
     if (!typingLine.separated && line.number > 1) {
@@ -2011,7 +2008,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           ? typedLineKind(line)
           : { kind: 'blank', from: line.from, to: line.to }
       } else if (top) {
-        const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(top.name)
+        const heading = /^ATXHeading([1-6])$/.exec(top.name)
         let kind = heading ? 'h' + heading[1] : (SPACING_NODE_KINDS[top.name] || 'p')
         if (kind === 'quote') {
           const firstText = doc.lineAt(top.from).text.replace(/^\s*>\s?/, '')
@@ -2020,9 +2017,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         info = { kind, from: top.from, to: top.to }
         // A card, a player, an embed: a block of its own in the preview, even
         // with text on the next line (each card of a run is one)
-        if (kind === 'p' && ((attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(line.text)) ||
-            MEDIA_LINE_REGEX.test(line.text) || TASKLIST_EMBED_LINE_REGEX.test(line.text) ||
-            ATTACHMENT_CARD_LINE_REGEX.test(line.text) || isNoteEmbedLine(line.text))) {
+        if (kind === 'p' && isBlockOfItsOwnLine(line.text)) {
           info = { kind: 'card', from: line.from, to: line.to }
         }
         if (kind === 'list') info.task = TASK_ITEM_LINE_REGEX.test(line.text)
@@ -2058,7 +2053,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       const classes = []
       if (info.kind === 'blank') {
         const above = spacingNeighbour(number, -1)
-        const below = spacingNeighbour(number, 1)
+        const below = spacingNeighbour(typingLine && typingLine.tight && number === typingLine.number - 1 ? number + 1 : number, 1)
         // A second blank line in a row is an empty paragraph of the
         // preview (p.blank-line), and so is one before the first block
         // or after the last
@@ -2068,7 +2063,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           classes.push('cm-live-gap', 'cm-live-gap-a-' + above.kind, 'cm-live-gap-b-' + below.kind)
         }
       } else {
-        if (previous && previous.kind !== 'blank' && !sameBlock(previous, info)) {
+        const tight = typingLine && typingLine.tight && number === typingLine.number + 1
+        if (previous && previous.kind !== 'blank' && !sameBlock(previous, info) && !tight) {
           if (drawsOnFirstLine(info, number)) {
             const line = doc.line(number)
             const lastLine = doc.lineAt(Math.max(line.from, info.to))
@@ -2080,7 +2076,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         // Typed right above a table, the text goes behind an empty line that
         // keeps it apart from the table (tableNeighbourInsert), and the
         // table, with no class of its own, takes no margin
-        if (info.separated && number < doc.lines && spacingKindOf(number + 1).kind === 'table') {
+        if (info.separated && !typingLine.tight && number < doc.lines && spacingKindOf(number + 1).kind === 'table') {
           classes.push('cm-live-gap-below-table')
         }
         if (info.kind === 'list') {
@@ -2117,6 +2113,11 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         : { class: 'cm-live-li cm-live-li-cont' }
     }).range(line.from))
     decorations.push(listIndentDecoration.range(line.from, continuation.textFrom))
+    // Nothing typed on it yet: the caret, measured against those spaces, stood
+    // their width past the text column until the first letter (#1903)
+    if (continuation.blank) {
+      decorations.push(Decoration.widget({ widget: new EmptyPairWidget('list', ''), side: 1 }).range(continuation.textFrom))
+    }
     if (!revealSyntax) neverShown.push(squeezedMarker.range(line.from, continuation.textFrom))
   }
 
@@ -2127,10 +2128,9 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       enter(node) {
         const name = node.name
 
-        const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(name)
+        const heading = /^ATXHeading([1-6])$/.exec(name)
         if (heading) {
           // "====" being typed under a paragraph is not its underline yet
-          if (name.startsWith('Setext') && emptyPair && doc.lineAt(node.to).number === emptyPair.line) return
           decorateHeading(node, Number(heading[1]))
           return
         }
@@ -4844,31 +4844,77 @@ const LIST_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETT
 // editor's own Enter first spaces the list out and keeps the marker, which
 // reads as "the list will not let go" when the markers are bullets.
 function leaveEmptyItemOnEnter(view) {
-  if (isSyntaxRevealed() || view.state.readOnly) return false
+  if (view.state.readOnly) return false
   const { state } = view
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
-  if (!line.text || !EMPTY_ITEM_LINE_REGEX.test(line.text)) return false
+  const quoted = quotePrefix(line.text)
+  if (!line.text || !EMPTY_ITEM_LINE_REGEX.test(quoted.length < line.text.length ? line.text.slice(quoted.length) : line.text)) return false
+  if (liftEmptyItem(view, line)) return true
+  // (Live preview: a list is cut in two as in Rich text, a quote is left to
+  // the editor's own Enter, its ">" being there to delete)
+  if (isSyntaxRevealed() && (quoted || !listItemOfLine(state, line))) return false
+  // The last item of a list in a quote: out of the list, still in the quote
+  const inQuote = quoted ? listItemOfLine(state, line) : null
+  if (inQuote) {
+    const above = line.number > 1 && listItemOfLine(state, state.doc.line(line.number - 1))
+    const insert = above ? state.lineBreak + quoted : ''
+    view.dispatch({
+      changes: [{ from: line.from + quoted.length, to: line.to, insert }, ...liftNestedLines(state, inQuote)],
+      selection: { anchor: line.from + quoted.length + insert.length },
+      userEvent: 'delete',
+      scrollIntoView: true
+    })
+    return true
+  }
   const name = syntaxTree(state).resolveInner(line.from + /^\s*/.exec(line.text)[0].length, 1).name
   if (name !== 'ListMark' && name !== 'QuoteMark') return false
   // Out of a quote, an empty line stays between it and what is typed next:
   // a line of text right under a quote is read as one more line of the quote
   const quote = name === 'QuoteMark'
-  const changes = [{ from: line.from, to: line.to, insert: quote ? '\n' : '' }]
-  // The items after it move back one number or letter, as the editor's own
-  // Enter does in a numbered list (#1875)
-  if (!quote) {
-    const info = listItemOfLine(state, line)
-    if (info && info.type !== 'bullet' && info.node) shiftFollowingItems(state, info.node, info.value, -1, changes)
+  let insert = quote ? '\n' : ''
+  let caret = insert.length
+  const changes = []
+  const info = quote ? null : listItemOfLine(state, line)
+  if (info && !listItemDepth(info.node)) {
+    // The same around the line that takes the item's place, or what is typed
+    // there would be more text of the item above, glued to the list. The
+    // items under it are a list of their own from then on, from 1 (#1903);
+    // the numbers after the first follow (./list-numbers.js).
+    const doc = state.doc
+    const next = nextListItem(info.node)
+    if (line.number > 1 && doc.line(line.number - 1).text.trim()) insert += '\n'
+    caret = insert.length
+    if (line.number < doc.lines && doc.line(line.number + 1).text.trim()) insert += '\n'
+    const above = previousListItem(info.node)
+    const below = next && above ? listItemOfLine(state, doc.lineAt(next.from)) : null
+    changes.push(...liftNestedLines(state, info))
+    if (below && below.type !== 'bullet') {
+      const first = below.type === 'number' ? '1' + below.delim : formatListMarker(below.type, 1, below.delim)
+      changes.push({ from: below.markFrom, to: below.markTo, insert: first })
+    }
   }
+  changes.unshift({ from: line.from, to: line.to, insert })
   view.dispatch({
     changes,
-    selection: { anchor: line.from + (quote ? 1 : 0) },
+    selection: { anchor: line.from + caret },
     userEvent: 'delete',
     scrollIntoView: true
   })
   return true
+}
+
+function nextListItem(item) {
+  let next = item.nextSibling
+  while (next && next.name !== 'ListItem') next = next.nextSibling
+  return next
+}
+
+function previousListItem(item) {
+  let previous = item.prevSibling
+  while (previous && previous.name !== 'ListItem') previous = previous.prevSibling
+  return previous
 }
 
 // The inline pieces of a line that hide their syntax: bold, italic,
@@ -5420,7 +5466,7 @@ function wrapSelectionLines(state, from, to, prefix, suffix, onOnly) {
     if (!segments) {
       let contentFrom = line.from + LINE_BLOCK_PREFIX_REGEX.exec(line.text)[0].length
       const lettered = listItemOfLine(state, line)
-      if (lettered && /alpha|roman/.test(lettered.type)) contentFrom = lettered.textFrom
+      if (lettered && /alpha|roman|dotted/.test(lettered.type)) contentFrom = lettered.textFrom
       let contentTo = line.to
       const aligned = ALIGNED_LINE_REGEX.exec(line.text)
       if (aligned) {
@@ -5675,6 +5721,20 @@ function quoteNeighbourInsert(state, pos, text) {
   return { insert: '\n' + text + after, caret: pos + 1 + text.length }
 }
 
+// Rich text, the same on the empty line right under a list (the last line of
+// the note, mostly): text typed there was more text of the last item for
+// Markdown, at the margin and glued to the list
+function listNeighbourInsert(state, pos, text) {
+  if (isSyntaxRevealed() || !text || /^\s/.test(text) || text.indexOf('\n') !== -1) return null
+  const doc = state.doc
+  const line = doc.lineAt(pos)
+  if (line.length || line.number === 1) return null
+  if (!listItemAtLine(state, doc.line(line.number - 1))) return null
+  const below = line.number < doc.lines ? doc.line(line.number + 1) : null
+  const after = below && below.text.trim() ? '\n' : ''
+  return { insert: '\n' + text + after, caret: pos + 1 + text.length }
+}
+
 const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction => {
   if (!transaction.docChanged || !transaction.isUserEvent('input.type')) return transaction
   let change = null
@@ -5685,7 +5745,8 @@ const tableNeighbourTypingFilter = EditorState.transactionFilter.of(transaction 
   })
   if (count !== 1 || !change || change.from !== change.to) return transaction
   const placed = tableNeighbourInsert(transaction.startState, change.from, change.text) ||
-    quoteNeighbourInsert(transaction.startState, change.from, change.text)
+    quoteNeighbourInsert(transaction.startState, change.from, change.text) ||
+    listNeighbourInsert(transaction.startState, change.from, change.text)
   if (!placed) return transaction
   return {
     changes: { from: change.from, insert: placed.insert },
@@ -5713,6 +5774,404 @@ const columnWidthsCaretFilter = EditorState.transactionFilter.of(transaction => 
   const target = upward ? block.widthsFrom - 1 : block.from
   return [transaction, { selection: { anchor: target }, sequential: true }]
 })
+
+// Rich text: a selection that starts in the text of a line and ends in front
+// of a list item, whose marker is out of reach, takes the marker with it when
+// it is deleted or replaced. It stayed behind in the middle of the joined
+// line, as text ("one 4. four") or as a list inside the item (#1903).
+const deletedMarkerFilter = EditorState.transactionFilter.of(transaction => {
+  if (!transaction.docChanged || isSyntaxRevealed()) return transaction
+  if (!['delete.selection', 'delete.cut', 'input.type', 'input.paste'].some(event => transaction.isUserEvent(event))) return transaction
+  const state = transaction.startState
+  const extra = []
+  transaction.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    const first = state.doc.lineAt(fromA)
+    const last = state.doc.lineAt(toA)
+    if (first.number === last.number || fromA === first.from || fromA < lineTextStart(state, first)) return
+    if (!isListMarkerLine(state, last)) return
+    const textStart = lineTextStart(state, last)
+    if (toA < textStart) extra.push({ from: toB, to: toB + textStart - toA })
+  })
+  if (extra.length !== 1) return transaction
+  return [transaction, { changes: extra, sequential: true }]
+})
+
+// Rich text: the one empty line between two blocks is how Markdown keeps them
+// apart, not a line of the note: it is drawn as the space between them, and
+// the caret does not stop on it (#1903). It used to, and as the line of text
+// it would become there (#1869) it pushed the rest of the note down on a
+// click and pulled it back on the next. A click goes to the nearer of the two
+// lines around it, an arrow to the line beyond. Several empty lines in a row
+// are the same around the ones somebody added: Enter twice in the middle of a
+// list leaves three, and only the one in the middle takes the caret. An empty
+// line next to a block whose edge the caret cannot stand on (a table, a
+// picture card, a rule, a toggle) takes it when it is alone, being the only way
+// in between, and so does one at the end of the note.
+const CARET_BLOCKS = ['Paragraph', 'BulletList', 'OrderedList', 'LetteredList', 'Blockquote', 'FencedCode']
+
+function topBlock(state, line) {
+  let node = syntaxTree(state).resolveInner(line.from + /^\s*/.exec(line.text)[0].length, 1)
+  while (node.parent && node.parent.parent) node = node.parent
+  return node.parent ? node : null
+}
+
+function topBlockName(state, line) {
+  const block = topBlock(state, line)
+  return block ? block.name : ''
+}
+
+function isBlockOfItsOwnLine(text) {
+  return (attachmentLinksAsCards() && ATTACHMENT_LINK_LINE_REGEX.test(text)) || MEDIA_LINE_REGEX.test(text) ||
+    TASKLIST_EMBED_LINE_REGEX.test(text) || ATTACHMENT_CARD_LINE_REGEX.test(text) || isNoteEmbedLine(text)
+}
+
+// Whether the caret can stand on the edge of the block this line is in
+function isCaretBlockLine(state, line) {
+  const block = topBlock(state, line)
+  if (!block || (!CARET_BLOCKS.includes(block.name) && !block.name.startsWith('ATXHeading'))) return false
+  if (isBlockOfItsOwnLine(line.text)) return false
+  return !getRenderedBlocks(state.doc).some(rendered => line.from <= rendered.to && line.to >= rendered.from)
+}
+
+// The empty lines in a row around this one: the first, the last and the lines
+// of text on both sides, null when they start or end the note or are a block's
+// own (an empty line of a code block is a line of code)
+function emptyLinesAround(state, number) {
+  const doc = state.doc
+  if (number < 2 || number >= doc.lines || doc.line(number).text.trim()) return null
+  let first = number
+  let last = number
+  while (first > 1 && !doc.line(first - 1).text.trim()) first--
+  while (last < doc.lines && !doc.line(last + 1).text.trim()) last++
+  if (first === 1 || last === doc.lines) return null
+  const above = doc.line(first - 1)
+  const below = doc.line(last + 1)
+  const inside = topBlock(state, above)
+  if (inside && inside.name === 'FencedCode' && inside.to >= below.from) return null
+  if (getToggles(doc).some(toggle => number > toggle.firstLine && number < toggle.lastLine &&
+    (first - 1 <= toggle.firstLine || last + 1 >= toggle.lastLine))) return null
+  return { first, last, above, below }
+}
+
+// Whether the only empty line between two blocks keeps them apart
+function isSeparatorLine(state, number) {
+  const run = emptyLinesAround(state, number)
+  return !!run && run.first === run.last && isCaretBlockLine(state, run.above) && isCaretBlockLine(state, run.below)
+}
+
+// Rich text: which of several empty lines in a row take the caret. Of two, the
+// one that goes on with the paragraph above, or else the second; the first and
+// the last of three or more only keep the blocks apart.
+function caretEmptyLines(state, run) {
+  if (run.last - run.first >= 2) return { from: run.first + 1, to: run.last - 1 }
+  const number = topBlockName(state, run.above) === 'Paragraph' && isCaretBlockLine(state, run.above) ? run.first : run.last
+  return { from: number, to: number }
+}
+
+// The two lines the caret goes to from an empty line that only keeps blocks
+// apart, null for a line that takes the caret. A line the caret cannot stand
+// on (a table) is left out.
+function linesBesideSeparator(state, number) {
+  const run = emptyLinesAround(state, number)
+  if (!run) return null
+  if (run.first === run.last) return isSeparatorLine(state, number) ? { above: run.above, below: run.below } : null
+  const caret = caretEmptyLines(state, run)
+  if (number >= caret.from && number <= caret.to) return null
+  const above = number === run.first ? run.above : state.doc.line(number - 1)
+  const below = number === run.last ? run.below : state.doc.line(number + 1)
+  return {
+    above: above !== run.above || isCaretBlockLine(state, above) ? above : null,
+    below: below !== run.below || isCaretBlockLine(state, below) ? below : null
+  }
+}
+
+// The caret on the second of two empty lines under a block that is no
+// paragraph: the line below keeps no space of its own until a letter is typed,
+// or the click alone moved the rest of the note down
+function caretOnSecondEmptyLine(state, number) {
+  if (isSyntaxRevealed()) return false
+  const run = emptyLinesAround(state, number)
+  return !!run && run.last === run.first + 1 && number === run.last && caretEmptyLines(state, run).from === number
+}
+
+// Backspace or Delete on an empty line somebody added takes it away with the
+// empty line that kept it apart, and the caret goes to the text beside it. One
+// of the two stayed behind, with the caret on a line that is only a space.
+function deleteEmptyLine(forward) {
+  return view => {
+    const { state } = view
+    if (state.readOnly || isSyntaxRevealed() || !state.selection.main.empty || state.selection.ranges.length > 1) return false
+    const line = state.doc.lineAt(state.selection.main.head)
+    const run = line.text.trim() ? null : emptyLinesAround(state, line.number)
+    if (!run || run.first === run.last) return false
+    const caret = caretEmptyLines(state, run)
+    if (line.number !== (forward ? caret.to : caret.from)) return false
+    const target = forward ? run.below : run.above
+    if (!isCaretBlockLine(state, target)) return false
+    const from = run.above.to
+    const to = state.doc.line(run.last - run.first === 2 ? run.first + 1 : run.first).to
+    const edges = drawnTextEdges(state, target)
+    view.dispatch({
+      changes: { from, to },
+      selection: { anchor: forward ? edges.start - (to - from) : edges.end },
+      userEvent: forward ? 'delete.forward' : 'delete.backward',
+      scrollIntoView: true
+    })
+    return true
+  }
+}
+
+let lastPointer = null
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', event => { lastPointer = { x: event.clientX, y: event.clientY } }, true)
+}
+
+// The start and the end of the text drawn on a line, between the tags of an
+// aligned one
+function drawnTextEdges(state, line) {
+  const aligned = ALIGNED_LINE_REGEX.exec(line.text)
+  if (aligned) return { start: line.from + aligned[1].length, end: line.to - aligned[4].length }
+  return { start: lineTextStart(state, line), end: line.to }
+}
+
+// Where a click on the space between two blocks puts the caret
+function caretBesideSeparator(state, above, below) {
+  if (!above) return drawnTextEdges(state, below).start
+  if (!below) return drawnTextEdges(state, above).end
+  const view = [...noteReferenceViews].find(candidate => candidate.state === state)
+  const aboveEnd = drawnTextEdges(state, above).end
+  if (!view || !lastPointer) return aboveEnd
+  const belowText = drawnTextEdges(state, below)
+  const top = view.coordsAtPos(aboveEnd, -1)
+  const bottom = view.coordsAtPos(belowText.start, 1)
+  if (!top || !bottom) return aboveEnd
+  const under = lastPointer.y - top.bottom > bottom.top - lastPointer.y
+  const pos = view.posAtCoords({ x: lastPointer.x, y: under ? bottom.top + 2 : top.bottom - 2 }, false)
+  if (under) return pos >= belowText.start && pos <= belowText.end ? pos : belowText.start
+  return pos >= above.from && pos <= aboveEnd ? pos : aboveEnd
+}
+
+const separatorCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (transaction.docChanged || !transaction.selection || isSyntaxRevealed() || !transaction.isUserEvent('select')) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1 || !selection.main.empty) return transaction
+  const state = transaction.startState
+  const line = state.doc.lineAt(selection.main.head)
+  const beside = linesBesideSeparator(state, line.number)
+  if (!beside) return transaction
+  const { above, below } = beside
+  let target
+  if (!lastInputWasKey) target = caretBesideSeparator(state, above, below)
+  else {
+    const down = state.selection.main.head < line.from
+    // (next to a table, the only way in for the keys)
+    if (!(down ? below : above)) return transaction
+    target = down ? drawnTextEdges(state, below).start : drawnTextEdges(state, above).end
+  }
+  return [transaction, { selection: { anchor: target }, sequential: true }]
+})
+
+// Rich text: typing over a selection that starts at the start of an item (Home
+// then Shift+End, Shift+Down...) replaces the text of the item, not its marker,
+// which is not seen as selected: the line stayed at the margin, and the items
+// under it were cut from their list.
+const typeOverItemFilter = EditorState.transactionFilter.of(transaction => {
+  if (!transaction.docChanged || isSyntaxRevealed() || !transaction.isUserEvent('input.type')) return transaction
+  let only = null
+  let count = 0
+  transaction.changes.iterChanges((from, to, fromB, toB, insert) => { only = { from, to, insert }; count++ })
+  if (count !== 1 || only.from === only.to || !only.insert.length || only.insert.lines > 1) return transaction
+  const state = transaction.startState
+  const line = state.doc.lineAt(only.from)
+  if (!listItemOfLine(state, line)) return transaction
+  const start = lineTextStart(state, line)
+  // (nor does the marker of the last item stay in the text)
+  const endLine = state.doc.lineAt(only.to)
+  const to = endLine.number > line.number && listItemOfLine(state, endLine) ? Math.max(only.to, lineTextStart(state, endLine)) : only.to
+  if (only.from > start || to < start || (only.from === start && to === only.to)) return transaction
+  return {
+    changes: { from: start, to, insert: only.insert },
+    selection: { anchor: start + only.insert.length },
+    userEvent: 'input.type',
+    scrollIntoView: true
+  }
+})
+
+// Rich text: a character typed over a selection of several lines with list
+// items in it. Left to the browser, Chrome kept the line break, and what was
+// left of the last item stood under the first one with no marker.
+const typeOverItems = EditorView.domEventHandlers({
+  beforeinput(event, view) {
+    if (event.inputType !== 'insertText' || !event.data || event.isComposing || view.composing) return false
+    if (isSyntaxRevealed() || view.state.readOnly || /^[([{'"`*_~]$/.test(event.data)) return false
+    const { state } = view
+    const { from, to } = state.selection.main
+    const first = state.doc.lineAt(from)
+    const last = state.doc.lineAt(to)
+    if (state.selection.ranges.length > 1 || first.number === last.number) return false
+    if (!listItemOfLine(state, first) && !listItemOfLine(state, last)) return false
+    event.preventDefault()
+    view.dispatch({
+      changes: { from, to, insert: event.data },
+      selection: { anchor: from + event.data.length },
+      userEvent: 'input.type',
+      scrollIntoView: true
+    })
+    return true
+  }
+})
+
+// Rich text: what a line starts with is out of sight ("## ", "> ", a marker,
+// the spaces of more text of an item), or several of them in a row. The caret
+// could stop before or between them, where it is not drawn and what is typed
+// breaks the quote or the item. A click there goes to the start of the text, Left from the text to
+// the line above.
+const hiddenStartCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (transaction.docChanged || !transaction.selection || isSyntaxRevealed() || !transaction.isUserEvent('select')) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1 || !selection.main.empty) return transaction
+  const state = transaction.startState
+  const head = selection.main.head
+  const line = state.doc.lineAt(head)
+  const start = lineTextStart(state, line)
+  if (head >= start) return transaction
+  const before = state.selection.main.head
+  const back = lastInputWasKey && before >= start && before <= line.to && line.number > 1
+  return [transaction, { selection: { anchor: back ? line.from - 1 : start }, sequential: true }]
+})
+
+// After a change the grammar is read again for 20ms, then whenever the page is
+// idle: on a slow machine the lines below lost their list look for as long. The
+// part in view is read to its end before it is painted.
+const syntaxInView = ViewPlugin.fromClass(class {
+  update(update) {
+    if (!update.docChanged) return
+    const { view } = update
+    const behind = () => !syntaxTreeAvailable(view.state, view.viewport.to)
+    if (!behind()) return
+    queueMicrotask(() => {
+      if (view.dom.isConnected && behind()) forceParsing(view, view.viewport.to, 100)
+    })
+  }
+})
+
+// Rich text: a caret left by a change against syntax out of sight (the "[" of
+// a link after the space before it was deleted, its "](" after the line moved)
+// has no place on that side and was not drawn. It leans on the other side.
+const hiddenEdgeCaret = ViewPlugin.fromClass(class {
+  update(update) {
+    if ((!update.docChanged && !update.selectionSet) || isSyntaxRevealed()) return
+    update.view.requestMeasure({
+      key: 'poznote-hidden-edge-caret',
+      read: view => {
+        const range = view.state.selection.main
+        if (!range.empty || !view.hasFocus || view.composing) return null
+        const side = range.assoc || 1
+        const drawn = rect => !!rect && rect.bottom - rect.top > 1
+        if (drawn(view.coordsAtPos(range.head, side)) || !drawn(view.coordsAtPos(range.head, -side))) return null
+        return { head: range.head, side: -side, goal: range.goalColumn }
+      },
+      write: (found, view) => {
+        if (!found) return
+        setTimeout(() => {
+          const range = view.state.selection.main
+          if (!view.dom.isConnected || !range.empty || range.head !== found.head) return
+          view.dispatch({ selection: EditorSelection.create([EditorSelection.cursor(found.head, found.side, undefined, found.goal)]) })
+        }, 0)
+      }
+    })
+  }
+})
+
+// Where the text of a list item starts, past every marker its line holds
+// ("- ", "> 1. ", "  - [ ] ", "- - "), null for a line that is no item
+function itemTextStart(state, line) {
+  if (!listItemOfLine(state, line)) return null
+  let start = line.from + quotePrefix(line.text).length
+  for (let item; (item = LIST_ITEM_PREFIX_REGEX.exec(line.text.slice(start - line.from))); start += item[0].length) {
+    const mark = start + item[1].length
+    if (syntaxTree(state).resolveInner(mark, 1).name !== 'ListMark') break
+  }
+  // (a marker with nothing after it, not even a space, is an empty item too)
+  return EMPTY_ITEM_LINE_REGEX.test(state.sliceDoc(start, line.to)) ? line.to : start
+}
+
+// Both views: the caret that comes to a list item from another line, by Arrow
+// up or down, or by a click on an item with no text yet, goes where its text
+// is. The place is worked out while the line's syntax is out of sight, and in
+// a quote or a nested list more than one position is drawn there: the caret
+// could stop in front of the marker, and the text typed ("> new- ") was no
+// item any more (issue #1902). In Live preview the syntax then comes back
+// under the pointer, which was read as a drag over it: the click selected the
+// marker, and typing replaced it. Until the next click or key, a selection
+// that stays in that empty item is still that click.
+// Once on the item the caret goes where it is put: its syntax can be edited.
+let clickedEmptyItem = null
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown']) {
+    window.addEventListener(type, () => { clickedEmptyItem = null }, true)
+  }
+}
+
+const itemCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (transaction.docChanged || !transaction.selection || !transaction.isUserEvent('select')) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1) return transaction
+  const { anchor, head, empty } = selection.main
+  const state = transaction.startState
+  const line = state.doc.lineAt(head)
+  const before = state.selection.main.head
+  if (anchor < line.from || anchor > line.to || (lastInputWasKey && !empty)) return transaction
+  if (lastInputWasKey || clickedEmptyItem !== line.from) {
+    if (before >= line.from && before <= line.to) return transaction
+    // (Right at the end of the line above walks through what the view shows)
+    if (lastInputWasKey && before === line.from - 1 && head === line.from) return transaction
+  }
+  const start = itemTextStart(state, line)
+  if (start === null) return transaction
+  if (!lastInputWasKey) {
+    if (start !== line.to) return transaction
+    clickedEmptyItem = line.from
+  }
+  if (empty && head >= start) return transaction
+  return [transaction, { selection: { anchor: start }, sequential: true }]
+})
+
+// Arrow up or down that lands on such a line goes on to the next one, in the
+// same column
+function stepOverSeparator(forward) {
+  return view => {
+    if (isSyntaxRevealed()) return false
+    const { state } = view
+    const range = state.selection.main
+    if (!range.empty || state.selection.ranges.length > 1) return false
+    const move = from => verticalTargetOverHiddenStart(view, from, forward) || view.moveVertically(from, forward)
+    const gap = move(range)
+    const line = state.doc.lineAt(gap.head)
+    const beside = linesBesideSeparator(state, line.number)
+    if (!beside) return false
+    const target = forward ? beside.below : beside.above
+    if (!target) return false
+    const { start, end } = drawnTextEdges(state, target)
+    // (a code block's fence is not drawn: codeFenceCaretFilter goes on to
+    // the code from there)
+    let head = forward ? start : end
+    const edge = view.coordsAtPos(head, forward ? 1 : -1)
+    if (edge && !CODE_FENCE_LINE.test(target.text)) {
+      const pos = view.posAtCoords({
+        x: view.contentDOM.getBoundingClientRect().left + (gap.goalColumn || 0),
+        y: forward ? edge.top + 2 : edge.bottom - 2
+      }, false)
+      if (pos <= target.to) head = Math.min(Math.max(pos, start), end)
+    }
+    view.dispatch({
+      selection: EditorSelection.create([EditorSelection.cursor(head, forward ? 1 : -1, undefined, gap.goalColumn)]),
+      scrollIntoView: true,
+      userEvent: 'select'
+    })
+    return true
+  }
+}
 
 // Rich text: a caret on a fence line of a code block, whose "```" is out of
 // sight, had nowhere to be drawn (the opening fence of a bare block is
@@ -5768,6 +6227,13 @@ const codeFenceCaretFilter = EditorState.transactionFilter.of(transaction => {
       : doc.line(lastCode).to
   }
   if (target === null || target === head) return transaction
+  // (out of the block, past the empty line that keeps it from the next one)
+  const out = doc.lineAt(target)
+  if (linesBesideSeparator(state, out.number)) {
+    const down = out.number > last.number
+    const beyond = doc.line(out.number + (down ? 1 : -1))
+    target = down ? lineTextStart(state, beyond) : beyond.to
+  }
   return [transaction, { selection: { anchor: target }, sequential: true }]
 })
 
@@ -6079,6 +6545,17 @@ function pendingFormatHolds(waiting, prefix) {
   return waiting.prefix.toLowerCase().indexOf(prefix.toLowerCase()) !== -1
 }
 
+// The commands below read the grammar to know what an item is. On a slow
+// machine it can still be behind the last change when the next key comes: Enter
+// then broke the line and left the item without its marker (#1903). It is
+// brought up to date first, as far as the caret; nothing to do most of the time.
+function readSyntaxFirst(view) {
+  const { state } = view
+  const upto = Math.min(state.doc.length, state.doc.lineAt(state.selection.main.to).to + 200)
+  if (!syntaxTreeAvailable(state, upto)) forceParsing(view, upto, 200)
+  return false
+}
+
 function splitInlineFormatsOnEnter(view) {
   // (in live preview too: the stars are in sight there, but a bold word cut
   // over two list items is no more wanted)
@@ -6147,6 +6624,7 @@ function splitInlineFormatsOnEnter(view) {
   })
   // (the markers just written around the caret are not an empty pair waiting
   // for its text, which the next handler would take back)
+  readSyntaxFirst(view)
   const livePlugin = view.plugin(livePreviewPlugin)
   if (livePlugin) livePlugin.emptyPair = null
   // Once the line is broken, the caret goes inside the markers reopened on
@@ -6604,6 +7082,11 @@ export function insertTabSpacesInText(view) {
   return true
 }
 
+// Whether this editor shows the note drawn (Rich text or Live preview)
+export function drawsLive(view) {
+  return !!view.plugin(livePreviewPlugin)
+}
+
 export function swallowShiftTabInText(view) {
   if (isSyntaxRevealed() || view.state.readOnly || !view.plugin(livePreviewPlugin)) return false
   const line = view.state.doc.lineAt(view.state.selection.main.head)
@@ -6652,7 +7135,10 @@ function listItemContinuationIndent(state, item) {
   const lead = markerLine.text.slice(0, mark.from - markerLine.from)
   if (/[^ \t]/.test(lead)) return null
   const prefix = LIST_ITEM_PREFIX_REGEX.exec(markerLine.text)
-  const column = prefix ? prefix[0].length : mark.to - markerLine.from + 1
+  // (past the marker, not past the box of a task: that far in, a line after an
+  // empty one is code)
+  const box = prefix ? /\[[ xX]\][ \t]+$/.exec(prefix[0]) : null
+  const column = prefix ? prefix[0].length - (box ? box[0].length : 0) : mark.to - markerLine.from + 1
   return lead + ' '.repeat(Math.max(1, column - lead.length))
 }
 
@@ -6664,12 +7150,15 @@ function listContinuation(state, line) {
   const indent = /^[ \t]*/.exec(line.text)[0].length
   if (!indent || line.number === 1 || isListMarkerLine(state, line)) return null
   const doc = state.doc
-  // Every line up to the item's first line has text and is set in: a blank
-  // line or a line at the margin ends the list for the preview
+  // Every line up to the item's first line is set in: a line at the margin
+  // ends the list for the preview. After a blank line the text is one more
+  // paragraph of the item, when it starts on the item's text column.
   let found = false
+  let textLine = null
   for (let n = line.number - 1, seen = 0; n >= 1 && seen < 200; n--, seen++) {
     const above = doc.line(n)
-    if (!above.text.trim()) return null
+    if (!above.text.trim()) continue
+    if (!textLine) textLine = above
     if (isListMarkerLine(state, above)) { found = true; break }
     if (!/^[ \t]/.test(above.text)) return null
   }
@@ -6678,9 +7167,9 @@ function listContinuation(state, line) {
   for (let node = tree.resolveInner(line.from + indent, 1); node; node = node.parent) {
     if (NOT_LIST_TEXT_NODES.includes(node.name)) return null
   }
-  const above = doc.line(line.number - 1)
+  const afterBlank = textLine.number < line.number - 1
   let item = null
-  for (let node = tree.resolveInner(above.to, -1); node; node = node.parent) {
+  for (let node = tree.resolveInner(textLine.to, -1); node; node = node.parent) {
     if (NOT_LIST_TEXT_NODES.includes(node.name)) return null
     if (node.name === 'ListItem') { item = node; break }
   }
@@ -6692,7 +7181,9 @@ function listContinuation(state, line) {
     const parent = item.parent && item.parent.parent
     item = parent && parent.name === 'ListItem' ? parent : null
   }
-  if (!item || listItemContinuationIndent(state, item) === null) return null
+  const column = item && listItemContinuationIndent(state, item)
+  if (!item || column === null) return null
+  if (afterBlank && (indent < column.length || indent >= column.length + 4)) return null
   return {
     item,
     depth: listItemDepth(item),
@@ -6714,68 +7205,94 @@ function listItemAtLine(state, line) {
   return { item: mark.parent, textFrom: prefix ? line.from + prefix[0].length : line.to, continuation: null }
 }
 
-// The changes that move the numbers (or letters) of the items after `item`
-// by `step`, as long as they follow on from `value` (an item inserted or
-// taken out), as Enter renumbers numbered and lettered lists: a list someone
-// numbered with a gap on purpose keeps it.
-function shiftFollowingItems(state, item, value, step, changes) {
-  let expected = value + 1
-  for (let next = item.nextSibling; next; next = next.nextSibling) {
-    if (next.name !== 'ListItem') continue
-    const info = listItemOfLine(state, state.doc.lineAt(next.from))
-    if (!info || info.type === 'bullet' || info.value !== expected) return
-    const marker = info.type === 'number' ? String(info.value + step) + info.delim : formatListMarker(info.type, info.value + step, info.delim)
-    changes.push({ from: info.markFrom, to: info.markTo, insert: marker })
-    expected++
-  }
+// Backspace at the start of a list item, as Trilium and other rich text
+// editors do: the item becomes a line of more text of the item above it, on
+// its text column, and the next press joins it to the line above. The list
+// stays whole, where the text used to land at the margin, glued under the
+// list, which cut it in two (#1877 for an empty item, #1903 for the others).
+// With nothing above to continue (the first item of a list, an empty line
+// above), the marker goes and the text is a paragraph. A paragraph an empty
+// line under a list joins its last item the same way. In Live preview the
+// marker is text under the caret, erased one character at a time: only an
+// empty item answers.
+function itemStartingAt(state, line, pos) {
+  const prefix = LIST_ITEM_PREFIX_REGEX.exec(line.text)
+  if (!prefix || pos !== line.from + prefix[0].length) return null
+  const mark = syntaxTree(state).resolveInner(line.from + prefix[1].length, 1)
+  if (mark.name !== 'ListMark' || mark.from !== line.from + prefix[1].length || !mark.parent || mark.parent.name !== 'ListItem') return null
+  // ("- [ ]" with nothing after the box is no task, its "[ ]" is text)
+  if (/\[[ xX]\][ \t]*$/.test(prefix[0]) && !mark.parent.getChild('Task')) return null
+  return { item: mark.parent, markFrom: mark.from }
 }
 
-// Backspace on a list item: an empty item that is not the first of its list
-// becomes a line of more text of the item above it, on its text column, as
-// in the editor's own Markdown keymap; at the start of such a line, it joins
-// the line above (the next press after that). Either way no line is left at
-// the margin under the item, which ends the list for the preview.
+// The item the line above is in, that a line under it can continue: the
+// innermost one set in no further than `column`
+function itemToContinue(state, lineNumber, column) {
+  if (lineNumber < 2) return null
+  const above = state.doc.line(lineNumber - 1)
+  if (!above.text.trim()) return null
+  const at = listItemAtLine(state, above)
+  let item = at ? at.item : null
+  while (item) {
+    const mark = item.getChild('ListMark')
+    if (mark && mark.from - state.doc.lineAt(mark.from).from <= column) return item
+    const parent = item.parent && item.parent.parent
+    item = parent && parent.name === 'ListItem' ? parent : null
+  }
+  return null
+}
+
 function backspaceInListItem(view) {
   const { state } = view
   if (state.readOnly) return false
   const main = state.selection.main
   if (!main.empty) return false
   const line = state.doc.lineAt(main.head)
+  const dispatch = (changes, anchor) => {
+    view.dispatch({ changes, selection: { anchor }, userEvent: 'delete.backward', scrollIntoView: true })
+    return true
+  }
   const continuation = listContinuation(state, line)
   if (continuation) {
     if (main.head > continuation.textFrom) return false
     const above = state.doc.line(line.number - 1)
-    view.dispatch({
-      changes: { from: above.to, to: continuation.textFrom },
-      selection: { anchor: above.to },
-      userEvent: 'delete.backward',
-      scrollIntoView: true
-    })
-    return true
+    // (joined to an item with nothing after its marker, "-text" is no item)
+    const space = EMPTY_LIST_ITEM_REGEX.test(above.text) && !/[ \t]$/.test(above.text) ? ' ' : ''
+    return dispatch({ from: above.to, to: continuation.textFrom, insert: space }, above.to + space.length)
   }
+
   const empty = EMPTY_LIST_ITEM_REGEX.exec(line.text)
-  if (!empty || main.head !== line.to) return false
-  const mark = syntaxTree(state).resolveInner(line.from + empty[1].length, 1)
-  const item = mark.name === 'ListMark' ? mark.parent : null
-  if (!item || item.name !== 'ListItem') return false
-  let target = item.prevSibling
-  while (target && target.name !== 'ListItem') target = target.prevSibling
-  if (!target) {
-    const parent = item.parent && item.parent.parent
-    target = parent && parent.name === 'ListItem' ? parent : null
+  let start = null
+  if (empty && main.head === line.to) {
+    const mark = syntaxTree(state).resolveInner(line.from + empty[1].length, 1)
+    if (mark.name === 'ListMark' && mark.parent && mark.parent.name === 'ListItem') start = { item: mark.parent, markFrom: mark.from }
+  } else if (!isSyntaxRevealed()) {
+    start = itemStartingAt(state, line, main.head)
   }
+  if (start) {
+    if (/[^ \t]/.test(line.text.slice(0, start.markFrom - line.from))) return false
+    const target = itemToContinue(state, line.number, start.markFrom - line.from)
+    const indent = target ? listItemContinuationIndent(state, target) : null
+    if (indent === null && isSyntaxRevealed()) return false
+    const insert = indent === null ? '' : indent
+    const changes = [{ from: line.from, to: main.head, insert }]
+    // (no item above to hold what was nested in this one, or one holding this
+    // one itself: what was nested a level further takes its place)
+    const info = listItemOfNode(state, start.item)
+    if (info && (indent === null || target.getChild('ListMark').from - state.doc.lineAt(target.from).from < start.markFrom - line.from)) {
+      changes.push(...liftNestedLines(state, info, indent === null))
+    }
+    return dispatch(changes, line.from + insert.length)
+  }
+
+  // A paragraph under a list, one empty line in between
+  if (isSyntaxRevealed() || main.head !== line.from || line.number < 3 || !isSeparatorLine(state, line.number - 1)) return false
+  if (topBlockName(state, line) !== 'Paragraph' || !/^\S/.test(line.text)) return false
+  const blank = state.doc.line(line.number - 1)
+  const target = itemToContinue(state, line.number - 1, 0)
   const indent = target ? listItemContinuationIndent(state, target) : null
   if (indent === null) return false
-  const changes = [{ from: line.from, to: line.to, insert: indent }]
-  const info = listItemOfLine(state, line)
-  if (info && info.type !== 'bullet') shiftFollowingItems(state, item, info.value, -1, changes)
-  view.dispatch({
-    changes,
-    selection: { anchor: line.from + indent.length },
-    userEvent: 'delete.backward',
-    scrollIntoView: true
-  })
-  return true
+  return dispatch({ from: blank.from, to: line.from, insert: indent }, blank.from + indent.length)
 }
 
 // Enter on a continuation line starts the next item, as Enter at the end of
@@ -6795,7 +7312,7 @@ function newItemFromContinuationOnEnter(view) {
   const value = info.value + 1
   const marker = info.type === 'bullet' ? info.markerText
     : info.type === 'number' ? String(value) + info.delim
-      : formatListMarker(info.type, value, info.delim)
+      : formatListMarker(info.type, value, info.delim, info.prefix)
   const spacing = /[ \t]*$/.exec(state.doc.sliceString(info.markTo, info.textFrom))[0] || ' '
   const prefix = info.indent + marker + spacing + (continuation.task ? '[ ] ' : '')
   const changes = []
@@ -6811,34 +7328,71 @@ function newItemFromContinuationOnEnter(view) {
     changes.push({ from, to, insert: state.lineBreak + prefix })
     caret = from + 1 + prefix.length
   }
-  if (info.type !== 'bullet') shiftFollowingItems(state, continuation.item, info.value, 1, changes)
-  view.dispatch(state.update({
-    changes,
-    selection: { anchor: state.changes(changes).mapPos(caret, -1) },
-    userEvent: 'input',
-    scrollIntoView: true
-  }))
+  // (the numbers of the items below follow, ./list-numbers.js)
+  view.dispatch({ changes, selection: { anchor: caret }, userEvent: 'input', scrollIntoView: true })
   return true
 }
 
 // Shift+Enter in a list item: a new line of the same item, on its text
 // column, as Shift+Enter in a bulleted paragraph of a word processor
+// Enter with text of one or several items selected: it goes, and what follows
+// starts the next item. The editor's own Enter only broke the line there,
+// leaving a line with no marker in the list.
+function splitItemOverSelection(view) {
+  const { state } = view
+  if (isSyntaxRevealed() || state.readOnly || state.selection.ranges.length > 1) return false
+  const main = state.selection.main
+  if (main.empty) return false
+  const line = state.doc.lineAt(main.from)
+  const item = listItemOfLine(state, line)
+  const start = item ? lineTextStart(state, line) : 0
+  if (!item || main.to <= start) return false
+  const spacing = /[ \t]*$/.exec(state.doc.sliceString(item.markTo, item.textFrom))[0] || ' '
+  const marker = item.type === 'bullet' ? item.markerText
+    : item.type === 'number' ? item.value + 1 + item.delim
+      : formatListMarker(item.type, item.value + 1, item.delim, item.prefix)
+  const insert = state.lineBreak + item.quote + item.indent + marker + spacing + (item.node.getChild('Task') ? '[ ] ' : '')
+  const from = Math.max(main.from, start)
+  view.dispatch({
+    changes: { from, to: main.to, insert },
+    selection: { anchor: from + insert.length },
+    userEvent: 'input.type',
+    scrollIntoView: true
+  })
+  return true
+}
+
 function lineBreakInListItem(view) {
   const { state } = view
   if (state.readOnly) return false
   const main = state.selection.main
-  if (!main.empty) return false
-  const line = state.doc.lineAt(main.head)
+  const line = state.doc.lineAt(main.from)
+  // In a quote: the next line stays in it, on the text column of the item
+  const quoted = quotePrefix(line.text)
+  const quotedItem = quoted ? listItemOfLine(state, line) : null
+  if (quotedItem && main.from >= quotedItem.textFrom) {
+    const insert = state.lineBreak + quoted + ' '.repeat(quotedItem.textFrom - line.from - quoted.length)
+    view.dispatch({
+      changes: { from: main.from, to: main.to, insert },
+      selection: { anchor: main.from + insert.length },
+      userEvent: 'input',
+      scrollIntoView: true
+    })
+    return true
+  }
   const at = listItemAtLine(state, line)
-  if (!at || main.head < at.textFrom) return false
+  if (!at || (main.from < at.textFrom && isSyntaxRevealed())) return false
+  // (between the marker and the text, one space too many)
+  const from = Math.max(main.from, at.textFrom)
   const indent = listItemContinuationIndent(state, at.item)
   if (indent === null) return false
-  let to = main.head
-  while (to < line.to && /[ \t]/.test(state.sliceDoc(to, to + 1))) to++
+  let to = Math.max(main.to, from)
+  const lineEnd = state.doc.lineAt(to).to
+  while (to < lineEnd && /[ \t]/.test(state.sliceDoc(to, to + 1))) to++
   const insert = state.lineBreak + indent
   view.dispatch({
-    changes: { from: main.head, to, insert },
-    selection: { anchor: main.head + insert.length },
+    changes: { from, to, insert },
+    selection: { anchor: from + insert.length },
     userEvent: 'input',
     scrollIntoView: true
   })
@@ -6852,6 +7406,14 @@ function lineTextStart(state, line) {
   const block = /^ {0,3}(?:#{1,6}[ \t]+|(?:>[ \t]?)+)/.exec(line.text)
   if (block) {
     const name = syntaxTree(state).resolveInner(line.from + /^ */.exec(line.text)[0].length, 1).name
+    if (name === 'QuoteMark') {
+      const item = listItemOfLine(state, line)
+      if (item) {
+        const quoted = quotePrefix(line.text)
+        const prefix = LIST_ITEM_PREFIX_REGEX.exec(line.text.slice(quoted.length))
+        return prefix ? line.from + quoted.length + prefix[0].length : line.to
+      }
+    }
     if (name === 'HeaderMark' || name === 'QuoteMark') return line.from + block[0].length
   }
   // (the spaces a continuation line of a list item starts with, #1877)
@@ -6891,40 +7453,19 @@ function backspaceBeforeHiddenMarker(view) {
   return false
 }
 
-// Backspace at the start of a task's text takes the bullet and the box away
-// together, as one press takes a bullet or a number. They are two hidden
-// pieces, each taken whole by the editor's own Backspace, so the first press
-// left a bullet behind (issue #1866). The line becomes plain text, its
-// indentation kept; an empty task becomes an empty line.
-const TASK_ITEM_PREFIX_REGEX = new RegExp('^(\\s*)(?:[-*+]|\\d{1,9}[.)]|' + LETTERED_MARKER_SOURCE + ')[ \\t]+\\[[ xX]\\][ \\t]*')
-
-function deleteTaskMarkerOnBackspace(view) {
-  if (isSyntaxRevealed() || view.state.readOnly) return false
-  const { state } = view
-  const main = state.selection.main
-  if (!main.empty) return false
-  const line = state.doc.lineAt(main.head)
-  const prefix = TASK_ITEM_PREFIX_REGEX.exec(line.text)
-  if (!prefix || main.head !== line.from + prefix[0].length) return false
-  const markFrom = line.from + prefix[1].length
-  const mark = syntaxTree(state).resolveInner(markFrom, 1)
-  // ("- [ ]" with nothing after the box is no task, its "[ ]" is text)
-  if (mark.name !== 'ListMark' || mark.from !== markFrom || !mark.parent || !mark.parent.getChild('Task')) return false
-  view.dispatch({
-    changes: { from: markFrom, to: main.head },
-    selection: { anchor: markFrom },
-    userEvent: 'delete.backward',
-    scrollIntoView: true
-  })
-  return true
-}
-
 const richTextKeymap = Prec.highest(keymap.of([
+  { key: 'Enter', run: readSyntaxFirst },
+  { key: 'Shift-Enter', run: readSyntaxFirst },
+  { key: 'Backspace', run: readSyntaxFirst },
+  { key: 'Delete', run: readSyntaxFirst },
+  { key: 'Tab', run: readSyntaxFirst, shift: readSyntaxFirst },
   { key: 'Tab', run: insertTabSpacesInText, shift: swallowShiftTabInText },
   { key: 'Home', run: view => homeToTextStart(view, false), shift: view => homeToTextStart(view, true) },
+  { key: 'Backspace', run: deleteEmptyLine(false) },
+  { key: 'Delete', run: deleteEmptyLine(true) },
   { key: 'Backspace', run: backspaceBeforeHiddenMarker },
-  { key: 'Backspace', run: deleteTaskMarkerOnBackspace },
   { key: 'Backspace', run: backspaceInListItem },
+  { key: 'Enter', run: splitItemOverSelection },
   { key: 'Shift-Enter', run: lineBreakInListItem },
   { key: 'Backspace', run: guardTableOnBackspace },
   { key: 'Delete', run: guardTableOnDelete },
@@ -6938,6 +7479,8 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'ArrowRight', run: arrowRightOverHiddenMarkers },
   { key: 'ArrowUp', run: stepOverTableGap(false) },
   { key: 'ArrowDown', run: stepOverTableGap(true) },
+  { key: 'ArrowUp', run: stepOverSeparator(false) },
+  { key: 'ArrowDown', run: stepOverSeparator(true) },
   { key: 'ArrowUp', run: arrowVerticallyOverHiddenStarts(false, false), shift: arrowVerticallyOverHiddenStarts(false, true) },
   { key: 'ArrowDown', run: arrowVerticallyOverHiddenStarts(true, false), shift: arrowVerticallyOverHiddenStarts(true, true) },
   { key: 'Backspace', run: deletePendingSpaceOnBackspace },
@@ -6988,6 +7531,39 @@ function pastHiddenLineMarker(state, pos) {
     if (continuation && pos < continuation.textFrom) pos = continuation.textFrom
   }
   return pos
+}
+
+// Rich text, "- ", "* ", "+ " or "1. " typed at the start of a line starts a
+// list, as in other rich text editors (#1903). It is the one exception to
+// literal typing: the marker went in as text ("\\-"), and the space typed after
+// it makes it one. Two steps for the history, so that Ctrl+Z right after gives
+// back what was typed. "1." only: "2026. " or "12. " is how a sentence starts.
+const TYPED_LIST_MARKER_REGEX = /^[ \t]{0,3}(?:\\[-*+]|1\\\.)$/
+
+function startListAsTyped(view, pos) {
+  const { state } = view
+  const line = state.doc.lineAt(pos)
+  const typed = line.text.slice(0, pos - line.from)
+  if (!TYPED_LIST_MARKER_REGEX.test(typed) || topBlockName(state, line) !== 'Paragraph') return false
+  view.dispatch({ changes: { from: pos, insert: ' ' }, selection: { anchor: pos + 1 }, userEvent: 'input.type', scrollIntoView: true })
+
+  // The new item is a block of its own: an empty line keeps it from the text
+  // above and below, except from a list it carries on
+  const doc = view.state.doc
+  const now = doc.lineAt(pos)
+  const above = now.number > 1 ? doc.line(now.number - 1) : null
+  const below = now.number < doc.lines ? doc.line(now.number + 1) : null
+  const marker = (above && above.text.trim() && !listItemAtLine(state, above) ? '\n' : '') + (/1/.test(typed) ? '1. ' : '- ')
+  const changes = [{ from: now.from, to: pos + 1, insert: marker }]
+  if (below && below.text.trim() && !LIST_MARKER_START_REGEX.test(below.text)) changes.push({ from: now.to, insert: '\n' })
+  view.dispatch({
+    changes,
+    selection: { anchor: now.from + marker.length },
+    annotations: isolateHistory.of('full'),
+    userEvent: 'input',
+    scrollIntoView: true
+  })
+  return true
 }
 
 const literalTypingInput = Prec.highest(EditorView.inputHandler.of((view, from, to, text) => {
@@ -7184,10 +7760,20 @@ const literalTypingInput = Prec.highest(EditorView.inputHandler.of((view, from, 
 
   if (isRawTypingContext(view.state, from)) return false
 
+  if (text === ' ' && from === to && startListAsTyped(view, from)) return true
+
   const line = view.state.doc.lineAt(from)
   let before = line.text.slice(0, from - line.from)
   let insert = ''
   let escaped = false
+  // An item with nothing after its marker ("-", from a file or another
+  // editor): the space goes with the text, "-text" is no item
+  if (from === to && from === line.to && !/^\s/.test(text) && !/\s$/.test(line.text) &&
+      EMPTY_LIST_ITEM_REGEX.test(line.text) && isListMarkerLine(view.state, line)) {
+    insert = ' '
+    before += ' '
+    redirected = true
+  }
   // One character at a time is typing. A longer text comes from the page
   // (a menu writing a link through the DOM), from a paste or from dictation:
   // like pasted text it keeps its Markdown.
@@ -7685,6 +8271,9 @@ export const livePreview = [
   toggleOpenField,
   caretPlacedField,
   renderedBlocksField,
+  // (filters run from the last to the first: the numbers of a list are put
+  // right once the other filters have had their say)
+  listNumbersFilter,
   literalTypingInput,
   richTextKeymap,
   alignedCaretFilter,
@@ -7694,9 +8283,17 @@ export const livePreview = [
   columnWidthsCaretFilter,
   codeFenceCaretFilter,
   toggleHiddenCaretFilter,
+  separatorCaretFilter,
+  hiddenStartCaretFilter,
+  typeOverItemFilter,
+  typeOverItems,
+  itemCaretFilter,
+  deletedMarkerFilter,
   emptiedHeadingFilter,
   lineClickFilter,
   livePreviewPlugin,
+  syntaxInView,
+  hiddenEdgeCaret,
   EditorView.atomicRanges.of(view => {
     const plugin = view.plugin(livePreviewPlugin)
     return plugin ? plugin.atomic : Decoration.none

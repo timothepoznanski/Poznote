@@ -1089,7 +1089,12 @@ class SnapshotsController {
             $renderParam = strtolower((string) ($_GET['render'] ?? '0'));
             if ($noteType === 'markdown' && in_array($renderParam, ['1', 'true', 'yes'], true)) {
                 require_once __DIR__ . '/../../../markdown_parser.php';
-                $snapshot['html'] = parseMarkdown($content);
+                require_once __DIR__ . '/../../../public_helpers.php';
+                // The page writes it with innerHTML in the app: it goes
+                // through the filter of the public pages, as a snapshot can
+                // hold content that a later edit of the note already removed
+                // (GHSA-x48q-93v5-66f2)
+                $snapshot['html'] = sanitizePublicNoteHtml((string) parseMarkdown($content));
             }
             
             echo json_encode([

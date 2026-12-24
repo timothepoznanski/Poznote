@@ -795,6 +795,9 @@ function wireTagsListScroll(list) {
 function updateTagsListFade(list) {
     const container = list && list.parentElement;
     if (!container) return;
+    // With the other startup measures on index.php (js/startup-layout.js)
+    const startup = window.poznoteStartupLayout;
+    if (startup && startup.beforePaint(() => updateTagsListFade(list))) return;
     const max = list.scrollWidth - list.clientWidth;
     container.classList.toggle('has-overflow', max > 1);
     container.classList.toggle('can-scroll-start', list.scrollLeft > 1);
