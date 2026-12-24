@@ -255,8 +255,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "嵌入式图表",
-        "new_note": "新笔记"
+        "embedded_diagram": "嵌入式图表"
       },
       "toolbar": {
         "save_and_exit": "保存并退出",
@@ -712,7 +711,7 @@
       "import_notes": "导入笔记",
       "local_backup": "服务器上的备份",
       "whats_new": "更新后显示新功能",
-      "whats_new_show_action": "显示最新的",
+      "whats_new_show_action": "显示最近 {{count}} 个",
       "whats_new_show_unavailable": "不可用",
       "login_disabled": "免登录打开",
       "outbound_hosts": "本地网络访问",
@@ -1087,7 +1086,20 @@
     },
     "follow_note_status_all": "始终",
     "follow_note_status_none": "从不",
-    "follow_note_status_some": "{{count}} / {{total}}"
+    "follow_note_status_some": "{{count}} / {{total}}",
+    "tree_view": {
+      "title": "显示文件夹、所有笔记或按日期显示",
+      "folders": "显示文件夹",
+      "folders_hint": "笔记显示在各自的文件夹和子文件夹中。",
+      "notes": "显示所有笔记(不含文件夹)",
+      "notes_hint": "工作区的所有笔记显示在一个列表中。笔记仍保留在各自的文件夹中。此选择仅保存在此浏览器中。",
+      "dates": "按日期显示所有笔记(不含文件夹)",
+      "dates_hint": "所有笔记不分文件夹显示在一个列表中,按日期分组:今天、昨天、最近 7 天,然后按月。此选择仅保存在此浏览器中。",
+      "today": "今天",
+      "yesterday": "昨天",
+      "last_7_days": "最近 7 天",
+      "month": "{{year}}年{{month}}"
+    }
   },
   "home": {
     "title": "仪表盘",
@@ -2410,7 +2422,6 @@
     "filter_type": "按类型筛选",
     "type_markdown": "笔记",
     "type_tasklist": "任务列表",
-    "type_excalidraw": "Excalidraw",
     "empty": "未找到笔记。"
   },
   "update": {
@@ -4303,22 +4314,25 @@
       "name": "名称",
       "date_modified": "修改日期",
       "date_created": "创建日期",
-      "type": "类型",
-      "custom": "自定义"
+      "custom": "自定义",
+      "date_modified_folders": "修改日期(笔记和文件夹)"
     },
     "hints": {
       "name": "笔记按标题、文件夹按名称，从 A 到 Z",
       "date_modified": "最近修改的笔记在前",
       "date_created": "最近创建的笔记和文件夹在前",
-      "type": "笔记按类型分组（笔记、任务列表、绘图、快捷方式），再按标题排序",
-      "custom": "你通过拖动笔记和文件夹设定的顺序"
+      "custom": "你通过拖动笔记和文件夹设定的顺序",
+      "date_modified_notes": "每个文件夹中最近修改的笔记在前。文件夹不会移动,最近创建的在前。",
+      "date_modified_folders": "最近修改的笔记在前,您最近使用的文件夹会移到最上方,包括子文件夹",
+      "unavailable": "此视图中不可用"
     },
     "menu_items": {
       "name": "按名称排序",
       "date_modified": "按修改日期排序",
       "date_created": "按创建日期排序",
-      "type": "按类型排序",
-      "custom": "自定义顺序"
+      "custom": "自定义顺序",
+      "date_modified_notes": "按修改日期排序(笔记)",
+      "date_modified_folders": "按修改日期排序(笔记和文件夹)"
     }
   },
   "calendar": {
@@ -6365,6 +6379,15 @@
       "invalid": "请输入网址，例如 https://example.com。",
       "error": "无法添加链接。"
     },
+    "icon": {
+      "change": "更改图标",
+      "file": "选择文件",
+      "paste": "或在此粘贴图片",
+      "attachments": "笔记附带的图片",
+      "remove": "移除图标",
+      "invalid": "无法显示此图片。",
+      "error": "无法更改图标。"
+    },
     "add": "添加到快速访问",
     "added": "已添加到快速访问",
     "add_error": "无法将笔记添加到快速访问",
@@ -6472,7 +6495,6 @@
     "not_found": "此笔记不存在或已被删除",
     "error": "无法加载预览",
     "empty": "此笔记为空",
-    "drawing": "此处无法预览绘图",
     "open": "在新标签页中打开"
   },
   "display_profiles": {

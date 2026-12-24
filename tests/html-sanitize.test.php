@@ -1,5 +1,6 @@
 <?php
 lib('html-sanitize');
+require_once dirname(__DIR__) . '/src/public_helpers.php';
 
 // Poznote has shipped three stored-XSS advisories (GHSA-m44h-mv9f-38x3 and the
 // two fixed in 6.68.7). These assertions are the regression net for that class.
@@ -15,6 +16,38 @@ test('sanitizeHtml drops inline event handlers', function () {
 
 test('sanitizeHtml drops javascript: URLs', function () {
     assertNotContains('javascript:', sanitizeHtml('<a href="javascript:alert(1)">x</a>'));
+});
+
+test('a control byte does not hide a javascript: URL from the sanitizers', function () {
+    // libxml kept the byte during the checks and dropped it on output
+    foreach (['sanitizeHtml', 'sanitizePublicNoteHtml'] as $sanitize) {
+        for ($i = 0; $i <= 0x7F; $i++) {
+            $byte = chr($i);
+            if (in_array($byte, ['"', '&', ' '], true) || ctype_alnum($byte)) {
+                continue;
+            }
+            foreach (['java' . $byte . 'script:alert(1)', $byte . 'javascript:alert(1)', 'vb' . $byte . 'script:x'] as $url) {
+                $out = $sanitize('<a href="' . $url . '"><b>x</b></a>');
+                assertSame(0, preg_match('/href="\s*(?:java|vb)script:/i', $out), $sanitize . ' 0x' . dechex($i) . ' ' . $out);
+            }
+            assertNotContains('onerror', $sanitize('<img src="x" on' . $byte . 'error="alert(1)">'), $sanitize . ' 0x' . dechex($i));
+        }
+    }
+});
+
+test('dropping control bytes leaves the text of a note alone', function () {
+    $html = "<p>caf\u{e9}\tun\ndeux \u{1F600}</p>";
+    assertSame($html, poznoteStripControlBytes($html));
+    assertSame('a b', poznoteStripControlBytes("a\x0Cb"));
+});
+
+test('an embed address a browser reads as another site is refused', function () {
+    foreach (['/\\evil.test/x', "/\t/evil.test/x", "/\n/evil.test", "/\x01/evil.test", '\\\\evil.test',
+        'https://evil.test\\.youtube.com/x', 'https://evil.test\\@www.youtube.com/x'] as $src) {
+        assertFalse(poznoteIframeSrcIsTrusted($src), json_encode($src));
+    }
+    assertTrue(poznoteIframeSrcIsTrusted('/audio_player.php?src=a%5Cb'));
+    assertTrue(poznoteIframeSrcIsTrusted('/audio_player.php?title=a\\b'), 'a backslash in the query is data');
 });
 
 test('sanitizeHtml keeps an embed from a trusted domain', function () {

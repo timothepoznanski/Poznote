@@ -75,7 +75,6 @@
     var noteId = config.noteId || 0;
     var workspace = config.workspace || '';
     var diagramId = config.diagramId || null;
-    var isEmbeddedDiagram = config.isEmbeddedDiagram || false;
     
     // Get cursor position from sessionStorage if available
     var cursorPosition = null;
@@ -97,9 +96,9 @@
 
     // Leaving for the note, saved or not: the notes page scrolls back to the
     // diagram that was being edited (showReturnedExcalidrawDiagram() in
-    // js/excalidraw.js). A standalone Excalidraw note has nothing to scroll to.
+    // js/excalidraw.js).
     function rememberDiagramForReturn() {
-        if (!isEmbeddedDiagram || !diagramId || !(noteId > 0)) return;
+        if (!diagramId || !(noteId > 0)) return;
         try {
             sessionStorage.setItem('excalidraw_return', JSON.stringify({
                 noteId: String(noteId),
@@ -201,6 +200,17 @@
         if (saveBtn) saveBtn.disabled = saveInProgress || !hasChanges;
         var saveAndExitBtn = document.getElementById('saveAndExitBtn');
         if (saveAndExitBtn) saveAndExitBtn.disabled = saveInProgress;
+    }
+
+    // Excalidraw reads its keyboard shortcuts on its own container, so after
+    // a click on Save (or on Close under an error) the next key went to the
+    // button and drew nothing. Hands the keyboard back to the canvas, unless
+    // the user is already typing in it (a text being edited, a search field).
+    function focusCanvas() {
+        var active = document.activeElement;
+        if (active && active !== document.body && !active.closest('.poznote-toolbar, .alert-modal-overlay')) return;
+        var canvas = document.querySelector('#app .excalidraw[tabindex]');
+        if (canvas) canvas.focus({ preventScroll: true });
     }
 
     // Function to check if there are changes.
@@ -455,12 +465,11 @@
         }
     }
 
-    // Save embedded diagram
-    async function saveEmbeddedDiagram(data, elements, appState, files) {
+    // Save the diagram into the note that holds it
+    async function saveDiagram(data, elements, appState, files) {
         var previewSvg = await exportPreviewSvg(elements, appState, files);
 
         var formData = new FormData();
-        formData.append('action', 'save_embedded_diagram');
         formData.append('note_id', noteId);
         formData.append('diagram_id', diagramId);
         formData.append('workspace', workspace);
@@ -479,23 +488,6 @@
         }
     }
     
-    // Save full note
-    async function saveFullNote(data, elements, appState, files) {
-        var previewSvg = await exportPreviewSvg(elements, appState, files);
-
-        var formData = new FormData();
-        formData.append('note_id', noteId);
-        formData.append('workspace', workspace);
-        formData.append('diagram_data', JSON.stringify(data));
-        formData.append('preview_svg', previewSvg);
-
-        var result = await postSave(formData);
-
-        if (!result.success) {
-            throw new Error(result.message || TXT_SAVE_FAILED);
-        }
-    }
-
     // Initialize on DOM ready
     window.addEventListener('DOMContentLoaded', function() {
         // Mobile optimizations
@@ -630,13 +622,7 @@
                     // Include files in the data object
                     var data = { elements: elements, appState: appState, files: serializableFiles, libraryItems: libraryItems };
                     
-                    if (isEmbeddedDiagram) {
-                        // Embedded diagram mode: save into the Markdown note that holds it
-                        await saveEmbeddedDiagram(data, elements, appState, files);
-                    } else {
-                        // Full note mode: save as complete Excalidraw note
-                        await saveFullNote(data, elements, appState, files);
-                    }
+                    await saveDiagram(data, elements, appState, files);
                     
                     // Clear localStorage draft to prevent auto-restore from overriding the saved diagram
                     try {
@@ -656,12 +642,13 @@
                     var btn = this;
                     btn.textContent = TXT_SAVED;
                     setTimeout(function() { btn.textContent = TXT_SAVE; }, 2000);
+                    focusCanvas();
                     
                 } catch (e) {
                     console.error('Save error:', e);
                     this.textContent = TXT_SAVE;
                     if (!isLeavingPage()) {
-                        alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }));
+                        Promise.resolve(alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }))).then(focusCanvas);
                     }
                 } finally {
                     saveInProgress = false;
@@ -709,13 +696,7 @@
                     // Include files in the data object
                     var data = { elements: elements, appState: appState, files: serializableFiles, libraryItems: libraryItems };
                     
-                    if (isEmbeddedDiagram) {
-                        // Embedded diagram mode: save into the Markdown note that holds it
-                        await saveEmbeddedDiagram(data, elements, appState, files);
-                    } else {
-                        // Full note mode: save as complete Excalidraw note
-                        await saveFullNote(data, elements, appState, files);
-                    }
+                    await saveDiagram(data, elements, appState, files);
                     
                     // Clear localStorage draft to prevent auto-restore from overriding the saved diagram
                     try {
@@ -738,7 +719,7 @@
                     console.error('Save error:', e);
                     this.textContent = TXT_SAVE_AND_EXIT;
                     if (!isLeavingPage()) {
-                        alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }));
+                        Promise.resolve(alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }))).then(focusCanvas);
                     }
                 } finally {
                     saveInProgress = false;

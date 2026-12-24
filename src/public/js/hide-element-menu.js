@@ -25,8 +25,8 @@
  * section. A link or a selection in that text keeps the browser's menu.
  *
  * Left alone: text being edited (the browser's own menu belongs to it, but
- * for an empty "Add tags..." field, EMPTY_FIELDS_OFFERED), and
- * the regions that answer a right-click with a menu of their own.
+ * for an empty "Add tags..." or sidebar search field, EMPTY_FIELDS_OFFERED),
+ * and the regions that answer a right-click with a menu of their own.
  */
 (function () {
     'use strict';
@@ -57,8 +57,9 @@
 
     // Fields offered all the same while they are empty, which leaves the
     // browser's menu nothing to copy: the "Add tags..." field of a note
-    // (Shift + right-click still gives the browser's menu, to paste).
-    var EMPTY_FIELDS_OFFERED = '.note-tags-row .tag-input';
+    // and the search bar of the sidebar (Shift + right-click still gives the
+    // browser's menu, to paste).
+    var EMPTY_FIELDS_OFFERED = '.note-tags-row .tag-input, #unified-search';
 
     // A task row, in a task list note or in a list embedded in a note. Its
     // text matches no key, so a right-click on it offers only the way to the

@@ -178,7 +178,7 @@ function adjustMenuPosition(menu, toggleButton, options) {
     });
 }
 
-var MENU_VIEWPORT_MARGIN = 8;
+var MENU_VIEWPORT_MARGIN = 16;
 
 /**
  * Vertical half of the menu placement. `below` is where the menu's top goes
@@ -260,6 +260,53 @@ function positionMenuAtPoint(menu, x, y) {
         positionMenuAtPoint(menu, x, y);
     });
 }
+
+/**
+ * The View options and Favorites menus stay open when an order or a view is
+ * picked in them, but they are rendered inside #left_col, which the refresh
+ * that follows rebuilds. Call this before the swap: the function it returns
+ * opens the new copy of the menu exactly where the old one was, so the entry
+ * under the pointer does not move.
+ */
+function keepSidebarMenuOpen() {
+    var old = document.querySelector('#tree-options-menu.show, #favorites-actions-menu.show');
+    if (!old) return function () {};
+
+    var toggleSelector = old.id === 'tree-options-menu'
+        ? '[data-action="toggle-tree-options-menu"]'
+        : '[data-action="toggle-favorites-menu"]';
+    var oldToggle = document.querySelector(toggleSelector);
+    var toggleOpen = !!oldToggle && oldToggle.classList.contains('open');
+    var rect = old.getBoundingClientRect();
+    var scrollTop = old.scrollTop;
+
+    return function () {
+        var menu = document.getElementById(old.id);
+        if (!menu) return;
+
+        if (menu.id === 'favorites-actions-menu' && typeof window.syncFavoritesMenu === 'function') {
+            window.syncFavoritesMenu(menu);
+        } else if (typeof window.syncActionsMenuSeparators === 'function') {
+            window.syncActionsMenuSeparators(menu);
+        }
+        menu.classList.add('show');
+
+        // Same top, unless the new view has more entries than fit under it:
+        // the menu then slides up, as when it opens
+        placeMenuVertically(menu, rect.top, -Infinity);
+        menu.style.left = rect.left + 'px';
+        var overflow = menu.getBoundingClientRect().right - window.innerWidth + MENU_VIEWPORT_MARGIN;
+        if (overflow > 0) menu.style.left = Math.max(0, rect.left - overflow) + 'px';
+        menu.scrollTop = scrollTop;
+
+        var toggle = toggleOpen ? document.querySelector(toggleSelector) : null;
+        if (toggle) {
+            toggle.classList.add('open');
+            if (toggle.hasAttribute('aria-expanded')) toggle.setAttribute('aria-expanded', 'true');
+        }
+    };
+}
+window.keepSidebarMenuOpen = keepSidebarMenuOpen;
 
 /**
  * Hidden by UI customization? syncFolderActionToggles / syncNoteActionToggles

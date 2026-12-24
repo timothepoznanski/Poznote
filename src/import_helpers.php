@@ -611,8 +611,8 @@ function detectImportedTasklistContent($content, $fileExtension, $noteType) {
 }
 
 /**
- * Write note content to its file (a Markdown note's .md, a task list's or a
- * drawing's .html). Returns true on success, false on failure.
+ * Write note content to its file (a Markdown note's .md, a task list's
+ * .html). Returns true on success, false on failure.
  */
 function writeNoteToFile($entriesPath, $noteId, $noteType, $title, $content) {
     $fileExt = ($noteType === 'markdown') ? '.md' : '.html';
@@ -755,10 +755,7 @@ function importSingleNoteFile($con, $content, $fileName, $fileExtension, $worksp
     // comes from the file name, as it always did, and its text is not read
     // for front matter or #tags, which only a Markdown file carries.
     $htmlSource = null;
-    if ($noteType === 'note' && $fileExtension === 'html' && poznoteHtmlIsExcalidrawNote((string)$content)) {
-        // A drawing exported as {id}.html comes back as a drawing
-        $noteType = 'excalidraw';
-    } elseif ($noteType === 'note') {
+    if ($noteType === 'note') {
         $htmlSource = (string)$content;
         $noteType = 'markdown';
         $content = poznoteConvertHtmlNoteToMarkdown(sanitizeHtml($htmlSource));
@@ -1081,18 +1078,12 @@ function importNotesZip($uploadedFile) {
         $content = poznoteSanitizeImportedNoteContent($content, $noteType);
 
         // A rich-text note of an older version becomes Markdown (7.0), its
-        // inline pictures attachments of the note; a drawing (exported as
-        // {id}.html, or saved as a rich-text note by an older editor) gets
-        // its own type back.
+        // inline pictures attachments of the note.
         $convertedAttachments = [];
         if ($noteType === 'note') {
-            if (poznoteHtmlIsExcalidrawNote($content)) {
-                $noteType = 'excalidraw';
-            } else {
-                $noteType = 'markdown';
-                $content = poznoteConvertHtmlNoteToMarkdown($content, $noteId, $convertedAttachments);
-                $baseFilename = $noteId . '.md';
-            }
+            $noteType = 'markdown';
+            $content = poznoteConvertHtmlNoteToMarkdown($content, $noteId, $convertedAttachments);
+            $baseFilename = $noteId . '.md';
         }
 
         // Write file to entries directory

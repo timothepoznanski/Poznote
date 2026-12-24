@@ -73,6 +73,11 @@ try {
     $favorite_folders = [];
 }
 
+// Set by index.php: the view of this browser and the order it shows
+// (lib/tree-view.php)
+$tree_view = $tree_view ?? POZNOTE_TREE_VIEW_DEFAULT;
+$note_list_sort_type = $note_list_sort_type ?? POZNOTE_NOTE_SORT_DEFAULT;
+
 $selected_linked_note_id = isset($_GET['select_linked_note']) ? intval($_GET['select_linked_note']) : 0;
 $has_created_date_filter = !empty($created_from) || !empty($created_to);
 
@@ -328,7 +333,7 @@ $renderOtherAccounts = static function (array $profiles): void {
 // (folders.tree_open, rendered below) or "browser" (localStorage, for someone
 // looking at another account), read by js/utils-folder-tree.js.
 ?>
-<div class="notes-list-scrollable-content" data-folder-states="<?php echo poznoteFolderTreeStatesStored() ? 'account' : 'browser'; ?>">
+<div class="notes-list-scrollable-content" data-folder-states="<?php echo poznoteFolderTreeStatesStored() ? 'account' : 'browser'; ?>" data-tree-view="<?php echo $tree_view; ?>" data-tree-sort="<?php echo htmlspecialchars($note_list_sort_type, ENT_QUOTES); ?>">
 <?php
 
 // The active account heads the list with the same collapsible row the other
@@ -768,9 +773,9 @@ if (!empty($folder_tree_active_name) && $folder_tree_active_name !== FAVORITES_F
 // ORDER BY) instead of re-querying the settings table.
 $displayUncategorizedFirst = !(isset($notes_without_folders_after) ? $notes_without_folders_after : true);
 
-// Sorting by name or by type orders the tree on a key the position in the list
+// Sorting by name orders the tree on a key the position in the list
 // cannot express, so the notes without a folder go to the end.
-if (isset($note_list_sort_type) && ($note_list_sort_type === 'heading_asc' || $note_list_sort_type === 'type_asc')) {
+if ($note_list_sort_type === 'heading_asc') {
     $displayUncategorizedFirst = false;
 }
 
@@ -879,6 +884,39 @@ if (empty($folder_filter)) {
     echo '<span class="drop-zone-text">' . t_h('notes_list.drop_zone.remove_from_folder', [], 'Drop here to remove from folder') . '</span>';
     echo '</div>';
     echo '</div>';
+}
+
+// The views without folders (lib/tree-view.php, discussion #1899): one list of
+// every note, or of the search results, in the order in use, with the date
+// headings in the second. The folder loops below then have nothing left.
+if ($tree_view !== 'folders') {
+    $flatNotes = poznoteFlattenTreeNotes($regularFolders);
+    if (empty($folder_filter)) {
+        foreach ($uncategorized_notes ?? [] as $row1) {
+            $flatNotes[] = ['note' => $row1, 'folder_id' => '', 'folder_name' => ''];
+        }
+    }
+    usort($flatNotes, function ($a, $b) use ($note_list_sort_type) {
+        return poznoteCompareNotes($note_list_sort_type, $a['note'], $b['note']);
+    });
+
+    $flatDateColumn = $note_list_sort_type === 'created_desc' ? 'created' : 'updated';
+    $flatDateGroup = null;
+    foreach ($flatNotes as $flatNote) {
+        $row1 = $flatNote['note'];
+        if ($tree_view === 'dates') {
+            $rowDateGroup = poznoteTreeDateGroup((string)($row1[$flatDateColumn] ?? ''), getUserTimezone());
+            if ($rowDateGroup !== $flatDateGroup) {
+                $flatDateGroup = $rowDateGroup;
+                echo "<div class='tree-date-heading' role='heading' aria-level='3' data-date-group='" . $rowDateGroup . "'>" . htmlspecialchars(poznoteTreeDateGroupLabel($rowDateGroup), ENT_QUOTES) . "</div>";
+            }
+        }
+        $isSelected = (($note == $row1["id"]) || ($selected_linked_note_id > 0 && $selected_linked_note_id == $row1["id"])) ? 'selected-note' : '';
+        $link = generateNoteLink($search, $tags_search, $folder_filter, $workspace_filter, $preserve_notes, $preserve_tags, $row1["id"], $search_combined, $created_from, $created_to);
+        renderNoteListItem($row1, 'links_arbo_left note-without-folder', $isSelected, $link, $flatNote['folder_id'], $flatNote['folder_name']);
+    }
+    $regularFolders = [];
+    $uncategorized_notes = [];
 }
 
 // Display uncategorized notes (notes without folder) AFTER Favorites if sorting by date
@@ -1008,8 +1046,9 @@ if ($favoritesMenuCanWrite) {
     echo "<div class='favorites-menu-label'>" . t_h('sort.header', [], 'Sort by') . "</div>";
     foreach (poznoteFavoritesSortModes() as $favoritesMode) {
         [$favoritesLabelKey, $favoritesLabelFallback] = poznoteNoteSortLabel($favoritesMode);
+        [$favoritesHintKey, $favoritesHintFallback] = poznoteNoteSortHint($favoritesMode, false);
         $favoritesActive = $favoritesMode === $favoritesMenuSort;
-        echo "<div class='folder-actions-menu-item" . ($favoritesActive ? ' favorites-sort-active active-state' : '') . "' role='menuitemradio' aria-checked='" . ($favoritesActive ? 'true' : 'false') . "' data-favorites-action='sort' data-sort-mode='" . htmlspecialchars($favoritesMode, ENT_QUOTES) . "'>"
+        echo "<div class='folder-actions-menu-item" . ($favoritesActive ? ' favorites-sort-active active-state' : '') . "' role='menuitemradio' aria-checked='" . ($favoritesActive ? 'true' : 'false') . "' data-favorites-action='sort' data-sort-mode='" . htmlspecialchars($favoritesMode, ENT_QUOTES) . "' title='" . t_h($favoritesHintKey, [], $favoritesHintFallback) . "'>"
             . "<i class='lucide " . htmlspecialchars(poznoteNoteSortIcon($favoritesMode), ENT_QUOTES) . "'></i>"
             . "<span>" . t_h($favoritesLabelKey, [], $favoritesLabelFallback) . "</span>"
             . "<i class='lucide lucide-check favorites-sort-check'></i>"

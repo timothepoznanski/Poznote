@@ -182,9 +182,9 @@ try {
     $publicSortMode = poznoteNormalizeNoteSort(getSetting('note_list_sort', POZNOTE_NOTE_SORT_DEFAULT));
     $notesAfterFoldersSetting = getSetting('notes_without_folders_after_folders', '1');
     $publicNotesBeforeFolders = ($notesAfterFoldersSetting === '0' || $notesAfterFoldersSetting === 'false');
-    // Ordering by name or by type reads on a key a position cannot express,
+    // Ordering by name reads on a key a position cannot express,
     // so the notes go last, as notes_list.php does.
-    if ($publicSortMode === 'heading_asc' || $publicSortMode === 'type_asc') {
+    if ($publicSortMode === 'heading_asc') {
         $publicNotesBeforeFolders = false;
     }
     $compareFoldersForShare = static function (array $a, array $b) use ($publicSortMode) {
@@ -202,6 +202,7 @@ try {
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $allFoldersPool[$row['id']] = $row;
     }
+    $allFoldersPool = poznoteFoldersWithLatestUpdate($con, $allFoldersPool, $publicSortMode);
 
     // Function to get all descendant IDs for a given folder
     function getDescendantIds($parentId, $foldersPool) {

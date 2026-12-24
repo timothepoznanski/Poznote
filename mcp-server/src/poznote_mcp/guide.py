@@ -25,8 +25,8 @@ parameters.
 
 An account has workspaces (list_workspaces), each holding a tree of folders \
 (list_folders) and notes. A note has a title, tags, a folder and a type: \
-"markdown" (every text note, the default for new notes), "tasklist" (tasks \
-stored as JSON) or "excalidraw" (a drawing). Write text content in Markdown.
+"markdown" (every text note, the default for new notes) or "tasklist" (tasks \
+stored as JSON). Write text content in Markdown.
 
 ## Finding a note
 
@@ -64,7 +64,7 @@ exactly once (or set "all": true), and all replacements apply or none does.
 earlier, pass if_version with the version from get_note; on version_conflict, \
 merge your change into the current content returned and retry.
 
-These text tools refuse tasklist and excalidraw notes.
+These text tools refuse tasklist notes.
 
 ## Task lists and reminders
 

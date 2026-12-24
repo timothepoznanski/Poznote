@@ -8,6 +8,7 @@
 //
 // This file only opens, places and closes the menu. Each item keeps the
 // data-action its former button had, handled where it was:
+//   set-tree-view       js/tree-view.js
 //   set-note-sort       js/note-sort-cycle.js
 //   toggle-offline-dots js/offline-marks.js
 //   toggle-lock-all-notes js/lock-all-notes.js
@@ -83,9 +84,12 @@
         }
 
         // An item closes the menu, then its click carries on to the listener
-        // of its data-action
-        if (target.closest('#tree-options-menu [data-action]')) {
-            close();
+        // of its data-action. A view or an order leaves it open, to try
+        // several while watching the tree: the refresh that follows rebuilds
+        // the menu and keepSidebarMenuOpen() (js/utils-menus.js) reopens it.
+        var item = target.closest('#tree-options-menu [data-action]');
+        if (item) {
+            if (!/^set-(tree-view|note-sort)$/.test(item.getAttribute('data-action'))) close();
             return;
         }
 
@@ -96,6 +100,16 @@
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && isOpen()) close();
     });
+
+    // A greyed order does nothing and leaves the menu open. On window, ahead of
+    // every listener of the document.
+    window.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        if (!target.closest('#tree-options-menu .folder-actions-menu-item[aria-disabled="true"]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
 
     window.closeTreeOptionsMenu = close;
 })();

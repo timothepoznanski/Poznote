@@ -52,22 +52,7 @@ function removeImageMenu(menu) {
  * @returns {string} The menu innerHTML
  */
 function buildImageMenuHTML(img) {
-    // Check if this is an Excalidraw image
-    const isExcalidraw = img.getAttribute('data-is-excalidraw') === 'true';
-    // A standalone diagram carries the id of its note; one embedded in a
-    // note does not, and gets its own Edit entry further down. The id opened
-    // is that of the note the diagram is shown in, not the one frozen in the
-    // markup: an imported or duplicated note still carries the id of the
-    // note it came from, and Edit would open that one, and save into it.
-    let excalidrawNoteId = img.getAttribute('data-excalidraw-note-id');
-    if (excalidrawNoteId) {
-        const hostEntry = img.closest('.noteentry[data-note-id]');
-        if (hostEntry && !hostEntry.hasAttribute('data-linked-note-id')) {
-            excalidrawNoteId = hostEntry.getAttribute('data-note-id');
-        }
-    }
-
-    // Also check if this image is inside an Excalidraw container
+    // An Excalidraw diagram: the image sits in its container
     const excalidrawContainer = img.closest('.excalidraw-container');
     const isEmbeddedExcalidraw = excalidrawContainer !== null;
     const diagramId = excalidrawContainer ? excalidrawContainer.id : null;
@@ -103,17 +88,7 @@ function buildImageMenuHTML(img) {
     `;
     }
 
-    // Add Edit option for Excalidraw images (standalone notes)
-    if (isExcalidraw && excalidrawNoteId) {
-        menuHTML = `
-            <div class="image-menu-item" data-action="edit-excalidraw" data-note-id="${excalidrawNoteId}">
-                <i class="lucide lucide-pencil"></i>
-                ${t('image_menu.edit', null, 'Edit')}
-            </div>
-        ` + menuHTML;
-    }
-
-    // Add Edit option for embedded Excalidraw diagrams
+    // Add Edit option for Excalidraw diagrams
     if (isEmbeddedExcalidraw && diagramId) {
         menuHTML = `
             <div class="image-menu-item" data-action="edit-embedded-excalidraw" data-diagram-id="${diagramId}">
@@ -221,11 +196,6 @@ function handleImageMenuAction(action, img, e) {
         copyImageToClipboard(img);
     } else if (action === 'download') {
         downloadImage(img.src);
-    } else if (action === 'edit-excalidraw') {
-        const noteId = e.target.closest('.image-menu-item')?.getAttribute('data-note-id');
-        if (noteId) {
-            openExcalidrawNote(noteId);
-        }
     } else if (action === 'edit-embedded-excalidraw') {
         const diagramId = e.target.closest('.image-menu-item')?.getAttribute('data-diagram-id');
         if (diagramId && window.openExcalidrawEditor) {

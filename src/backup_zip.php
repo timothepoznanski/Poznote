@@ -225,12 +225,12 @@ function buildUserBackupZip($userId, $skipS3Attachments = false, ?string $workDi
         return $fail('User database not found');
     }
 
-    // Add all note files (Markdown, and the .html files of task lists and
-    // drawings) from user's data
+    // Add all note files (Markdown, and the .html files of task lists)
+    // from user's data
     $entriesPath = $userDataManager->getUserEntriesPath();
     if ($entriesPath && is_dir($entriesPath)) {
         // Include trashed notes: their files are exported too, and a trashed
-        // tasklist mistaken for a drawing would get its JSON mangled below
+        // tasklist mistaken for a text note would get its JSON mangled below
         $noteTypeMap = [];
         $typesResult = $tempCon->query("SELECT id, type FROM entries");
         if ($typesResult) {

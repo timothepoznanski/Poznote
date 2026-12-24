@@ -75,22 +75,6 @@ test('html migration: rich-text notes become Markdown, the rest is left alone', 
     }
 });
 
-test('html migration: a drawing saved as a rich-text note becomes an Excalidraw note', function () {
-    [$con, $dir] = htmlMigrationTestAccount();
-    try {
-        $drawing = '<div class="excalidraw-note"><img src="/api/v1/notes/7/attachments/p" alt="drawing"><div class="excalidraw-data" style="display:none">{&quot;type&quot;:&quot;excalidraw&quot;,&quot;elements&quot;:[]}</div></div>';
-        file_put_contents($dir . '/entries/7.html', $drawing);
-        $con->prepare('INSERT INTO entries (id, heading, entry, type) VALUES (7, ?, ?, ?)')->execute(['Sketch', $drawing, 'note']);
-        $stats = poznoteMigrateHtmlNotes($con, $dir, static function (): void {});
-        assertSame(1, $stats['retyped']);
-        assertSame(0, $stats['converted']);
-        assertSame('excalidraw', $con->query('SELECT type FROM entries WHERE id = 7')->fetchColumn());
-        assertTrue(is_file($dir . '/entries/7.html'), 'the drawing keeps its file');
-    } finally {
-        htmlMigrationTestCleanup($dir);
-    }
-});
-
 test('html migration: old .html snapshots of a note already in Markdown are converted too', function () {
     [$con, $dir] = htmlMigrationTestAccount();
     try {
@@ -166,18 +150,9 @@ test('note types: a former rich-text type becomes markdown, an unknown one is re
     assertSame('markdown', poznoteNormalizeNoteType('note'));
     assertSame('markdown', poznoteNormalizeNoteType('HTML'));
     assertSame('tasklist', poznoteNormalizeNoteType('tasklist'));
-    assertSame('excalidraw', poznoteNormalizeNoteType(' Excalidraw '));
+    assertSame(null, poznoteNormalizeNoteType('excalidraw'), 'a drawing is a diagram in a note, not a type');
     assertSame('linked', poznoteNormalizeNoteType('linked'));
     assertSame(null, poznoteNormalizeNoteType('rich'));
-});
-
-test('excalidraw detection: a drawing note, not a note with an embedded diagram', function () {
-    $drawing = '<div class="excalidraw-container" contenteditable="false"><img src="/api/v1/notes/5/attachments/a1" alt="Excalidraw diagram" data-is-excalidraw="true"><div class="excalidraw-data" style="display: none;">{&quot;elements&quot;:[]}</div></div>';
-    assertTrue(poznoteHtmlIsExcalidrawNote($drawing), 'container + data div (7.0 drawing file)');
-    assertTrue(poznoteHtmlIsExcalidrawNote('<div class="excalidraw-data">{"elements":[]}</div>'), 'data div alone (old editor)');
-    $embedded = '<p>Intro</p><div class="excalidraw-container" id="d1" data-diagram-id="d1" data-excalidraw="{&quot;elements&quot;:[]}"><img src="/api/v1/notes/5/attachments/a2"></div>';
-    assertFalse(poznoteHtmlIsExcalidrawNote($embedded), 'a diagram embedded in a text note');
-    assertFalse(poznoteHtmlIsExcalidrawNote('<p>text about excalidraw-data</p>'));
 });
 
 test('html migration: a note that cannot be written stays as it was and is converted on the next run', function () {

@@ -332,7 +332,7 @@
       "import_notes": "Import notes",
       "local_backup": "Server Backups",
       "whats_new": "What's new after updates",
-      "whats_new_show_action": "Show the latest one",
+      "whats_new_show_action": "Show the last {{count}}",
       "whats_new_show_unavailable": "Not available",
       "login_disabled": "Open without login",
       "outbound_hosts": "Local network access",
@@ -1837,7 +1837,6 @@
     "filter_type": "Filter by type",
     "type_markdown": "Note",
     "type_tasklist": "Tasklist",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "Filter by age",
     "age_all": "All notes",
     "age_recent": "Recent only",
@@ -3168,7 +3167,20 @@
     },
     "follow_note_status_all": "Always",
     "follow_note_status_none": "Never",
-    "follow_note_status_some": "{{count}} of {{total}}"
+    "follow_note_status_some": "{{count}} of {{total}}",
+    "tree_view": {
+      "title": "Show folders, all notes or by date",
+      "folders": "Show folders",
+      "folders_hint": "Notes are listed in their folders and subfolders.",
+      "notes": "Show all notes without folders",
+      "notes_hint": "All notes of the workspace in one list. Notes stay in their folders. This choice is kept in this browser only.",
+      "dates": "Show all notes without folders, by date",
+      "dates_hint": "All notes in one list without folders, grouped by date: today, yesterday, last 7 days, then month by month. This choice is kept in this browser only.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last_7_days": "Last 7 days",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Dashboard",
@@ -3693,22 +3705,25 @@
       "name": "Name",
       "date_modified": "Date modified",
       "date_created": "Date created",
-      "type": "Type",
-      "custom": "Custom"
+      "custom": "Custom",
+      "date_modified_folders": "Date modified (notes and folders)"
     },
     "hints": {
       "name": "Notes by title and folders by name, from A to Z",
       "date_modified": "Most recently modified notes first",
       "date_created": "Most recently created notes and folders first",
-      "type": "Notes grouped by type (note, task list, drawing, link), then by title",
-      "custom": "The order you set by dragging notes and folders"
+      "custom": "The order you set by dragging notes and folders",
+      "date_modified_notes": "Most recently modified notes first in each folder. Folders do not move: the most recently created come first.",
+      "date_modified_folders": "Most recently modified notes first, and the folder you last worked in moves to the top, subfolders included",
+      "unavailable": "Not available in this view"
     },
     "menu_items": {
       "name": "Sort by name",
       "date_modified": "Sort by date modified",
       "date_created": "Sort by date created",
-      "type": "Sort by type",
-      "custom": "Custom order"
+      "custom": "Custom order",
+      "date_modified_notes": "Sort by date modified (notes)",
+      "date_modified_folders": "Sort by date modified (notes and folders)"
     }
   },
   "calendar": {
@@ -5535,8 +5550,7 @@
       },
       "loading": "Loading Excalidraw Poznote...",
       "titles": {
-        "embedded_diagram": "Embedded Diagram",
-        "new_note": "New note"
+        "embedded_diagram": "Embedded Diagram"
       },
       "toolbar": {
         "exit_without_saving": "Exit without saving",
@@ -6113,6 +6127,15 @@
       "invalid": "Enter a web address, such as https://example.com.",
       "error": "Could not add the link."
     },
+    "icon": {
+      "change": "Change icon",
+      "file": "Choose a file",
+      "paste": "or paste an image here",
+      "attachments": "Images attached to the note",
+      "remove": "Remove icon",
+      "invalid": "This image cannot be shown.",
+      "error": "Could not change the icon."
+    },
     "add": "Add to speed dial",
     "added": "Added to the speed dial",
     "add_error": "Could not add the note to the speed dial",
@@ -6220,7 +6243,6 @@
     "not_found": "This note does not exist, or it was deleted",
     "error": "The preview could not be loaded",
     "empty": "This note is empty",
-    "drawing": "A drawing cannot be previewed here",
     "open": "Open in a new tab"
   },
   "display_profiles": {

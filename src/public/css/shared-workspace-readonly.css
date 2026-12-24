@@ -47,9 +47,7 @@ body.shared-workspace-readonly .task-item .task-text {
 
 body.shared-workspace-readonly .noteentry[contenteditable="false"] img,
 body.shared-workspace-readonly .noteentry[contenteditable="false"] .excalidraw-container,
-body.shared-workspace-readonly .noteentry[contenteditable="false"] .excalidraw-preview-container,
-body.shared-workspace-readonly .noteentry[contenteditable="false"] .markdown-preview img,
-body.shared-workspace-readonly .noteentry[contenteditable="false"] div[onclick*="openExcalidrawNote"] {
+body.shared-workspace-readonly .noteentry[contenteditable="false"] .markdown-preview img {
     cursor: default !important;
 }
 

@@ -3,12 +3,12 @@
  * API Endpoint: Download Note File
  * 
  * Downloads a specific note file: a note as its Markdown source, a task list
- * as a styled HTML page, a drawing as its file
+ * as a styled HTML page
  * 
  * Method: GET
  * Parameters: 
  *   - id: Note ID (required)
- *   - type: Note type - 'markdown', 'tasklist', 'excalidraw' (optional, auto-detected from DB)
+ *   - type: Note type - 'markdown', 'tasklist' (optional, auto-detected from DB)
  * 
  * Response:
  * - Success: File download with appropriate content type
@@ -80,7 +80,7 @@ try {
     $noteType = !empty($row['type']) ? $row['type'] : ($_GET['type'] ?? 'markdown');
     
     // Validate note type (security measure)
-    $validTypes = ['markdown', 'tasklist', 'excalidraw'];
+    $validTypes = ['markdown', 'tasklist'];
     if (!in_array($noteType, $validTypes)) {
         $noteType = 'markdown';
     }
@@ -529,19 +529,13 @@ switch ($noteType) {
         }
         break;
         
-    case 'excalidraw':
-        // Excalidraw files are JSON - return as-is without HTML wrapping
-        // No processing needed for excalidraw JSON format
-        break;
-        
     case 'markdown':
         // A note downloads as its Markdown source, as the .md name says
         break;
 }
 
 // Set appropriate content type and headers
-$contentType = ($extension === '.md') ? 'text/markdown' : 
-               ($noteType === 'excalidraw' ? 'application/json' : 'text/html');
+$contentType = ($extension === '.md') ? 'text/markdown' : 'text/html';
 
 header('Content-Type: ' . $contentType . '; charset=utf-8');
 header('Content-Disposition: attachment; filename="' . $downloadFilename . '"');

@@ -93,7 +93,7 @@ class SystemController {
     /**
      * GET /api/v1/system/whats-new
      * Release notes of the versions installed since this user last looked.
-     * ?force=1 returns the notes of the installed version whatever was seen,
+     * ?force=1 returns the latest releases up to the installed one, whatever was seen,
      * or with ?since=<version> everything released after that version.
      */
     public function whatsNew() {
@@ -151,14 +151,18 @@ class SystemController {
             // As if the user had last seen version ?since=
             $selection = poznoteWhatsNewSelectReleases($releases, $since, $current);
         } elseif ($force) {
-            $selection = poznoteWhatsNewSelectReleases($releases, '', $current, 1);
-            $selection['more'] = 0;
+            // All of them: the loop below stops at the limit, once the
+            // releases with nothing to show this user are skipped
+            $selection = poznoteWhatsNewSelectReleases($releases, '', $current, PHP_INT_MAX);
         } else {
             $selection = poznoteWhatsNewSelectReleases($releases, $seen, $current);
         }
 
         require_once __DIR__ . '/../../../markdown_parser.php';
         foreach ($selection['releases'] as $release) {
+            if (count($result['releases']) >= POZNOTE_WHATS_NEW_MAX_RELEASES) {
+                break;
+            }
             $markdown = poznoteWhatsNewCollapseLineBreaks(poznoteWhatsNewImagesToMarkdown(poznoteWhatsNewCleanBody($release['body'], $isAdmin)));
             if ($markdown === '') {
                 continue;

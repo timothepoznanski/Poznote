@@ -137,6 +137,17 @@ function poznoteBuildAccountTree(array $workspaces, array $folders, array $notes
         }
     }
 
+    // Date modified (notes and folders) places a folder at its latest note
+    if ($sortMode === 'updated_folders_desc') {
+        $ownLatest = [];
+        foreach ($notesOfFolder as $folderId => $folderNotes) {
+            $ownLatest[$folderId] = max(array_column($folderNotes, 'updated'));
+        }
+        foreach (poznoteFolderLatestUpdates($parentOf, $ownLatest) as $folderId => $latest) {
+            $byId[$folderId]['latest_updated'] = $latest;
+        }
+    }
+
     // Both comparators come from src/lib/note-sort.php, the ones the account's
     // own sidebar sorts with. The rows are adapted to the column names those
     // functions expect ('heading', 'updated', 'display_order').

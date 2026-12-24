@@ -5101,7 +5101,7 @@
         // The body of a Markdown note only (its fallback editor, when
         // CodeMirror did not start): the title and task inputs keep the
         // browser menu, which is the only way left to paste into them with
-        // the mouse, and a drawing's entry takes no text.
+        // the mouse.
         const editable = target.closest('[contenteditable="true"]');
         const noteEntry = editable && editable.closest ? editable.closest('.noteentry') : null;
         if (!noteEntry || noteEntry.getAttribute('data-note-type') !== 'markdown') return false;

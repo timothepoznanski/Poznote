@@ -332,7 +332,7 @@
       "import_notes": "Notities importeren",
       "local_backup": "Serverback-ups",
       "whats_new": "Wat is er nieuw na updates",
-      "whats_new_show_action": "Laatste tonen",
+      "whats_new_show_action": "Laatste {{count}} tonen",
       "whats_new_show_unavailable": "Niet beschikbaar",
       "login_disabled": "Openen zonder inloggen",
       "outbound_hosts": "Toegang tot lokaal netwerk",
@@ -1837,7 +1837,6 @@
     "filter_type": "Filteren op type",
     "type_markdown": "Notitie",
     "type_tasklist": "Takenlijst",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "Filteren op leeftijd",
     "age_all": "Alle notities",
     "age_recent": "Alleen recente",
@@ -3168,7 +3167,20 @@
     },
     "follow_note_status_all": "Altijd",
     "follow_note_status_none": "Nooit",
-    "follow_note_status_some": "{{count}} van {{total}}"
+    "follow_note_status_some": "{{count}} van {{total}}",
+    "tree_view": {
+      "title": "Mappen, alle notities of op datum tonen",
+      "folders": "Mappen tonen",
+      "folders_hint": "De notities staan in hun mappen en submappen.",
+      "notes": "Alle notities zonder mappen tonen",
+      "notes_hint": "Alle notities van de werkruimte in één lijst. De notities blijven in hun mappen. Deze keuze wordt alleen in deze browser bewaard.",
+      "dates": "Alle notities zonder mappen tonen, op datum",
+      "dates_hint": "Alle notities in één lijst zonder mappen, gegroepeerd op datum: vandaag, gisteren, laatste 7 dagen en daarna maand voor maand. Deze keuze wordt alleen in deze browser bewaard.",
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "last_7_days": "Laatste 7 dagen",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Dashboard",
@@ -3693,22 +3705,25 @@
       "name": "Naam",
       "date_modified": "Wijzigingsdatum",
       "date_created": "Aanmaakdatum",
-      "type": "Type",
-      "custom": "Aangepast"
+      "custom": "Aangepast",
+      "date_modified_folders": "Wijzigingsdatum (notities en mappen)"
     },
     "hints": {
       "name": "Notities op titel en mappen op naam, van A tot Z",
       "date_modified": "Laatst gewijzigde notities eerst",
       "date_created": "Laatst aangemaakte notities en mappen eerst",
-      "type": "Notities gegroepeerd per type (notitie, takenlijst, tekening, snelkoppeling), daarna op titel",
-      "custom": "De volgorde die je instelt door notities en mappen te slepen"
+      "custom": "De volgorde die je instelt door notities en mappen te slepen",
+      "date_modified_notes": "In elke map laatst gewijzigde notities eerst. De mappen blijven op hun plaats: laatst aangemaakte eerst.",
+      "date_modified_folders": "Laatst gewijzigde notities eerst, en de map waarin je het laatst hebt gewerkt komt bovenaan, submappen inbegrepen",
+      "unavailable": "Niet beschikbaar in deze weergave"
     },
     "menu_items": {
       "name": "Sorteren op naam",
       "date_modified": "Sorteren op wijzigingsdatum",
       "date_created": "Sorteren op aanmaakdatum",
-      "type": "Sorteren op type",
-      "custom": "Aangepaste volgorde"
+      "custom": "Aangepaste volgorde",
+      "date_modified_notes": "Sorteren op wijzigingsdatum (notities)",
+      "date_modified_folders": "Sorteren op wijzigingsdatum (notities en mappen)"
     }
   },
   "calendar": {
@@ -5535,8 +5550,7 @@
       },
       "loading": "Excalidraw Poznote laden...",
       "titles": {
-        "embedded_diagram": "Ingesloten diagram",
-        "new_note": "Nieuwe notitie"
+        "embedded_diagram": "Ingesloten diagram"
       },
       "toolbar": {
         "exit_without_saving": "Afsluiten zonder opslaan",
@@ -6113,6 +6127,15 @@
       "invalid": "Voer een webadres in, zoals https://example.com.",
       "error": "De link kon niet worden toegevoegd."
     },
+    "icon": {
+      "change": "Pictogram wijzigen",
+      "file": "Een bestand kiezen",
+      "paste": "of plak hier een afbeelding",
+      "attachments": "Afbeeldingen in de bijlagen van de notitie",
+      "remove": "Pictogram verwijderen",
+      "invalid": "Deze afbeelding kan niet worden weergegeven.",
+      "error": "Het pictogram kon niet worden gewijzigd."
+    },
     "add": "Toevoegen aan snelkiezer",
     "added": "Toegevoegd aan de snelkiezer",
     "add_error": "De notitie kon niet aan de snelkiezer worden toegevoegd",
@@ -6220,7 +6243,6 @@
     "not_found": "Deze notitie bestaat niet of is verwijderd",
     "error": "Het voorbeeld kon niet worden geladen",
     "empty": "Deze notitie is leeg",
-    "drawing": "Een tekening kan hier niet worden weergegeven",
     "open": "Openen in een nieuw tabblad"
   },
   "display_profiles": {

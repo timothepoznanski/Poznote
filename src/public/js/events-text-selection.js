@@ -954,7 +954,7 @@ function initTextSelectionHandlers() {
                         // CodeMirror carries contenteditable on .cm-content, inside the
                         // .markdown-editor host, so the walk stops here before reaching the
                         // markdown branch above. Only a Markdown editor takes formatting:
-                        // any other editable element (a drawing's entry, for one) leaves
+                        // any other editable element leaves
                         // the toolbar down. A fence is only visible in the markdown
                         // source: reading the rendered HTML instead found no code block at
                         // all and left the whole toolbar up inside a fenced block.

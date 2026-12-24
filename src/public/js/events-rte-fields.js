@@ -34,8 +34,8 @@ function handleNoteEditEvent(e) {
         return;
     }
 
-    // An edit typed in an editable note entry itself (the entry of a
-    // drawing): update the note ID and mark the note as modified
+    // An edit typed in an editable note entry itself: update the note ID and
+    // mark the note as modified
     if (target.classList.contains('noteentry')) {
         var noteIdFromEntry = window.extractNoteIdFromEntry
             ? window.extractNoteIdFromEntry(target)
@@ -96,7 +96,7 @@ function handleTagsBlur(e) {
  * Where that is depends on the note: a markdown note writes in the editor
  * inside its .noteentry rather than the element itself, and out of reach while
  * the note shows its preview, and a task list writes in its new-task field.
- * Any other note (a drawing, a shortcut) takes no caret.
+ * Any other note (a shortcut) takes no caret.
  * @param {HTMLElement} titleInput - The .css-title input of the note
  * @returns {boolean} true when the caret left the title
  */
@@ -146,7 +146,7 @@ function handleTitleKeydown(e) {
     // line under the title is made of buttons (id, dates, counts, info), and
     // Tab would otherwise walk through each of them first. Shift+Tab keeps its
     // usual meaning. When the content takes no caret (a markdown note showing
-    // its preview, a drawing), Tab is left to the browser; leaving the field
+    // its preview), Tab is left to the browser; leaving the field
     // saves it (handleTitleBlur).
     if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
         if (window.updateidhead) {
@@ -292,6 +292,19 @@ function hasTextSelection(linkElement) {
  * Allows editing link text when selected, otherwise follows the link
  */
 function setupLinkClickHandling() {
+    // A link that would run in this page instead of going somewhere is not
+    // followed (the sanitizers do not let one through; this is the last place
+    // it could be acted on). Looked for around the target and not on it alone:
+    // a click on the bold text of a link lands on the <b>, which the handler
+    // below leaves to the browser.
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('.noteentry a[href]');
+        if (link && /^\s*(?:javascript|vbscript|data):/i.test(String(link.href))) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
     document.body.addEventListener('click', function (e) {
         if (e.target.tagName !== 'A' || !e.target.closest('.noteentry')) return;
 
@@ -308,11 +321,6 @@ function setupLinkClickHandling() {
         // A draw.io attachment opens in the diagram viewer (js/drawio-preview.js)
         if (typeof window.poznoteFollowAttachmentLink === 'function' &&
             window.poznoteFollowAttachmentLink(href, e.target.textContent)) return;
-
-        // A link that would run in this page instead of going somewhere is
-        // not followed (the sanitizers do not let one through; this is the
-        // last place it could be acted on)
-        if (/^\s*(?:javascript|vbscript|data):/i.test(String(href))) return;
 
         // External link - open in new tab
         window.open(href, '_blank');

@@ -1868,6 +1868,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // For js/speed-dial-icon.js, which rewrites the line of a link too
+    window.PoznoteSpeedDialNotes = {
+        read: requestNote,
+        write: writeNote,
+        linesOf: linesOf,
+        // The note written counts as changed: its place is kept
+        keepPlace: function (noteId) {
+            return workspace ? postOrder({ note_id: parseInt(noteId, 10) }) : Promise.resolve();
+        }
+    };
+
     function newNotePlacement(target) {
         var cards = Array.prototype.filter.call(grid.children, function (child) {
             return child.classList.contains('speed-dial-item') && !child.classList.contains('speed-dial-ghost');

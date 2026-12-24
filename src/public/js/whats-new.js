@@ -352,7 +352,7 @@
         }, 1200);
     }
 
-    // The release notes of the installed version, whatever was already seen
+    // The release notes of the latest versions, whatever was already seen
     window.showWhatsNew = function (since) {
         return load(true, since);
     };

@@ -132,7 +132,7 @@ components:
           properties:
             id: { type: integer }
             heading: { type: string }
-            type: { type: string, enum: [markdown, tasklist, excalidraw, linked] }
+            type: { type: string, enum: [markdown, tasklist, linked] }
             workspace: { type: string }
             folder_id: { type: integer, nullable: true }
             linked_note_id: { type: integer, nullable: true }
@@ -321,7 +321,7 @@ components:
           description: When the note was marked completed on the Kanban board, null otherwise.
         type:
           type: string
-          enum: [markdown, tasklist, excalidraw, linked]
+          enum: [markdown, tasklist, linked]
         created:
           type: string
           format: date-time
@@ -691,7 +691,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [updated_desc, created_desc, heading_asc]
+            enum: [updated_desc, updated_folders_desc, created_desc, heading_asc, manual]
           description: Sort order
         - name: get_folders
           in: query
@@ -791,7 +791,7 @@ paths:
                     parameter.
                 type:
                   type: string
-                  enum: [markdown, tasklist, excalidraw]
+                  enum: [markdown, tasklist]
                   default: markdown
                   description: >
                     Note type. "note" and "html", the rich text type of
@@ -5413,7 +5413,7 @@ paths:
           schema:
             type: integer
             enum: [1]
-          description: Return the notes of the installed version whatever was already seen
+          description: Return the notes of the latest releases (5 at most), up to the installed version, whatever was already seen
         - name: since
           in: query
           schema:
@@ -5760,7 +5760,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [markdown, tasklist, excalidraw]
+            enum: [markdown, tasklist]
       responses:
         '200':
           description: File download
@@ -5771,7 +5771,7 @@ paths:
     post:
       tags: [Export]
       summary: Save Excalidraw diagram
-      description: Save or update an Excalidraw drawing
+      description: Save or update an Excalidraw diagram embedded in a Markdown note
       parameters:
         - $ref: '#/components/parameters/UserIdHeader'
       requestBody:
@@ -5784,13 +5784,18 @@ paths:
                   type: integer
                 workspace:
                   type: string
-                heading:
+                diagram_id:
                   type: string
+                  description: Id of the diagram in the note
                 diagram_data:
                   type: string
-                preview_image:
+                  description: Excalidraw scene, as JSON
+                preview_svg:
                   type: string
-                  format: binary
+                  description: SVG preview shown in the note
+                cursor_position:
+                  type: integer
+                  description: Character offset where a new diagram is inserted (the end of the note by default)
       responses:
         '200':
           description: Diagram saved

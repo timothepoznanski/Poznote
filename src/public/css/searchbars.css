@@ -20,8 +20,10 @@
     flex: 1;
 }
 
+/* Each icon inside the field has its room, set to 0px when Element visibility
+   hides that icon (lib/ui-customization.php, js/ui-customization.js) */
 .searchbar-input {
-    padding: 6px 12px 6px 64px;
+    padding: 6px 12px 6px calc(16px + var(--search-notes-room, 24px) + var(--search-tags-room, 24px));
     border-radius: var(--pz-radius-lg);
     border: 1px solid var(--pz-border-strong);
     background: var(--pz-bg);
@@ -39,7 +41,7 @@
 }
 
 .searchbar-has-date-toggle .searchbar-input {
-    padding-right: 48px;
+    padding-right: calc(12px + var(--search-date-room, 36px));
 }
 
 .searchbar-has-date-toggle.searchbar-has-clear .searchbar-input {

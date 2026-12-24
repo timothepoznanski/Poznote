@@ -144,7 +144,7 @@ MCP 服务器充当 AI 助手与您的 Poznote 实例之间的桥梁。
 
 **日记。** 日记不只是一个名为 Diary 的文件夹：它是带有 `is_diary` 标记的根文件夹，界面中的“新建日记条目”按钮会把带日期的笔记归档到带标记的根文件夹中。用 `create_folder(folder_name="Journal", is_diary=true)` 创建日记，`list_folders` 会告诉您哪些文件夹是日记。如果传入的名称已被某个根文件夹使用，该文件夹会变为日记并保留其中的笔记。日记条目本身就是普通笔记：用 `create_note(folder="Journal/2026/09")` 归档即可。
 
-**模板。** 模板是存放在名为 `Templates` 的文件夹（其下任意层级均算在内）中，或位于同名工作区中任意位置的普通笔记；所有内置语言中的该词都能被识别，因此 `Modèles` 文件夹同样有效。`list_templates` 返回模板及其 ID，`create_note(from_template_id=…)` 基于其中一个模板创建一条新的 Markdown 笔记。模板不能用来创建任务列表或绘图。如果同时传入 `content`，其内容会追加在模板正文之后。
+**模板。** 模板是存放在名为 `Templates` 的文件夹（其下任意层级均算在内）中，或位于同名工作区中任意位置的普通笔记；所有内置语言中的该词都能被识别，因此 `Modèles` 文件夹同样有效。`list_templates` 返回模板及其 ID，`create_note(from_template_id=…)` 基于其中一个模板创建一条新的 Markdown 笔记。模板不能用来创建任务列表。如果同时传入 `content`，其内容会追加在模板正文之后。
 
 **提醒与任务。** `reminder_at`（用于 `create_note`/`update_note` 和 `set_reminder`）是 ISO 日期时间，例如 `2026-09-01T09:00:00+02:00`；请包含时区偏移，否则时间会按 UTC 解析。任务截止日期（`due_at`）则不同：它们是本地挂钟时间，格式为 `YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM`，不带偏移，按用户配置的时区解析；只有日期没有时间时，会在 09:00 提醒。重复间隔使用 `<count><unit>` 格式，单位为 `i`/`h`/`d`/`w`/`m`/`y`，例如 `30i`、`1d` 或 `2w`。
 

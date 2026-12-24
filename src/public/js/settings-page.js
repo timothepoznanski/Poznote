@@ -3402,7 +3402,7 @@
         }
 
         // About > "What's new after updates": the Show button opens the
-        // popup with the notes of the installed version, whatever this
+        // popup with the notes of the latest versions, whatever this
         // account has already seen. The row is a toggle, so the click must
         // not reach the card.
         var whatsNewShowBtn = document.getElementById('whats-new-show-btn');

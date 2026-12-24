@@ -1,5 +1,5 @@
 // Excalidraw integration for Poznote
-// Handles creation and opening of Excalidraw diagram notes
+// Inserts Excalidraw diagrams in a note and opens them in the editor
 
 function excaTr(key, vars, fallback) {
     try {
@@ -17,19 +17,6 @@ function excaTr(key, vars, fallback) {
         });
     }
     return text;
-}
-
-// Open existing Excalidraw note for editing
-function openExcalidrawNote(noteId) {
-    var params = new URLSearchParams({
-        note_id: noteId
-    });
-    if (typeof selectedWorkspace !== 'undefined' && selectedWorkspace) {
-        params.append('workspace', selectedWorkspace);
-    }
-
-    // Redirect to Excalidraw editor
-    window.location.href = 'excalidraw_editor.php?' + params.toString();
 }
 
 /**
@@ -403,44 +390,6 @@ function getCurrentNoteId() {
     return null;
 }
 
-// Download Excalidraw diagram as PNG image
-function downloadExcalidrawImage(noteId) {
-    // Get the PNG file path for this note
-    let entriesPath = window.userEntriesPath;
-    if (!entriesPath) {
-        console.error('userEntriesPath is not defined, cannot download Excalidraw image.');
-        return;
-    }
-    const pngPath = `${entriesPath}${noteId}.png`;
-
-    // Check if PNG exists by trying to load it
-    const img = new Image();
-    img.onload = function () {
-        // PNG exists, download it
-        downloadImageFromUrl(pngPath, `excalidraw-diagram-${noteId}.png`);
-    };
-    img.onerror = function () {
-        // PNG doesn't exist, show error message
-        console.error('Excalidraw PNG not found for note ' + noteId);
-        window.showError(
-            excaTr('excalidraw.errors.image_not_found', {}, 'Excalidraw image not found. Please open the diagram in the editor and save it first.'),
-            excaTr('excalidraw.titles.image_not_found', {}, 'Image not found')
-        );
-    };
-    img.src = pngPath;
-}
-
-// Helper function to download image from URL
-function downloadImageFromUrl(imageSrc, filename) {
-    // Use the same logic as the existing downloadImage function
-    const link = document.createElement('a');
-    link.href = imageSrc;
-    link.download = filename || 'excalidraw-diagram.png';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
-
 /**
  * Back from the Excalidraw editor (js/excalidraw-editor.js leaves the note
  * and diagram ids in sessionStorage): scroll the note to the diagram that was
@@ -536,7 +485,5 @@ if (document.readyState === 'loading') {
 }
 
 // Make functions globally available
-window.openExcalidrawNote = openExcalidrawNote;
-window.downloadExcalidrawImage = downloadExcalidrawImage;
 window.insertExcalidrawDiagram = insertExcalidrawDiagram;
 window.openExcalidrawEditor = openExcalidrawEditor;

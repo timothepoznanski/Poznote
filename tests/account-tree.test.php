@@ -112,16 +112,3 @@ test('one sort mode orders every folder and the root alike', function () {
     // sort keys never leave the builder
     assertSame(['id', 'title', 'type'], array_keys(poznoteBuildAccountTree([['name' => 'W']], $folders, $notes, 'manual')[0]['notes'][0]));
 });
-
-test('the type mode groups notes by kind, then by title', function () {
-    $notes = [
-        ['id' => 1, 'heading' => 'draw', 'folder_id' => null, 'workspace' => 'W', 'type' => 'excalidraw'],
-        ['id' => 2, 'heading' => 'zeta', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
-        ['id' => 3, 'heading' => 'todo', 'folder_id' => null, 'workspace' => 'W', 'type' => 'tasklist'],
-        ['id' => 4, 'heading' => 'alpha', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
-        ['id' => 5, 'heading' => 'readme', 'folder_id' => null, 'workspace' => 'W', 'type' => 'markdown'],
-    ];
-
-    $tree = poznoteBuildAccountTree([['name' => 'W']], [], $notes, 'type_asc');
-    assertSame(['alpha', 'readme', 'zeta', 'todo', 'draw'], array_column($tree[0]['notes'], 'title'));
-});

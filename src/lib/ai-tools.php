@@ -79,7 +79,7 @@ function aiReadNote($con, $noteId, $maxLen = 24000, $workspace = '', $offset = 0
     if ($noteType === 'markdown') {
         $content = aiHideEmbeddedDiagrams($content, true);
     } else {
-        // Other types (drawings, ...): readable plain text
+        // Other types: readable plain text
         $format = $noteType;
         $content = preg_replace('/<br\s*\/?>|<\/(p|div|h[1-6]|li|tr)>/i', "\n", $content);
         $content = html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5, 'UTF-8');

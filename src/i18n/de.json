@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Eingebettetes Diagramm",
-        "new_note": "Neue Notiz"
+        "embedded_diagram": "Eingebettetes Diagramm"
       },
       "toolbar": {
         "save_and_exit": "Speichern und beenden",
@@ -713,7 +712,7 @@
       "import_notes": "Notizen importieren",
       "local_backup": "Sicherungen auf dem Server",
       "whats_new": "Neuigkeiten nach Updates",
-      "whats_new_show_action": "Die neuesten anzeigen",
+      "whats_new_show_action": "Die letzten {{count}} anzeigen",
       "whats_new_show_unavailable": "Nicht verfügbar",
       "login_disabled": "Ohne Anmeldung öffnen",
       "outbound_hosts": "Zugriff auf das lokale Netzwerk",
@@ -1088,7 +1087,20 @@
     },
     "follow_note_status_all": "Immer",
     "follow_note_status_none": "Nie",
-    "follow_note_status_some": "{{count}} von {{total}}"
+    "follow_note_status_some": "{{count}} von {{total}}",
+    "tree_view": {
+      "title": "Ordner, alle Notizen oder nach Datum anzeigen",
+      "folders": "Ordner anzeigen",
+      "folders_hint": "Die Notizen stehen in ihren Ordnern und Unterordnern.",
+      "notes": "Alle Notizen ohne Ordner anzeigen",
+      "notes_hint": "Alle Notizen des Arbeitsbereichs in einer Liste. Die Notizen bleiben in ihren Ordnern. Diese Auswahl gilt nur in diesem Browser.",
+      "dates": "Alle Notizen ohne Ordner anzeigen, nach Datum",
+      "dates_hint": "Alle Notizen in einer Liste ohne Ordner, nach Datum gruppiert: heute, gestern, letzte 7 Tage, dann Monat für Monat. Diese Auswahl gilt nur in diesem Browser.",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "last_7_days": "Letzte 7 Tage",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Dashboard",
@@ -2412,7 +2424,6 @@
     "filter_type": "Nach Typ filtern",
     "type_markdown": "Notiz",
     "type_tasklist": "Aufgabenliste",
-    "type_excalidraw": "Excalidraw",
     "empty": "Keine Notizen gefunden."
   },
   "update": {
@@ -4206,22 +4217,25 @@
       "name": "Name",
       "date_modified": "Änderungsdatum",
       "date_created": "Erstellungsdatum",
-      "type": "Typ",
-      "custom": "Benutzerdefiniert"
+      "custom": "Benutzerdefiniert",
+      "date_modified_folders": "Änderungsdatum (Notizen und Ordner)"
     },
     "hints": {
       "name": "Notizen nach Titel und Ordner nach Name, von A bis Z",
       "date_modified": "Zuletzt geänderte Notizen zuerst",
       "date_created": "Zuletzt erstellte Notizen und Ordner zuerst",
-      "type": "Notizen nach Typ gruppiert (Notiz, Aufgabenliste, Zeichnung, Verknüpfung), dann nach Titel",
-      "custom": "Die Reihenfolge, die Sie durch Ziehen von Notizen und Ordnern festgelegt haben"
+      "custom": "Die Reihenfolge, die Sie durch Ziehen von Notizen und Ordnern festgelegt haben",
+      "date_modified_notes": "In jedem Ordner zuletzt geänderte Notizen zuerst. Die Ordner bleiben an ihrem Platz: zuletzt erstellte zuerst.",
+      "date_modified_folders": "Zuletzt geänderte Notizen zuerst, und der Ordner, in dem Sie zuletzt gearbeitet haben, rückt nach oben, Unterordner eingeschlossen",
+      "unavailable": "In dieser Ansicht nicht verfügbar"
     },
     "menu_items": {
       "name": "Nach Name sortieren",
       "date_modified": "Nach Änderungsdatum sortieren",
       "date_created": "Nach Erstellungsdatum sortieren",
-      "type": "Nach Typ sortieren",
-      "custom": "Eigene Reihenfolge"
+      "custom": "Eigene Reihenfolge",
+      "date_modified_notes": "Nach Änderungsdatum sortieren (Notizen)",
+      "date_modified_folders": "Nach Änderungsdatum sortieren (Notizen und Ordner)"
     }
   },
   "calendar": {
@@ -6268,6 +6282,15 @@
       "invalid": "Gib eine Webadresse ein, zum Beispiel https://example.com.",
       "error": "Der Link konnte nicht hinzugefügt werden."
     },
+    "icon": {
+      "change": "Symbol ändern",
+      "file": "Datei auswählen",
+      "paste": "oder ein Bild hier einfügen",
+      "attachments": "An die Notiz angehängte Bilder",
+      "remove": "Symbol entfernen",
+      "invalid": "Dieses Bild kann nicht angezeigt werden.",
+      "error": "Das Symbol konnte nicht geändert werden."
+    },
     "add": "Zur Schnellwahl hinzufügen",
     "added": "Zur Schnellwahl hinzugefügt",
     "add_error": "Die Notiz konnte nicht zur Schnellwahl hinzugefügt werden",
@@ -6375,7 +6398,6 @@
     "not_found": "Diese Notiz existiert nicht oder wurde gelöscht",
     "error": "Die Vorschau konnte nicht geladen werden",
     "empty": "Diese Notiz ist leer",
-    "drawing": "Eine Zeichnung kann hier nicht in der Vorschau angezeigt werden",
     "open": "In neuem Tab öffnen"
   },
   "display_profiles": {

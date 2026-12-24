@@ -16,19 +16,21 @@
 (function () {
     'use strict';
 
-    var MODES = ['heading_asc', 'updated_desc', 'created_desc', 'type_asc', 'manual'];
+    var MODES = ['heading_asc', 'updated_desc', 'updated_folders_desc', 'created_desc', 'manual'];
 
     var LABELS = {
         heading_asc: ['sort.modes.name', 'Name'],
         updated_desc: ['sort.modes.date_modified', 'Date modified'],
+        updated_folders_desc: ['sort.modes.date_modified_folders', 'Date modified (notes and folders)'],
         created_desc: ['sort.modes.date_created', 'Date created'],
-        type_asc: ['sort.modes.type', 'Type'],
         manual: ['sort.modes.custom', 'Custom']
     };
 
     var TOAST_DURATION = 1600;
     var toastTimeout = null;
     var saving = false;
+    // Picked while another one was being saved (the menu stays open)
+    var nextMode = null;
 
     function tr(key, fallback, params) {
         return (typeof window.t === 'function') ? window.t(key, params || null, fallback) : fallback;
@@ -110,7 +112,12 @@
 
     function setMode(mode) {
         var group = getGroup();
-        if (saving || !group) return;
+        if (!group) return;
+        if (saving) {
+            nextMode = mode;
+            paint(group, mode);
+            return;
+        }
 
         var previous = normalize(group.getAttribute('data-note-sort-mode'));
         mode = normalize(mode);
@@ -138,7 +145,18 @@
                 if (current) paint(current, previous);
                 showError(window.apiErrorMessage(error, tr('sort.save_failed', 'Could not change the sort order')));
             })
-            .finally(function () { saving = false; });
+            .finally(function () {
+                saving = false;
+                if (nextMode === null) return;
+                var wanted = nextMode;
+                nextMode = null;
+                if (normalize(wanted) === mode) return;
+                // Painted when it was picked: back to what is saved first, or
+                // setMode() would find nothing to change
+                var current = getGroup();
+                if (current) paint(current, mode);
+                setMode(wanted);
+            });
     }
 
     // The mode the tree follows right now. The menu group carries it, and is
@@ -149,6 +167,9 @@
     function currentMode() {
         var group = getGroup();
         if (group) return normalize(group.getAttribute('data-note-sort-mode'));
+        // No menu for someone else's account: the order the list was drawn in
+        var list = document.querySelector('#left_col [data-tree-sort]');
+        if (list) return normalize(list.getAttribute('data-tree-sort'));
         return normalize(window.defaultNoteSortType);
     }
 

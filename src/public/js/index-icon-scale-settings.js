@@ -106,7 +106,8 @@ function applyIndexIconScale(scale) {
 
         /* Search bar: scope toggles on the left, date filter and clear on the
            right. The field makes room for them (css/searchbars.css: 34px
-           tall, 64px / 48px / 88px of padding at the default size). */
+           tall, 64px / 48px / 88px of padding at the default size), less the
+           room of an icon Element visibility hides (--search-*-room). */
         .searchbar-type-btn,
         .searchbar-date-toggle i,
         .searchbar-side-btn i,
@@ -120,10 +121,10 @@ function applyIndexIconScale(scale) {
         }
         .searchbar-input {
             height: ${Math.max(34, 18 + 16 * s)}px !important;
-            padding-left: ${32 + 32 * s}px !important;
+            padding-left: calc(16px + var(--search-notes-room, ${8 + 16 * s}px) + var(--search-tags-room, ${8 + 16 * s}px)) !important;
         }
         .searchbar-has-date-toggle .searchbar-input {
-            padding-right: ${32 + 16 * s}px !important;
+            padding-right: calc(12px + var(--search-date-room, ${20 + 16 * s}px)) !important;
         }
         .searchbar-has-date-toggle .searchbar-clear {
             right: ${32 + 16 * s}px !important;

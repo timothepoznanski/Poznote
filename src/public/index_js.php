@@ -157,6 +157,7 @@ function poznoteGetIndexJsGroups(): array {
         'js/font-size-settings.js',
         'js/note-width-toggle.js',
         'js/note-sort-cycle.js',
+        'js/tree-view.js',
         'js/background-settings.js',
         'js/workspace-background.js',
         'js/task-priority.js',

@@ -92,6 +92,8 @@ class FoldersController {
      * Build hierarchical folder structure
      */
     private function buildHierarchy(array $folders): array {
+        $sortMode = $this->getGlobalNoteListSort();
+        $folders = poznoteFoldersWithLatestUpdate($this->db, $folders, $sortMode);
         $folderMap = [];
         $rootFolders = [];
         
@@ -115,7 +117,6 @@ class FoldersController {
         
         // Sort folders at each level the way the sidebar shows them, so a
         // picker built from this tree lists them in the order the user knows
-        $sortMode = $this->getGlobalNoteListSort();
         $sortFolders = function(&$folders) use (&$sortFolders, $sortMode) {
             usort($folders, function($a, $b) use ($sortMode) {
                 return poznoteCompareFolders($sortMode, $a, $b);
@@ -267,6 +268,7 @@ class FoldersController {
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $sortMode = $this->getGlobalNoteListSort();
+        $rows = poznoteFoldersWithLatestUpdate($this->db, $rows, $sortMode);
         usort($rows, function ($a, $b) use ($sortMode) {
             return poznoteCompareFolders($sortMode, $a, $b);
         });

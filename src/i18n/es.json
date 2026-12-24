@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Diagrama incrustado",
-        "new_note": "Nueva nota"
+        "embedded_diagram": "Diagrama incrustado"
       },
       "toolbar": {
         "save_and_exit": "Guardar y salir",
@@ -713,7 +712,7 @@
       "import_notes": "Importar notas",
       "local_backup": "Copias de seguridad en el servidor",
       "whats_new": "Novedades tras una actualización",
-      "whats_new_show_action": "Mostrar las últimas",
+      "whats_new_show_action": "Mostrar las {{count}} últimas",
       "whats_new_show_unavailable": "No disponible",
       "login_disabled": "Abrir sin iniciar sesión",
       "outbound_hosts": "Acceso a la red local",
@@ -1088,7 +1087,20 @@
     },
     "follow_note_status_all": "Siempre",
     "follow_note_status_none": "Nunca",
-    "follow_note_status_some": "{{count}} de {{total}}"
+    "follow_note_status_some": "{{count}} de {{total}}",
+    "tree_view": {
+      "title": "Mostrar carpetas, todas las notas o por fecha",
+      "folders": "Mostrar las carpetas",
+      "folders_hint": "Las notas aparecen en sus carpetas y subcarpetas.",
+      "notes": "Mostrar todas las notas sin carpetas",
+      "notes_hint": "Todas las notas del espacio de trabajo en una sola lista. Las notas siguen en sus carpetas. Esta elección solo se guarda en este navegador.",
+      "dates": "Mostrar todas las notas sin carpetas, por fecha",
+      "dates_hint": "Todas las notas en una sola lista sin carpetas, agrupadas por fecha: hoy, ayer, últimos 7 días y luego mes a mes. Esta elección solo se guarda en este navegador.",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "last_7_days": "Últimos 7 días",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Panel",
@@ -2412,7 +2424,6 @@
     "filter_type": "Filtrar por tipo",
     "type_markdown": "Nota",
     "type_tasklist": "Lista de tareas",
-    "type_excalidraw": "Excalidraw",
     "empty": "No se encontraron notas."
   },
   "update": {
@@ -4207,22 +4218,25 @@
       "name": "Nombre",
       "date_modified": "Fecha de modificación",
       "date_created": "Fecha de creación",
-      "type": "Tipo",
-      "custom": "Personalizado"
+      "custom": "Personalizado",
+      "date_modified_folders": "Fecha de modificación (notas y carpetas)"
     },
     "hints": {
       "name": "Notas por título y carpetas por nombre, de la A a la Z",
       "date_modified": "Primero las notas modificadas más recientemente",
       "date_created": "Primero las notas y carpetas creadas más recientemente",
-      "type": "Notas agrupadas por tipo (nota, lista de tareas, dibujo, acceso directo), luego por título",
-      "custom": "El orden que definiste arrastrando notas y carpetas"
+      "custom": "El orden que definiste arrastrando notas y carpetas",
+      "date_modified_notes": "En cada carpeta, primero las notas modificadas más recientemente. Las carpetas no se mueven: primero las creadas más recientemente.",
+      "date_modified_folders": "Primero las notas modificadas más recientemente, y la carpeta en la que trabajó por última vez sube arriba, subcarpetas incluidas",
+      "unavailable": "No disponible en esta vista"
     },
     "menu_items": {
       "name": "Ordenar por nombre",
       "date_modified": "Ordenar por fecha de modificación",
       "date_created": "Ordenar por fecha de creación",
-      "type": "Ordenar por tipo",
-      "custom": "Orden personalizado"
+      "custom": "Orden personalizado",
+      "date_modified_notes": "Ordenar por fecha de modificación (notas)",
+      "date_modified_folders": "Ordenar por fecha de modificación (notas y carpetas)"
     }
   },
   "calendar": {
@@ -6269,6 +6283,15 @@
       "invalid": "Introduce una dirección web, por ejemplo https://example.com.",
       "error": "No se pudo añadir el enlace."
     },
+    "icon": {
+      "change": "Cambiar el icono",
+      "file": "Elegir un archivo",
+      "paste": "o pega una imagen aquí",
+      "attachments": "Imágenes adjuntas a la nota",
+      "remove": "Quitar el icono",
+      "invalid": "Esta imagen no se puede mostrar.",
+      "error": "No se pudo cambiar el icono."
+    },
     "add": "Añadir al acceso rápido",
     "added": "Añadido al acceso rápido",
     "add_error": "No se pudo añadir la nota al acceso rápido",
@@ -6376,7 +6399,6 @@
     "not_found": "Esta nota no existe o fue eliminada",
     "error": "No se pudo cargar la vista previa",
     "empty": "Esta nota está vacía",
-    "drawing": "Un dibujo no se puede previsualizar aquí",
     "open": "Abrir en una pestaña nueva"
   },
   "display_profiles": {

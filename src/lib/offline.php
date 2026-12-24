@@ -24,8 +24,7 @@
 const POZNOTE_OFFLINE_REASONS = ['note', 'folder', 'favorite', 'recent'];
 
 /**
- * Types the offline page can show and edit. Excalidraw drawings and the
- * other special types stay online only.
+ * Types the offline page can show and edit. The other types stay online only.
  */
 const POZNOTE_OFFLINE_NOTE_TYPES = ['markdown', 'tasklist'];
 

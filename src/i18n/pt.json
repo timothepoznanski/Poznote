@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Diagrama Incorporado",
-        "new_note": "Nova nota"
+        "embedded_diagram": "Diagrama Incorporado"
       },
       "toolbar": {
         "save_and_exit": "Salvar e sair",
@@ -713,7 +712,7 @@
       "import_notes": "Importar notas",
       "local_backup": "Backups no servidor",
       "whats_new": "Novidades após uma atualização",
-      "whats_new_show_action": "Mostrar as mais recentes",
+      "whats_new_show_action": "Mostrar as {{count}} mais recentes",
       "whats_new_show_unavailable": "Indisponível",
       "login_disabled": "Abrir sem login",
       "outbound_hosts": "Acesso à rede local",
@@ -1088,7 +1087,20 @@
     },
     "follow_note_status_all": "Sempre",
     "follow_note_status_none": "Nunca",
-    "follow_note_status_some": "{{count}} de {{total}}"
+    "follow_note_status_some": "{{count}} de {{total}}",
+    "tree_view": {
+      "title": "Mostrar pastas, todas as notas ou por data",
+      "folders": "Mostrar as pastas",
+      "folders_hint": "As notas aparecem em suas pastas e subpastas.",
+      "notes": "Mostrar todas as notas sem pastas",
+      "notes_hint": "Todas as notas do espaço de trabalho em uma única lista. As notas continuam em suas pastas. Esta escolha é guardada apenas neste navegador.",
+      "dates": "Mostrar todas as notas sem pastas, por data",
+      "dates_hint": "Todas as notas em uma única lista sem pastas, agrupadas por data: hoje, ontem, últimos 7 dias e depois mês a mês. Esta escolha é guardada apenas neste navegador.",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "last_7_days": "Últimos 7 dias",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Painel",
@@ -2412,7 +2424,6 @@
     "filter_type": "Filtrar por tipo",
     "type_markdown": "Nota",
     "type_tasklist": "Lista de tarefas",
-    "type_excalidraw": "Excalidraw",
     "empty": "Nenhuma nota encontrada."
   },
   "update": {
@@ -4207,22 +4218,25 @@
       "name": "Nome",
       "date_modified": "Data de modificação",
       "date_created": "Data de criação",
-      "type": "Tipo",
-      "custom": "Personalizado"
+      "custom": "Personalizado",
+      "date_modified_folders": "Data de modificação (notas e pastas)"
     },
     "hints": {
       "name": "Notas por título e pastas por nome, de A a Z",
       "date_modified": "Primeiro as notas modificadas mais recentemente",
       "date_created": "Primeiro as notas e pastas criadas mais recentemente",
-      "type": "Notas agrupadas por tipo (nota, lista de tarefas, desenho, atalho), depois por título",
-      "custom": "A ordem que você definiu arrastando notas e pastas"
+      "custom": "A ordem que você definiu arrastando notas e pastas",
+      "date_modified_notes": "Em cada pasta, primeiro as notas modificadas mais recentemente. As pastas não se movem: primeiro as criadas mais recentemente.",
+      "date_modified_folders": "Primeiro as notas modificadas mais recentemente, e a pasta em que você trabalhou por último sobe para o topo, subpastas incluídas",
+      "unavailable": "Não disponível nesta exibição"
     },
     "menu_items": {
       "name": "Ordenar por nome",
       "date_modified": "Ordenar por data de modificação",
       "date_created": "Ordenar por data de criação",
-      "type": "Ordenar por tipo",
-      "custom": "Ordem personalizada"
+      "custom": "Ordem personalizada",
+      "date_modified_notes": "Ordenar por data de modificação (notas)",
+      "date_modified_folders": "Ordenar por data de modificação (notas e pastas)"
     }
   },
   "calendar": {
@@ -6269,6 +6283,15 @@
       "invalid": "Introduza um endereço web, por exemplo https://example.com.",
       "error": "Não foi possível adicionar o link."
     },
+    "icon": {
+      "change": "Alterar o ícone",
+      "file": "Escolher um ficheiro",
+      "paste": "ou cole uma imagem aqui",
+      "attachments": "Imagens anexadas à nota",
+      "remove": "Remover o ícone",
+      "invalid": "Esta imagem não pode ser mostrada.",
+      "error": "Não foi possível alterar o ícone."
+    },
     "add": "Adicionar ao acesso rápido",
     "added": "Adicionado ao acesso rápido",
     "add_error": "Não foi possível adicionar a nota ao acesso rápido",
@@ -6376,7 +6399,6 @@
     "not_found": "Esta nota não existe ou foi eliminada",
     "error": "Não foi possível carregar a pré-visualização",
     "empty": "Esta nota está vazia",
-    "drawing": "Um desenho não pode ser pré-visualizado aqui",
     "open": "Abrir num novo separador"
   },
   "display_profiles": {

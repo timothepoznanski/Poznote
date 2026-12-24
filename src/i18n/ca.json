@@ -332,7 +332,7 @@
       "import_notes": "Importació de notes",
       "local_backup": "Còpies de seguretat al servidor",
       "whats_new": "Novetats després de les actualitzacions",
-      "whats_new_show_action": "Mostra les darreres",
+      "whats_new_show_action": "Mostra les {{count}} darreres",
       "whats_new_show_unavailable": "No disponible",
       "login_disabled": "Obertura sense inici de sessió",
       "outbound_hosts": "Accés a la xarxa local",
@@ -1837,7 +1837,6 @@
     "filter_type": "Filtra per tipus",
     "type_markdown": "Nota",
     "type_tasklist": "Llista de tasques",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "Filtra per antiguitat",
     "age_all": "Totes les notes",
     "age_recent": "Només les recents",
@@ -3168,7 +3167,20 @@
     },
     "follow_note_status_all": "Sempre",
     "follow_note_status_none": "Mai",
-    "follow_note_status_some": "{{count}} de {{total}}"
+    "follow_note_status_some": "{{count}} de {{total}}",
+    "tree_view": {
+      "title": "Mostra les carpetes, totes les notes o per data",
+      "folders": "Mostra les carpetes",
+      "folders_hint": "Les notes apareixen a les seves carpetes i subcarpetes.",
+      "notes": "Mostra totes les notes sense carpetes",
+      "notes_hint": "Totes les notes de l'espai de treball en una sola llista. Les notes continuen a les seves carpetes. Aquesta tria només es desa en aquest navegador.",
+      "dates": "Mostra totes les notes sense carpetes, per data",
+      "dates_hint": "Totes les notes en una sola llista sense carpetes, agrupades per data: avui, ahir, els darrers 7 dies i després mes a mes. Aquesta tria només es desa en aquest navegador.",
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "last_7_days": "Darrers 7 dies",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Tauler",
@@ -3693,22 +3705,25 @@
       "name": "Nom",
       "date_modified": "Data de modificació",
       "date_created": "Data de creació",
-      "type": "Tipus",
-      "custom": "Personalitzat"
+      "custom": "Personalitzat",
+      "date_modified_folders": "Data de modificació (notes i carpetes)"
     },
     "hints": {
       "name": "Notes per títol i carpetes per nom, de la A a la Z",
       "date_modified": "Les notes modificades més recentment primer",
       "date_created": "Les notes i les carpetes creades més recentment primer",
-      "type": "Notes agrupades per tipus (nota, llista de tasques, dibuix, drecera), després per títol",
-      "custom": "L'ordre que definiu arrossegant les notes i les carpetes"
+      "custom": "L'ordre que definiu arrossegant les notes i les carpetes",
+      "date_modified_notes": "A cada carpeta, les notes modificades més recentment primer. Les carpetes no es mouen: les creades més recentment primer.",
+      "date_modified_folders": "Les notes modificades més recentment primer, i la carpeta on heu treballat per darrera vegada puja a dalt, subcarpetes incloses",
+      "unavailable": "No disponible en aquesta vista"
     },
     "menu_items": {
       "name": "Ordena per nom",
       "date_modified": "Ordena per data de modificació",
       "date_created": "Ordena per data de creació",
-      "type": "Ordena per tipus",
-      "custom": "Ordre personalitzat"
+      "custom": "Ordre personalitzat",
+      "date_modified_notes": "Ordena per data de modificació (notes)",
+      "date_modified_folders": "Ordena per data de modificació (notes i carpetes)"
     }
   },
   "calendar": {
@@ -5535,8 +5550,7 @@
       },
       "loading": "S'està carregant l'Excalidraw del Poznote...",
       "titles": {
-        "embedded_diagram": "Diagrama incrustat",
-        "new_note": "Nota nova"
+        "embedded_diagram": "Diagrama incrustat"
       },
       "toolbar": {
         "exit_without_saving": "Surt sense desar",
@@ -6113,6 +6127,15 @@
       "invalid": "Introduïu una adreça web, per exemple https://example.com.",
       "error": "No s'ha pogut afegir l'enllaç."
     },
+    "icon": {
+      "change": "Canvia la icona",
+      "file": "Trieu un fitxer",
+      "paste": "o enganxeu una imatge aquí",
+      "attachments": "Imatges adjuntes a la nota",
+      "remove": "Elimina la icona",
+      "invalid": "Aquesta imatge no es pot mostrar.",
+      "error": "No s'ha pogut canviar la icona."
+    },
     "add": "Afegeix a l'accés ràpid",
     "added": "S'ha afegit a l'accés ràpid",
     "add_error": "No s'ha pogut afegir la nota a l'accés ràpid",
@@ -6220,7 +6243,6 @@
     "not_found": "Aquesta nota no existeix o s'ha suprimit",
     "error": "No s'ha pogut carregar la previsualització",
     "empty": "Aquesta nota és buida",
-    "drawing": "Un dibuix no es pot previsualitzar aquí",
     "open": "Obre en una pestanya nova"
   },
   "display_profiles": {

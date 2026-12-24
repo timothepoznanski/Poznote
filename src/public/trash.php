@@ -258,8 +258,7 @@ $trashOrderBy = $trashSort === 'created'
                     }
                 }
 
-                // A drawing (Excalidraw) shows its stored HTML, sanitized when
-                // it was saved; task lists and Markdown notes are rendered below
+                // Task lists and Markdown notes are rendered below
                 $displayContent = $entryfinal;
                 if (isset($row['type']) && $row['type'] === 'tasklist') {
                     $decoded = json_decode($entryfinal, true);
