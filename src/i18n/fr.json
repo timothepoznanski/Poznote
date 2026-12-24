@@ -1088,7 +1088,20 @@
     },
     "follow_note_status_all": "Toujours",
     "follow_note_status_none": "Jamais",
-    "follow_note_status_some": "{{count}} sur {{total}}"
+    "follow_note_status_some": "{{count}} sur {{total}}",
+    "tree_view": {
+      "title": "Afficher les dossiers, toutes les notes ou par date",
+      "folders": "Afficher les dossiers",
+      "folders_hint": "Les notes sont rangées dans leurs dossiers et sous-dossiers.",
+      "notes": "Afficher toutes les notes sans dossiers",
+      "notes_hint": "Toutes les notes de l'espace de travail dans une seule liste. Les notes restent dans leurs dossiers. Ce choix n'est gardé que dans ce navigateur.",
+      "dates": "Afficher toutes les notes sans dossiers, par date",
+      "dates_hint": "Toutes les notes dans une seule liste sans dossiers, regroupées par date : aujourd'hui, hier, 7 derniers jours, puis mois par mois. Ce choix n'est gardé que dans ce navigateur.",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "last_7_days": "7 derniers jours",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Tableau de bord",
@@ -4311,22 +4324,25 @@
       "name": "Nom",
       "date_modified": "Date de modification",
       "date_created": "Date de création",
-      "type": "Type",
-      "custom": "Personnalisé"
+      "custom": "Personnalisé",
+      "date_modified_folders": "Date de modification (notes et dossiers)"
     },
     "hints": {
       "name": "Notes par titre et dossiers par nom, de A à Z",
       "date_modified": "Les notes modifiées le plus récemment d'abord",
       "date_created": "Les notes et dossiers créés le plus récemment d'abord",
-      "type": "Notes regroupées par type (note, liste de tâches, dessin, raccourci), puis par titre",
-      "custom": "L'ordre que vous avez défini en glissant notes et dossiers"
+      "custom": "L'ordre que vous avez défini en glissant notes et dossiers",
+      "date_modified_notes": "Dans chaque dossier, les notes modifiées le plus récemment d'abord. Les dossiers ne bougent pas : les plus récemment créés d'abord.",
+      "date_modified_folders": "Les notes modifiées le plus récemment d'abord, et le dossier où vous avez travaillé en dernier remonte en haut, sous-dossiers compris",
+      "unavailable": "Non disponible dans cet affichage"
     },
     "menu_items": {
       "name": "Trier par nom",
       "date_modified": "Trier par date de modification",
       "date_created": "Trier par date de création",
-      "type": "Trier par type",
-      "custom": "Ordre personnalisé"
+      "custom": "Ordre personnalisé",
+      "date_modified_notes": "Trier par date de modification (notes)",
+      "date_modified_folders": "Trier par date de modification (notes et dossiers)"
     }
   },
   "calendar": {

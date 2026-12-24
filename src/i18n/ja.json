@@ -3168,7 +3168,20 @@
     },
     "follow_note_status_all": "常に",
     "follow_note_status_none": "なし",
-    "follow_note_status_some": "{{total}} 件中 {{count}} 件"
+    "follow_note_status_some": "{{total}} 件中 {{count}} 件",
+    "tree_view": {
+      "title": "フォルダー、すべてのノート、日付順の表示",
+      "folders": "フォルダーを表示",
+      "folders_hint": "ノートをフォルダーとサブフォルダーに分けて表示します。",
+      "notes": "フォルダーなしですべてのノートを表示",
+      "notes_hint": "ワークスペースのすべてのノートを1つのリストに表示します。ノートはフォルダーに入ったままです。この選択はこのブラウザーにのみ保存されます。",
+      "dates": "フォルダーなしですべてのノートを日付別に表示",
+      "dates_hint": "すべてのノートをフォルダーなしの1つのリストに日付別で表示します。今日、昨日、過去7日間、その後は月ごとです。この選択はこのブラウザーにのみ保存されます。",
+      "today": "今日",
+      "yesterday": "昨日",
+      "last_7_days": "過去7日間",
+      "month": "{{year}}年{{month}}"
+    }
   },
   "home": {
     "title": "ダッシュボード",
@@ -3693,22 +3706,25 @@
       "name": "名前",
       "date_modified": "更新日時",
       "date_created": "作成日時",
-      "type": "種類",
-      "custom": "カスタム"
+      "custom": "カスタム",
+      "date_modified_folders": "更新日時(ノートとフォルダー)"
     },
     "hints": {
       "name": "ノートはタイトル順、フォルダーは名前順（A→Z）",
       "date_modified": "最近更新したノートが先頭",
       "date_created": "最近作成したノートとフォルダーが先頭",
-      "type": "ノートを種類（ノート、タスクリスト、図、ショートカット）ごとにまとめ、タイトル順に並べます",
-      "custom": "ノートやフォルダーをドラッグして決めた順序"
+      "custom": "ノートやフォルダーをドラッグして決めた順序",
+      "date_modified_notes": "各フォルダー内で、最近更新したノートが先頭になります。フォルダーは移動せず、最近作成したものが先頭です。",
+      "date_modified_folders": "最近更新したノートが先頭になり、最後に作業したフォルダーがサブフォルダーも含めて一番上に移動します",
+      "unavailable": "この表示では使用できません"
     },
     "menu_items": {
       "name": "名前で並べ替え",
       "date_modified": "更新日時で並べ替え",
       "date_created": "作成日時で並べ替え",
-      "type": "種類で並べ替え",
-      "custom": "カスタム順"
+      "custom": "カスタム順",
+      "date_modified_notes": "更新日時で並べ替え(ノート)",
+      "date_modified_folders": "更新日時で並べ替え(ノートとフォルダー)"
     }
   },
   "calendar": {

@@ -171,6 +171,8 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
 .note-actions-menu,
 .create-menu {
     position: fixed;
+    /* The max-height set by placeMenuVertically() counts padding and border */
+    box-sizing: border-box;
     background: var(--pz-bg);
     border: 1px solid var(--pz-border-strong);
     border-radius: var(--pz-radius);
@@ -364,6 +366,18 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
 
 .folder-actions-menu-item.favorites-sort-active .favorites-sort-check {
     visibility: visible;
+}
+
+/* An order the view in use cannot show */
+.folder-actions-menu-item[aria-disabled="true"],
+.folder-actions-menu-item[aria-disabled="true"]:hover {
+    cursor: default;
+    background-color: transparent;
+}
+
+.folder-actions-menu-item[aria-disabled="true"] > i,
+.folder-actions-menu-item[aria-disabled="true"] > span {
+    opacity: 0.45;
 }
 
 /* Separator in menu */

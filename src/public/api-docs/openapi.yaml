@@ -691,7 +691,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [updated_desc, created_desc, heading_asc]
+            enum: [updated_desc, updated_folders_desc, created_desc, heading_asc, manual]
           description: Sort order
         - name: get_folders
           in: query

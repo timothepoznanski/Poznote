@@ -12,13 +12,15 @@
  *
  *   heading_asc   Name           notes by title, folders by name
  *   updated_desc  Date modified  notes by last change, newest first
+ *   updated_folders_desc         the same for the notes, and each folder at
+ *                 Date modified  the date of the note last changed in it or
+ *                 (+ folders)    in its subfolders (discussion #1899)
  *   created_desc  Date created   notes by creation, newest first
- *   type_asc      Type           notes grouped by kind, then by title
  *   manual        Custom         the order the user arranged by dragging
  *
- * Folders carry no `updated` column, so both date modes order them on
- * `created`; under Type they keep the alphabetical order, since a folder has
- * no kind to group on.
+ * Folders carry no `updated` column, so updated_desc and created_desc order
+ * them on `created`. updated_folders_desc reads a 'latest_updated' key the
+ * caller sets on the folder rows (poznoteFoldersWithLatestUpdate()).
  *
  * "Custom" is not a mode the user has to pick: dragging an item to a new
  * position switches to it (see enableManualNoteSort() in FoldersController),
@@ -40,17 +42,22 @@ const POZNOTE_NOTE_SORT_DEFAULT = 'updated_desc';
  */
 function poznoteNoteSortModes(): array
 {
-    return ['heading_asc', 'updated_desc', 'created_desc', 'type_asc', 'manual'];
+    return ['heading_asc', 'updated_desc', 'updated_folders_desc', 'created_desc', 'manual'];
 }
 
 /**
- * Coerce a stored or submitted value to a known mode.
+ * Coerce a stored or submitted value to a known mode. 'type_asc' is a mode
+ * removed in December 2026: an account still on it goes to Name, which keeps
+ * its folders where they were.
  *
  * @param mixed $value
  */
 function poznoteNormalizeNoteSort($value): string
 {
     $value = is_string($value) ? trim($value) : '';
+    if ($value === 'type_asc') {
+        return 'heading_asc';
+    }
     return in_array($value, poznoteNoteSortModes(), true) ? $value : POZNOTE_NOTE_SORT_DEFAULT;
 }
 
@@ -66,7 +73,7 @@ const POZNOTE_FAVORITES_SORT_DEFAULT = 'heading_asc';
  */
 function poznoteFavoritesSortModes(): array
 {
-    return ['heading_asc', 'updated_desc', 'created_desc', 'type_asc'];
+    return ['heading_asc', 'updated_desc', 'created_desc'];
 }
 
 /**
@@ -96,10 +103,10 @@ function poznoteNextNoteSort($value): string
  * Icon class of the button for a mode. The icon names the mode in use, not the
  * one the next click brings, like the theme button.
  *
- * The five keep the same left half, the down arrow of lucide-arrow-down-a-z,
+ * They keep the same left half, the down arrow of lucide-arrow-down-a-z,
  * and differ only in the mark on its right. Five unrelated glyphs made the
  * button a different control on every click, and the mode is named anyway by
- * the title and the label that follows a click. The four composed classes sit
+ * the title and the label that follows a click. The composed classes sit
  * at the end of src/public/css/lucide.css; Name wears the Lucide icon whole.
  */
 function poznoteNoteSortIcon(string $mode): string
@@ -107,8 +114,8 @@ function poznoteNoteSortIcon(string $mode): string
     $icons = [
         'heading_asc' => 'lucide-arrow-down-a-z',
         'updated_desc' => 'lucide-sort-date-modified',
+        'updated_folders_desc' => 'lucide-sort-date-folders',
         'created_desc' => 'lucide-sort-date-created',
-        'type_asc' => 'lucide-sort-type',
         'manual' => 'lucide-sort-custom',
     ];
     return $icons[poznoteNormalizeNoteSort($mode)];
@@ -125,8 +132,8 @@ function poznoteNoteSortLabel(string $mode): array
     $labels = [
         'heading_asc' => ['sort.modes.name', 'Name'],
         'updated_desc' => ['sort.modes.date_modified', 'Date modified'],
+        'updated_folders_desc' => ['sort.modes.date_modified_folders', 'Date modified (notes and folders)'],
         'created_desc' => ['sort.modes.date_created', 'Date created'],
-        'type_asc' => ['sort.modes.type', 'Type'],
         'manual' => ['sort.modes.custom', 'Custom'],
     ];
     return $labels[poznoteNormalizeNoteSort($mode)];
@@ -134,59 +141,53 @@ function poznoteNoteSortLabel(string $mode): array
 
 /**
  * i18n key and English fallback of a mode's item in the tree's view options
- * menu, worded as an action like the items of the note and folder menus.
+ * menu, worded as an action like the items of the note and folder menus. With
+ * the folders on screen, two items sort by date modified and say what they
+ * sort; without them (lib/tree-view.php) there is one.
  *
  * @return array{0:string,1:string}
  */
-function poznoteNoteSortMenuLabel(string $mode): array
+function poznoteNoteSortMenuLabel(string $mode, bool $withFolders = true): array
 {
+    if ($withFolders && poznoteNormalizeNoteSort($mode) === 'updated_desc') {
+        return ['sort.menu_items.date_modified_notes', 'Sort by date modified (notes)'];
+    }
     $labels = [
         'heading_asc' => ['sort.menu_items.name', 'Sort by name'],
         'updated_desc' => ['sort.menu_items.date_modified', 'Sort by date modified'],
+        'updated_folders_desc' => ['sort.menu_items.date_modified_folders', 'Sort by date modified (notes and folders)'],
         'created_desc' => ['sort.menu_items.date_created', 'Sort by date created'],
-        'type_asc' => ['sort.menu_items.type', 'Sort by type'],
         'manual' => ['sort.menu_items.custom', 'Custom order'],
     ];
     return $labels[poznoteNormalizeNoteSort($mode)];
 }
 
 /**
- * i18n key and English fallback of the line that explains a mode, shown on
- * hover in the "Sort by" group of the tree's view options menu.
+ * i18n key and English fallback of the line that explains a mode, shown by
+ * the tooltip of its item in the tree's view options menu. $withFolders:
+ * the folders are on screen, so the line says what happens to them.
  *
  * @return array{0:string,1:string}
  */
-function poznoteNoteSortHint(string $mode): array
+function poznoteNoteSortHint(string $mode, bool $withFolders = true): array
 {
+    if ($withFolders && poznoteNormalizeNoteSort($mode) === 'updated_desc') {
+        return ['sort.hints.date_modified_notes', 'Most recently modified notes first in each folder. Folders do not move: the most recently created come first.'];
+    }
     $hints = [
         'heading_asc' => ['sort.hints.name', 'Notes by title and folders by name, from A to Z'],
         'updated_desc' => ['sort.hints.date_modified', 'Most recently modified notes first'],
+        'updated_folders_desc' => ['sort.hints.date_modified_folders', 'Most recently modified notes first, and the folder you last worked in moves to the top, subfolders included'],
         'created_desc' => ['sort.hints.date_created', 'Most recently created notes and folders first'],
-        'type_asc' => ['sort.hints.type', 'Notes grouped by type (note, task list, drawing, link), then by title'],
         'manual' => ['sort.hints.custom', 'The order you set by dragging notes and folders'],
     ];
     return $hints[poznoteNormalizeNoteSort($mode)];
 }
 
 /**
- * Rank of a note kind under the Type mode.
- *
- * A fixed list rather than the alphabetical order of the internal names, so
- * the grouping reads as documents first, then lists, drawings and shortcuts.
- * A kind that is not listed (an older or newer one) lands after them, its
- * group kept together by the name comparison that follows.
- */
-function poznoteNoteTypeRank(?string $type): int
-{
-    $order = ['markdown' => 0, 'tasklist' => 1, 'excalidraw' => 2, 'linked' => 3];
-    $type = is_string($type) && $type !== '' ? $type : 'markdown';
-    return $order[$type] ?? count($order);
-}
-
-/**
  * Compare two notes under one mode.
  *
- * Rows are `entries` rows: 'heading', 'created', 'updated', 'type',
+ * Rows are `entries` rows: 'heading', 'created', 'updated',
  * 'display_order' and 'id'. Ties break on the id so the order is total and a
  * list does not shuffle between two page loads.
  *
@@ -203,16 +204,11 @@ function poznoteCompareNotes(string $mode, array $a, array $b): int
             return strcmp((string)($b['created'] ?? ''), (string)($a['created'] ?? ''))
                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
 
-        case 'type_asc':
-            return (poznoteNoteTypeRank(isset($a['type']) ? (string)$a['type'] : null)
-                    <=> poznoteNoteTypeRank(isset($b['type']) ? (string)$b['type'] : null))
-                ?: (strcmp((string)($a['type'] ?? ''), (string)($b['type'] ?? ''))
-                ?: poznoteCompareNoteHeadings($a, $b));
-
         case 'manual':
             return poznoteComparePlacedOrder($a, $b, 'display_order');
 
         case 'updated_desc':
+        case 'updated_folders_desc':
         default:
             return strcmp((string)($b['updated'] ?? ''), (string)($a['updated'] ?? ''))
                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
@@ -261,9 +257,9 @@ function poznoteComparePlacedOrder(array $a, array $b, string $column): int
 /**
  * Compare two sibling folders under one mode.
  *
- * Rows are `folders` rows: 'name', 'created', 'display_order' and 'id'. There
- * is no `updated` column on a folder, so Date modified falls back on the
- * creation date, and Type has nothing to group on and keeps the names.
+ * Rows are `folders` rows: 'name', 'created', 'display_order' and 'id', plus
+ * 'latest_updated' for updated_folders_desc. There is no `updated` column on a
+ * folder, so Date modified falls back on the creation date.
  *
  * @param array<string,mixed> $a
  * @param array<string,mixed> $b
@@ -283,6 +279,14 @@ function poznoteCompareFolders(string $mode, array $a, array $b): int
         return poznoteCompareFolderNames($a, $b);
     }
 
+    if ($mode === 'updated_folders_desc') {
+        // A folder without any note stands at the day it was created, so a new
+        // one starts at the top
+        $latestA = (string)($a['latest_updated'] ?? '') ?: (string)($a['created'] ?? '');
+        $latestB = (string)($b['latest_updated'] ?? '') ?: (string)($b['created'] ?? '');
+        return strcmp($latestB, $latestA) ?: poznoteCompareFolderNames($a, $b);
+    }
+
     if ($mode === 'updated_desc' || $mode === 'created_desc') {
         return strcmp((string)($b['created'] ?? ''), (string)($a['created'] ?? ''))
             ?: poznoteCompareFolderNames($a, $b);
@@ -299,4 +303,30 @@ function poznoteCompareFolderNames(array $a, array $b): int
 {
     return strnatcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''))
         ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
+}
+
+/**
+ * Date of the note last changed in each folder, subfolders included.
+ *
+ * @param array<int,int|null>  $parentOf  parent id of every folder, by id
+ * @param array<int,string>    $ownLatest latest 'updated' of the notes directly in a folder, by id
+ * @return array<int,string> only the folders holding a note somewhere
+ */
+function poznoteFolderLatestUpdates(array $parentOf, array $ownLatest): array
+{
+    $latest = [];
+    foreach ($ownLatest as $folderId => $updated) {
+        $updated = (string)$updated;
+        $seen = [];
+        $current = (int)$folderId;
+        // $seen: a parent loop in the table must not hang the page
+        while ($current > 0 && array_key_exists($current, $parentOf) && !isset($seen[$current])) {
+            $seen[$current] = true;
+            if (strcmp($updated, $latest[$current] ?? '') > 0) {
+                $latest[$current] = $updated;
+            }
+            $current = (int)($parentOf[$current] ?? 0);
+        }
+    }
+    return $latest;
 }

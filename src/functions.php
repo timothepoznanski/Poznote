@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/code-block-fold.php';
 require_once __DIR__ . '/lib/tree-indent.php';
 require_once __DIR__ . '/lib/tree-row-spacing.php';
 require_once __DIR__ . '/lib/tree-follow.php';
+require_once __DIR__ . '/lib/tree-view.php';
 require_once __DIR__ . '/lib/recent-notes.php';
 require_once __DIR__ . '/lib/attachment-preview-size.php';
 require_once __DIR__ . '/lib/datetime.php';

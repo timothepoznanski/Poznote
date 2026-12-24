@@ -198,7 +198,10 @@ function setupNoteDragDropEvents() {
 
     // Add drag events to all note links (both in folders and without folder)
     var noteLinks = document.querySelectorAll('.links_arbo_left');
-    var isReadOnly = isSharedWorkspaceReadOnly();
+    // No note is dragged either in a view without folders (js/tree-view.js):
+    // there is no folder to drop it on, nor an order to set by hand
+    var isFlatView = typeof window.poznoteTreeIsFlat === 'function' && window.poznoteTreeIsFlat();
+    var noDrag = isSharedWorkspaceReadOnly() || isFlatView;
 
     noteLinks.forEach(function (link, index) {
         var isMobile = isTouchDragDevice();
@@ -206,7 +209,7 @@ function setupNoteDragDropEvents() {
         // On mobile, disable HTML5 dragging on note links.
         // Draggable anchors can intermittently swallow taps (treated as scroll/drag),
         // which prevents the note open + horizontal scroll from triggering.
-        if (isMobile || isReadOnly) {
+        if (isMobile || noDrag) {
             link.removeAttribute('draggable');
             link.draggable = false;
         } else {
@@ -223,7 +226,7 @@ function setupNoteDragDropEvents() {
         // undraggable there: js/tree-touch-drag.js raises these same events
         // itself once a press is held on the row, so a finger moves a note
         // through the handlers the mouse uses.
-        if (!isReadOnly) {
+        if (!noDrag) {
             link.addEventListener('dragstart', handleNoteDragStart, false);
             link.addEventListener('dragend', handleNoteDragEnd, false);
         }
@@ -357,7 +360,7 @@ function setupNoteDragDropEvents() {
         }
     });
 
-    if (isReadOnly) {
+    if (noDrag) {
         return;
     }
 

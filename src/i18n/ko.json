@@ -3168,7 +3168,20 @@
     },
     "follow_note_status_all": "항상",
     "follow_note_status_none": "안 함",
-    "follow_note_status_some": "{{total}}개 중 {{count}}개"
+    "follow_note_status_some": "{{total}}개 중 {{count}}개",
+    "tree_view": {
+      "title": "폴더, 모든 노트 또는 날짜별 표시",
+      "folders": "폴더 표시",
+      "folders_hint": "노트가 해당 폴더와 하위 폴더에 표시됩니다.",
+      "notes": "폴더 없이 모든 노트 표시",
+      "notes_hint": "작업 공간의 모든 노트를 하나의 목록으로 표시합니다. 노트는 폴더에 그대로 있습니다. 이 선택은 이 브라우저에만 저장됩니다.",
+      "dates": "폴더 없이 모든 노트를 날짜별로 표시",
+      "dates_hint": "모든 노트를 폴더 없이 하나의 목록에 날짜별로 묶어 표시합니다. 오늘, 어제, 지난 7일, 그다음은 월별입니다. 이 선택은 이 브라우저에만 저장됩니다.",
+      "today": "오늘",
+      "yesterday": "어제",
+      "last_7_days": "지난 7일",
+      "month": "{{year}}년 {{month}}"
+    }
   },
   "home": {
     "title": "대시보드",
@@ -3693,22 +3706,25 @@
       "name": "이름",
       "date_modified": "수정된 날짜",
       "date_created": "생성된 날짜",
-      "type": "유형",
-      "custom": "사용자 지정"
+      "custom": "사용자 지정",
+      "date_modified_folders": "수정된 날짜(노트 및 폴더)"
     },
     "hints": {
       "name": "제목별 노트 및 이름별 폴더(A부터 Z까지)",
       "date_modified": "가장 최근에 수정된 노트 먼저",
       "date_created": "가장 최근에 생성된 노트 및 폴더 먼저",
-      "type": "노트를 유형(노트, 작업 목록, 그림, 바로 가기)별로 묶은 다음 제목순으로 정렬",
-      "custom": "노트 및 폴더를 드래그하여 설정한 순서"
+      "custom": "노트 및 폴더를 드래그하여 설정한 순서",
+      "date_modified_notes": "각 폴더에서 가장 최근에 수정된 노트가 먼저 표시됩니다. 폴더는 움직이지 않으며 최근에 만든 폴더가 먼저 표시됩니다.",
+      "date_modified_folders": "가장 최근에 수정된 노트가 먼저 표시되고, 마지막으로 작업한 폴더가 하위 폴더를 포함하여 맨 위로 이동합니다",
+      "unavailable": "이 보기에서는 사용할 수 없습니다"
     },
     "menu_items": {
       "name": "이름순으로 정렬",
       "date_modified": "수정된 날짜순으로 정렬",
       "date_created": "생성 날짜순으로 정렬",
-      "type": "유형별로 정렬",
-      "custom": "사용자 지정 순서"
+      "custom": "사용자 지정 순서",
+      "date_modified_notes": "수정된 날짜순으로 정렬(노트)",
+      "date_modified_folders": "수정된 날짜순으로 정렬(노트 및 폴더)"
     }
   },
   "calendar": {

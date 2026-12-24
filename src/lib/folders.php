@@ -285,3 +285,38 @@ function resolveFolderPathToId($workspace, $folderPath, $createIfMissing = false
     
     return $parentId;
 }
+
+/**
+ * The folder rows with the 'latest_updated' key the "Date modified (notes and
+ * folders)" order reads (poznoteCompareFolders(), lib/note-sort.php). Rows come
+ * back untouched, and nothing is queried, under any other mode.
+ *
+ * @param array<int|string,array<string,mixed>> $rows folder rows with an 'id'
+ * @return array<int|string,array<string,mixed>> same keys
+ */
+function poznoteFoldersWithLatestUpdate(PDO $con, array $rows, string $sortMode): array
+{
+    if ($sortMode !== 'updated_folders_desc' || empty($rows)) {
+        return $rows;
+    }
+    try {
+        $parentOf = [];
+        foreach ($con->query('SELECT id, parent_id FROM folders') as $folder) {
+            $parentOf[(int)$folder['id']] = $folder['parent_id'] !== null ? (int)$folder['parent_id'] : null;
+        }
+        $ownLatest = [];
+        foreach ($con->query('SELECT folder_id, MAX(updated) AS latest FROM entries WHERE trash = 0 AND folder_id IS NOT NULL GROUP BY folder_id') as $row) {
+            $ownLatest[(int)$row['folder_id']] = (string)$row['latest'];
+        }
+    } catch (PDOException $e) {
+        // Order only: the folders then stand at their creation date
+        error_log('folders: poznoteFoldersWithLatestUpdate() failed: ' . $e->getMessage());
+        return $rows;
+    }
+    $latest = poznoteFolderLatestUpdates($parentOf, $ownLatest);
+    foreach ($rows as &$row) {
+        $row['latest_updated'] = $latest[(int)($row['id'] ?? 0)] ?? '';
+    }
+    unset($row);
+    return $rows;
+}

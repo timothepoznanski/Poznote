@@ -160,8 +160,12 @@ window.reinitializeLeftColumn = reinitializeLeftColumn;
 /**
  * Refresh notes list after folder action (share/revoke)
  */
+let notesListRefreshCount = 0;
+let notesListRefreshShown = 0;
+
 function refreshNotesListAfterFolderAction(folderIdToOpen, options) {
     options = options || {};
+    const refreshNumber = ++notesListRefreshCount;
 
     if (typeof persistFolderStatesFromDOM === 'function') {
         persistFolderStatesFromDOM();
@@ -178,12 +182,21 @@ function refreshNotesListAfterFolderAction(folderIdToOpen, options) {
     return fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(response => response.text())
         .then(html => {
+            // An answer overtaken by the one of a later refresh is older than
+            // what is on screen
+            if (refreshNumber < notesListRefreshShown) return;
+
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
             const newLeftCol = doc.getElementById('left_col');
             const currentLeftCol = document.getElementById('left_col');
 
             if (newLeftCol && currentLeftCol) {
+                notesListRefreshShown = refreshNumber;
+                const reopenMenu = typeof window.keepSidebarMenuOpen === 'function'
+                    ? window.keepSidebarMenuOpen()
+                    : null;
+
                 // The list is what scrolls and it goes with the swap: without
                 // this the tree came back at its top (issue #1536)
                 const list = currentLeftCol.querySelector('.notes-list-scrollable-content');
@@ -198,6 +211,8 @@ function refreshNotesListAfterFolderAction(folderIdToOpen, options) {
                 if (newList) {
                     newList.scrollTop = listScrollTop;
                 }
+
+                if (reopenMenu) reopenMenu();
             }
         })
         .catch(err => {

@@ -116,10 +116,21 @@
         window.location.reload();
     }
 
+    function paintSort(menu, item) {
+        menu.querySelectorAll('[data-favorites-action="sort"]').forEach(function (entry) {
+            var active = entry === item;
+            entry.classList.toggle('favorites-sort-active', active);
+            entry.classList.toggle('active-state', active);
+            entry.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+    }
+
     function setSort(mode) {
         saveSetting('favorites_sort', mode).then(refreshTree).catch(function (error) {
             console.error('favorites-menu: saving the order failed', error);
             showError(error);
+            // The menu checks the order that was not saved
+            refreshTree();
         });
     }
 
@@ -216,9 +227,13 @@
         if (item) {
             var menu = getMenu();
             var action = item.getAttribute('data-favorites-action');
-            close();
+            // An order leaves the menu open, like in the View options menu
+            if (action !== 'sort') close();
             if (action === 'sort') {
-                if (!item.classList.contains('favorites-sort-active')) setSort(item.getAttribute('data-sort-mode'));
+                if (!item.classList.contains('favorites-sort-active')) {
+                    paintSort(menu, item);
+                    setSort(item.getAttribute('data-sort-mode'));
+                }
             } else if (action === 'color') {
                 changeColor(menu);
             } else if (action === 'clear') {
@@ -245,4 +260,5 @@
 
     window.openFavoritesMenuAtPoint = openAtPoint;
     window.closeFavoritesMenu = close;
+    window.syncFavoritesMenu = syncSpeedDial;
 })();

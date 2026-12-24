@@ -45,7 +45,8 @@ foreach ($folders as $keptId => &$keptRow) {
 unset($keptRow);
 
 // Same order as the sidebar tree: the one global sort mode (#1442)
-$folders = sortFolders($folders, poznoteNormalizeNoteSort(getSetting('note_list_sort', POZNOTE_NOTE_SORT_DEFAULT)));
+$folderSortMode = poznoteNormalizeNoteSort(getSetting('note_list_sort', POZNOTE_NOTE_SORT_DEFAULT));
+$folders = sortFolders(poznoteFoldersWithLatestUpdate($con, $folders, $folderSortMode), $folderSortMode);
 
 // Folders are listed as a tree (same parent_id hierarchy as the sidebar in
 // index.php) rather than flat, so subfolders read as belonging to their parent.

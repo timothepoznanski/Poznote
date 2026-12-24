@@ -21,7 +21,7 @@ function sortedFolderNames(string $mode, array $rows): array
 
 test('the button walks every mode and comes back to the first', function () {
     $modes = poznoteNoteSortModes();
-    assertSame(['heading_asc', 'updated_desc', 'created_desc', 'type_asc', 'manual'], $modes);
+    assertSame(['heading_asc', 'updated_desc', 'updated_folders_desc', 'created_desc', 'manual'], $modes);
 
     $seen = [];
     $mode = $modes[0];
@@ -41,7 +41,7 @@ test('an unknown, empty or non-string value reads as the default mode', function
     assertSame('updated_desc', poznoteNormalizeNoteSort(false));
     assertSame('manual', poznoteNormalizeNoteSort('  manual  '));
     // An unknown mode still walks to the mode after the default
-    assertSame('created_desc', poznoteNextNoteSort('alphabet'));
+    assertSame('updated_folders_desc', poznoteNextNoteSort('alphabet'));
 });
 
 test('every mode has an icon and a label', function () {
@@ -81,24 +81,6 @@ test('notes: name is natural and case-insensitive, dates are newest first', func
     assertSame(['Note 10', 'note 9', 'Alpha'], sortedHeadings('created_desc', $rows));
 });
 
-test('notes: the type mode groups by kind, unknown kinds last', function () {
-    $rows = [
-        ['id' => 1, 'heading' => 'shortcut', 'type' => 'linked'],
-        ['id' => 2, 'heading' => 'zeta', 'type' => 'markdown'],
-        ['id' => 3, 'heading' => 'later', 'type' => 'somethingelse'],
-        ['id' => 4, 'heading' => 'drawing', 'type' => 'excalidraw'],
-        ['id' => 5, 'heading' => 'alpha', 'type' => ''],
-        ['id' => 6, 'heading' => 'list', 'type' => 'tasklist'],
-        ['id' => 7, 'heading' => 'doc', 'type' => 'markdown'],
-    ];
-
-    // An empty type is a Markdown note, so 'alpha' groups with the others
-    assertSame(
-        ['alpha', 'doc', 'zeta', 'list', 'drawing', 'shortcut', 'later'],
-        sortedHeadings('type_asc', $rows)
-    );
-});
-
 test('notes: Custom shows what was never placed first, newest change first', function () {
     $rows = [
         ['id' => 1, 'heading' => 'placed second', 'updated' => '2026-01-01', 'display_order' => 2],
@@ -134,11 +116,27 @@ test('folders: only Custom reads the hand-set positions', function () {
     ];
 
     assertSame(['Alpha', 'First', 'Pinned', 'zeta'], sortedFolderNames('heading_asc', $rows));
-    assertSame(['Alpha', 'First', 'Pinned', 'zeta'], sortedFolderNames('type_asc', $rows));
     // No 'updated' column on a folder: both date modes fall back on 'created'
     assertSame(['First', 'zeta', 'Pinned', 'Alpha'], sortedFolderNames('created_desc', $rows));
     assertSame(['First', 'zeta', 'Pinned', 'Alpha'], sortedFolderNames('updated_desc', $rows));
     assertSame(['First', 'Pinned', 'Alpha', 'zeta'], sortedFolderNames('manual', $rows));
+});
+
+test('folders: Date modified (notes and folders) puts the last worked-in folder first', function () {
+    $latest = poznoteFolderLatestUpdates(
+        [1 => null, 2 => 1, 3 => null, 4 => null, 5 => 6, 6 => 5],
+        [2 => '2026-05-01', 1 => '2026-01-01', 3 => '2026-04-01', 5 => '2026-01-01', 99 => '2026-09-01']
+    );
+    assertSame('2026-05-01', $latest[1], 'a subfolder brings its parent up');
+    assertSame('2026-01-01', $latest[6], 'a parent loop ends');
+    assertSame(false, isset($latest[4]) || isset($latest[99]));
+
+    $rows = [
+        ['id' => 3, 'name' => 'c', 'created' => '2026-04-20', 'latest_updated' => $latest[3]],
+        ['id' => 1, 'name' => 'a', 'created' => '2026-01-01', 'latest_updated' => $latest[1]],
+        ['id' => 4, 'name' => 'new and empty', 'created' => '2026-06-01', 'latest_updated' => ''],
+    ];
+    assertSame(['new and empty', 'a', 'c'], sortedFolderNames('updated_folders_desc', $rows));
 });
 
 test('a mode change never touches the saved positions', function () {
@@ -170,9 +168,14 @@ test('the dashboard shares the placed-order rule on its own column', function ()
     assertSame(['unplaced', 'first', 'second'], array_column($rows, 'heading'));
 });
 
+test('the removed type mode reads as Name', function () {
+    assertSame('heading_asc', poznoteNormalizeNoteSort('type_asc'));
+    assertSame('heading_asc', poznoteNormalizeFavoritesSort('type_asc'));
+});
+
 test('Favorites has its own order, by name unless set, and no Custom', function () {
     assertSame('heading_asc', POZNOTE_FAVORITES_SORT_DEFAULT);
-    assertSame(['heading_asc', 'updated_desc', 'created_desc', 'type_asc'], poznoteFavoritesSortModes());
+    assertSame(['heading_asc', 'updated_desc', 'created_desc'], poznoteFavoritesSortModes());
     assertSame('created_desc', poznoteNormalizeFavoritesSort(' created_desc '));
     assertSame('heading_asc', poznoteNormalizeFavoritesSort('manual'));
     assertSame('heading_asc', poznoteNormalizeFavoritesSort(''));

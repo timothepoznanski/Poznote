@@ -1088,7 +1088,20 @@
     },
     "follow_note_status_all": "Sempre",
     "follow_note_status_none": "Nunca",
-    "follow_note_status_some": "{{count}} de {{total}}"
+    "follow_note_status_some": "{{count}} de {{total}}",
+    "tree_view": {
+      "title": "Mostrar pastas, todas as notas ou por data",
+      "folders": "Mostrar as pastas",
+      "folders_hint": "As notas aparecem em suas pastas e subpastas.",
+      "notes": "Mostrar todas as notas sem pastas",
+      "notes_hint": "Todas as notas do espaço de trabalho em uma única lista. As notas continuam em suas pastas. Esta escolha é guardada apenas neste navegador.",
+      "dates": "Mostrar todas as notas sem pastas, por data",
+      "dates_hint": "Todas as notas em uma única lista sem pastas, agrupadas por data: hoje, ontem, últimos 7 dias e depois mês a mês. Esta escolha é guardada apenas neste navegador.",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "last_7_days": "Últimos 7 dias",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Painel",
@@ -4207,22 +4220,25 @@
       "name": "Nome",
       "date_modified": "Data de modificação",
       "date_created": "Data de criação",
-      "type": "Tipo",
-      "custom": "Personalizado"
+      "custom": "Personalizado",
+      "date_modified_folders": "Data de modificação (notas e pastas)"
     },
     "hints": {
       "name": "Notas por título e pastas por nome, de A a Z",
       "date_modified": "Primeiro as notas modificadas mais recentemente",
       "date_created": "Primeiro as notas e pastas criadas mais recentemente",
-      "type": "Notas agrupadas por tipo (nota, lista de tarefas, desenho, atalho), depois por título",
-      "custom": "A ordem que você definiu arrastando notas e pastas"
+      "custom": "A ordem que você definiu arrastando notas e pastas",
+      "date_modified_notes": "Em cada pasta, primeiro as notas modificadas mais recentemente. As pastas não se movem: primeiro as criadas mais recentemente.",
+      "date_modified_folders": "Primeiro as notas modificadas mais recentemente, e a pasta em que você trabalhou por último sobe para o topo, subpastas incluídas",
+      "unavailable": "Não disponível nesta exibição"
     },
     "menu_items": {
       "name": "Ordenar por nome",
       "date_modified": "Ordenar por data de modificação",
       "date_created": "Ordenar por data de criação",
-      "type": "Ordenar por tipo",
-      "custom": "Ordem personalizada"
+      "custom": "Ordem personalizada",
+      "date_modified_notes": "Ordenar por data de modificação (notas)",
+      "date_modified_folders": "Ordenar por data de modificação (notas e pastas)"
     }
   },
   "calendar": {

@@ -273,11 +273,11 @@
    margin plus this 1px, which does not collapse into it (css/drag-drop.css
    gives a folder row the same 3px). Its "..." toggle follows
    (css/tabs.css). */
-.tree-pinned-top ~ .note-list-item:not(.tree-pinned-top ~ :is(.folder-header, .note-list-item) ~ *) > a.links_arbo_left {
+.tree-pinned-top ~ .note-list-item:not(.tree-pinned-top ~ :is(.folder-header, .note-list-item, .tree-date-heading) ~ *) > a.links_arbo_left {
     margin-top: 1px;
 }
 
-.tree-pinned-top ~ .note-list-item:not(.tree-pinned-top ~ :is(.folder-header, .note-list-item) ~ *) > .note-actions {
+.tree-pinned-top ~ .note-list-item:not(.tree-pinned-top ~ :is(.folder-header, .note-list-item, .tree-date-heading) ~ *) > .note-actions {
     top: 1px;
 }
 
@@ -339,6 +339,19 @@
 
 .folder-toggle > .offline-mark {
     transform: translateY(0.1em);
+}
+
+/* Headings of the notes by date */
+.tree-date-heading {
+    padding: 0 6px;
+    margin: 12px 0 2px;
+    font-size: calc(var(--sidebar-font-size, 13px) - 2px);
+    font-weight: var(--pz-weight-semibold);
+    color: var(--pz-text-muted);
+}
+
+.tree-pinned-top ~ .tree-date-heading:not(.tree-pinned-top ~ .tree-date-heading ~ *) {
+    margin-top: 6px;
 }
 
 /* Favorite folder shortcuts inside the Favorites section */

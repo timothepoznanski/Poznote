@@ -738,6 +738,10 @@ $backlinks_at_bottom_setting = poznoteSettingEnabled($settings['backlinks_at_bot
 // comparators; the SQL below only pre-orders the rows, organizeNotesByFolder()
 // and sortFolders() decide what the sidebar shows.
 $note_list_sort_type = poznoteNormalizeNoteSort($settings['note_list_sort']);
+// Folders, all notes or notes by date: this browser's choice, which narrows
+// the orders on offer (lib/tree-view.php). The account's setting is not touched.
+$tree_view = poznoteRememberTreeView((int)(getAuthenticatedUserId() ?? 0));
+$note_list_sort_type = poznoteTreeViewSortMode($tree_view, $note_list_sort_type);
 // Favorites keeps an order and a star colour of its own, set from its
 // right-click menu (notes_list.php, js/favorites-menu.js)
 $favorites_sort_type = poznoteNormalizeFavoritesSort($settings['favorites_sort']);
@@ -749,9 +753,9 @@ $folder_case = $notes_without_folders_after ? '0' : '1';
 
 $allowed_sorts = [
     'updated_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, updated DESC",
+    'updated_folders_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, updated DESC",
     'created_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, created DESC",
     'heading_asc'  => "folder, heading COLLATE NOCASE ASC",
-    'type_asc'     => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, type COLLATE NOCASE, heading COLLATE NOCASE ASC",
     // Drag-and-drop order: unplaced notes (display_order 0) first, newest
     // update first, then the saved positions (see poznoteComparePlacedOrder)
     'manual'       => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, CASE WHEN display_order > 0 THEN 1 ELSE 0 END, display_order, updated DESC"
@@ -1020,17 +1024,42 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     // The items look like those of the note and folder menus: an action per
     // row, the state the tree is in shown by the accent colour (active-state).
     //
-    // Sort mode (#1442): the five modes, the one in use in the accent colour.
-    // js/note-sort-cycle.js saves the setting and rebuilds the list.
+    // What the list shows (lib/tree-view.php): folders, all notes, notes by
+    // date. A choice of the browser, offered to everyone. js/tree-view.js
+    // writes the cookie and rebuilds the list. The group carries the
+    // card:sidebarTreeViewBtn id of Element visibility.
+    $treeViewItems = '';
+    foreach (poznoteTreeViews() as $treeViewOption) {
+        $treeViewEntry = poznoteTreeViewMenuEntry($treeViewOption);
+        $treeViewActive = $treeViewOption === $tree_view;
+        $treeViewItems .= '<div class="folder-actions-menu-item' . ($treeViewActive ? ' active-state' : '') . '" role="menuitemradio" aria-checked="' . ($treeViewActive ? 'true' : 'false') . '" data-action="set-tree-view" data-tree-view="' . $treeViewOption . '" title="' . t_h($treeViewEntry['hint'][0], [], $treeViewEntry['hint'][1]) . '">'
+            . '<i class="lucide ' . $treeViewEntry['icon'] . '"></i>'
+            . '<span>' . t_h($treeViewEntry['label'][0], [], $treeViewEntry['label'][1]) . '</span>'
+            . '</div>';
+    }
+    $treeOptionsGroups[] = '<div id="sidebarTreeViewBtn" role="group" data-cookie="' . htmlspecialchars(poznoteTreeViewCookieName((int)(getAuthenticatedUserId() ?? 0)), ENT_QUOTES) . '">' . $treeViewItems . '</div>';
+
+    // Sort mode (#1442): the modes, the one in use in the accent colour, each
+    // with a tooltip saying what it does. js/note-sort-cycle.js saves the
+    // setting and rebuilds the list. A mode the view cannot show is greyed
+    // (no data-action, so a click on it does nothing), except the order of
+    // the folders, which has nothing to say without them.
     // The sort mode is a setting of the account being looked at. The group
     // carries the card:sidebarSortBtn id of UI Customization.
     if ($canWriteAccountSettings) {
         $noteSortItems = '';
+        $noteSortWithFolders = $tree_view === 'folders';
         foreach (poznoteNoteSortModes() as $noteSortMode) {
-            [$noteSortLabelKey, $noteSortLabelFallback] = poznoteNoteSortMenuLabel($noteSortMode);
-            [$noteSortHintKey, $noteSortHintFallback] = poznoteNoteSortHint($noteSortMode);
+            if (!$noteSortWithFolders && $noteSortMode === 'updated_folders_desc') continue;
+            [$noteSortLabelKey, $noteSortLabelFallback] = poznoteNoteSortMenuLabel($noteSortMode, $noteSortWithFolders);
+            [$noteSortHintKey, $noteSortHintFallback] = poznoteNoteSortHint($noteSortMode, $noteSortWithFolders);
+            $noteSortAvailable = in_array($noteSortMode, poznoteTreeViewSortModes($tree_view), true);
+            $noteSortHint = t($noteSortHintKey, [], $noteSortHintFallback);
+            if (!$noteSortAvailable) {
+                $noteSortHint = t('sort.hints.unavailable', [], 'Not available in this view');
+            }
             $noteSortActive = $noteSortMode === $note_list_sort_type;
-            $noteSortItems .= '<div class="folder-actions-menu-item' . ($noteSortActive ? ' active-state' : '') . '" role="menuitemradio" aria-checked="' . ($noteSortActive ? 'true' : 'false') . '" data-action="set-note-sort" data-sort-mode="' . htmlspecialchars($noteSortMode, ENT_QUOTES) . '" title="' . t_h($noteSortHintKey, [], $noteSortHintFallback) . '">'
+            $noteSortItems .= '<div class="folder-actions-menu-item' . ($noteSortActive ? ' active-state' : '') . '" role="menuitemradio" aria-checked="' . ($noteSortActive ? 'true' : 'false') . '"' . ($noteSortAvailable ? ' data-action="set-note-sort"' : ' aria-disabled="true"') . ' data-sort-mode="' . htmlspecialchars($noteSortMode, ENT_QUOTES) . '" title="' . htmlspecialchars($noteSortHint, ENT_QUOTES) . '">'
                 . '<i class="lucide ' . htmlspecialchars(poznoteNoteSortIcon($noteSortMode), ENT_QUOTES) . '"></i>'
                 . '<span>' . t_h($noteSortLabelKey, [], $noteSortLabelFallback) . '</span>'
                 . '</div>';
@@ -1043,7 +1072,8 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     // data-action). js/tree-indent-slider.js moves the tree as it is dragged
     // and saves on release; the reset button shows away from the default.
     // The row carries the card:sidebarTreeIndentSlider id of Element visibility.
-    if ($canWriteAccountSettings) {
+    // Not without the folders: there is no level to indent.
+    if ($canWriteAccountSettings && $tree_view === 'folders') {
         $treeIndentLabel = t_h('sidebar.tree_indent', [], 'Tree indentation');
         $treeIndentReset = t_h('page_menu.width_reset', [], 'Reset to default');
         $treeOptionsGroups[] = '<div id="sidebarTreeIndentSlider" class="folder-actions-menu-slider" role="group" aria-labelledby="sidebarTreeIndentLabel"'
@@ -1258,7 +1288,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
             $folders = ensureFavoritesFolder($folders);
 
             // Sort folders
-            $folders = sortFolders($folders, $note_list_sort_type);
+            $folders = sortFolders(poznoteFoldersWithLatestUpdate($con, $folders, $note_list_sort_type), $note_list_sort_type);
 
             // Get total notes count for folder opening logic
             $total_notes = getTotalNotesCount($con, $workspace_filter);

@@ -746,9 +746,10 @@ class NotesController {
             
             $allowed = [
                 'updated_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, updated DESC",
+                // A list of notes has no folder to place: same as updated_desc
+                'updated_folders_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, updated DESC",
                 'created_desc' => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, created DESC",
                 'heading_asc'  => 'folder, heading COLLATE NOCASE ASC',
-                'type_asc'     => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, type COLLATE NOCASE, heading COLLATE NOCASE ASC",
                 // Drag-and-drop order: unplaced notes (display_order 0) first,
                 // newest update first, then the saved positions
                 'manual'       => "CASE WHEN folder_id IS NULL THEN $folder_null_case ELSE $folder_case END, folder, CASE WHEN display_order > 0 THEN 1 ELSE 0 END, display_order, updated DESC"
@@ -763,8 +764,9 @@ class NotesController {
                     $stmtPref = $this->con->prepare('SELECT value FROM settings WHERE key = ?');
                     $stmtPref->execute(['note_list_sort']);
                     $pref = $stmtPref->fetchColumn();
-                    if ($pref && isset($allowed[$pref])) {
-                        $order_by = $allowed[$pref];
+                    if ($pref) {
+                        require_once __DIR__ . '/../../../lib/note-sort.php';
+                        $order_by = $allowed[poznoteNormalizeNoteSort($pref)];
                     }
                 } catch (Exception $e) {
                     // ignore

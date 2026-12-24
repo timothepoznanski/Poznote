@@ -226,7 +226,7 @@ List all notes for a user with optional filtering and sorting.
 | `updated_from` | date | Filter notes updated on or after this date (`YYYY-MM-DD`) |
 | `updated_to` | date | Filter notes updated on or before this date (`YYYY-MM-DD`) |
 | `favorite` | boolean | Filter favorites only |
-| `sort` | string | Sort order: `updated_desc`, `created_desc`, `heading_asc`, `type_asc`, `manual`; defaults to the account's own setting |
+| `sort` | string | Sort order: `updated_desc`, `updated_folders_desc` (same order for the notes), `created_desc`, `heading_asc`, `manual`; defaults to the account's own setting |
 | `get_folders` | boolean | Include folder information |
 | `limit` | integer | Page size, 1 to 1000. Omit to get every matching note |
 | `offset` | integer | Number of matching notes to skip, for the next page |

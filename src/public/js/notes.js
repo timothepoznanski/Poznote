@@ -1206,7 +1206,7 @@ function updateTitleInElement(linkElement, newTitle) {
 var treeOrderRefreshTimer = null;
 
 function isTitleSortMode(mode) {
-    return mode === 'heading_asc' || mode === 'type_asc';
+    return mode === 'heading_asc';
 }
 
 function currentFavoritesSortMode() {
@@ -1251,6 +1251,50 @@ function moveTreeRowToTopOfItsNotes(link) {
     }
 }
 
+// Date modified (notes and folders): the folder of the just-saved note, and
+// each folder above it, goes first among its neighbours
+function moveTreeFoldersOfRowToTop(link) {
+    var header = link.closest('.folder-header');
+    while (header && !header.classList.contains('system-folder')) {
+        var first = header.parentNode.firstElementChild;
+        while (first && !(first.classList.contains('folder-header') && !first.classList.contains('system-folder'))) {
+            first = first.nextElementSibling;
+        }
+        if (first && first !== header) header.parentNode.insertBefore(header, first);
+        header = header.parentElement ? header.parentElement.closest('.folder-header') : null;
+    }
+}
+
+// Notes by date (js/tree-view.js): the just-saved note goes under Today. The
+// heading is drawn by the server: without one yet, the list is asked again.
+// Returns false in that case.
+function moveTreeRowUnderToday(link) {
+    var item = link.closest('.note-list-item');
+    var today = item && item.parentNode.querySelector(':scope > .tree-date-heading[data-date-group="today"]');
+    if (!today) return false;
+    var spacer = item.nextElementSibling;
+    var heading = item.previousElementSibling;
+    while (heading && !heading.classList.contains('tree-date-heading')) heading = heading.previousElementSibling;
+
+    if (today.nextElementSibling !== item) {
+        today.after(item);
+        if (spacer && spacer.classList.contains('pxbetweennotes')) item.after(spacer);
+    }
+    // The heading it left may have nothing under it any more
+    var next = heading && heading !== today ? heading.nextElementSibling : null;
+    if (heading && heading !== today && !(next && next.classList.contains('note-list-item'))) heading.remove();
+    return true;
+}
+
+function refreshTreeOrderSoon() {
+    // Coalesced: two saves in a row rebuild the tree once
+    clearTimeout(treeOrderRefreshTimer);
+    treeOrderRefreshTimer = setTimeout(function () {
+        treeOrderRefreshTimer = null;
+        window.refreshNotesListAfterFolderAction();
+    }, 300);
+}
+
 /**
  * Put the saved note's rows where the sort mode wants them. The title is
  * patched in place by updateNoteTitleInLeftColumn(), which left a renamed
@@ -1258,7 +1302,9 @@ function moveTreeRowToTopOfItsNotes(link) {
  * - Name / Type: the tree is rebuilt from the server after a rename (rare),
  *   so the order is exactly the server's (natural, case-insensitive titles,
  *   notes before or after subfolders, Favorites with their own mode).
- * - Date modified: the rows go to the top of their notes in place.
+ * - Date modified: the rows go to the top of their notes in place, their
+ *   folders to the top too when the mode sorts them, or under the Today
+ *   heading of the notes by date.
  * - Date created / Custom: a save changes nothing.
  * @param {string|number} noteId
  * @param {boolean} titleChanged
@@ -1280,21 +1326,21 @@ function placeSavedNoteInTreeOrder(noteId, titleChanged) {
             return isTitleSortMode(link.closest('.favorites-section') ? favoritesMode : mainMode);
         });
         if (needsRebuild && typeof window.refreshNotesListAfterFolderAction === 'function') {
-            // Coalesced: two saves in a row rebuild the tree once
-            clearTimeout(treeOrderRefreshTimer);
-            treeOrderRefreshTimer = setTimeout(function () {
-                treeOrderRefreshTimer = null;
-                window.refreshNotesListAfterFolderAction();
-            }, 300);
+            refreshTreeOrderSoon();
             return;
         }
     }
 
     rows.forEach(function (link) {
         var mode = link.closest('.favorites-section') ? favoritesMode : mainMode;
-        if (mode === 'updated_desc') {
-            moveTreeRowToTopOfItsNotes(link);
+        if (mode !== 'updated_desc' && mode !== 'updated_folders_desc') return;
+        var byDate = !link.closest('.folder-header') && typeof window.poznoteTreeView === 'function' && window.poznoteTreeView() === 'dates';
+        if (byDate) {
+            if (!moveTreeRowUnderToday(link) && typeof window.refreshNotesListAfterFolderAction === 'function') refreshTreeOrderSoon();
+            return;
         }
+        moveTreeRowToTopOfItsNotes(link);
+        if (mode === 'updated_folders_desc') moveTreeFoldersOfRowToTop(link);
     });
 }
 

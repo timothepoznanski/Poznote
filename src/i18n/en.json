@@ -3168,7 +3168,20 @@
     },
     "follow_note_status_all": "Always",
     "follow_note_status_none": "Never",
-    "follow_note_status_some": "{{count}} of {{total}}"
+    "follow_note_status_some": "{{count}} of {{total}}",
+    "tree_view": {
+      "title": "Show folders, all notes or by date",
+      "folders": "Show folders",
+      "folders_hint": "Notes are listed in their folders and subfolders.",
+      "notes": "Show all notes without folders",
+      "notes_hint": "All notes of the workspace in one list. Notes stay in their folders. This choice is kept in this browser only.",
+      "dates": "Show all notes without folders, by date",
+      "dates_hint": "All notes in one list without folders, grouped by date: today, yesterday, last 7 days, then month by month. This choice is kept in this browser only.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last_7_days": "Last 7 days",
+      "month": "{{month}} {{year}}"
+    }
   },
   "home": {
     "title": "Dashboard",
@@ -3693,22 +3706,25 @@
       "name": "Name",
       "date_modified": "Date modified",
       "date_created": "Date created",
-      "type": "Type",
-      "custom": "Custom"
+      "custom": "Custom",
+      "date_modified_folders": "Date modified (notes and folders)"
     },
     "hints": {
       "name": "Notes by title and folders by name, from A to Z",
       "date_modified": "Most recently modified notes first",
       "date_created": "Most recently created notes and folders first",
-      "type": "Notes grouped by type (note, task list, drawing, link), then by title",
-      "custom": "The order you set by dragging notes and folders"
+      "custom": "The order you set by dragging notes and folders",
+      "date_modified_notes": "Most recently modified notes first in each folder. Folders do not move: the most recently created come first.",
+      "date_modified_folders": "Most recently modified notes first, and the folder you last worked in moves to the top, subfolders included",
+      "unavailable": "Not available in this view"
     },
     "menu_items": {
       "name": "Sort by name",
       "date_modified": "Sort by date modified",
       "date_created": "Sort by date created",
-      "type": "Sort by type",
-      "custom": "Custom order"
+      "custom": "Custom order",
+      "date_modified_notes": "Sort by date modified (notes)",
+      "date_modified_folders": "Sort by date modified (notes and folders)"
     }
   },
   "calendar": {
