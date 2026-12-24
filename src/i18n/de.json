@@ -6282,6 +6282,15 @@
       "invalid": "Gib eine Webadresse ein, zum Beispiel https://example.com.",
       "error": "Der Link konnte nicht hinzugefügt werden."
     },
+    "icon": {
+      "change": "Symbol ändern",
+      "file": "Datei auswählen",
+      "paste": "oder ein Bild hier einfügen",
+      "attachments": "An die Notiz angehängte Bilder",
+      "remove": "Symbol entfernen",
+      "invalid": "Dieses Bild kann nicht angezeigt werden.",
+      "error": "Das Symbol konnte nicht geändert werden."
+    },
     "add": "Zur Schnellwahl hinzufügen",
     "added": "Zur Schnellwahl hinzugefügt",
     "add_error": "Die Notiz konnte nicht zur Schnellwahl hinzugefügt werden",

@@ -115,7 +115,7 @@ function buildNoteCardPreview($noteId, $type, $withSearch = true, $withLinks = f
         }, $text);
         $text = preg_replace('/^ {0,3}#{1,6}\s+/m', '', $text);
         // (balanced parentheses in the address: "https://en.wikipedia.org/wiki/Foo_(bar)")
-        $text = preg_replace('/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/', ' ', $text);
+        $text = preg_replace('/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)(?:\{[^{}\n]*\})?/', ' ', $text);
         $text = preg_replace_callback('/\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)/', function ($m) use ($withLinks, &$links) {
             if (!$withLinks) return $m[1];
             // [text](<url> "title"): the target is the first word

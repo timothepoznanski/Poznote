@@ -196,3 +196,15 @@ test('anything else is a download, whatever the stored type mentions', function 
     }
     assertSame(null, poznoteAttachmentInlineContentType([]), 'no stored type');
 });
+
+test('deleting an attachment takes its image out of a link, not the link', function () {
+    $clean = static fn($text) => poznoteRemoveMarkdownAttachmentReferences($text, 'abc1');
+    $src = '/api/v1/notes/2/attachments/abc1';
+    assertSame('- [Anibis](https://a.example/b)', $clean("- [![]($src){width=20} Anibis](https://a.example/b)"));
+    assertSame('[Alt](https://a.example)', $clean("[![Alt]($src)](https://a.example)"));
+    assertSame("a  b\n", $clean("a ![pic]($src){width=320 .img-with-border} b\n"));
+    assertSame('see ', $clean("see [file.pdf]($src)"));
+    assertSame('[![](/api/v1/notes/2/attachments/other){width=20} B](https://b.example)', $clean('[![](/api/v1/notes/2/attachments/other){width=20} B](https://b.example)'));
+    poznoteRemoveMarkdownAttachmentReferences("![a]($src) [b]($src)", 'abc1', $count);
+    assertSame(2, $count);
+});

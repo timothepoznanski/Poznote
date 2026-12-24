@@ -33,6 +33,24 @@ test('a markdown note gives its links, rows split by a rule', function () {
     assertSame('https://example.com/page', $rows[1][1]['url']);
 });
 
+test('an image before the text of a link is its icon, the text its name', function () {
+    $links = poznoteSpeedDialParseMarkdown(implode("\n", [
+        '- [![](/api/v1/notes/12/attachments/abc){width=20} Anibis](https://www.anibis.ch/fr)',
+        '- [![Payot](/api/v1/notes/12/attachments/def){width=32 .img-with-border}](https://ebooks.payot.ch/)',
+        '- [![](https://cdn.example/i.png) Wiki](https://en.wikipedia.org/wiki/Foo_(bar) "Foo")',
+        '- [Plain](https://plain.example)',
+    ]))[0];
+    assertSame(['Anibis', 'Payot', 'Foo', 'Plain'], array_column($links, 'label'));
+    assertSame(['/api/v1/notes/12/attachments/abc', '/api/v1/notes/12/attachments/def', 'https://cdn.example/i.png', null], array_column($links, 'image'));
+    assertSame('https://en.wikipedia.org/wiki/Foo_(bar)', $links[2]['url']);
+});
+
+test('brackets in the name of a link are part of it', function () {
+    $links = poznoteSpeedDialParseMarkdown("[a [b] c](https://a.example)\n[a \\[b\\] c](https://b.example)\n[![x](https://i.example/x.png) and [B](https://c.example)")[0];
+    assertSame(['a [b] c', 'a [b] c', 'B'], array_column($links, 'label'));
+    assertSame([null, null, null], array_column($links, 'image'));
+});
+
 test('only web links count in a markdown note', function () {
     $rows = poznoteSpeedDialParseMarkdown(implode("\n", [
         '# Title',

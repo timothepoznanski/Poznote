@@ -6127,6 +6127,15 @@
       "invalid": "Voer een webadres in, zoals https://example.com.",
       "error": "De link kon niet worden toegevoegd."
     },
+    "icon": {
+      "change": "Pictogram wijzigen",
+      "file": "Een bestand kiezen",
+      "paste": "of plak hier een afbeelding",
+      "attachments": "Afbeeldingen in de bijlagen van de notitie",
+      "remove": "Pictogram verwijderen",
+      "invalid": "Deze afbeelding kan niet worden weergegeven.",
+      "error": "Het pictogram kon niet worden gewijzigd."
+    },
     "add": "Toevoegen aan snelkiezer",
     "added": "Toegevoegd aan de snelkiezer",
     "add_error": "De notitie kon niet aan de snelkiezer worden toegevoegd",

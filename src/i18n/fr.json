@@ -6387,6 +6387,15 @@
       "invalid": "Saisissez une adresse web, par exemple https://example.com.",
       "error": "Impossible d'ajouter le lien."
     },
+    "icon": {
+      "change": "Changer l'icône",
+      "file": "Choisir un fichier",
+      "paste": "ou collez une image ici",
+      "attachments": "Images jointes à la note",
+      "remove": "Retirer l'icône",
+      "invalid": "Cette image ne peut pas être affichée.",
+      "error": "Impossible de changer l'icône."
+    },
     "add": "Ajouter à l'accès rapide",
     "added": "Ajouté à l'accès rapide",
     "add_error": "Impossible d'ajouter la note à l'accès rapide",

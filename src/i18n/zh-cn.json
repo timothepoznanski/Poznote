@@ -6379,6 +6379,15 @@
       "invalid": "请输入网址，例如 https://example.com。",
       "error": "无法添加链接。"
     },
+    "icon": {
+      "change": "更改图标",
+      "file": "选择文件",
+      "paste": "或在此粘贴图片",
+      "attachments": "笔记附带的图片",
+      "remove": "移除图标",
+      "invalid": "无法显示此图片。",
+      "error": "无法更改图标。"
+    },
     "add": "添加到快速访问",
     "added": "已添加到快速访问",
     "add_error": "无法将笔记添加到快速访问",

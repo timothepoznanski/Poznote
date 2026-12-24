@@ -6127,6 +6127,15 @@
       "invalid": "Introduïu una adreça web, per exemple https://example.com.",
       "error": "No s'ha pogut afegir l'enllaç."
     },
+    "icon": {
+      "change": "Canvia la icona",
+      "file": "Trieu un fitxer",
+      "paste": "o enganxeu una imatge aquí",
+      "attachments": "Imatges adjuntes a la nota",
+      "remove": "Elimina la icona",
+      "invalid": "Aquesta imatge no es pot mostrar.",
+      "error": "No s'ha pogut canviar la icona."
+    },
     "add": "Afegeix a l'accés ràpid",
     "added": "S'ha afegit a l'accés ràpid",
     "add_error": "No s'ha pogut afegir la nota a l'accés ràpid",

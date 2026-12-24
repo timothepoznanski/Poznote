@@ -178,6 +178,32 @@ function poznoteAttachmentIsReferencedInContent(array $attachment, $content) {
         || strpos($content, rawurlencode($pathFragment)) !== false;
 }
 
+/**
+ * A Markdown source without the images and the links that show an attachment,
+ * for when it is deleted. An image goes with its {width=...} block. One inside
+ * a link, such as the icon of a speed dial link, [![](icon){width=20} Name](url),
+ * leaves the link in place; when it was the whole text of the link, its alt
+ * text takes over.
+ */
+function poznoteRemoveMarkdownAttachmentReferences(string $content, string $attachmentId, ?int &$count = null): string {
+    $count = 0;
+    if ($attachmentId === '') return $content;
+    $target = '\([^()]*' . preg_quote($attachmentId, '/') . '[^()]*\)';
+    $image = '!\[([^\[\]]*)\]' . $target . '(?:\{[^{}\n]*\})?';
+    foreach ([
+        '/\[\s*' . $image . '\s*\](?=\()/i' => '[$1]',
+        '/' . $image . '[ \t]*(?=[^\[\]\n]*\]\()/i' => '',
+        '/' . $image . '/i' => '',
+        '/\[[^\[\]]*\]' . $target . '/i' => '',
+    ] as $pattern => $replacement) {
+        $result = preg_replace($pattern, $replacement, $content, -1, $replaced);
+        if ($result === null) continue;
+        $content = $result;
+        $count += $replaced;
+    }
+    return $content;
+}
+
 function poznoteAttachmentIsEmbeddedImageInContent(array $attachment, $content) {
     $attachmentId = (string)($attachment['id'] ?? '');
     $content = (string)$content;

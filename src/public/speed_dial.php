@@ -30,6 +30,8 @@ function speedDialBuildLinkTile(array $link): array {
         'letter'  => speedDialLetter($label),
         'link'    => $link['url'],
         'image'   => $link['image'],
+        // The link's own image, which "Change icon" can take away
+        'ownIcon' => $link['image'] !== null,
         // No image of its own: the icon of the link's page (lib/favicon.php)
         'favicon' => $link['image'] === null ? poznoteFaviconPageUrl($link['url']) : null,
     ];
@@ -119,6 +121,8 @@ function speedDialBuildItem(array $note, string $workspace): array {
             'letter'  => speedDialLetter($heading),
             'link'    => $link,
             'image'   => $image,
+            'ownIcon' => ($links[0]['image'] ?? null) !== null,
+            'line'    => $links ? (poznoteSpeedDialLinkLines($raw)[0]['line'] ?? null) : null,
             'favicon' => $image === null && $link !== null ? poznoteFaviconPageUrl($link) : null,
         ],
     ];
@@ -347,7 +351,16 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 			data-txt-add-confirm="<?php echo t_h('speed_dial.add_link.confirm', [], 'Add'); ?>"
 			data-txt-add-cancel="<?php echo t_h('common.cancel', [], 'Cancel'); ?>"
 			data-txt-add-invalid="<?php echo t_h('speed_dial.add_link.invalid', [], 'Enter a web address, such as https://example.com.'); ?>"
-			data-txt-add-error="<?php echo t_h('speed_dial.add_link.error', [], 'Could not add the link.'); ?>"<?php endif; ?> data-label-colors="<?php echo htmlspecialchars((string)json_encode($labelColors, JSON_FORCE_OBJECT), ENT_QUOTES, 'UTF-8'); ?>" data-txt-reorder-error="<?php echo t_h('dashboard.reorder_error', [], 'Could not save the card order.'); ?>" data-txt-new-column="<?php echo t_h('speed_dial.new_column', [], 'New column'); ?>" data-txt-link-changed="<?php echo t_h('speed_dial.link_changed', [], 'The note has changed since the page was loaded. Reload the page and try again.'); ?>" data-max-columns="<?php echo POZNOTE_SPEED_DIAL_MAX_COLUMNS; ?>">
+			data-txt-add-error="<?php echo t_h('speed_dial.add_link.error', [], 'Could not add the link.'); ?>"
+			data-txt-icon-title="<?php echo t_h('speed_dial.icon.change', [], 'Change icon'); ?>"
+			data-txt-icon-file="<?php echo t_h('speed_dial.icon.file', [], 'Choose a file'); ?>"
+			data-txt-icon-paste="<?php echo t_h('speed_dial.icon.paste', [], 'or paste an image here'); ?>"
+			data-txt-icon-attachments="<?php echo t_h('speed_dial.icon.attachments', [], 'Images attached to the note'); ?>"
+			data-txt-icon-remove="<?php echo t_h('speed_dial.icon.remove', [], 'Remove icon'); ?>"
+			data-txt-icon-save="<?php echo t_h('common.save', [], 'Save'); ?>"
+			data-txt-icon-cancel="<?php echo t_h('common.cancel', [], 'Cancel'); ?>"
+			data-txt-icon-invalid="<?php echo t_h('speed_dial.icon.invalid', [], 'This image cannot be shown.'); ?>"
+			data-txt-icon-error="<?php echo t_h('speed_dial.icon.error', [], 'Could not change the icon.'); ?>"<?php endif; ?> data-label-colors="<?php echo htmlspecialchars((string)json_encode($labelColors, JSON_FORCE_OBJECT), ENT_QUOTES, 'UTF-8'); ?>" data-txt-reorder-error="<?php echo t_h('dashboard.reorder_error', [], 'Could not save the card order.'); ?>" data-txt-new-column="<?php echo t_h('speed_dial.new_column', [], 'New column'); ?>" data-txt-link-changed="<?php echo t_h('speed_dial.link_changed', [], 'The note has changed since the page was loaded. Reload the page and try again.'); ?>" data-max-columns="<?php echo POZNOTE_SPEED_DIAL_MAX_COLUMNS; ?>">
 			<?php foreach ($items as $item):
 				$noteUrl = htmlspecialchars($item['noteUrl'], ENT_QUOTES, 'UTF-8');
 				$editLabel = t_h('speed_dial.edit_note', [], 'Open the note');
@@ -372,7 +385,7 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 				<?php if (!empty($row)): ?>
 				<div class="speed-dial-group-row">
 					<?php foreach ($row as $tile): ?>
-					<div class="speed-dial-tile" data-filter="<?php echo htmlspecialchars($tile['label'] . ' ' . $tile['link'], ENT_QUOTES, 'UTF-8'); ?>"<?php if ($canEditView && $tile['line'] !== null): ?> data-line="<?php echo (int)$tile['line']; ?>"<?php if ($tile['movable']): ?> data-movable="1"<?php endif; endif; ?>>
+					<div class="speed-dial-tile" data-filter="<?php echo htmlspecialchars($tile['label'] . ' ' . $tile['link'], ENT_QUOTES, 'UTF-8'); ?>"<?php if ($canEditView && $tile['line'] !== null): ?> data-line="<?php echo (int)$tile['line']; ?>"<?php if ($tile['movable']): ?> data-movable="1"<?php endif; if ($tile['ownIcon']): ?> data-own-icon="1"<?php endif; endif; ?>>
 						<?php speedDialRenderLink($tile, $item['noteUrl']); ?>
 					</div>
 					<?php endforeach; ?>
@@ -381,7 +394,7 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 				<?php endforeach; ?>
 			</div>
 			<?php else: $tile = $item['tile']; ?>
-			<div class="speed-dial-item speed-dial-tile" data-note-id="<?php echo (int)$item['id']; ?>" data-column="<?php echo (int)$item['column']; ?>" data-filter="<?php echo htmlspecialchars($tile['label'] . ' ' . $tile['link'], ENT_QUOTES, 'UTF-8'); ?>">
+			<div class="speed-dial-item speed-dial-tile" data-note-id="<?php echo (int)$item['id']; ?>" data-column="<?php echo (int)$item['column']; ?>" data-filter="<?php echo htmlspecialchars($tile['label'] . ' ' . $tile['link'], ENT_QUOTES, 'UTF-8'); ?>"<?php if ($canEditView && $tile['line'] !== null): ?> data-line="<?php echo (int)$tile['line']; ?>"<?php if ($tile['ownIcon']): ?> data-own-icon="1"<?php endif; endif; ?>>
 				<?php speedDialRenderLink($tile, $item['noteUrl']); ?>
 				<?php if ($tile['link'] !== null) echo $editLink; ?>
 			</div>
@@ -439,6 +452,7 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 	<script src="<?php echo poznoteAsset('js/workspace-background.js'); ?>"></script>
 	<script src="<?php echo poznoteAsset('js/ui-customization.js'); ?>"></script>
 	<script src="<?php echo poznoteAsset('js/ui-customization-panel.js'); ?>"></script>
+	<script src="<?php echo poznoteAsset('js/speed-dial-icon.js'); ?>"></script>
 	<script src="<?php echo poznoteAsset('js/hide-element-menu.js'); ?>"></script>
 </body>
 </html>

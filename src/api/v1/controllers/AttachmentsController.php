@@ -1188,8 +1188,7 @@ class AttachmentsController {
                         $new_entry = preg_replace($a_pattern, '', $new_entry, -1, $count_a);
 
                         // Remove Markdown references: ![alt](...attachmentId...) or [text](...attachmentId...)
-                        $md_pattern = '/!?\[[^\]]*\]\([^)]*' . preg_quote($attachmentId, '/') . '[^)]*\)/i';
-                        $new_entry = preg_replace($md_pattern, '', $new_entry, -1, $count2);
+                        $new_entry = poznoteRemoveMarkdownAttachmentReferences((string)$new_entry, (string)$attachmentId, $count2);
 
                         if ($count1 > 0 || $count_a > 0 || $count2 > 0) {
                             $entry = $new_entry;

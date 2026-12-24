@@ -6127,6 +6127,15 @@
       "invalid": "Enter a web address, such as https://example.com.",
       "error": "Could not add the link."
     },
+    "icon": {
+      "change": "Change icon",
+      "file": "Choose a file",
+      "paste": "or paste an image here",
+      "attachments": "Images attached to the note",
+      "remove": "Remove icon",
+      "invalid": "This image cannot be shown.",
+      "error": "Could not change the icon."
+    },
     "add": "Add to speed dial",
     "added": "Added to the speed dial",
     "add_error": "Could not add the note to the speed dial",

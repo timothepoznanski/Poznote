@@ -127,6 +127,7 @@ function poznoteSpeedDialImage(string $src): ?string {
 function poznoteSpeedDialLink(string $url, string $label, ?string $image = null): array {
     // Blanked HTML or code inside a label leaves runs of spaces
     $label = trim(preg_replace('/\s{2,}/u', ' ', $label) ?? $label);
+    $label = preg_replace('/\\\\([\\\\\[\]])/', '$1', $label) ?? $label;
     return ['url' => $url, 'label' => $label, 'image' => $image !== null ? poznoteSpeedDialImage($image) : null];
 }
 
@@ -148,10 +149,14 @@ function poznoteSpeedDialScan(string $raw): array {
     $text = preg_replace_callback('/`[^`\n]*`/', $blank, $text) ?? $text;
     $text = preg_replace_callback('/<(?!https?:\/\/)[a-z\/!][^>]*>/i', $blank, $text) ?? $text;
 
+    // Mirrored by js/speed-dial-icon.js, which rewrites the link of a line
     $target = '\(\s*<?((?:[^()\s<>]|\([^()\s]*\))+)>?(?:\s+"([^"]*)")?\s*\)';
-    $pattern = '/\[\s*!\[([^\]]*)\]' . $target . '\s*\]' . $target  // 1-5 image link
+    // Brackets of a label in balanced pairs only, as the parsers read them
+    $label = '([^\[\]]*+(?:\[[^\[\]]*+\](?!\()[^\[\]]*+)*+)';
+    $pattern = '/\[\s*!\[' . $label . '\]' . $target . '(?:\{[^{}\n]*\})?' // 1-3 image
+        . $label . '\]' . $target                                    // 4-6 of a link, its text after it
         . '|!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)'                   // image alone
-        . '|\[([^\]]*)\]' . $target                                 // 6-8 text link
+        . '|\[' . $label . '\]' . $target                            // 7-9 text link
         . '|^(?: {0,3})(?:-{3,}|\*{3,}|_{3,})[ \t]*$'               // rule
         . '|https?:\/\/[^\s<>"\'\]]+/mi';                           // bare address
     if (!preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL)) return [];
@@ -160,13 +165,14 @@ function poznoteSpeedDialScan(string $raw): array {
     foreach ($matches as $set) {
         $m = array_map(static fn($group) => $group[0], $set);
         $line = substr_count($text, "\n", 0, $set[0][1]);
-        if (($m[4] ?? null) !== null) {
-            if (!poznoteSpeedDialIsWebUrl($m[4])) continue;
-            $label = $m[5] ?? $m[3] ?? '';
-            $found[] = ['link' => poznoteSpeedDialLink($m[4], $label !== '' ? $label : (string)$m[1], $m[2]), 'line' => $line];
-        } elseif (($m[7] ?? null) !== null) {
-            if (!poznoteSpeedDialIsWebUrl($m[7])) continue;
-            $found[] = ['link' => poznoteSpeedDialLink($m[7], $m[8] ?? (string)$m[6]), 'line' => $line];
+        if (($m[5] ?? null) !== null) {
+            if (!poznoteSpeedDialIsWebUrl($m[5])) continue;
+            $name = trim((string)$m[4]);
+            $label = $m[6] ?? ($name !== '' ? $name : ($m[3] ?? ''));
+            $found[] = ['link' => poznoteSpeedDialLink($m[5], $label !== '' ? $label : (string)$m[1], $m[2]), 'line' => $line];
+        } elseif (($m[8] ?? null) !== null) {
+            if (!poznoteSpeedDialIsWebUrl($m[8])) continue;
+            $found[] = ['link' => poznoteSpeedDialLink($m[8], $m[9] ?? (string)$m[7]), 'line' => $line];
         } elseif (stripos($m[0], 'http') === 0) {
             $found[] = ['link' => poznoteSpeedDialLink(rtrim($m[0], '.,;:!?)…'), ''), 'line' => $line];
         } elseif ($m[0][0] !== '!') {
@@ -178,7 +184,8 @@ function poznoteSpeedDialScan(string $raw): array {
 
 /**
  * The web links of a markdown note, rows split by its horizontal rules. A link
- * may hold an image: [![alt](icon "title")](url "title"). Every rule counts: one
+ * may hold an image, its icon: [![alt](icon "title")](url "title"), or before its
+ * text, [![](icon){width=20} Name](url), as "Change icon" writes it. Every rule counts: one
  * with nothing after it, or next to another, leaves an empty row, so the view can
  * draw it. No link at all gives no rows.
  *

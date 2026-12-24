@@ -6283,6 +6283,15 @@
       "invalid": "Introduce una dirección web, por ejemplo https://example.com.",
       "error": "No se pudo añadir el enlace."
     },
+    "icon": {
+      "change": "Cambiar el icono",
+      "file": "Elegir un archivo",
+      "paste": "o pega una imagen aquí",
+      "attachments": "Imágenes adjuntas a la nota",
+      "remove": "Quitar el icono",
+      "invalid": "Esta imagen no se puede mostrar.",
+      "error": "No se pudo cambiar el icono."
+    },
     "add": "Añadir al acceso rápido",
     "added": "Añadido al acceso rápido",
     "add_error": "No se pudo añadir la nota al acceso rápido",
