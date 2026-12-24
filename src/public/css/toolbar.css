@@ -521,6 +521,15 @@ a.links_arbo_left.selected-note {
     background-color: transparent;
 }
 
+/* The 3 dots menu stays within the screen and scrolls, on a phone as in a
+   short window. The 120px are the toolbar above it and a margin below. */
+.note-edit-toolbar .mobile-toolbar-menu {
+    max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 /* Desktop styles for toolbar menu (3 dots menu) */
 @media (min-width: 800px) {
 
