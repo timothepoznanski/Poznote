@@ -519,6 +519,14 @@
         'share:protocol-toggle': '.share-protocol-wrap'
     };
 
+    // The icons inside the search field of the sidebar: the room the field
+    // keeps for each (css/searchbars.css) goes with it
+    var SEARCH_ICON_ROOMS = {
+        'card:search-notes-btn': '--search-notes-room',
+        'card:search-tags-btn': '--search-tags-room',
+        'card:search-date-toggle': '--search-date-room'
+    };
+
     // What the Hide menu matches a clicked element against: one entry per
     // selector that can be hidden on its own. card:* keys are left out, their
     // selector being '#' + the element's own id, which that menu reads off
@@ -552,6 +560,13 @@
 
             if (type === 'card') {
                 rules.push('#' + id + ' { display: none !important; }');
+                if (SEARCH_ICON_ROOMS[key]) {
+                    rules.push('#unified-search { ' + SEARCH_ICON_ROOMS[key] + ': 0px; }');
+                }
+                if (key === 'card:search-help-toggle') {
+                    // The panel it opens, which nothing could close any more
+                    rules.push('#search-help { display: none !important; }');
+                }
                 // A field folded behind a magnifier goes with its magnifier
                 if (/^[A-Za-z0-9_-]+$/.test(id)) {
                     rules.push('.pz-search-toggle[aria-controls="' + id + '"] { display: none !important; }');

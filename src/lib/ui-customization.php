@@ -572,6 +572,14 @@ function poznoteBuildUiCustomizationRules(array $hiddenKeys) {
         'card:create-diary-entry-card' => '.create-note-option[data-type="diary"]',
     ];
 
+    // The icons inside the search field of the sidebar: the room the field
+    // keeps for each (css/searchbars.css) goes with it
+    $searchIconRooms = [
+        'card:search-notes-btn' => '--search-notes-room',
+        'card:search-tags-btn' => '--search-tags-room',
+        'card:search-date-toggle' => '--search-date-room',
+    ];
+
     $rules = [];
 
     foreach ($hiddenKeys as $key) {
@@ -586,6 +594,13 @@ function poznoteBuildUiCustomizationRules(array $hiddenKeys) {
             $rules[] = '#' . $id . ' { display: none !important; }';
             if (isset($createMenuOptionSelectors[$key])) {
                 $rules[] = '#create-menu ' . $createMenuOptionSelectors[$key] . ' { display: none !important; }';
+            }
+            if (isset($searchIconRooms[$key])) {
+                $rules[] = '#unified-search { ' . $searchIconRooms[$key] . ': 0px; }';
+            }
+            if ($key === 'card:search-help-toggle') {
+                // The panel it opens, which nothing could close any more
+                $rules[] = '#search-help { display: none !important; }';
             }
             // A field folded behind a magnifier (lib/search-toggle.php) goes
             // with its magnifier, which would otherwise open nothing.
