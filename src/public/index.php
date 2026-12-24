@@ -425,7 +425,6 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
     }
     $v = rawurlencode($v);
     ?>
-    <meta name="theme-color" content="#111827">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">

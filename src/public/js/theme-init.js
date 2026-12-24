@@ -306,7 +306,41 @@ window.__poznoteClearUserStorage = function (userId) {
             }
         };
 
-        // Write that link, called by the script config.php injects right before
+        // The colour Chrome gives its own bar on a phone (and the installed app
+        // its title bar): the background of the theme on screen. A page that
+        // names none gets the phone's default, whatever its theme is. The
+        // built-in themes are known here; under a custom stylesheet the colour
+        // is only known once that file is in, hence the load listener. Called
+        // by theme-manager.js on every theme change.
+        var themeColorLink = null;
+
+        window.__poznoteApplyThemeColor = function (themeId) {
+            var id = themeId || currentThemeId();
+            var custom = findCustomTheme(id);
+            var builtin = custom ? THEMES[custom.mode === 'dark' ? 'dark' : 'light'] : (THEMES[id] || THEMES.light);
+            var color = builtin.contentBg;
+
+            var link = document.getElementById('poznote-custom-css');
+            if (link && link !== themeColorLink) {
+                themeColorLink = link;
+                link.addEventListener('load', function () { window.__poznoteApplyThemeColor(); });
+            }
+            if (link && link.hasAttribute('href')) {
+                color = getComputedStyle(document.documentElement).getPropertyValue('--pz-bg').trim() || color;
+            }
+
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (!meta) {
+                meta = document.createElement('meta');
+                meta.name = 'theme-color';
+                meta.content = color;
+                document.head.appendChild(meta);
+            } else if (meta.content !== color) {
+                meta.content = color;
+            }
+        };
+
+        // Write the custom stylesheet link, called by the script config.php injects right before
         // </head>. The tag goes through document.write so the parser inserts it
         // with its final href: Firefox only holds the first paint for such a
         // link, not for one whose href a script sets afterwards, and the page
@@ -331,6 +365,7 @@ window.__poznoteClearUserStorage = function (userId) {
             } else {
                 document.head.appendChild(link);
             }
+            window.__poznoteApplyThemeColor();
         };
 
         var t = currentThemeId();
@@ -356,6 +391,7 @@ window.__poznoteClearUserStorage = function (userId) {
         // palette first (issue #1498). color-scheme above keeps the canvas from
         // being white in the meantime.
         if (!customTheme) r.style.backgroundColor = palette.contentBg;
+        window.__poznoteApplyThemeColor(t);
 
         // One variant class at a time, in both modes: the named themes are
         // variants of light or dark, exactly as theme-black always was.

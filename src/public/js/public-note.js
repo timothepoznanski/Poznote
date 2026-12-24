@@ -280,6 +280,9 @@
         root.style.colorScheme = isDark ? 'dark' : 'light';
         root.style.backgroundColor = isDark ? background : '#ffffff';
         root.classList.toggle('theme-black', theme === 'black');
+        if (typeof window.poznoteSetPublicThemeColor === 'function') {
+            window.poznoteSetPublicThemeColor(isDark ? background : '#ffffff');
+        }
 
         try {
             localStorage.setItem('poznote-public-theme', theme);

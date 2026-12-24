@@ -32,6 +32,18 @@
             || 'light';
     }
 
+    // The colour Chrome gives its own bar on a phone: the page's background.
+    // Also called by the theme button (js/public-note.js, js/public_folder.js).
+    window.poznoteSetPublicThemeColor = function (color) {
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            document.head.appendChild(meta);
+        }
+        meta.content = color;
+    };
+
     function applyTheme(theme) {
         var effectiveTheme = theme === 'black' ? 'dark' : theme;
         var isDark = effectiveTheme === 'dark';
@@ -42,6 +54,7 @@
         root.style.colorScheme = isDark ? 'dark' : 'light';
         root.style.backgroundColor = isDark ? background : '#ffffff';
         root.classList.toggle('theme-black', theme === 'black');
+        window.poznoteSetPublicThemeColor(isDark ? background : '#ffffff');
     }
 
     try {
