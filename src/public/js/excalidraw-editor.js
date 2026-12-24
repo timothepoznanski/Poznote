@@ -202,6 +202,17 @@
         if (saveAndExitBtn) saveAndExitBtn.disabled = saveInProgress;
     }
 
+    // Excalidraw reads its keyboard shortcuts on its own container, so after
+    // a click on Save (or on Close under an error) the next key went to the
+    // button and drew nothing. Hands the keyboard back to the canvas, unless
+    // the user is already typing in it (a text being edited, a search field).
+    function focusCanvas() {
+        var active = document.activeElement;
+        if (active && active !== document.body && !active.closest('.poznote-toolbar, .alert-modal-overlay')) return;
+        var canvas = document.querySelector('#app .excalidraw[tabindex]');
+        if (canvas) canvas.focus({ preventScroll: true });
+    }
+
     // Function to check if there are changes.
     // Only the elements are compared: the appState the editor forces is
     // derived from the current theme, and the preview no longer carries a
@@ -631,12 +642,13 @@
                     var btn = this;
                     btn.textContent = TXT_SAVED;
                     setTimeout(function() { btn.textContent = TXT_SAVE; }, 2000);
+                    focusCanvas();
                     
                 } catch (e) {
                     console.error('Save error:', e);
                     this.textContent = TXT_SAVE;
                     if (!isLeavingPage()) {
-                        alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }));
+                        Promise.resolve(alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }))).then(focusCanvas);
                     }
                 } finally {
                     saveInProgress = false;
@@ -707,7 +719,7 @@
                     console.error('Save error:', e);
                     this.textContent = TXT_SAVE_AND_EXIT;
                     if (!isLeavingPage()) {
-                        alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }));
+                        Promise.resolve(alert(tpl(TXT_ERROR_TEMPLATE, { error: e.message }))).then(focusCanvas);
                     }
                 } finally {
                     saveInProgress = false;

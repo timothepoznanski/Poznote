@@ -5,7 +5,8 @@
  * after each save.
  *
  * What is counted depends on the note:
- *   - Markdown: its source, as typed (the lines are the ones of the editor);
+ *   - Markdown: its source, as typed (the lines are the ones of the editor),
+ *     without the Excalidraw diagrams, whose markup nobody typed;
  *   - task list: the text of the tasks and subtasks, one line each.
  *
  * Nothing calls this module to say the note changed: it watches #right_col,
@@ -100,6 +101,18 @@
         return lines.join('\n');
     }
 
+    /**
+     * A diagram is stored in the source as its container and its whole JSON:
+     * that is a drawing, not words. Its line stays, so the lines are still
+     * the ones of the editor.
+     */
+    function withoutDiagrams(source) {
+        if (source.indexOf('excalidraw-container') === -1 || typeof _mdGetExcalidrawBlockRegex !== 'function') {
+            return source;
+        }
+        return source.replace(_mdGetExcalidrawBlockRegex(), '');
+    }
+
     function noteTextOf(entry, noteId) {
         var type = entry.getAttribute('data-note-type') || 'markdown';
 
@@ -110,7 +123,7 @@
             if (typeof source !== 'string') {
                 source = entry.getAttribute('data-markdown-content') || '';
             }
-            return source;
+            return withoutDiagrams(source);
         }
         if (type === 'tasklist') {
             return taskListTextOf(entry);
