@@ -332,7 +332,7 @@
       "import_notes": "ノートのインポート",
       "local_backup": "サーバー上のバックアップ",
       "whats_new": "アップデート後の新機能の表示",
-      "whats_new_show_action": "最新のものを表示",
+      "whats_new_show_action": "最新{{count}}件を表示",
       "whats_new_show_unavailable": "利用できません",
       "login_disabled": "ログインなしで開く",
       "outbound_hosts": "ローカルネットワークへのアクセス",

@@ -332,7 +332,7 @@
       "import_notes": "Notities importeren",
       "local_backup": "Serverback-ups",
       "whats_new": "Wat is er nieuw na updates",
-      "whats_new_show_action": "Laatste tonen",
+      "whats_new_show_action": "Laatste {{count}} tonen",
       "whats_new_show_unavailable": "Niet beschikbaar",
       "login_disabled": "Openen zonder inloggen",
       "outbound_hosts": "Toegang tot lokaal netwerk",

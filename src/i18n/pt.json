@@ -713,7 +713,7 @@
       "import_notes": "Importar notas",
       "local_backup": "Backups no servidor",
       "whats_new": "Novidades após uma atualização",
-      "whats_new_show_action": "Mostrar as mais recentes",
+      "whats_new_show_action": "Mostrar as {{count}} mais recentes",
       "whats_new_show_unavailable": "Indisponível",
       "login_disabled": "Abrir sem login",
       "outbound_hosts": "Acesso à rede local",

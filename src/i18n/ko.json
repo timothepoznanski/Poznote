@@ -332,7 +332,7 @@
       "import_notes": "노트 가져오기",
       "local_backup": "서버 백업",
       "whats_new": "업데이트 후 새로운 기능",
-      "whats_new_show_action": "최신 항목 표시",
+      "whats_new_show_action": "최근 {{count}}개 표시",
       "whats_new_show_unavailable": "사용할 수 없음",
       "login_disabled": "로그인 없이 열기",
       "outbound_hosts": "로컬 네트워크 접근",

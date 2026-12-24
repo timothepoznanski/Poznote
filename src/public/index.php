@@ -772,7 +772,7 @@ $body_inline_style = trim($folder_tree_dim_style . $code_block_collapsed_style .
 $whats_new_pending = getSetting('whats_new_seen_version', '') !== getAppVersion();
 // Preview for whoever works on the popup: with an empty file named
 // whats_new_preview in the data directory, it opens at every load with the
-// notes of the installed version, and nothing is recorded as seen. A version
+// notes of the latest versions, and nothing is recorded as seen. A version
 // number written in the file shows everything released after that version.
 $whats_new_preview_file = __DIR__ . '/../data/whats_new_preview';
 $whats_new_preview = is_file($whats_new_preview_file);

@@ -712,7 +712,7 @@
       "import_notes": "导入笔记",
       "local_backup": "服务器上的备份",
       "whats_new": "更新后显示新功能",
-      "whats_new_show_action": "显示最新的",
+      "whats_new_show_action": "显示最近 {{count}} 个",
       "whats_new_show_unavailable": "不可用",
       "login_disabled": "免登录打开",
       "outbound_hosts": "本地网络访问",

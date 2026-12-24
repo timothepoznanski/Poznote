@@ -5413,7 +5413,7 @@ paths:
           schema:
             type: integer
             enum: [1]
-          description: Return the notes of the installed version whatever was already seen
+          description: Return the notes of the latest releases (5 at most), up to the installed version, whatever was already seen
         - name: since
           in: query
           schema:

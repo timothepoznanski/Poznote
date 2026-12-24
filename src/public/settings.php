@@ -214,6 +214,7 @@ $settingsAppPasswordsActive = (int)($settingsPageConfig['appPasswords']['active_
 
 // Automatic sign-out card: the list of delays (lib/idle-signout.php)
 require_once __DIR__ . '/../lib/idle-signout.php';
+require_once __DIR__ . '/../lib/whats-new.php';
 
 // Connected devices card: same idea, the badge says how many sessions are
 // open without the page having to fetch the list.
@@ -2377,16 +2378,16 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                 <div class="home-card-icon"><i class="lucide lucide-star"></i></div>
                 <div class="home-card-content">
                     <span class="home-card-title"><?php echo t_h('settings.cards.whats_new', [], "What's new after updates"); ?></span>
-                    <!-- Shows the notes of the installed version right away,
+                    <!-- Shows the notes of the latest versions right away,
                          whatever this account has already seen. Inside a
                          toggle row, so its click must not reach the card. -->
-                    <button type="button" class="settings-inline-control settings-inline-button" id="whats-new-show-btn"><?php echo t_h('settings.cards.whats_new_show_action', [], 'Show the latest one'); ?></button>
+                    <button type="button" class="settings-inline-control settings-inline-button" id="whats-new-show-btn"><?php echo t_h('settings.cards.whats_new_show_action', ['count' => POZNOTE_WHATS_NEW_MAX_RELEASES], 'Show the last {{count}}'); ?></button>
                     <span id="whats-new-status" class="setting-status enabled"><?php echo t_h('common.enabled'); ?></span>
                 </div>
             </div>
 
             <!-- Every version's notes, on GitHub. The Show button of the card
-                 above opens the installed version's notes in the app. -->
+                 above opens the notes of the latest ones in the app. -->
             <a href="https://github.com/timothepoznanski/poznote/releases" target="_blank" rel="noopener noreferrer" class="home-card" id="release-notes-card">
                 <span class="setting-help" data-tooltip="<?php echo t_h('settings.card_help.release_notes', [], 'Open the notes of every Poznote release on GitHub.'); ?>"><i class="lucide lucide-help-circle"></i></span>
                 <div class="home-card-icon"><i class="lucide lucide-sparkles"></i></div>

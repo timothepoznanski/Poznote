@@ -332,7 +332,7 @@
       "import_notes": "Import notes",
       "local_backup": "Server Backups",
       "whats_new": "What's new after updates",
-      "whats_new_show_action": "Show the latest one",
+      "whats_new_show_action": "Show the last {{count}}",
       "whats_new_show_unavailable": "Not available",
       "login_disabled": "Open without login",
       "outbound_hosts": "Local network access",

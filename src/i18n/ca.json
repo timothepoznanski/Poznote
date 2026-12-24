@@ -332,7 +332,7 @@
       "import_notes": "Importació de notes",
       "local_backup": "Còpies de seguretat al servidor",
       "whats_new": "Novetats després de les actualitzacions",
-      "whats_new_show_action": "Mostra les darreres",
+      "whats_new_show_action": "Mostra les {{count}} darreres",
       "whats_new_show_unavailable": "No disponible",
       "login_disabled": "Obertura sense inici de sessió",
       "outbound_hosts": "Accés a la xarxa local",

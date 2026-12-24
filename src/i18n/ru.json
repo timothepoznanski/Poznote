@@ -330,7 +330,7 @@
       "import_notes": "Импорт заметок",
       "local_backup": "Резервные копии на сервере",
       "whats_new": "Что нового после обновлений",
-      "whats_new_show_action": "Показать последние",
+      "whats_new_show_action": "Показать последние {{count}}",
       "whats_new_show_unavailable": "Недоступно",
       "login_disabled": "Открывать без входа",
       "outbound_hosts": "Доступ к локальной сети",
