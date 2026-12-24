@@ -1837,7 +1837,6 @@
     "filter_type": "Filteren op type",
     "type_markdown": "Notitie",
     "type_tasklist": "Takenlijst",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "Filteren op leeftijd",
     "age_all": "Alle notities",
     "age_recent": "Alleen recente",
@@ -5551,8 +5550,7 @@
       },
       "loading": "Excalidraw Poznote laden...",
       "titles": {
-        "embedded_diagram": "Ingesloten diagram",
-        "new_note": "Nieuwe notitie"
+        "embedded_diagram": "Ingesloten diagram"
       },
       "toolbar": {
         "exit_without_saving": "Afsluiten zonder opslaan",
@@ -6236,7 +6234,6 @@
     "not_found": "Deze notitie bestaat niet of is verwijderd",
     "error": "Het voorbeeld kon niet worden geladen",
     "empty": "Deze notitie is leeg",
-    "drawing": "Een tekening kan hier niet worden weergegeven",
     "open": "Openen in een nieuw tabblad"
   },
   "display_profiles": {

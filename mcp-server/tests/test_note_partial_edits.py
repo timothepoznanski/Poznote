@@ -106,7 +106,7 @@ def test_text_notes_are_editable():
 
 @pytest.mark.parametrize(
     "note_type,expected",
-    [("tasklist", "add_task"), ("excalidraw", "Excalidraw")],
+    [("tasklist", "add_task")],
 )
 def test_a_refusal_names_what_to_use_instead(note_type, expected):
     """An agent told only "refused" calls the same tool again, and again."""

@@ -499,11 +499,6 @@
             return done;
         }
 
-        if (type === 'excalidraw') {
-            bodyEl.appendChild(message(tr('note_link_preview.drawing', 'A drawing cannot be previewed here')));
-            return done;
-        }
-
         if (!source.trim()) {
             bodyEl.appendChild(message(tr('note_link_preview.empty', 'This note is empty')));
             return done;

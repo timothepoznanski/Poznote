@@ -14,7 +14,7 @@ require_once __DIR__ . '/lib/note-lock.php';
 
 class GitSync {
     // Supported file extensions
-    const SUPPORTED_NOTE_EXTENSIONS = ['md', 'html', 'txt', 'markdown', 'json', 'excalidraw'];
+    const SUPPORTED_NOTE_EXTENSIONS = ['md', 'html', 'txt', 'markdown', 'json'];
     const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'txt'];
     // Supported providers; anything else falls back to GitHub
     const PROVIDERS = ['github', 'gitlab', 'forgejo'];
@@ -661,7 +661,7 @@ class GitSync {
             $noteType = $note['type'] ?? 'markdown';
             $localExtension = ($noteType === 'markdown') ? 'md' : 'html';
             $repoExtension = $localExtension;
-            if ($noteType === 'tasklist' || $noteType === 'excalidraw') {
+            if ($noteType === 'tasklist') {
                 $repoExtension = 'json';
             }
             
@@ -715,7 +715,7 @@ class GitSync {
 
         try {
             $localExtension = ($type === 'markdown') ? 'md' : 'html';
-            $repoExtension  = ($type === 'tasklist' || $type === 'excalidraw') ? 'json' : $localExtension;
+            $repoExtension  = ($type === 'tasklist') ? 'json' : $localExtension;
 
             $repoPath = 'entries/' . $noteId . '.' . $repoExtension;
 
@@ -2192,9 +2192,6 @@ class GitSync {
         }
         if (in_array($ext, self::MARKDOWN_EXTENSIONS, true)) {
             return 'markdown';
-        }
-        if ($ext === 'excalidraw') {
-            return 'excalidraw';
         }
         if ($ext === 'json') {
             return 'tasklist';

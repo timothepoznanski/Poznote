@@ -282,7 +282,7 @@ function sanitizeHtml($html) {
     $allowedAttrs = [
         // contenteditable: "false" only, an attachment card (css/components/attachment-card.css)
         'a' => ['href', 'title', 'target', 'rel', 'download', 'contenteditable'],
-        'img' => ['src', 'alt', 'title', 'width', 'height', 'data-is-excalidraw', 'data-excalidraw-note-id'],
+        'img' => ['src', 'alt', 'title', 'width', 'height', 'data-is-excalidraw'],
         'td' => ['colspan', 'rowspan', 'data-formula'], // data-formula: computed cells (js/table-formulas.js)
         'th' => ['colspan', 'rowspan', 'scope'],
         'ol' => ['type', 'start'], // Lettered / roman list markers (#1429), first number (#1534)
@@ -763,7 +763,7 @@ function poznoteContentIsStructuredJson(string $content): bool {
  * to one rule.
  *
  * @param string|null $content   Note body as it came from the archive/remote
- * @param string|null $noteType  'markdown', 'tasklist' or 'excalidraw', or a
+ * @param string|null $noteType  'markdown' or 'tasklist', or a
  *                               former rich-text type ('note') for content
  *                               about to be converted to Markdown;
  *                               null when the caller cannot tell, which is

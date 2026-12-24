@@ -1274,7 +1274,7 @@ function isDroppedAudioFile(file) {
 // after the other, the server rewriting the note's whole list of attachments
 // on each upload, and each player after the previous one. waitFor, optional,
 // lets the drop's other files finish uploading first, for the same reason.
-// Any other note (task list, drawing) only takes them as attachments.
+// Any other note (a task list) only takes them as attachments.
 function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
     if (!files || files.length === 0 || !noteEntry) return;
     var editor = noteEntry.querySelector('.markdown-editor');
@@ -1343,8 +1343,8 @@ function handleDroppedAudio(files, noteEntry, dropPoint, waitFor) {
 
 // Images dropped on a note: the user picks between the note's content and its
 // attachments. The insertion point is pinned before the dialog covers it.
-// Only a Markdown note has content to put them in: any other note (task list,
-// drawing) takes them as attachments.
+// Only a Markdown note has content to put them in: any other note (a task
+// list) takes them as attachments.
 function handleDroppedImages(images, noteEntry, dropPoint) {
     if (!images || images.length === 0) return;
     if (!noteEntry || noteEntry.getAttribute('data-note-type') !== 'markdown') {

@@ -430,105 +430,6 @@
 
     // ---- Content to lines ----------------------------------------------------------
 
-    var BLOCK_TAGS = /^(address|article|aside|blockquote|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|thead|tfoot|tr|ul)$/;
-
-    /**
-     * Text of a note stored as HTML (an Excalidraw drawing, whose file holds
-     * the preview image), one line per block, the way it reads on screen.
-     * Images keep their name, so a redrawn diagram still shows as a change.
-     */
-    function htmlToLines(html) {
-        var doc = new DOMParser().parseFromString('<!DOCTYPE html><body>' + (html || '') + '</body>', 'text/html');
-        var lines = [];
-        var current = '';
-        var listStack = [];
-
-        function flush(force) {
-            var text = current.replace(/[ \t ]+/g, ' ').trim();
-            if (text !== '' || force) lines.push(text);
-            current = '';
-        }
-
-        function walk(node, inPre) {
-            if (node.nodeType === 3) {
-                current += inPre ? node.nodeValue : node.nodeValue.replace(/\s+/g, ' ');
-                return;
-            }
-            if (node.nodeType !== 1) return;
-
-            var tag = node.tagName.toLowerCase();
-            if (tag === 'script' || tag === 'style' || tag === 'template') return;
-            if (tag === 'br') {
-                flush(true);
-                return;
-            }
-            if (tag === 'img') {
-                var name = node.getAttribute('alt') || (node.getAttribute('src') || '').split('/').pop().split('?')[0];
-                current += ' [' + (name || 'image') + '] ';
-                return;
-            }
-            if (tag === 'input' && (node.getAttribute('type') || '').toLowerCase() === 'checkbox') {
-                current += node.hasAttribute('checked') ? '☑ ' : '☐ ';
-                return;
-            }
-            if (tag === 'hr') {
-                flush(false);
-                lines.push('―――');
-                return;
-            }
-            if (tag === 'td' || tag === 'th') {
-                if (node.previousElementSibling) current += ' | ';
-                Array.prototype.forEach.call(node.childNodes, function (child) { walk(child, inPre); });
-                return;
-            }
-
-            var isBlock = BLOCK_TAGS.test(tag);
-            if (isBlock) flush(false);
-
-            if (/^h[1-6]$/.test(tag)) {
-                current += '#'.repeat(parseInt(tag.charAt(1), 10)) + ' ';
-            } else if (tag === 'li') {
-                var list = listStack[listStack.length - 1];
-                var indent = ' '.repeat(Math.max(0, listStack.length - 1) * 2);
-                if (list && list.ordered) {
-                    list.count++;
-                    current += indent + list.count + '. ';
-                } else {
-                    current += indent + '• ';
-                }
-            } else if (tag === 'blockquote') {
-                current += '> ';
-            }
-
-            if (tag === 'ul' || tag === 'ol') {
-                var start = parseInt(node.getAttribute('start') || '1', 10);
-                listStack.push({ ordered: tag === 'ol', count: (isNaN(start) ? 1 : start) - 1 });
-            }
-
-            if (tag === 'pre') {
-                var text = node.textContent.replace(/\r\n?/g, '\n').replace(/\n$/, '');
-                text.split('\n').forEach(function (line) { lines.push(line); });
-            } else {
-                Array.prototype.forEach.call(node.childNodes, function (child) { walk(child, inPre); });
-            }
-
-            if (tag === 'ul' || tag === 'ol') listStack.pop();
-            if (isBlock) flush(false);
-        }
-
-        walk(doc.body, false);
-        flush(false);
-
-        // Runs of empty lines (empty paragraphs) count as one
-        var out = [];
-        lines.forEach(function (line) {
-            if (line === '' && (out.length === 0 || out[out.length - 1] === '')) return;
-            out.push(line);
-        });
-        while (out.length && out[out.length - 1] === '') out.pop();
-        return out;
-    }
-
     function tasksToLines(content) {
         var tasks;
         try {
@@ -555,11 +456,8 @@
     }
 
     function contentToLines(content) {
-        if (config.noteType === 'markdown') {
-            return String(content || '').replace(/\r\n?/g, '\n').split('\n');
-        }
         if (config.noteType === 'tasklist') return tasksToLines(content);
-        return htmlToLines(content);
+        return String(content || '').replace(/\r\n?/g, '\n').split('\n');
     }
 
     // ---- Diff rendering ----------------------------------------------------------
@@ -895,14 +793,14 @@
         var content = revision.content || '';
         var box;
 
-        if (config.noteType === 'markdown') {
+        if (config.noteType !== 'tasklist') {
             if (state.mdMode === 'source' || typeof revision.html !== 'string') {
                 box = el('pre', 'revisions-content revisions-content-source', content);
             } else {
                 box = el('div', 'revisions-content markdown-preview');
                 box.innerHTML = revision.html;
             }
-        } else if (config.noteType === 'tasklist') {
+        } else {
             box = el('div', 'revisions-content revisions-content-tasks');
             var lines = tasksToLines(content);
             lines.forEach(function (line) {
@@ -915,11 +813,6 @@
                 row.appendChild(el('span', null, line.replace(/^\s*[☐☑]\s?/, '')));
                 box.appendChild(row);
             });
-        } else {
-            // A drawing: its stored HTML (the preview image), sanitized when
-            // it was saved
-            box = el('div', 'revisions-content revisions-content-html noteentry');
-            box.innerHTML = content;
         }
 
         if (content.trim() === '') {
@@ -1225,13 +1118,7 @@
         });
     });
 
-    function copyText(text, html) {
-        if (html && navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
-            return navigator.clipboard.write([new window.ClipboardItem({
-                'text/html': new Blob([html], { type: 'text/html' }),
-                'text/plain': new Blob([text], { type: 'text/plain' })
-            })]);
-        }
+    function copyText(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             return navigator.clipboard.writeText(text);
         }
@@ -1259,11 +1146,9 @@
         if (!key) return;
         fetchRevision(key).then(function (revision) {
             var content = revision.content || '';
-            // Markdown copies its source, a task list its lines, a drawing
-            // its text plus its markup so pasting keeps the image
-            if (config.noteType === 'markdown') return copyText(content, '');
-            if (config.noteType === 'tasklist') return copyText(tasksToLines(content).join('\n'), '');
-            return copyText(htmlToLines(content).join('\n'), content);
+            // Markdown copies its source, a task list its lines
+            if (config.noteType === 'tasklist') return copyText(tasksToLines(content).join('\n'));
+            return copyText(content);
         }).then(function () {
             showToast(tr('messages.copied', 'Content copied'));
         }).catch(function () {

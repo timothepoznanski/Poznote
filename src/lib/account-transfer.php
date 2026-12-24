@@ -67,8 +67,7 @@ function poznoteTransferLinkFolderId(string $url): ?int
 }
 
 /**
- * Rewrite one piece of text (a note's Markdown, a drawing's HTML or a task's
- * text).
+ * Rewrite one piece of text (a note's Markdown or a task's text).
  *
  * @param string $text
  * @param bool   $html          true when $text is HTML (escape what is inserted)
@@ -102,7 +101,7 @@ function poznoteTransferRewriteText(string $text, bool $html, array $noteMap, ar
         return 'index.php?' . $target[0] . '=' . $mark . $target[1] . $mark;
     };
 
-    // 1. HTML anchors, as raw HTML inside Markdown or in a drawing's HTML
+    // 1. HTML anchors, as raw HTML inside Markdown
     $text = (string)preg_replace_callback('#<a\b([^>]*)>(.*?)</a\s*>#is', static function (array $m) use ($resolve, $newAddress, $noteMap, $mark) {
         $attrs = $m[1];
         $href = null;
@@ -182,10 +181,6 @@ function poznoteTransferRewriteContent(string $content, string $type, array $not
         $old = (int)$m[2];
         return isset($noteMap[$old]) ? $m[1] . $noteMap[$old] . $m[3] : $m[0];
     }, $content);
-
-    if ($type === 'excalidraw') {
-        return $content;
-    }
 
     if ($type === 'tasklist') {
         $data = json_decode($content, true);

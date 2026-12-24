@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Diagrama incrustado",
-        "new_note": "Nueva nota"
+        "embedded_diagram": "Diagrama incrustado"
       },
       "toolbar": {
         "save_and_exit": "Guardar y salir",
@@ -2425,7 +2424,6 @@
     "filter_type": "Filtrar por tipo",
     "type_markdown": "Nota",
     "type_tasklist": "Lista de tareas",
-    "type_excalidraw": "Excalidraw",
     "empty": "No se encontraron notas."
   },
   "update": {
@@ -6392,7 +6390,6 @@
     "not_found": "Esta nota no existe o fue eliminada",
     "error": "No se pudo cargar la vista previa",
     "empty": "Esta nota está vacía",
-    "drawing": "Un dibujo no se puede previsualizar aquí",
     "open": "Abrir en una pestaña nueva"
   },
   "display_profiles": {

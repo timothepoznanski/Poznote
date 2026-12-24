@@ -1,5 +1,5 @@
 <?php
-// API to save Excalidraw diagram data
+// API to save an Excalidraw diagram embedded in a note
 require_once __DIR__ . '/../auth.php';
 requireApiAuth();
 
@@ -8,7 +8,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../db_connect.php';
 require_once __DIR__ . '/../lib/excalidraw-preview.php';
-require_once __DIR__ . '/../lib/excalidraw-note-html.php';
+require_once __DIR__ . '/../lib/note-lock.php';
 
 // Everything below only reads the session. A save carries megabytes when
 // the diagram holds a photo and may wait on attachment storage (S3), and
@@ -23,8 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Check if this is an embedded diagram save
-$action = isset($_POST['action']) ? $_POST['action'] : 'save_full_note';
 $actor_user_id = (int)(getAuthenticatedUserId() ?? getCurrentUserId() ?? ($_SESSION['user_id'] ?? 0));
 
 /**
@@ -93,225 +91,7 @@ function excalidrawRetirePreviews(int $note_id, array $attachments, array $oldId
     return $kept;
 }
 
-if ($action === 'save_embedded_diagram') {
-    // Handle embedded diagram save
-    saveEmbeddedDiagram();
-    exit;
-}
-
-// Continue with regular full note save
-$note_id = intval($_POST['note_id'] ?? 0);
-$workspace = trim($_POST['workspace'] ?? '') ?: getWorkspaceFilter();
-$diagram_data = $_POST['diagram_data'] ?? '';
-
-if ($workspace === '') {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => t('api.errors.workspace_required', [], 'Workspace is required')]);
-    exit;
-}
-
-$wsStmt = $con->prepare("SELECT COUNT(*) FROM workspaces WHERE name = ?");
-$wsStmt->execute([$workspace]);
-if ((int)$wsStmt->fetchColumn() === 0) {
-    http_response_code(404);
-    echo json_encode(['success' => false, 'message' => t('api.errors.workspace_not_found', [], 'Workspace not found')]);
-    exit;
-}
-
-// Only an existing drawing note is saved here: none has been created since
-// version 1.9.0 (October 2025, a diagram goes into a note instead), and a
-// note_id of 0 used to create one
-if ($note_id <= 0) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
-    exit;
-}
-
-$existingNoteStmt = $con->prepare('SELECT id, type FROM entries WHERE id = ? AND workspace = ? AND trash = 0');
-$existingNoteStmt->execute([$note_id, $workspace]);
-$existingNote = $existingNoteStmt->fetch(PDO::FETCH_ASSOC);
-if (!$existingNote) {
-    http_response_code(404);
-    echo json_encode(['success' => false, 'message' => 'Note not found']);
-    exit;
-}
-// A whole-note save writes the note's .html file and its entry column:
-// only a drawing note has those. A diagram inside a note goes through
-// save_embedded_diagram above.
-if (($existingNote['type'] ?? '') !== 'excalidraw') {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'This note is not a drawing']);
-    exit;
-}
-excalidrawAssertNoteNotLockedByOther($note_id);
-
-// Save the preview as an attachment if provided
-$attachmentId = null;
-$image_data = excalidrawReadPreviewSvg();
-if ($image_data !== null) {
-    $attachmentId = uniqid();
-}
-
-// A note its owner locked keeps its drawing, like it keeps its text
-// (lib/note-lock.php)
-require_once __DIR__ . '/../lib/note-lock.php';
-if (poznoteNoteIsLocked($con, (int)$note_id)) {
-    http_response_code(403);
-    echo json_encode([
-        'success' => false,
-        'error' => poznoteNoteLockedMessage(),
-        'code' => POZNOTE_NOTE_LOCKED_CODE,
-        'locked' => true,
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// The heading is left untouched: the editor has no title field. The entry
-// column is written further down, once the note's HTML is known.
-$stmt = $con->prepare('UPDATE entries SET updated = datetime("now"), updated_by_user_id = ? WHERE id = ? AND workspace = ? AND trash = 0');
-if (!$stmt->execute([$actor_user_id, $note_id, $workspace])) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'Error updating note']);
-    exit;
-}
-
-// Save HTML content to file (Excalidraw notes always use HTML files due to embedded diagrams)
-if ($note_id > 0) {
-    // Excalidraw notes always use .html extension regardless of the getFileExtensionForType function
-    // because they contain complex HTML with embedded SVG/PNG diagrams
-    $noteFilename = getEntriesPath() . '/' . $note_id . ".html";
-    
-    // Ensure the entries directory exists
-    $entriesDir = dirname($noteFilename);
-    if (!is_dir($entriesDir)) {
-        mkdir($entriesDir, 0755, true);
-    }
-    
-    // Check if file exists to preserve existing content
-    $existing_content = '';
-    $existing_diagrams = [];
-    $existing_img_classes = '';
-    $existing_img_style = '';
-    if (file_exists($noteFilename)) {
-        $existing_content = (string)file_get_contents($noteFilename);
-        // The diagram this save replaces, plus any copy an older save
-        // appended instead of replacing (issue #1567)
-        $existing_diagrams = poznoteFindExcalidrawNoteDiagrams($existing_content);
-
-        // Extract existing image classes and style to preserve border settings
-        if (preg_match('/<img[^>]+class="([^"]*)"[^>]*\/?>/', $existing_content, $class_matches)) {
-            $existing_img_classes = $class_matches[1];
-        }
-        if (preg_match('/<img[^>]+style="([^"]*)"[^>]*\/?>/', $existing_content, $style_matches)) {
-            $existing_img_style = $style_matches[1];
-        }
-    }
-    
-    // Handle attachment if a preview was provided
-    if ($attachmentId !== null && $image_data !== null) {
-        // Get existing attachments
-        $stmt = $con->prepare("SELECT attachments FROM entries WHERE id = ? AND workspace = ? AND trash = 0");
-        $stmt->execute([$note_id, $workspace]);
-        $noteData = $stmt->fetch(PDO::FETCH_ASSOC);
-        $existingAttachments = $noteData && $noteData['attachments'] ? json_decode($noteData['attachments'], true) : [];
-        if (!is_array($existingAttachments)) $existingAttachments = [];
-        
-        // Remove the preview images of the diagrams being replaced. The
-        // drawing before this save gets its automatic revision first (at
-        // most one every ten minutes), so that the preview it shows is
-        // known to be still needed.
-        $oldAttachmentIds = $existing_diagrams
-            ? poznoteExcalidrawNoteDiagramAttachmentIds($existing_content, $existing_diagrams, (int)$note_id)
-            : [];
-        if ($oldAttachmentIds) {
-            poznoteCreateAutomaticSnapshot($con, $note_id);
-            $existingAttachments = excalidrawRetirePreviews((int)$note_id, $existingAttachments, $oldAttachmentIds);
-        }
-
-        // Save the new preview as attachment
-        $attachmentFilename = $attachmentId . '_' . time() . '.svg';
-
-        if (poznoteStoreAttachmentContent($image_data, $attachmentFilename, 'image/svg+xml')) {
-            // Add to attachments list
-            $existingAttachments[] = [
-                'id' => $attachmentId,
-                'filename' => $attachmentFilename,
-                'original_filename' => 'excalidraw_preview.svg',
-                'file_size' => strlen($image_data),
-                'file_type' => 'image/svg+xml',
-                'uploaded_at' => date('Y-m-d H:i:s')
-            ];
-            
-            // Update attachments in database
-            $updateStmt = $con->prepare("UPDATE entries SET attachments = ? WHERE id = ? AND workspace = ? AND trash = 0");
-            $updateStmt->execute([json_encode($existingAttachments), $note_id, $workspace]);
-        }
-    }
-    
-    // Generate new Excalidraw HTML content
-
-    if ($attachmentId) {
-        // Build img classes preserving border settings.
-        // excalidraw-image-neutral says the file carries no theme, so the page
-        // may paint the ground behind it and invert it in a dark theme
-        // (issue #1445). A preview saved before that has the theme baked in
-        // and keeps the class off, which leaves it rendered untouched.
-        $img_classes = 'excalidraw-image excalidraw-image-neutral';
-        if (!empty($existing_img_classes)) {
-            if (strpos($existing_img_classes, 'img-with-border-no-padding') !== false) {
-                $img_classes .= ' img-with-border-no-padding';
-            } elseif (strpos($existing_img_classes, 'img-with-border') !== false) {
-                $img_classes .= ' img-with-border';
-            }
-        }
-        
-        // Build style attribute
-        $img_style = !empty($existing_img_style) ? ' style="' . htmlspecialchars($existing_img_style) . '"' : '';
-        
-        // Build the core container with attachment URL instead of base64
-        $new_excalidraw_html = '<div class="excalidraw-container" contenteditable="false">';
-        $new_excalidraw_html .= '<img src="/api/v1/notes/' . $note_id . '/attachments/' . $attachmentId . '" alt="Excalidraw diagram" class="' . $img_classes . '" data-is-excalidraw="true" data-excalidraw-note-id="' . $note_id . '"' . $img_style . ' />';
-        $new_excalidraw_html .= '<div class="excalidraw-data" style="display: none;">' . htmlspecialchars($diagram_data, ENT_QUOTES) . '</div>';
-        $new_excalidraw_html .= '</div>';
-    } else {
-        // If no image, create a placeholder with just the diagram data
-        $new_excalidraw_html = '<div class="excalidraw-container" contenteditable="false">';
-        $new_excalidraw_html .= '<p style="text-align:center; padding: 40px; color: #999;">Excalidraw diagram</p>';
-        $new_excalidraw_html .= '<div class="excalidraw-data" style="display: none;">' . htmlspecialchars($diagram_data, ENT_QUOTES) . '</div>';
-        $new_excalidraw_html .= '</div>';
-    }
-    
-    // If we have existing content, replace just the Excalidraw part, keeping
-    // whatever text the note has around it
-    if (!empty($existing_content)) {
-        $html_content = poznoteReplaceExcalidrawNoteDiagram($existing_content, $new_excalidraw_html, $existing_diagrams);
-    } else {
-        // New file, use the Excalidraw content without placeholders
-        $html_content = $new_excalidraw_html;
-    }
-    
-    // The drawing before this save: its automatic revision, at most one
-    // every ten minutes
-    poznoteCreateAutomaticSnapshot($con, $note_id);
-
-    // Write HTML content to file
-    if (file_put_contents($noteFilename, $html_content) === false) {
-        error_log("Failed to write HTML file for Excalidraw note ID $note_id");
-    } else {
-        // The entry column is what search reads, and it holds the note's HTML
-        // like after any other save. It used to get the diagram JSON alone,
-        // so text written around the diagram stopped being found until the
-        // note page saved it again.
-        $entryStmt = $con->prepare('UPDATE entries SET entry = ? WHERE id = ? AND workspace = ? AND trash = 0');
-        $entryStmt->execute([$html_content, $note_id, $workspace]);
-    }
-}
-
-echo json_encode([
-    'success' => true,
-    'note_id' => $note_id,
-    'message' => 'Diagram saved successfully'
-]);
+saveEmbeddedDiagram();
 
 function saveEmbeddedDiagram() {
     global $con, $actor_user_id;
@@ -343,9 +123,21 @@ function saveEmbeddedDiagram() {
 
         excalidrawAssertNoteNotLockedByOther($note_id);
 
-        // A diagram embedded in a note lives in a Markdown note, the only
-        // text note there is (a whole drawing is an Excalidraw note, saved
-        // by the other branch of this endpoint)
+        // A note its owner locked keeps its diagrams, like it keeps its text
+        // (lib/note-lock.php)
+        if (poznoteNoteIsLocked($con, $note_id)) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => poznoteNoteLockedMessage(),
+                'error' => poznoteNoteLockedMessage(),
+                'code' => POZNOTE_NOTE_LOCKED_CODE,
+                'locked' => true,
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        // A diagram lives in a Markdown note, the only text note there is
         $note_type = (string)($row['type'] ?? '');
         if ($note_type !== 'markdown') {
             http_response_code(400);
@@ -461,7 +253,10 @@ function saveEmbeddedDiagram() {
         }
         
         // Build class attribute preserving border classes.
-        // excalidraw-image-neutral: see the note on the full-note save above.
+        // excalidraw-image-neutral says the file carries no theme, so the page
+        // may paint the ground behind it and invert it in a dark theme
+        // (issue #1445). A preview saved before that has the theme baked in
+        // and keeps the class off, which leaves it rendered untouched.
         $img_classes = 'excalidraw-image excalidraw-image-neutral';
         if (!empty($existing_img_classes)) {
             // Preserve img-with-border and img-with-border-no-padding classes

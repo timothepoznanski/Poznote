@@ -860,7 +860,7 @@ def get_note(
 
     The result includes a "version" token; pass it as if_version to update_note
     to make the write fail safely if the note changed in between. It also
-    includes "type" (markdown, tasklist, excalidraw) and "length",
+    includes "type" (markdown or tasklist) and "length",
     the note's full size in characters, whatever part was returned.
 
     Without max_chars the whole content comes back. On a long note, read it in
@@ -1240,7 +1240,7 @@ def create_note(
             of the workspace carries it; when several do, the call is refused
             and lists them, so pass the full path or use move_note_to_folder.
         note_type: Note type. Supported: 'markdown' (default), 'tasklist'.
-            A template cannot start a 'tasklist' or 'excalidraw' note.
+            A template cannot start a 'tasklist' note.
         from_template_id: ID of a template note (see list_templates) whose
             content the new note starts from.
         user_id: User profile ID to access (optional, overrides default)
@@ -1285,10 +1285,10 @@ def create_note(
         note_type = "markdown"
     else:
         note_type = str(note_type).strip().lower()
-        if note_type not in {"markdown", "excalidraw", "tasklist", "note", "html"}:
+        if note_type not in {"markdown", "tasklist", "note", "html"}:
             return json.dumps(
                 {
-                    "error": "Invalid note_type. Use 'markdown', 'tasklist', or 'excalidraw'.",
+                    "error": "Invalid note_type. Use 'markdown' or 'tasklist'.",
                     "note_type": note_type,
                 },
                 ensure_ascii=False,
@@ -1296,9 +1296,9 @@ def create_note(
 
     if template_body is not None:
         # A template is pasted text (only Markdown notes are offered as
-        # templates): a task list or a drawing has no text to start from, and
-        # pasting one in would store content that is not valid for them.
-        if note_type in {"tasklist", "excalidraw"}:
+        # templates): a task list has no text to start from, and pasting one
+        # in would store content that is not valid for it.
+        if note_type == "tasklist":
             return json.dumps(
                 {
                     "error": f"A template cannot start a {note_type} note: templates are Markdown text.",

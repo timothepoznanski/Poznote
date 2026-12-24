@@ -34,8 +34,8 @@ function handleNoteEditEvent(e) {
         return;
     }
 
-    // An edit typed in an editable note entry itself (the entry of a
-    // drawing): update the note ID and mark the note as modified
+    // An edit typed in an editable note entry itself: update the note ID and
+    // mark the note as modified
     if (target.classList.contains('noteentry')) {
         var noteIdFromEntry = window.extractNoteIdFromEntry
             ? window.extractNoteIdFromEntry(target)
@@ -96,7 +96,7 @@ function handleTagsBlur(e) {
  * Where that is depends on the note: a markdown note writes in the editor
  * inside its .noteentry rather than the element itself, and out of reach while
  * the note shows its preview, and a task list writes in its new-task field.
- * Any other note (a drawing, a shortcut) takes no caret.
+ * Any other note (a shortcut) takes no caret.
  * @param {HTMLElement} titleInput - The .css-title input of the note
  * @returns {boolean} true when the caret left the title
  */
@@ -146,7 +146,7 @@ function handleTitleKeydown(e) {
     // line under the title is made of buttons (id, dates, counts, info), and
     // Tab would otherwise walk through each of them first. Shift+Tab keeps its
     // usual meaning. When the content takes no caret (a markdown note showing
-    // its preview, a drawing), Tab is left to the browser; leaving the field
+    // its preview), Tab is left to the browser; leaving the field
     // saves it (handleTitleBlur).
     if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
         if (window.updateidhead) {

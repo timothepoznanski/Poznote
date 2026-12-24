@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Eingebettetes Diagramm",
-        "new_note": "Neue Notiz"
+        "embedded_diagram": "Eingebettetes Diagramm"
       },
       "toolbar": {
         "save_and_exit": "Speichern und beenden",
@@ -2425,7 +2424,6 @@
     "filter_type": "Nach Typ filtern",
     "type_markdown": "Notiz",
     "type_tasklist": "Aufgabenliste",
-    "type_excalidraw": "Excalidraw",
     "empty": "Keine Notizen gefunden."
   },
   "update": {
@@ -6391,7 +6389,6 @@
     "not_found": "Diese Notiz existiert nicht oder wurde gelöscht",
     "error": "Die Vorschau konnte nicht geladen werden",
     "empty": "Diese Notiz ist leer",
-    "drawing": "Eine Zeichnung kann hier nicht in der Vorschau angezeigt werden",
     "open": "In neuem Tab öffnen"
   },
   "display_profiles": {

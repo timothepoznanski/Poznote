@@ -194,8 +194,8 @@
                 anchor = tiles.nextElementSibling;
             }
         }
-        // A link the server found nothing quotable around (a bare URL in a
-        // drawing, a link that is an image) must not put a chevron on the row:
+        // A link the server found nothing quotable around (a link that
+        // is an image) must not put a chevron on the row:
         // unfolding it would open on an apology.
         var quotable = backlinks.some(function (link) { return link.has_mentions; });
 
@@ -339,8 +339,8 @@
             });
         });
 
-        // Every linking note had something the server could not quote: a bare
-        // URL in a drawing, a link that is an image. Unfolding the row has to
+        // Every linking note had something the server could not quote: a link
+        // that is an image. Unfolding the row has to
         // say something rather than open on nothing.
         if (!body.firstChild) {
             var none = document.createElement('p');

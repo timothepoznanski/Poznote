@@ -557,7 +557,7 @@ function deleteNoteFilesForGood($noteId, $attachments) {
 
 /**
  * Get the appropriate file extension based on note type
- * @param string $type The note type (markdown, tasklist, excalidraw)
+ * @param string $type The note type (markdown, tasklist)
  * @return string The file extension (.md or .html)
  */
 function getFileExtensionForType($type) {
@@ -809,7 +809,7 @@ function repairDatabaseEntries($con) {
         foreach ($emptyNotes as $note) {
             $noteId = $note['id'];
             $type = (string)($note['type'] ?? '');
-            if (!in_array($type, ['markdown', 'tasklist', 'excalidraw'], true)) {
+            if (!in_array($type, ['markdown', 'tasklist'], true)) {
                 continue;
             }
             $filePath = getEntryFilename($noteId, $type);
@@ -817,11 +817,6 @@ function repairDatabaseEntries($con) {
             if (file_exists($filePath)) {
                 $content = file_get_contents($filePath);
                 if ($content !== false && $content !== '') {
-                    // A drawing's file holds its preview inline: the column
-                    // keeps what search needs of it
-                    if ($type === 'excalidraw') {
-                        $content = cleanContentForSearch($content);
-                    }
                     $updateStmt = $con->prepare("UPDATE entries SET entry = ? WHERE id = ?");
                     $updateStmt->execute([$content, $noteId]);
                     $fixedEntries++;

@@ -1042,7 +1042,7 @@ class NotesController {
      *   - folder: Folder path ('folder_name' is accepted as an older spelling)
      *   - folder_id: Folder ID (alternative to folder)
      *   - workspace: Workspace name
-     *   - type: Note type (markdown, tasklist, excalidraw, linked; the
+     *   - type: Note type (markdown, tasklist, linked; the
      *     former rich-text types note and html mean markdown)
      *   - created_date: Optional YYYY-MM-DD date to backdate the note to
      *     (stored at midday in the user's timezone, converted to UTC, so the
@@ -1578,7 +1578,7 @@ class NotesController {
 
                 // Fail closed: only markdown and a *valid* JSON tasklist payload
                 // skip HTML sanitization. Every other note type — including
-                // excalidraw, an unknown type, or a tasklist whose stored content
+                // an unknown type, or a tasklist whose stored content
                 // is not valid JSON — must be sanitized as HTML to prevent stored
                 // XSS (a valid JSON string can still embed markup, and
                 // non-markdown/tasklist notes are rendered as raw HTML elsewhere).
@@ -2443,13 +2443,6 @@ class NotesController {
             $file_deleted = unlink($note_file_path);
         }
         
-        // Delete PNG file for Excalidraw
-        $png_file_path = getEntriesPath() . '/' . $noteId . '.png';
-        $png_deleted = false;
-        if (file_exists($png_file_path)) {
-            $png_deleted = unlink($png_file_path);
-        }
-
         // Delete database entry
         if ($workspace) {
             $stmt = $this->con->prepare("DELETE FROM entries WHERE id = ? AND workspace = ?");
@@ -2474,7 +2467,6 @@ class NotesController {
                     'id' => $noteId,
                     'heading' => $note['heading'],
                     'file_deleted' => $file_deleted,
-                    'png_file_deleted' => $png_deleted,
                     'attachments_deleted' => $deleted_attachments,
                     'linked_notes_deleted' => $deletedLinkedCount
                 ]
@@ -2680,7 +2672,7 @@ class NotesController {
             }
 
             // Same rule as create() and update(): whatever is not markdown
-            // or a task list is displayed as HTML, an Excalidraw note included.
+            // or a task list is displayed as HTML.
             // HTML from a tab left open across the 7.0 update is converted,
             // as update() does.
             if ($noteType === 'markdown' && !poznoteContentIsDeclaredMarkdown($_POST)
@@ -3650,7 +3642,7 @@ class NotesController {
     }
     
     /**
-     * Determine whether a structured-note payload (tasklist/excalidraw) is
+     * Determine whether a structured-note payload (tasklist) is
      * actually valid JSON. Used to fail closed: a structured note whose stored
      * content is not valid JSON is treated as untrusted HTML and sanitized.
      *
@@ -3661,7 +3653,7 @@ class NotesController {
      * Content as it may be stored for a note of this type. Fail closed: only
      * markdown (its own sanitizer, the text is escaped on display) and a
      * *valid* JSON task list (rendered with htmlspecialchars) skip the HTML
-     * sanitizer. Everything else, including Excalidraw, an unknown type, or a
+     * sanitizer. Everything else, including an unknown type, or a
      * task list whose content is not valid JSON, is displayed as HTML and is
      * sanitized as such, because a syntactically valid JSON string can still
      * embed markup.

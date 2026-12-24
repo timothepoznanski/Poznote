@@ -1837,7 +1837,6 @@
     "filter_type": "Фильтр по типу",
     "type_markdown": "Заметка",
     "type_tasklist": "Список задач",
-    "type_excalidraw": "Excalidraw",
     "empty": "Заметки не найдены."
   },
   "update": {
@@ -5554,8 +5553,7 @@
       },
       "loading": "Загрузка Excalidraw Poznote...",
       "titles": {
-        "embedded_diagram": "Встроенная диаграмма",
-        "new_note": "Новая заметка"
+        "embedded_diagram": "Встроенная диаграмма"
       },
       "toolbar": {
         "exit_without_saving": "Выйти без сохранения",
@@ -6221,7 +6219,6 @@
     "not_found": "Эта заметка не существует или была удалена",
     "error": "Не удалось загрузить предпросмотр",
     "empty": "Эта заметка пуста",
-    "drawing": "Рисунок нельзя просмотреть здесь",
     "open": "Открыть в новой вкладке"
   },
   "display_profiles": {

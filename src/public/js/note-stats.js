@@ -6,9 +6,7 @@
  *
  * What is counted depends on the note:
  *   - Markdown: its source, as typed (the lines are the ones of the editor);
- *   - task list: the text of the tasks and subtasks, one line each;
- *   - any other note (a drawing): the text of its entry as it reads, one
- *     line per paragraph, list item, table row or line of a code block.
+ *   - task list: the text of the tasks and subtasks, one line each.
  *
  * Nothing calls this module to say the note changed: it watches #right_col,
  * which sees a note being opened, typed in, pasted into, undone, merged from
@@ -29,10 +27,6 @@
         lines: { one: '{{count}} line', other: '{{count}} lines' }
     };
 
-    // Elements that start a line of their own in rendered text
-    var BLOCK_TAGS = /^(?:ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DETAILS|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|OL|P|PRE|SECTION|SUMMARY|TABLE|TR|UL)$/;
-    // Controls and embedded media: their text, if any, is not the note's
-    var SKIPPED_TAGS = /^(?:AUDIO|BUTTON|CANVAS|IFRAME|INPUT|OBJECT|SCRIPT|SELECT|STYLE|SVG|TEMPLATE|TEXTAREA|VIDEO)$/i;
     // Zero-width characters the editors leave around the caret
     var INVISIBLE_CHARS = /\u200B|\u200C|\u200D|\u2060|\uFEFF/g;
     // Written without spaces between words: every character counts as a word
@@ -60,8 +54,7 @@
             return { characters: 0, words: 0, lines: 0 };
         }
 
-        // A tab is only ever the boundary between two table cells here
-        // (richTextOf), not something that was typed
+        // Line breaks and tabs are layout, not characters of the text
         var characters = body.replace(/[\n\t]/g, '')
             .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length;
 
@@ -76,78 +69,6 @@
         }
 
         return { characters: characters, words: words, lines: body.split('\n').length };
-    }
-
-    /**
-     * The text of a note shown as HTML (an Excalidraw drawing), one line per
-     * block, without asking the browser for a layout (innerText would, on
-     * every recount).
-     */
-    function richTextOf(root) {
-        // Pieces joined at the end, with the last character kept aside:
-        // reading it back from a string being built piece by piece makes the
-        // engine flatten that string every time, seconds on a long note
-        var pieces = [];
-        var last = '';
-
-        function push(piece) {
-            if (piece !== '') {
-                pieces.push(piece);
-                last = piece.charAt(piece.length - 1);
-            }
-        }
-
-        function endLine() {
-            if (last !== '' && last !== '\n') {
-                push('\n');
-            }
-        }
-
-        function walk(node, preformatted) {
-            for (var child = node.firstChild; child; child = child.nextSibling) {
-                if (child.nodeType === Node.TEXT_NODE) {
-                    var value = child.nodeValue || '';
-                    if (!preformatted) {
-                        // Line breaks and indentation of the markup itself
-                        value = value.replace(/[ \t\r\n]+/g, ' ');
-                        if (last === '' || last === '\n' || last === '\t' || last === ' ') {
-                            value = value.replace(/^ /, '');
-                        }
-                    }
-                    push(value);
-                    continue;
-                }
-                if (child.nodeType !== Node.ELEMENT_NODE) {
-                    continue;
-                }
-
-                var tag = child.tagName;
-                // excalidraw-data is the diagram's JSON, kept in the note
-                // out of sight: megabytes of it are not text the note shows
-                if (SKIPPED_TAGS.test(tag) || child.hidden || child.classList.contains('excalidraw-data')) {
-                    continue;
-                }
-                if (tag === 'BR') {
-                    push('\n');
-                    continue;
-                }
-                if ((tag === 'TD' || tag === 'TH') && child.previousElementSibling) {
-                    push('\t');
-                }
-
-                var isBlock = BLOCK_TAGS.test(tag);
-                if (isBlock) {
-                    endLine();
-                }
-                walk(child, preformatted || tag === 'PRE');
-                if (isBlock) {
-                    endLine();
-                }
-            }
-        }
-
-        walk(root, false);
-        return pieces.join('');
     }
 
     /** The text of a task list: one line per task, then its subtasks */
@@ -194,7 +115,7 @@
         if (type === 'tasklist') {
             return taskListTextOf(entry);
         }
-        return richTextOf(entry);
+        return '';
     }
 
     function pageLanguage() {

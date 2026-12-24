@@ -256,8 +256,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Diagrama Incorporado",
-        "new_note": "Nova nota"
+        "embedded_diagram": "Diagrama Incorporado"
       },
       "toolbar": {
         "save_and_exit": "Salvar e sair",
@@ -2425,7 +2424,6 @@
     "filter_type": "Filtrar por tipo",
     "type_markdown": "Nota",
     "type_tasklist": "Lista de tarefas",
-    "type_excalidraw": "Excalidraw",
     "empty": "Nenhuma nota encontrada."
   },
   "update": {
@@ -6392,7 +6390,6 @@
     "not_found": "Esta nota não existe ou foi eliminada",
     "error": "Não foi possível carregar a pré-visualização",
     "empty": "Esta nota está vazia",
-    "drawing": "Um desenho não pode ser pré-visualizado aqui",
     "open": "Abrir num novo separador"
   },
   "display_profiles": {

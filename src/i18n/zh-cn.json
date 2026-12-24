@@ -255,8 +255,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "嵌入式图表",
-        "new_note": "新笔记"
+        "embedded_diagram": "嵌入式图表"
       },
       "toolbar": {
         "save_and_exit": "保存并退出",
@@ -2423,7 +2422,6 @@
     "filter_type": "按类型筛选",
     "type_markdown": "笔记",
     "type_tasklist": "任务列表",
-    "type_excalidraw": "Excalidraw",
     "empty": "未找到笔记。"
   },
   "update": {
@@ -6488,7 +6486,6 @@
     "not_found": "此笔记不存在或已被删除",
     "error": "无法加载预览",
     "empty": "此笔记为空",
-    "drawing": "此处无法预览绘图",
     "open": "在新标签页中打开"
   },
   "display_profiles": {

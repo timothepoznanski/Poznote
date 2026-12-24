@@ -258,10 +258,8 @@ function saveNoteToServer(options) {
         saveTimeout = null;
     }
 
-    // A drawing note (type excalidraw) never sends its content: the
-    // Excalidraw editor saves it (api_save_excalidraw.php) and nothing else
-    // on this page edits it, so a save here only carries its title and tags,
-    // and an open tab cannot overwrite a drawing changed in the editor since
+    // Only a type edited on this page sends its content: a save of any other
+    // carries its title and tags alone
     var ent = null;
 
     // Check if this is a task list note or markdown note
@@ -1104,7 +1102,7 @@ function getComparableNoteContent(entryElem, noteId) {
         return entryElem.innerHTML || '';
     }
 
-    // A drawing note: its content is never saved from this page (see
+    // Any other type: its content is never saved from this page (see
     // saveNoteToServer), so nothing on screen counts as a change to it
     return '';
 }

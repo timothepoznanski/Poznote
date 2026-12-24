@@ -15,39 +15,7 @@
     position: relative;
 }
 
-/* Excalidraw Preview in Note List */
-.excalidraw-preview-container {
-    position: relative;
-    width: 100%;
-    max-width: 800px; /* Limite la largeur maximale */
-    margin: 16px auto; /* Centré horizontalement */
-    border: none; /* Supprime le cadre */
-    border-radius: 0; /* Supprime les coins arrondis */
-    overflow: hidden;
-    cursor: pointer;
-    transition: box-shadow 0.2s ease;
-}
-
-.excalidraw-preview-container:hover {
-    box-shadow: none; /* Supprime l'ombre au hover */
-}
-
-.excalidraw-preview-container img {
-    width: 100%;
-    height: auto;
-    display: block;
-}
-
-/* Centrer les diagrammes Excalidraw dans les notes */
-.note-content .excalidraw-preview-container,
-#right_col .excalidraw-preview-container,
-[id^="entry"] .excalidraw-preview-container {
-    text-align: center;
-    margin: 20px auto;
-    max-width: 800px;
-}
-
-/* For standalone Excalidraw images in notes */
+/* Excalidraw images in notes */
 img[data-is-excalidraw="true"] {
     display: block;
     margin: 16px auto;
@@ -60,43 +28,6 @@ img[data-is-excalidraw="true"] {
 img[data-is-excalidraw="true"]:not(.img-with-border):not(.img-with-border-no-padding) {
     border: none; /* Remove frame */
     border-radius: 0; /* Remove rounded corners */
-}
-
-/* Global style to center all Excalidraw previews */
-.excalidraw-preview-container,
-div[onclick*="openExcalidrawNote"] {
-    display: block;
-    margin: 20px auto !important;
-    text-align: center;
-    max-width: 800px;
-}
-
-.excalidraw-preview-overlay {
-    position: relative;
-    background: rgba(var(--pz-shadow-rgb), 0.8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-    transition: background 0.2s ease;
-}
-
-.excalidraw-preview-container:hover .excalidraw-preview-overlay {
-    background: rgba(var(--pz-shadow-rgb), 0.9);
-}
-
-.excalidraw-preview-overlay {
-    font-size: 16px;
-    color: var(--pz-text-inverse);
-}
-
-.excalidraw-preview-container:hover .excalidraw-preview-overlay {
-    background: rgba(var(--pz-shadow-rgb), 0.9);
-}
-
-html[data-theme='dark'] .excalidraw-preview-container {
-    border-color: var(--pz-border);
-    background: var(--pz-surface);
 }
 
 /* Mobile responsive */
@@ -313,9 +244,7 @@ body {
 /* Keep Excalidraw editing disabled on mobile while preserving menu affordances */
 @media (max-width: 800px) {
     /* Visual feedback that Excalidraw images are not editable on mobile */
-    .excalidraw-preview-container,
-    img[data-is-excalidraw="true"],
-    div[onclick*="openExcalidrawNote"] {
+    img[data-is-excalidraw="true"] {
         cursor: default !important;
         position: relative;
     }

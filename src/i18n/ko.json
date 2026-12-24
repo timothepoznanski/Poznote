@@ -1837,7 +1837,6 @@
     "filter_type": "유형별로 필터링",
     "type_markdown": "노트",
     "type_tasklist": "할 일 목록",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "날짜 범위로 필터링",
     "age_all": "모든 노트",
     "age_recent": "최근만",
@@ -5551,8 +5550,7 @@
       },
       "loading": "Excalidraw Poznote 불러오는 중...",
       "titles": {
-        "embedded_diagram": "임베디드 다이어그램",
-        "new_note": "새 노트"
+        "embedded_diagram": "임베디드 다이어그램"
       },
       "toolbar": {
         "exit_without_saving": "저장하지 않고 종료",
@@ -6236,7 +6234,6 @@
     "not_found": "이 노트가 존재하지 않거나 삭제되었습니다",
     "error": "미리보기를 불러올 수 없습니다",
     "empty": "이 노트는 비어 있습니다",
-    "drawing": "그림은 여기에서 미리 볼 수 없습니다",
     "open": "새 탭에서 열기"
   },
   "display_profiles": {

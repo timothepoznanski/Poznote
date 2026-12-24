@@ -39,7 +39,7 @@ function showExportModal(noteId, filename, title, noteType) {
             if (htmlEmbeddedOption) htmlEmbeddedOption.style.display = 'flex';
             if (jsonOption) jsonOption.style.display = 'flex';
         } else {
-            // For an Excalidraw drawing: show HTML options, hide MD and JSON options
+            // Any other type: show HTML options, hide MD and JSON options
             if (markdownOption) markdownOption.style.display = 'none';
             if (htmlOption) htmlOption.style.display = 'flex';
             if (htmlEmbeddedOption) htmlEmbeddedOption.style.display = 'flex';

@@ -40,7 +40,6 @@
 require_once dirname(__DIR__) . '/html_to_markdown.php';
 require_once __DIR__ . '/ai-note-diagrams.php';
 require_once __DIR__ . '/html-sanitize.php';
-require_once __DIR__ . '/excalidraw-note-html.php';
 
 /** The rows that are rich-text notes: an empty or missing type always meant one */
 const POZNOTE_LEGACY_HTML_NOTE_SQL = "(type IS NULL OR type = '' OR type = 'note' OR type = 'html')";
@@ -231,7 +230,7 @@ function poznoteBackUpAccountMovingTo7(PDO $con, string $userDir, int $userId, ?
 }
 
 /** The note types since 7.0: every text note is Markdown */
-const POZNOTE_NOTE_TYPES = ['markdown', 'tasklist', 'excalidraw', 'linked'];
+const POZNOTE_NOTE_TYPES = ['markdown', 'tasklist', 'linked'];
 
 /**
  * The type a note written by something outside this version (a Git
@@ -251,19 +250,6 @@ function poznoteNormalizeNoteType($type): ?string
 function poznoteIsLegacyHtmlNoteType($type): bool
 {
     return $type === null || in_array(strtolower(trim((string)$type)), ['', 'note', 'html'], true);
-}
-
-/**
- * Whether markup written as HTML is a whole Excalidraw note rather than a
- * text note: a drawing note keeps its scene in an excalidraw-data div
- * (api_save_excalidraw.php), whereas a diagram embedded in a text note keeps
- * it in the data-excalidraw attribute of its container. The old editor saved
- * some drawings as rich-text notes, and a notes archive names every drawing
- * {id}.html, so both arrive looking like rich-text notes.
- */
-function poznoteHtmlIsExcalidrawNote(string $html): bool
-{
-    return strpos($html, 'excalidraw-data') !== false && poznoteReadExcalidrawNoteData($html) !== null;
 }
 
 /**
@@ -500,7 +486,7 @@ function poznoteExtractDataImagesFromHtml(string $html, int $noteId, array $exis
  * Convert every rich-text note of the account behind $con.
  *
  * @param string $userDir data/users/{id} of that account
- * @return array{converted: int, retyped: int, failed: int, snapshots: int, losses: array<string, int>}
+ * @return array{converted: int, failed: int, snapshots: int, losses: array<string, int>}
  */
 /**
  * $noticeUserId: the update itself (the database bootstrap, or the startup
@@ -511,7 +497,7 @@ function poznoteExtractDataImagesFromHtml(string $html, int $noteId, array $exis
  */
 function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = null, ?int $noticeUserId = null): array
 {
-    $stats = ['converted' => 0, 'retyped' => 0, 'failed' => 0, 'snapshots' => 0, 'losses' => []];
+    $stats = ['converted' => 0, 'failed' => 0, 'snapshots' => 0, 'losses' => []];
     $userDir = rtrim($userDir, '/');
     $log = $log ?? static function (string $message): void {
         error_log('[poznote] ' . $message);
@@ -551,7 +537,6 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
         $report += ['about' => 'Poznote 7.0 converted these rich-text notes to Markdown. The original HTML of each note is kept here as {id}.html; "losses" lists what Markdown could not keep.', 'notes' => []];
 
         $rows = $con->query('SELECT id, heading, entry, attachments FROM entries WHERE ' . POZNOTE_LEGACY_HTML_NOTE_SQL)->fetchAll(PDO::FETCH_ASSOC);
-        $toExcalidraw = $con->prepare('UPDATE entries SET type = ? WHERE id = ? AND ' . POZNOTE_LEGACY_HTML_NOTE_SQL);
         $toMarkdown = $con->prepare("UPDATE entries SET type = 'markdown', entry = ?, attachments = ? WHERE id = ? AND " . POZNOTE_LEGACY_HTML_NOTE_SQL);
 
         foreach ($rows as $row) {
@@ -560,13 +545,6 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
             $mdFile = $entriesDir . '/' . $id . '.md';
             try {
                 $html = is_file($htmlFile) ? (string)file_get_contents($htmlFile) : (string)($row['entry'] ?? '');
-
-                // A full Excalidraw note the old editor saved as type 'note'
-                if (poznoteHtmlIsExcalidrawNote($html)) {
-                    $toExcalidraw->execute(['excalidraw', $id]);
-                    $stats['retyped']++;
-                    continue;
-                }
 
                 $attachments = json_decode((string)($row['attachments'] ?? ''), true);
                 $attachments = is_array($attachments) ? $attachments : [];
@@ -628,10 +606,10 @@ function poznoteMigrateHtmlNotes(PDO $con, string $userDir, ?callable $log = nul
                 $log('the 7.0 notice could not be recorded: ' . $e->getMessage());
             }
         }
-        if ($stats['converted'] || $stats['retyped'] || $stats['failed']) {
+        if ($stats['converted'] || $stats['failed']) {
             $log(sprintf(
-                'Converted %d rich-text note(s) to Markdown in %s (%d snapshot file(s), %d Excalidraw note(s) retyped, %d failed)',
-                $stats['converted'], $userDir, $stats['snapshots'], $stats['retyped'], $stats['failed']
+                'Converted %d rich-text note(s) to Markdown in %s (%d snapshot file(s), %d failed)',
+                $stats['converted'], $userDir, $stats['snapshots'], $stats['failed']
             ));
         }
     } finally {

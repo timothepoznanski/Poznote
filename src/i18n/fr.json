@@ -255,8 +255,7 @@
     },
     "editor": {
       "titles": {
-        "embedded_diagram": "Diagramme intégré",
-        "new_note": "Nouvelle note"
+        "embedded_diagram": "Diagramme intégré"
       },
       "toolbar": {
         "save_and_exit": "Enregistrer et quitter",
@@ -2428,7 +2427,6 @@
     "filter_type": "Filtrer par type",
     "type_markdown": "Note",
     "type_tasklist": "Tasklist",
-    "type_excalidraw": "Excalidraw",
     "filter_age": "Filtrer par ancienneté",
     "age_all": "Toutes les notes",
     "age_recent": "Récentes seulement",
@@ -6496,7 +6494,6 @@
     "not_found": "Cette note n'existe pas, ou elle a été supprimée",
     "error": "L'aperçu n'a pas pu être chargé",
     "empty": "Cette note est vide",
-    "drawing": "Un dessin ne peut pas être prévisualisé ici",
     "open": "Ouvrir dans un nouvel onglet"
   },
   "display_profiles": {

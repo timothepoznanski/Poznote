@@ -137,7 +137,7 @@ try {
             // the source alone (lib/search-text.php)
             $content = poznoteMarkdownVisibleText($content);
         } else {
-            // Other notes (a drawing's HTML): remove code block language tags from class and data-language attributes
+            // Other notes: remove code block language tags from class and data-language attributes
             // This prevents searching for "shell" or "java" matching the language tag but not the content
             $content = preg_replace('/class="[^"]*language-([^"\s>]+)[^"]*"/i', '', $content);
             $content = preg_replace('/data-language="[^"]*"/i', '', $content);

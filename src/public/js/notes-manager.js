@@ -10,7 +10,6 @@
         txtNoFolder:    body.getAttribute('data-txt-no-folder') || 'No folder',
         txtTypeMarkdown: body.getAttribute('data-txt-type-markdown') || 'Markdown',
         txtTypeTasklist: body.getAttribute('data-txt-type-tasklist') || 'Tasklist',
-        txtTypeExcalidraw: body.getAttribute('data-txt-type-excalidraw') || 'Excalidraw',
         txtSelectAllFolder: body.getAttribute('data-txt-select-all-folder') || 'Select all in this folder',
         txtSelectAll:   body.getAttribute('data-txt-select-all') || 'Select all visible',
         txtDeselectAll: body.getAttribute('data-txt-deselect-all') || 'Deselect all',
@@ -141,14 +140,12 @@
         var normalized = normalizeNoteType(noteType);
         if (normalized === 'markdown') return cfg.txtTypeMarkdown;
         if (normalized === 'tasklist') return cfg.txtTypeTasklist;
-        if (normalized === 'excalidraw') return cfg.txtTypeExcalidraw;
         return cfg.txtTypeMarkdown;
     }
 
     function getNoteTypeIcon(noteType) {
         var normalized = normalizeNoteType(noteType);
                 if (normalized === 'tasklist') return 'lucide-list-todo';
-        if (normalized === 'excalidraw') return 'lucide-brush';
         return 'lucide-file-text';
     }
 

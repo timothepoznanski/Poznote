@@ -124,7 +124,7 @@
                         $entryfinal = resolveTasklistStoredContent($fileContent, $row['entry'] ?? '');
                         $tasklist_json = htmlspecialchars($entryfinal, ENT_QUOTES);
                     } else {
-                        // For all other notes (including Excalidraw), prefer the HTML file content
+                        // For all other notes, prefer the content of the file
                         if (is_readable($filename)) {
                             $entryfinal = file_get_contents($filename);
                         } else {
@@ -809,34 +809,19 @@
                         // tasks back from it.)
                         $display_content = '';
                     } else {
-                        // For all other notes (Excalidraw drawings), use the file content directly
+                        // Anything else is markup, sanitized when it was saved
                         $display_content = $entryfinal;
 
                         // Unescape media tags if they were HTML-escaped in the content
                         // This allows iframes, audio, and video to render properly
                         $display_content = unescapeMediaInHtml($display_content);
 
-                        // The empty paragraphs around Excalidraw diagrams once carried a
-                        // hint ("Write outside the diagram here…"), as literal dots in
-                        // the oldest notes, then as a data-ph attribute. The hint is
-                        // gone (issue #1580): strip what the stored notes still hold
-                        if (strpos($display_content, 'excalidraw-placeholder') !== false) {
-                            $display_content = preg_replace(
-                                '/<p class="excalidraw-placeholder"(?:\s+data-ph="[^"]*")?>\s*(?:\.{3}|…|&hellip;|&#8230;)?\s*<\/p>/u',
-                                '<p class="excalidraw-placeholder"></p>',
-                                $display_content
-                            );
-                        }
-
                     }
                     
-                    $editable = 'true';
-                    // A Markdown note is edited by its own editor, a task list
-                    // builds its own interface, and a drawing changes only in
-                    // the Excalidraw editor: since 7.0 nothing is typed into
-                    // the entry of a drawing note (it was the rich-text editor's)
-                    $entry_editable = ($note_type === 'markdown' || $note_type === 'excalidraw') ? 'false' : $editable;
-                    $excalidraw_attr = '';
+                    // Only a task list builds its interface in an editable entry. A
+                    // Markdown note is edited by its own editor, and nothing
+                    // typed in the entry of any other type would be saved.
+                    $entry_editable = $note_type === 'tasklist' ? 'true' : 'false';
 
                     $placeholder_desktop = t('index.editor.placeholder_desktop', [], 'Enter text, use / or right-click for command menu, paste images or drop an image at cursor.');
                     $placeholder_attr = ' data-ph="' . htmlspecialchars($placeholder_desktop, ENT_QUOTES) . '"';
@@ -868,7 +853,7 @@
                     }
                     // spellcheck stays off here: a Markdown note is checked by its
                     // editor (CodeMirror, data-spellcheck on <body>)
-                    echo '<div class="'.$entry_class.'" autocomplete="off" autocapitalize="'.$autocapitalize_attr.'" spellcheck="false" id="entry'.$row['id'].'" data-note-id="'.$row['id'].'" data-note-heading="'.htmlspecialchars($row['heading'] ?? '', ENT_QUOTES).'"'.$placeholder_attr.' contenteditable="'.$entry_editable.'" data-note-type="'.$note_type_attr.'"'.$data_attr.$excalidraw_attr.$linked_note_id_attr.$diary_date_attr.'>'.$display_content.'</div>';
+                    echo '<div class="'.$entry_class.'" autocomplete="off" autocapitalize="'.$autocapitalize_attr.'" spellcheck="false" id="entry'.$row['id'].'" data-note-id="'.$row['id'].'" data-note-heading="'.htmlspecialchars($row['heading'] ?? '', ENT_QUOTES).'"'.$placeholder_attr.' contenteditable="'.$entry_editable.'" data-note-type="'.$note_type_attr.'"'.$data_attr.$linked_note_id_attr.$diary_date_attr.'>'.$display_content.'</div>';
                     // Under the note, the order the scripts leave once they
                     // ran: tiles right under it (renderAttachmentPreviewsNow()
                     // puts them there), then the backlinks, then the

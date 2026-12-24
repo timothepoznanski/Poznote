@@ -125,7 +125,7 @@ function buildNoteCardPreview($noteId, $type, $withSearch = true, $withLinks = f
         }, $text);
         $text = str_replace(['**', '__', '*', '`', '> '], ' ', $text);
     } else {
-        // Other notes (a drawing's HTML): turn line-breaking tags into newlines before stripping
+        // Other notes: turn line-breaking tags into newlines before stripping
         // so the excerpt keeps the note's line structure.
         $text = $raw;
         if ($withLinks) {

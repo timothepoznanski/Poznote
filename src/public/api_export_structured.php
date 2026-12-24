@@ -67,7 +67,7 @@ if ($workspace === null) {
     $readmeContent .= "- Each workspace is a directory at the root of this archive\n";
 }
 $readmeContent .= "- Each folder from Poznote is represented as a directory in this archive\n";
-$readmeContent .= "- Notes and task lists are saved as .md files, drawings as .html\n";
+$readmeContent .= "- Notes and task lists are saved as .md files\n";
 $readmeContent .= "- Markdown files include YAML front matter with metadata (title, tags, dates, attachments)\n";
 $readmeContent .= "- Links between notes and to attachments are relative paths inside this archive\n";
 $readmeContent .= "- Two notes whose file names would be the same are both kept, the second one as \"Title (1)\"\n";

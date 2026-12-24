@@ -13,9 +13,8 @@ $note_id = isset($_GET['note_id']) ? intval($_GET['note_id']) : 0;
 $diagram_id = isset($_GET['diagram_id']) ? $_GET['diagram_id'] : null;
 $workspace = isset($_GET['workspace']) ? $_GET['workspace'] : getFirstWorkspaceName();
 
-// The editor only opens an existing note: a drawing note has not been created
-// since version 1.9.0 (October 2025), and a diagram is drawn inside a note
-if ($note_id <= 0) {
+// The editor opens one diagram of an existing note
+if ($note_id <= 0 || !is_string($diagram_id) || $diagram_id === '') {
     header('Location: index.php?workspace=' . rawurlencode((string)$workspace));
     exit;
 }
@@ -24,112 +23,61 @@ if ($note_id <= 0) {
 $excalidraw_debug = !empty($_GET['debug']) || (defined('EXCALIDRAW_DEBUG') && EXCALIDRAW_DEBUG);
 $themeAssetVersion = rawurlencode(poznoteGetThemeAssetVersion());
 
-// Determine if we're in embedded diagram mode
-$is_embedded_diagram = !empty($diagram_id);
-
-// Load existing note data if editing
+// Load the diagram
 $existing_data = null;
-$note_title = $is_embedded_diagram
-    ? t('excalidraw.editor.titles.embedded_diagram', [], 'Embedded Diagram')
-    : t('excalidraw.editor.titles.new_note', [], 'New note');
+$note_title = t('excalidraw.editor.titles.embedded_diagram', [], 'Embedded Diagram');
 
-if ($note_id > 0) {
-    $stmt = $con->prepare('SELECT heading, entry, type FROM entries WHERE id = ?');
-    $stmt->execute([$note_id]);
-    $note = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    if ($note) {
-        $note_title = $note['heading'];
-        $entry_content = $note['entry']; // Full content from database
-        $existing_data = null; // This will hold the extracted JSON
+$stmt = $con->prepare('SELECT heading, type FROM entries WHERE id = ?');
+$stmt->execute([$note_id]);
+$note = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if ($note) {
+    $note_title = $note['heading'];
+
+    // The diagram's data is in the note's own file
+    $content_file = getEntryFilename($note_id, $note['type'] ?? 'markdown');
+    $read_file = $content_file;
+    if (file_exists($read_file)) {
+        $html_content = file_get_contents($read_file);
+        // Look for the specific diagram container
+        // Use 's' modifier (DOTALL) to match newlines, and be flexible with attribute order
+        // First find the div with the matching id, then extract data-excalidraw from it
+        $container_pattern = '/<div[^>]*class="excalidraw-container"[^>]*id="' . preg_quote($diagram_id, '/') . '"[^>]*>/s';
+        // Also try with id before class (attributes can be in any order)
+        $container_pattern_alt = '/<div[^>]*id="' . preg_quote($diagram_id, '/') . '"[^>]*class="excalidraw-container"[^>]*>/s';
         
-        if ($is_embedded_diagram) {
-            // Embedded diagram mode: look for specific diagram data in the note's native file.
-            require_once __DIR__ . '/../functions.php';
-            $content_file = getEntryFilename($note_id, $note['type'] ?? 'markdown');
-            $read_file = $content_file;
-            if (file_exists($read_file)) {
-                $html_content = file_get_contents($read_file);
-                // Look for the specific diagram container
-                // Use 's' modifier (DOTALL) to match newlines, and be flexible with attribute order
-                // First find the div with the matching id, then extract data-excalidraw from it
-                $container_pattern = '/<div[^>]*class="excalidraw-container"[^>]*id="' . preg_quote($diagram_id, '/') . '"[^>]*>/s';
-                // Also try with id before class (attributes can be in any order)
-                $container_pattern_alt = '/<div[^>]*id="' . preg_quote($diagram_id, '/') . '"[^>]*class="excalidraw-container"[^>]*>/s';
-                
-                $found = false;
-                if (preg_match($container_pattern, $html_content, $container_match) || 
-                    preg_match($container_pattern_alt, $html_content, $container_match)) {
-                    // Now extract data-excalidraw from the matched div tag
-                    // The sanitizer may convert double quotes to single quotes around attribute values
-                    // If single quotes wrap the value, the JSON inside uses double quotes (safe to match)
-                    // If double quotes wrap the value, the JSON inside uses HTML entities
-                    $div_tag = $container_match[0];
-                    
-                    // Try single-quoted attribute first (more common after sanitization)
-                    if (preg_match("/data-excalidraw='([^']*)'/", $div_tag, $data_match)) {
-                        $existing_data = html_entity_decode($data_match[1], ENT_QUOTES | ENT_HTML5);
-                        if ($excalidraw_debug) error_log("Found embedded diagram data (single-quoted) for $diagram_id in note $note_id");
-                        $found = true;
-                    }
-                    // Then try double-quoted attribute
-                    elseif (preg_match('/data-excalidraw="([^"]*)"/', $div_tag, $data_match)) {
-                        $existing_data = html_entity_decode($data_match[1], ENT_QUOTES | ENT_HTML5);
-                        if ($excalidraw_debug) error_log("Found embedded diagram data (double-quoted) for $diagram_id in note $note_id");
-                        $found = true;
-                    }
-                }
-                
-                if (!$found) {
-                    if ($excalidraw_debug) error_log("No existing data found for diagram $diagram_id in note $note_id");
-                    $existing_data = null;
-                }
+        $found = false;
+        if (preg_match($container_pattern, $html_content, $container_match) || 
+            preg_match($container_pattern_alt, $html_content, $container_match)) {
+            // Now extract data-excalidraw from the matched div tag
+            // The sanitizer may convert double quotes to single quotes around attribute values
+            // If single quotes wrap the value, the JSON inside uses double quotes (safe to match)
+            // If double quotes wrap the value, the JSON inside uses HTML entities
+            $div_tag = $container_match[0];
+            
+            // Try single-quoted attribute first (more common after sanitization)
+            if (preg_match("/data-excalidraw='([^']*)'/", $div_tag, $data_match)) {
+                $existing_data = html_entity_decode($data_match[1], ENT_QUOTES | ENT_HTML5);
+                if ($excalidraw_debug) error_log("Found embedded diagram data (single-quoted) for $diagram_id in note $note_id");
+                $found = true;
             }
-        } else {
-            // Full note mode: extract from excalidraw-data div or legacy database (always in .html files)
-            require_once __DIR__ . '/../functions.php';
-            require_once __DIR__ . '/../lib/excalidraw-note-html.php';
-            $html_file = getEntriesPath() . '/' . $note_id . '.html';
-            if (file_exists($html_file)) {
-                $html_content = file_get_contents($html_file);
-                // Extract JSON from the hidden excalidraw-data div, without a
-                // regex across it: a diagram holding a photo runs past what
-                // PCRE can backtrack over (issue #1567)
-                $extracted_json = poznoteReadExcalidrawNoteData((string)$html_content);
-                if ($extracted_json !== null) {
-                    // Validate JSON before using it
-                    if (!empty($extracted_json) && $extracted_json !== '{}') {
-                        $json_test = json_decode($extracted_json, true);
-                        if (json_last_error() === JSON_ERROR_NONE && $json_test !== null) {
-                            $existing_data = $extracted_json;
-                            if ($excalidraw_debug) error_log("Successfully extracted JSON from HTML for note $note_id");
-                        } else {
-                            if ($excalidraw_debug) error_log("Invalid JSON extracted for note $note_id: " . json_last_error_msg());
-                            $existing_data = null;
-                        }
-                    } else {
-                        if ($excalidraw_debug) error_log("Empty JSON extracted for note $note_id");
-                        $existing_data = null;
-                    }
-                } else {
-                    // No excalidraw-data div found in HTML, try database as
-                    // fallback: the note's HTML, or the diagram JSON itself
-                    // on a note last saved by an older version
-                    $existing_data = poznoteExcalidrawDataFromEntry($entry_content);
-                    if ($excalidraw_debug) error_log(($existing_data !== null ? "Using database content" : "No excalidraw-data div found in HTML and no diagram in database") . " for note $note_id");
-                }
-            } else {
-                // HTML file doesn't exist, use database content as fallback
-                $existing_data = poznoteExcalidrawDataFromEntry($entry_content);
-                if ($excalidraw_debug) error_log("HTML file not found, " . ($existing_data !== null ? "using database content" : "and no diagram in database") . " for note $note_id");
+            // Then try double-quoted attribute
+            elseif (preg_match('/data-excalidraw="([^"]*)"/', $div_tag, $data_match)) {
+                $existing_data = html_entity_decode($data_match[1], ENT_QUOTES | ENT_HTML5);
+                if ($excalidraw_debug) error_log("Found embedded diagram data (double-quoted) for $diagram_id in note $note_id");
+                $found = true;
             }
         }
         
-        // Debug: log the data we're loading
-        if ($excalidraw_debug) error_log("Loading note $note_id: " . substr($existing_data, 0, 100) . "...");
-    } else {
-        if ($excalidraw_debug) error_log("Note $note_id not found");
+        if (!$found) {
+            if ($excalidraw_debug) error_log("No existing data found for diagram $diagram_id in note $note_id");
+            $existing_data = null;
+        }
     }
+
+    if ($excalidraw_debug) error_log("Loading note $note_id: " . substr((string)$existing_data, 0, 100) . "...");
+} else {
+    if ($excalidraw_debug) error_log("Note $note_id not found");
 }
 ?>
 <!DOCTYPE html>
@@ -189,7 +137,6 @@ if ($note_id > 0) {
             'noteTitle' => $note_title,
             'workspace' => $workspace,
             'diagramId' => $diagram_id,
-            'isEmbeddedDiagram' => $is_embedded_diagram,
             'existingData' => $existing_data,
             'txt' => [
                 'editorNotReady' => t('excalidraw.editor.alerts.editor_not_ready', [], 'Editor not ready'),

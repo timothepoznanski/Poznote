@@ -31,7 +31,6 @@ $currentLang = getUserLanguage();
       data-txt-no-folder="<?php echo t_h('notes_list.system_folders.no_folder', [], 'No folder'); ?>"
 	data-txt-type-markdown="<?php echo t_h('notes_manager.type_markdown', [], 'Markdown'); ?>"
 	data-txt-type-tasklist="<?php echo t_h('notes_manager.type_tasklist', [], 'Tasklist'); ?>"
-	data-txt-type-excalidraw="<?php echo t_h('notes_manager.type_excalidraw', [], 'Excalidraw'); ?>"
       data-txt-select-folder="<?php echo t_h('notes_manager.select_folder', [], 'Select a target folder'); ?>"
       data-txt-move="<?php echo t_h('notes_manager.move', [], 'Move'); ?>"
       data-txt-cancel="<?php echo t_h('common.cancel', [], 'Cancel'); ?>"

@@ -595,7 +595,7 @@ function emergencySave(noteId) {
             ent = entryElem.innerHTML;
         }
     } else {
-        // A drawing note: its content is never sent from this page, only its
+        // Any other type: its content is never sent from this page, only its
         // title and tags (see saveNoteToServer() in js/notes.js)
         ent = null;
     }
@@ -663,7 +663,7 @@ function emergencySave(noteId) {
         console.error('[Poznote Auto-Save] Fetch strategy failed:', err);
     }
 
-    // The two fallbacks only carry the content, which a drawing note never sends
+    // The two fallbacks only carry the content, which only these two types send
     if (ent === null) {
         return;
     }
@@ -1174,7 +1174,7 @@ function pushDraftToServer(noteId, draft, ifVersion, retriedLock) {
     if (draft.meta && draft.meta.format === 'markdown') {
         updates.content_format = 'markdown';
     }
-    // A drawing note never sends its content (see saveNoteToServer() in
+    // Any other type never sends its content (see saveNoteToServer() in
     // js/notes.js), whatever a draft written by an older version holds
     const draftEntry = document.getElementById('entry' + noteId);
     const draftNoteType = draftEntry ? (draftEntry.getAttribute('data-note-type') || '') : '';

@@ -1324,7 +1324,6 @@
                 window.currentNoteFolder = config.currentNoteFolder;
                 window.selectedWorkspace = config.selectedWorkspace || '';
                 window.userId = config.userId;
-                window.userEntriesPath = config.userEntriesPath;
                 window.defaultNoteSortType = config.defaultNoteSortType || 'updated_desc';
                 window.isAdmin = config.isAdmin || false;
             } catch (e) {
@@ -1397,7 +1396,7 @@
      * back into view, which threw the reader back to the first line whenever
      * the room the "Space below the note" setting leaves under a long note
      * was clicked. Nothing happens in a note that takes no caret: a task
-     * list, a Markdown note showing its preview, a drawing.
+     * list, a Markdown note showing its preview.
      * @param {HTMLElement} el
      */
     function focusAtEnd(el) {

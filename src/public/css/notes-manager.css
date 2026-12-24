@@ -400,10 +400,6 @@ html[data-theme='dark'] .nm-folder-option-selected {
     color: var(--pz-success-text-hover);
 }
 
-.nm-note-type-excalidraw {
-    color: var(--pz-color-purple);
-}
-
 .nm-note-tags {
     flex-shrink: 0;
     display: flex;

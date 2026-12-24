@@ -457,7 +457,7 @@ Create a new note with title, content, tags, folder and workspace.
 | `folder_id` | integer | No | Target folder ID |
 | `folder` | string | No | Target folder, as a name or a path such as `Projects/2026/Q3`, whose missing levels are created. A bare name matches an existing folder at any depth when only one folder of the workspace carries it; see below when several do. `folder_name` is accepted as an older spelling |
 | `workspace` | string | No | Target workspace |
-| `type` | string | No | Note type: `markdown` (default), `tasklist` or `excalidraw`. `note` and `html`, the rich text type of versions before 7.0, are still accepted: the note is created as Markdown and HTML content is converted |
+| `type` | string | No | Note type: `markdown` (default) or `tasklist`. `note` and `html`, the rich text type of versions before 7.0, are still accepted: the note is created as Markdown and HTML content is converted |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \

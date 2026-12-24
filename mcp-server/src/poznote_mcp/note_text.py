@@ -16,8 +16,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 # A note whose body is text an agent can append to or patch. A tasklist holds a
-# JSON array of task objects (add_task and friends own it) and an excalidraw
-# note a drawing, so both are refused rather than silently corrupted.
+# JSON array of task objects (add_task and friends own it), so it is refused
+# rather than silently corrupted.
 EDITABLE_TYPES = frozenset({"markdown"})
 
 # Most replacements one replace_in_note call may carry, as in the PHP.
@@ -37,11 +37,6 @@ def refuse_type(note_type: Optional[str], operation: str) -> Optional[str]:
         return (
             f"Note is a task list, whose content is a JSON array of tasks: {operation} "
             "would corrupt it. Use add_task, update_task, complete_task or delete_task."
-        )
-    if kind == "excalidraw":
-        return (
-            f"Note is a drawing, whose content is an Excalidraw scene: {operation} "
-            "would corrupt it. Drawings are edited in the Poznote UI."
         )
     return (
         f"Note type {kind!r} does not hold text that {operation} can address. "

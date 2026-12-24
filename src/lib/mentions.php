@@ -34,7 +34,7 @@ function poznoteMentionPattern(string $username): string {
 /**
  * The text of a note as its reader sees it, from the content kept in
  * entries.entry: Markdown as it is, the task texts of a task list, and any
- * other HTML (a drawing's) without its tags (an address in a link's href
+ * other HTML without its tags (an address in a link's href
  * mentions nobody).
  */
 function poznoteMentionPlainText(string $content, string $type): string {
