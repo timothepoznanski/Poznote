@@ -217,8 +217,9 @@ function poznoteFaviconCacheFile(string $url, bool $restricted): string
 {
     $dir = $GLOBALS['poznoteFaviconCacheDir'] ?? __DIR__ . '/../data/cache/favicons';
     // Raised when the answers already cached are no longer right. v3: the
-    // site's own icon before its apple-touch-icon (discussion #1881)
-    return $dir . '/' . sha1('v3|' . ($restricted ? 'r|' : 'a|') . $url) . '.json';
+    // site's own icon before its apple-touch-icon (discussion #1881). v4:
+    // redirects whose page has a </head> are followed
+    return $dir . '/' . sha1('v4|' . ($restricted ? 'r|' : 'a|') . $url) . '.json';
 }
 
 /**
@@ -339,6 +340,10 @@ function poznoteFaviconFetchPage(string $url, bool $restricted): ?array
             CURLOPT_CONNECTTIMEOUT => 4,
             CURLOPT_TIMEOUT => 6,
             CURLOPT_WRITEFUNCTION => static function ($ch, $chunk) use (&$body) {
+                // A redirect's own page is skipped, not cut short: stopped at
+                // its </head>, curl no longer tells where it leads
+                $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                if ($status >= 300 && $status < 400) return strlen($chunk);
                 $body .= $chunk;
                 if (strlen($body) >= POZNOTE_FAVICON_MAX_HTML || stripos($body, '</head>') !== false) {
                     return 0;
