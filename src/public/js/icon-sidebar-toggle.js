@@ -572,6 +572,9 @@
         // Separators first: hiding one changes the scroll height the overflow
         // measurement reads.
         function syncLayout() {
+            // With the other startup measures on index.php (js/startup-layout.js)
+            var startup = window.poznoteStartupLayout;
+            if (startup && startup.beforePaint(syncLayout)) return;
             syncDividers();
             syncOverflowButton();
         }

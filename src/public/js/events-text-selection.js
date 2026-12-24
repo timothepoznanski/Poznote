@@ -422,6 +422,12 @@ function initTextSelectionHandlers() {
             return;
         }
 
+        // Once the page is drawn while it starts (js/startup-layout.js): this
+        // variable only places a scroll, and writing it on <html> restyles
+        // the whole page
+        var startup = window.poznoteStartupLayout;
+        if (startup && startup.afterPaint(syncMobileNoteHeaderMetrics)) return;
+
         var noteHeader = document.querySelector('#right_col .note-header');
         if (!noteHeader) {
             document.documentElement.style.removeProperty('--mobile-note-header-height');

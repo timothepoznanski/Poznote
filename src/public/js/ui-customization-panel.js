@@ -662,6 +662,9 @@
     // around them does not change.
     function syncMoreMenuButton() {
         if (!moreMenu || !moreButton) return;
+        // With the other startup measures on index.php (js/startup-layout.js)
+        var startup = window.poznoteStartupLayout;
+        if (startup && startup.beforePaint(syncMoreMenuButton)) return;
         var anchor = moreButton.closest('.pz-edge-menu-anchor');
         if (!anchor) return;
         var shown = Array.prototype.filter.call(moreMenu.querySelectorAll('.page-more-menu-item'), function (item) {
