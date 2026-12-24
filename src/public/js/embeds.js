@@ -47,6 +47,10 @@
         src = (src || '').trim();
         if (src === '') return false;
 
+        // A browser reads "\" as "/" and skips a tab or a line break, so
+        // "/\evil.test" is another site and not a local path
+        if (/[\x00-\x1f\x7f]/.test(src) || src.split(/[?#]/)[0].indexOf('\\') !== -1) return false;
+
         if (src.indexOf('//') === 0) return false;
         if (src.charAt(0) === '/' || src.indexOf('./') === 0) return true;
 

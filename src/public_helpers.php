@@ -365,8 +365,12 @@ function sanitizePublicNoteHtml(string $content, ?string $lang = null): string {
         return true;
     };
 
-    // libxml stops reading at a NUL byte: one stray byte would cut the note short.
-    $content = str_replace("\0", '', $content);
+    // libxml stops reading at a NUL byte (one stray byte would cut the note
+    // short), and loses the other control bytes only once the checks are done
+    if (!function_exists('poznoteStripControlBytes')) {
+        require_once __DIR__ . '/lib/html-sanitize.php';
+    }
+    $content = poznoteStripControlBytes($content);
 
     libxml_use_internal_errors(true);
     $dom = new DOMDocument();

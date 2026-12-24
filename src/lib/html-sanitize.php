@@ -19,6 +19,22 @@ require_once __DIR__ . '/embed-providers.php';
 require_once __DIR__ . '/code-block-controls.php';
 
 /**
+ * Drop the control bytes libxml keeps while a note is checked and loses when
+ * it is written back.
+ *
+ * DOMDocument reads "java\x01script:" as it stands, so no pattern knows the
+ * scheme, and saveHTML() then writes it without the byte: a javascript: link
+ * came out of the sanitizers. Both take these bytes out before parsing, so
+ * what they check is what they write. Tab and line breaks are text and stay
+ * (saveHTML() percent-encodes them in an address); a form feed separates
+ * attributes, so it becomes a space.
+ */
+function poznoteStripControlBytes(string $html): string {
+    $html = str_replace("\x0C", ' ', $html);
+    return (string)preg_replace('/[\x00-\x08\x0B\x0E-\x1F]+/', '', $html);
+}
+
+/**
  * Decide whether an iframe `src` points at a trusted origin.
  *
  * Uses parse_url() with EXACT host matching (plus subdomains of an allowed
@@ -30,6 +46,13 @@ require_once __DIR__ . '/code-block-controls.php';
 function poznoteIframeSrcIsTrusted($src): bool {
     $src = trim((string) $src);
     if ($src === '') {
+        return false;
+    }
+
+    // A browser reads "\" as "/" and skips a tab or a line break, parse_url()
+    // does neither: "/\evil.test" passed for a local path, and
+    // "https://evil.test\.youtube.com" for a YouTube host.
+    if (preg_match('/[\x00-\x1F\x7F]/', $src) === 1 || strpbrk((string)strtok($src, '?#'), '\\') !== false) {
         return false;
     }
 
@@ -232,6 +255,8 @@ function sanitizeHtml($html) {
     if (empty($html)) {
         return $html;
     }
+
+    $html = poznoteStripControlBytes((string)$html);
     
     // Allowed HTML tags (safe formatting tags)
     $allowedTags = [

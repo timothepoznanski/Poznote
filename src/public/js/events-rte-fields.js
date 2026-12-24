@@ -292,6 +292,19 @@ function hasTextSelection(linkElement) {
  * Allows editing link text when selected, otherwise follows the link
  */
 function setupLinkClickHandling() {
+    // A link that would run in this page instead of going somewhere is not
+    // followed (the sanitizers do not let one through; this is the last place
+    // it could be acted on). Looked for around the target and not on it alone:
+    // a click on the bold text of a link lands on the <b>, which the handler
+    // below leaves to the browser.
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('.noteentry a[href]');
+        if (link && /^\s*(?:javascript|vbscript|data):/i.test(String(link.href))) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
     document.body.addEventListener('click', function (e) {
         if (e.target.tagName !== 'A' || !e.target.closest('.noteentry')) return;
 
@@ -308,11 +321,6 @@ function setupLinkClickHandling() {
         // A draw.io attachment opens in the diagram viewer (js/drawio-preview.js)
         if (typeof window.poznoteFollowAttachmentLink === 'function' &&
             window.poznoteFollowAttachmentLink(href, e.target.textContent)) return;
-
-        // A link that would run in this page instead of going somewhere is
-        // not followed (the sanitizers do not let one through; this is the
-        // last place it could be acted on)
-        if (/^\s*(?:javascript|vbscript|data):/i.test(String(href))) return;
 
         // External link - open in new tab
         window.open(href, '_blank');
