@@ -13,7 +13,7 @@
 // The edge is not configurable, so the rectangles it produces are moved: one
 // that starts at the edge CodeMirror computed starts at the text instead, the
 // left edge of .cm-content's content box. Rectangles that start at a character
-// are left alone. Only the selection background is touched, never the cursor.
+// are left alone. The cursor is only touched where it had no height (drawnCaret).
 //
 // A selection that starts or ends inside syntax the view hides (the "> " of a
 // quote, the "# " of a heading, the "**" of bold at the start of a line, all
@@ -96,8 +96,26 @@ function codeTextEdges (view, range, baseLeft) {
   return Number.isFinite(left) && Number.isFinite(right) && right > left ? { left, right } : null
 }
 
+// A caret after syntax that ends its line out of sight (the "**" of bold, the
+// "](address)" of a link) is measured against text of no size, and was drawn
+// with no height: it takes the height of the last character drawn before it.
+function drawnCaret (view, range, markers) {
+  const caret = markers[0]
+  if (!caret || caret.height == null || caret.height > 1) return markers
+  const rect = view.coordsAtPos(range.head, range.assoc || 1)
+  if (!rect) return markers
+  const line = view.state.doc.lineAt(range.head)
+  for (let pos = range.head - 1, n = 0; pos > line.from && n < MAX_HIDDEN_STEP; pos--, n++) {
+    const drawn = view.coordsAtPos(pos, -1)
+    if (!drawn || drawn.bottom - drawn.top < 2) continue
+    return [new RectangleMarker(caret.className, caret.left, caret.top + (drawn.top - rect.top) / view.scaleY, caret.width, (drawn.bottom - drawn.top) / view.scaleY)]
+  }
+  return markers
+}
+
 RectangleMarker.forRange = function (view, className, range) {
-  if (range.empty || className !== SELECTION_CLASS) return originalForRange.call(this, view, className, range)
+  if (range.empty) return drawnCaret(view, range, originalForRange.call(this, view, className, range))
+  if (className !== SELECTION_CLASS) return originalForRange.call(this, view, className, range)
   // A selection that starts at the start of a line (moved past its hidden
   // "> " or "# " or not): that line is drawn from the edge like the full lines
   // under it, the bar of a quote and the bullet of a list included, instead of

@@ -10,12 +10,14 @@
 //   empty item;
 // - Tab and Shift+Tab nest an item and change its marker, since "b."
 //   indented under "a." cannot start a list of its own.
+// It reads the dotted numbers Tab writes in a numbered list ("1.1." under
+// "1.") as such a list too, which the parsers always did (discussion #1903).
 //
 // Rules shared with the parsers: a list starts at a, A, i or I only (a line
 // starting "M. Dupont" or "c. 1900" stays a paragraph), the first item
 // decides the style ("i." starts a roman list but is the letter after "h."
-// in a lettered one), and an item that starts a list has text after its
-// marker.
+// in a lettered one), and "a." with nothing after it, not even a space, starts
+// none.
 
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection } from '@codemirror/state'
@@ -24,20 +26,24 @@ const MARKER_RE = /^([a-zA-Z]|[ivxlcdm]{2,8}|[IVXLCDM]{2,8})([.)])(?=[ \t]|$)/
 const ROMAN_RE = /^(?=[ivxlcdm]+$)m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/i
 
 // Any list marker at the start of a line, for the regular expressions of
-// live-preview.js and list-move.js
-export const LETTERED_MARKER_SOURCE = '[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)]'
+// live-preview.js and list-move.js, beyond bullets and plain numbers
+export const LETTERED_MARKER_SOURCE = '\\d{1,9}(?:\\.\\d{1,9})+\\.|[a-zA-Z][.)]|[ivxlcdm]{2,8}[.)]|[IVXLCDM]{2,8}[.)]'
+
+const DOTTED_RE = /^(\d{1,9}(?:\.\d{1,9})+)(\.)(?=[ \t]|$)/
 
 function markerAt(text, pos) {
-  const m = MARKER_RE.exec(text.slice(pos))
+  const m = MARKER_RE.exec(text.slice(pos)) || DOTTED_RE.exec(text.slice(pos))
   return m ? { letters: m[1], delim: m[2], size: m[0].length } : null
 }
 
-const isStart = letters => /^[aAiI]$/.test(letters)
+const isDotted = letters => /^\d/.test(letters)
+const isStart = letters => /^[aAiI]$/.test(letters) || isDotted(letters)
 
 // The value a LetteredList block carries: its style and its delimiter, which
 // the next items must share
 const STYLES = ['lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman']
 const styleOfStart = letters => ({ a: 0, A: 1, i: 2, I: 3 })[letters]
+const DOTTED_LIST = STYLES.length * 2
 const encodeList = (style, delim) => style * 2 + (delim === ')' ? 1 : 0)
 
 // The end of the last blank line each parse went through, for the rule that
@@ -48,6 +54,7 @@ const encodeList = (style, delim) => style * 2 + (delim === ')' ? 1 : 0)
 const lastBlankLineEnd = new WeakMap()
 
 function continuesList(marker, value) {
+  if (value === DOTTED_LIST || isDotted(marker.letters)) return value === DOTTED_LIST && isDotted(marker.letters)
   if ((marker.delim === ')' ? 1 : 0) !== value % 2) return false
   const style = STYLES[value >> 1]
   const upper = marker.letters === marker.letters.toUpperCase()
@@ -78,7 +85,7 @@ export const letteredListSyntax = {
       const marker = markerAt(line.text, line.pos)
       if (!marker || !continuesList(marker, value)) return false
       const afterBlank = lastBlankLineEnd.get(cx) === cx.lineStart - 1
-      return !(afterBlank && STYLES[value >> 1].endsWith('alpha') && /^[iI]$/.test(marker.letters))
+      return !(afterBlank && value !== DOTTED_LIST && STYLES[value >> 1].endsWith('alpha') && /^[iI]$/.test(marker.letters))
     }
   }],
   parseBlock: [{
@@ -89,13 +96,17 @@ export const letteredListSyntax = {
       const marker = markerAt(line.text, line.pos)
       if (!marker) return false
       const continuing = cx.parentType().name === 'LetteredList'
+      const dotted = isDotted(marker.letters)
       if (!continuing) {
         if (!isStart(marker.letters)) return false
-        if (line.skipSpace(line.pos + marker.size) === line.text.length) return false
-        cx.startComposite('LetteredList', line.basePos, encodeList(styleOfStart(marker.letters), marker.delim))
+        if (!dotted && line.pos + marker.size === line.text.length) return false
+        cx.startComposite('LetteredList', line.basePos, dotted ? DOTTED_LIST : encodeList(styleOfStart(marker.letters), marker.delim))
       }
       const newBase = getListIndent(line, line.pos + marker.size)
-      cx.startComposite('ListItem', line.basePos, newBase - line.baseIndent)
+      // ("1.1." and "viii." are wider than the four spaces a level is set in
+      // by: what is nested under them starts left of their text)
+      const nestedFrom = Math.min(newBase, line.countIndent(line.pos) + (dotted ? 2 : 3))
+      cx.startComposite('ListItem', line.basePos, nestedFrom - line.baseIndent)
       cx.addElement(cx.elt('ListMark', cx.lineStart + line.pos, cx.lineStart + line.pos + marker.size))
       line.moveBaseColumn(newBase)
       return null
@@ -109,7 +120,11 @@ export const letteredListSyntax = {
       if (!marker) return false
       if (isStart(marker.letters) && line.skipSpace(line.pos + marker.size) < line.text.length) return true
       for (let depth = cx.depth - 1; depth >= 0; depth--) {
-        if (cx.parentType(depth).name === 'LetteredList') return true
+        const name = cx.parentType(depth).name
+        if (name === 'LetteredList') return true
+        // (an empty item right under the text of an item is one, as "-" is)
+        if ((name === 'OrderedList' || name === 'BulletList') && (isDotted(marker.letters) ||
+          (isStart(marker.letters) && line.pos + marker.size < line.text.length))) return true
       }
       return false
     }
@@ -141,8 +156,10 @@ function toRoman(value) {
 }
 
 // The marker of item number `value` (1-based) of a list of this type
-export function formatListMarker(type, value, delim) {
+// (`prefix`: what comes before the last number of a dotted one, "2.1.")
+export function formatListMarker(type, value, delim, prefix = '') {
   if (type === 'number') return value + '.'
+  if (type === 'dotted') return prefix + value + '.'
   if (type === 'bullet') return '-'
   const upper = type.startsWith('upper')
   let letters = type.endsWith('alpha')
@@ -152,18 +169,27 @@ export function formatListMarker(type, value, delim) {
   return letters + (delim || '.')
 }
 
-// The list item a line opens, read from the syntax tree (so a line of a code
-// block, or "M. Dupont" in a paragraph, is never one): its type, its value,
-// its marker and where its text starts. Null when the line opens none.
-export function listItemOfLine(state, line) {
-  const indent = /^[ \t]*/.exec(line.text)[0]
-  const mark = syntaxTree(state).resolveInner(line.from + indent.length, 1)
-  if (mark.name !== 'ListMark' || mark.from !== line.from + indent.length) return null
-  const list = mark.parent && mark.parent.parent
-  if (!list) return null
+const QUOTE_PREFIX_RE = /^(?: {0,3}>[ \t]?)+/
+
+// The "> " a line of a quote starts with, '' elsewhere
+export function quotePrefix(text) {
+  const m = QUOTE_PREFIX_RE.exec(text)
+  return m ? m[0] : ''
+}
+
+// The list item of a ListItem node: its type, its value, its marker, where
+// its text starts, and what its line starts with (`quote`, then `indent`). Null for a marker that says nothing (none).
+export function listItemOfNode(state, node) {
+  const mark = node.getChild('ListMark')
+  const list = node.parent
+  if (!mark || !list) return null
+  const line = state.doc.lineAt(mark.from)
   const markerText = state.doc.sliceString(mark.from, mark.to)
-  const textFrom = line.from + indent.length + (/^\S+[ \t]*/.exec(line.text.slice(indent.length)) || [''])[0].length
-  const base = { indent, markerText, markFrom: mark.from, markTo: mark.to, textFrom, list, node: mark.parent }
+  const textFrom = mark.to + /^[ \t]*/.exec(line.text.slice(mark.to - line.from))[0].length
+  const lead = line.text.slice(0, mark.from - line.from)
+  const quote = quotePrefix(lead)
+  const indent = /[ \t]*$/.exec(lead.slice(quote.length))[0]
+  const base = { quote, indent, markerText, markFrom: mark.from, markTo: mark.to, textFrom, list, node }
   if (list.name === 'BulletList') return { ...base, type: 'bullet', value: 1, delim: '' }
   if (list.name === 'OrderedList') {
     const m = /^(\d+)([.)])/.exec(markerText)
@@ -175,13 +201,28 @@ export function listItemOfLine(state, line) {
   const upper = firstLetters === firstLetters.toUpperCase()
   const type = (/^[aA]$/.test(firstLetters) ? 'alpha' : 'roman')
   const letters = markerText.slice(0, -1)
+  if (isDotted(letters)) {
+    const last = letters.lastIndexOf('.') + 1
+    return { ...base, type: 'dotted', value: parseInt(letters.slice(last), 10), delim: '.', prefix: letters.slice(0, last) }
+  }
   const value = type === 'alpha'
     ? letters.toLowerCase().charCodeAt(0) - 96
     : (ROMAN_RE.test(letters) ? romanValue(letters) : 1)
   return { ...base, type: (upper ? 'upper-' : 'lower-') + type, value, delim: markerText.slice(-1) }
 }
 
-const isLettered = item => !!item && /alpha|roman/.test(item.type)
+// The list item a line opens, read from the syntax tree (so a line of a code
+// block, or "M. Dupont" in a paragraph, is never one). Null when the line
+// opens none.
+export function listItemOfLine(state, line) {
+  const quote = quotePrefix(line.text)
+  const from = line.from + quote.length + /^[ \t]*/.exec(line.text.slice(quote.length))[0].length
+  const mark = syntaxTree(state).resolveInner(from, 1)
+  if (mark.name !== 'ListMark' || mark.from !== from || !mark.parent) return null
+  return listItemOfNode(state, mark.parent)
+}
+
+const isLettered = item => !!item && /alpha|roman|dotted/.test(item.type)
 
 // --- Enter ---------------------------------------------------------------
 
@@ -200,7 +241,7 @@ function renumberFollowing(state, item, value, changes) {
     if (!next || next.markFrom !== mark.from || next.type !== item.type || next.value !== prev + 1) return
     if (value < 1 || (next.type.endsWith('alpha') && value > 26)) return
     if (value !== next.value) {
-      changes.push({ from: mark.from, to: mark.to, insert: formatListMarker(next.type, value, next.delim) })
+      changes.push({ from: mark.from, to: mark.to, insert: formatListMarker(next.type, value, next.delim, next.prefix) })
     }
     prev = next.value
     value++
@@ -221,12 +262,14 @@ export function continueLetteredList(view) {
   const item = listItemOfLine(state, line)
   if (!isLettered(item) || main.from < item.textFrom) return false
 
-  if (state.doc.sliceString(item.textFrom, line.to).trim() === '') {
-    const changes = [{ from: line.from, to: line.to, insert: '' }]
+  const text = state.doc.sliceString(item.textFrom, line.to)
+  const box = /^\[[ xX]\](?:[ \t]+|$)/.exec(text)
+  if (text.slice(box ? box[0].length : 0).trim() === '') {
+    const changes = [{ from: line.from + item.quote.length, to: line.to, insert: '' }]
     renumberFollowing(state, item, item.value, changes)
     view.dispatch({
       changes,
-      selection: { anchor: line.from },
+      selection: { anchor: line.from + item.quote.length },
       userEvent: 'delete',
       scrollIntoView: true
     })
@@ -234,7 +277,8 @@ export function continueLetteredList(view) {
   }
 
   const spacing = /[ \t]*$/.exec(state.doc.sliceString(item.markTo, item.textFrom))[0] || ' '
-  const insert = state.lineBreak + item.indent + formatListMarker(item.type, item.value + 1, item.delim) + spacing
+  const insert = state.lineBreak + item.quote + item.indent + formatListMarker(item.type, item.value + 1, item.delim, item.prefix) + spacing +
+    (box && main.from >= item.textFrom + box[0].length ? '[ ] ' : '')
   const changes = [{ from: main.from, to: main.to, insert }]
   renumberFollowing(state, item, item.value + 2, changes)
   view.dispatch(state.update({
@@ -254,60 +298,170 @@ function indentColumns(text) {
   return columns
 }
 
+const quoteDepth = quote => quote.split('>').length - 1
+
+// The lines of an item after its first one (its nested lists, more text of
+// it) set in by `columns` more, or less
+export function shiftNestedLines(state, item, columns) {
+  const changes = []
+  const first = state.doc.lineAt(item.markFrom).number
+  const last = state.doc.lineAt(item.node.to).number
+  for (let n = first + 1; n <= last; n++) {
+    const line = state.doc.line(n)
+    const quote = quotePrefix(line.text)
+    const text = line.text.slice(quote.length)
+    const indent = /^[ \t]*/.exec(text)[0]
+    if (!text.trim() || indentColumns(indent) <= indentColumns(item.indent)) continue
+    const from = line.from + quote.length
+    changes.push({ from, to: from + indent.length, insert: ' '.repeat(Math.max(0, indentColumns(indent) + columns)) })
+  }
+  return changes
+}
+
+// What was nested in an item whose marker goes: set out to the item's own
+// place, or it would be left hanging under nothing, which Markdown reads as
+// code. "2.1." is then "1." of a list of its own (`renamed`).
+export function liftNestedLines(state, item, renamed = true) {
+  let least = Infinity
+  const first = state.doc.lineAt(item.markFrom).number
+  const last = state.doc.lineAt(item.node.to).number
+  for (let n = first + 1; n <= last; n++) {
+    const text = state.doc.line(n).text.slice(quotePrefix(state.doc.line(n).text).length)
+    if (text.trim()) least = Math.min(least, indentColumns(/^[ \t]*/.exec(text)[0]))
+  }
+  const out = least - indentColumns(item.indent)
+  if (!Number.isFinite(least) || out <= 0) return []
+  const changes = shiftNestedLines(state, item, -out)
+  if (!renamed) return changes
+  let number = 1
+  for (const list of item.node.getChildren('LetteredList')) {
+    for (const node of list.getChildren('ListItem')) {
+      const nested = listItemOfNode(state, node)
+      if (nested && nested.type === 'dotted') changes.push({ from: nested.markFrom, to: nested.markTo, insert: number++ + '.' })
+    }
+  }
+  return changes
+}
+
 // The item a line at this indent would follow: the nearest item above set in
 // exactly as far, unless something less indented comes first
 function previousSibling(state, lineNumber, columns) {
+  const depth = quoteDepth(quotePrefix(state.doc.line(lineNumber).text))
   for (let n = lineNumber - 1; n >= 1; n--) {
     const line = state.doc.line(n)
-    if (!line.text.trim()) continue
-    const lineColumns = indentColumns(/^[ \t]*/.exec(line.text)[0])
+    const quote = quotePrefix(line.text)
+    if (!line.text.trim()) {
+      if (depth) return null
+      continue
+    }
+    if (quoteDepth(quote) !== depth) return null
+    const text = line.text.slice(quote.length)
+    if (!text.trim()) continue
+    const lineColumns = indentColumns(/^[ \t]*/.exec(text)[0])
     if (lineColumns < columns) return null
     if (lineColumns === columns) return listItemOfLine(state, line)
   }
   return null
 }
 
-// What a nested list starts with, one level down: a. then i. then 1., as Word
-function nestedStart(item) {
-  const upper = item.type.startsWith('upper')
-  if (item.type.endsWith('alpha')) return (upper ? 'I' : 'i') + item.delim
-  return '1.'
+// The columns between an item's marker and what is nested in it: a level is
+// set in by four spaces, or by more under a marker wider than that
+const nestingWidth = item => item.type === 'dotted' ? 4 : Math.max(4, item.textFrom - item.markFrom)
+
+// What a list nested in `parent` starts with: "1.1." under "1.", as the
+// preview numbers it, and a. then i. then 1., as Word, for letters
+function nestedStart(item, parent) {
+  if (/alpha|roman/.test(item.type)) {
+    const upper = item.type.startsWith('upper')
+    if (item.type.endsWith('alpha')) return (upper ? 'I' : 'i') + item.delim
+    return '1.'
+  }
+  return parent.type === 'number' || parent.type === 'dotted' ? (parent.prefix || '') + parent.value + '.1.' : '1.'
 }
 
-// Tab nests a lettered or roman item one level down, Shift+Tab brings it one
-// level up, each with the marker that fits its new place: the one after the
-// item it joins, or the first of a new list. Returns false when no line of
-// the selection is such an item, for the numbered lists' own Tab.
-export function indentLetteredItems(view, outdent) {
+// Enter on an empty nested item: it goes one level up, as the next item of
+// the list it was nested in (as Trilium, Word...), the items under it staying
+// where they are, nested in it from then on. False when it is not nested.
+export function liftEmptyItem(view, line) {
+  const { state } = view
+  const item = listItemOfLine(state, line)
+  const holder = item && item.list.parent
+  const parent = holder && holder.name === 'ListItem' ? listItemOfNode(state, holder) : null
+  if (!parent || indentColumns(parent.indent) >= indentColumns(item.indent)) return false
+  const marker = parent.type === 'bullet' ? parent.markerText
+    : parent.type === 'number' ? parent.value + 1 + parent.delim
+      : formatListMarker(parent.type, parent.value + 1, parent.delim, parent.prefix)
+  const spacing = /[ \t]*$/.exec(state.doc.sliceString(parent.markTo, parent.textFrom))[0] || ' '
+  const insert = parent.indent + marker + spacing + (holder.getChild('Task') ? '[ ] ' : '')
+  const from = line.from + item.quote.length
+  view.dispatch({
+    changes: [
+      { from, to: line.to, insert },
+      ...shiftNestedLines(state, item, indentColumns(parent.indent) - indentColumns(item.indent))
+    ],
+    selection: { anchor: from + insert.length },
+    userEvent: 'delete.dedent',
+    scrollIntoView: true
+  })
+  return true
+}
+
+// Tab nests a lettered, roman or dotted item one level down, Shift+Tab brings
+// it one level up, what is nested in it going along, each with the marker
+// that fits its new place: the one after the item it joins, or the first of a
+// new list. An item with none above it at its level stays where it is: set in
+// further, Markdown would read it as code. With `live` (the live views, where
+// list-numbers.js then renumbers what follows), any item, bullets included.
+// Returns false when no line of the selection is such an item, for the
+// numbered lists' own Tab.
+export function indentLetteredItems(view, outdent, live = false) {
   const { state } = view
   if (state.readOnly) return false
   const changes = []
+  let handled = false
   const fromLine = state.doc.lineAt(state.selection.main.from).number
   const toLine = state.doc.lineAt(state.selection.main.to).number
   for (let n = fromLine; n <= toLine; n++) {
     const line = state.doc.line(n)
     const item = listItemOfLine(state, line)
-    if (!isLettered(item)) continue
+    if (!isLettered(item) && !(live && item)) continue
+    const above = previousSibling(state, n, indentColumns(item.indent))
     let newIndent
     if (outdent) {
+      handled = true
       if (!item.indent) continue
-      newIndent = item.indent.replace(/^(?: {1,4}|\t)/, '')
+      const parent = item.list.parent && item.list.parent.name === 'ListItem' ? listItemOfNode(state, item.list.parent) : null
+      newIndent = parent && indentColumns(parent.indent) < indentColumns(item.indent)
+        ? parent.indent
+        : item.indent.replace(/^(?: {1,4}|\t)/, '')
     } else {
-      newIndent = '    ' + item.indent
+      if (!above) {
+        if (!handled) return true
+        continue
+      }
+      handled = true
+      newIndent = item.indent + ' '.repeat(nestingWidth(above))
     }
     const sibling = previousSibling(state, n, indentColumns(newIndent))
     let marker
-    if (sibling && sibling.markFrom < line.from) {
-      marker = formatListMarker(sibling.type, sibling.value + 1, sibling.delim)
+    if (item.type === 'bullet') {
+      marker = item.markerText
+    } else if (sibling && sibling.markFrom < line.from && (sibling.type !== 'bullet' || /alpha|roman/.test(item.type))) {
+      marker = formatListMarker(sibling.type, sibling.value + 1, sibling.delim, sibling.prefix)
     } else if (outdent) {
-      marker = isStartMarker(item.markerText) ? item.markerText
-        : formatListMarker(item.type, 1, item.delim)
+      marker = item.type === 'number' || item.type === 'dotted' ? '1.'
+        : isStartMarker(item.markerText) ? item.markerText
+          : formatListMarker(item.type, 1, item.delim)
     } else {
-      marker = nestedStart(item)
+      marker = nestedStart(item, above)
     }
-    changes.push({ from: line.from, to: item.markTo, insert: newIndent + marker })
+    changes.push({ from: line.from + item.quote.length, to: item.markTo, insert: newIndent + marker })
+    // What is nested in the item, or more text of it, moves as far
+    changes.push(...shiftNestedLines(state, item, indentColumns(newIndent) - indentColumns(item.indent)))
+    const last = state.doc.lineAt(item.node.to).number
+    n = Math.max(n, last)
   }
-  if (!changes.length) return false
+  if (!changes.length) return handled
   view.dispatch(state.update({ changes, userEvent: outdent ? 'delete.dedent' : 'input.indent', scrollIntoView: true }))
   return true
 }

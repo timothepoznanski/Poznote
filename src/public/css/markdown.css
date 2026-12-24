@@ -1650,6 +1650,12 @@ html[data-theme='dark'] :is(.markdown-preview, .note-embed-body) pre.indented-pr
     content: '\2022';
 }
 
+/* An item without text yet (#1903) is as high as a line, its marker being
+   drawn outside the flow. */
+.md-empty-item::before {
+    content: '\200b';
+}
+
 /* (digits of one width, as the editor draws them: "1." and "2." take the
    same room) */
 :is(.markdown-preview, .note-embed-body) ol>li::before,

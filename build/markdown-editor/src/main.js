@@ -25,7 +25,8 @@ import { ruby } from '@codemirror/legacy-modes/mode/ruby'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { hclMode, tomlMode } from './config-languages.js'
 import { listMoveKeymap } from './list-move.js'
-import { continueLetteredList, indentLetteredItems, letteredListSyntax, listItemOfLine } from './lettered-list.js'
+import { continueLetteredList, indentLetteredItems, letteredListSyntax, listItemOfLine, quotePrefix } from './lettered-list.js'
+import { previewListSyntax } from './list-grammar.js'
 import { isMarkdownTableSourceLine, sidewaysScroll } from './sideways-scroll.js'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 // searchKeymap includes Mod-f (Ctrl+F) which would intercept the browser's native find.
@@ -35,7 +36,7 @@ import { Annotation, ChangeSet, CharCategory, Compartment, EditorSelection, Edit
 import { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, highlightActiveLine, keymap, placeholder } from '@codemirror/view'
 import { tags as syntaxTags } from '@lezer/highlight'
 import './selection-inset.js'
-import { armPendingFormat, dropPendingFormat, insertTabSpacesInText, swallowShiftTabInText, clearSpanChanges, leavePendingSpace, isFormatActiveAt, findInlineFormatEnd, findInlineFormatExit, findUntypedPair, wrapSelectionChanges, leaveInlineFormat, livePreview, stepCaretPastHiddenStart, refreshLivePreviewEffect, sourceLinkClicks, getEditingTableRange, getTableCellAt, getTableCellAtSelection, getTableCellTarget, getTableBlockElement, finishTableCellEdit, formatEditingTableCell, focusTableCell, moveTableCell, insertTableLineBreak, openNoteReferenceAtCaret } from './live-preview.js'
+import { armPendingFormat, dropPendingFormat, insertTabSpacesInText, drawsLive, swallowShiftTabInText, clearSpanChanges, leavePendingSpace, isFormatActiveAt, findInlineFormatEnd, findInlineFormatExit, findUntypedPair, wrapSelectionChanges, leaveInlineFormat, livePreview, stepCaretPastHiddenStart, refreshLivePreviewEffect, sourceLinkClicks, getEditingTableRange, getTableCellAt, getTableCellAtSelection, getTableCellTarget, getTableBlockElement, finishTableCellEdit, formatEditingTableCell, focusTableCell, moveTableCell, insertTableLineBreak, openNoteReferenceAtCaret } from './live-preview.js'
 import { copyKeepsLinks } from './copy-links.js'
 import { blockReferenceMarks } from './block-reference.js'
 
@@ -1145,6 +1146,25 @@ const TASK_BOX_ONLY_LINE_REGEX = /^[\s>]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\]$/
 const NUMBERED_ITEM_PREFIX_REGEX = /^[\s>]*\d{1,9}[.)][ \t]+/
 
 function continueMarkupKeepingTaskBoxes({ state, dispatch }) {
+  // Text at the margin right under an item: CodeMirror takes its first
+  // characters, as many as the item's marker is wide, for the marker's own
+  // spaces, and Enter erased a line as short as that ("ok" under "- text")
+  const main = state.selection.main
+  const line = state.doc.lineAt(main.head)
+  const quote = quotePrefix(line.text)
+  if (/^\S/.test(line.text.slice(quote.length)) && main.from >= line.from + quote.length && !listItemOfLine(state, line)) {
+    if (!quote) return false
+    let inList = false
+    for (let node = syntaxTree(state).resolveInner(line.from + quote.length, 1); node; node = node.parent) {
+      if (node.name === 'ListItem') inList = true
+    }
+    if (inList) {
+      const insert = state.lineBreak + quote
+      dispatch(state.update({ changes: { from: main.from, to: main.to, insert }, selection: { anchor: main.from + insert.length }, scrollIntoView: true, userEvent: 'input' }))
+      return true
+    }
+  }
+
   let captured = null
   if (!insertNewlineContinueMarkup({ state, dispatch: tr => { captured = tr } })) return false
   if (!captured) return true
@@ -1403,7 +1423,7 @@ function getListItemAt(host, position) {
   const state = instance.view.state
   const line = state.doc.lineAt(Math.max(0, Math.min(position, state.doc.length)))
   const item = listItemOfLine(state, line)
-  return item ? { type: item.type, marker: item.markerText, prefixLength: item.textFrom - line.from } : null
+  return item ? { type: item.type === 'dotted' ? 'number' : item.type, marker: item.markerText, prefixLength: item.textFrom - line.from } : null
 }
 
 function setValue(host, value, options = {}) {
@@ -1662,6 +1682,7 @@ function indent(host, less) {
   if (!instance || instance.view.composing) return false
   // Rich text, a line of text: what the Tab key does there (./live-preview.js)
   if (less ? swallowShiftTabInText(instance.view) : insertTabSpacesInText(instance.view)) return true
+  if (indentLetteredItems(instance.view, !!less, drawsLive(instance.view))) return true
   return runMarkdownOrderedListTab(host, !!less)(instance.view)
 }
 
@@ -2329,7 +2350,7 @@ function createEditor(host, options = {}) {
       markdown({
         base: markdownLanguage,
         codeLanguages,
-        extensions: [alignedParagraphSyntax, bracketsInLinkTextSyntax, letteredListSyntax],
+        extensions: [alignedParagraphSyntax, bracketsInLinkTextSyntax, letteredListSyntax, previewListSyntax],
         // (pasteUrlOverSelection below does it)
         pasteURLAsLink: false,
         addKeymap: false
@@ -2394,8 +2415,8 @@ function createEditor(host, options = {}) {
         { key: 'Mod-k', run: openLinkModal },
         {
           key: 'Tab',
-          run: view => moveTableCell(view, false) || indentLetteredItems(view, false) || runMarkdownOrderedListTab(host)(view),
-          shift: view => moveTableCell(view, true) || indentLetteredItems(view, true) || runMarkdownOrderedListTab(host, true)(view)
+          run: view => moveTableCell(view, false) || indentLetteredItems(view, false, drawsLive(view)) || runMarkdownOrderedListTab(host)(view),
+          shift: view => moveTableCell(view, true) || indentLetteredItems(view, true, drawsLive(view)) || runMarkdownOrderedListTab(host, true)(view)
         },
         ...filteredSearchKeymap,
         ...historyKeymap,

@@ -21,7 +21,7 @@ import { moveLineDown, moveLineUp } from '@codemirror/commands'
 
 const QUOTE_RE = /^(?: {0,3}>[ \t]?)*/
 // (a lettered or roman marker keeps its place like a number: lettered-list.js)
-const ITEM_RE = /^([ \t]*)(?:[-*+]|(\d{1,9}|[a-zA-Z]|[ivxlcdm]{2,8}|[IVXLCDM]{2,8})[.)])(?=[ \t]|$)/
+const ITEM_RE = /^([ \t]*)(?:[-*+]|(\d{1,9}(?:\.\d{1,9})*|[a-zA-Z]|[ivxlcdm]{2,8}|[IVXLCDM]{2,8})[.)])(?=[ \t]|$)/
 const FENCE_RE = /^[ \t]*(`{3,}|~{3,})/
 
 function indentWidth(text) {
@@ -297,7 +297,13 @@ function markerClass(marker) {
 function moveLinesKeepingMarkers(view, down) {
   let moved = null
   const command = down ? moveLineDown : moveLineUp
-  if (!command({ state: view.state, dispatch: tr => { moved = tr } }) || !moved) return false
+  if (!command({ state: view.state, dispatch: tr => { moved = tr } }) || !moved) {
+    // Nowhere to go: in a list the key stops there. Left to the page it opens
+    // the note above or below (js/keyboard-shortcuts.js), which one press too
+    // many on the last item did (#1903).
+    const { doc, readOnly, selection } = view.state
+    return !readOnly && owningItem(createLineReader(doc), doc.lineAt(selection.main.head).number) !== null
+  }
 
   // The rows a line move touches: each block of selected lines and the line
   // it passes (the line count does not change, so a row keeps its number)
