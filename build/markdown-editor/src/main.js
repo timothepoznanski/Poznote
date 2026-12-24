@@ -1132,17 +1132,23 @@ const markdownMarkerPairs = [markdownMarkerPairInput, autoCloserField]
 // --- #1505 Markdown marker pairs (end) ---
 
 // --- #1866 Enter keeps a task box a task (start) ---
-// CodeMirror's Enter in a task list, put right after it ran (same transaction,
-// one undo):
+// CodeMirror's Enter in a list, put right after it ran (same transaction, one
+// undo):
 // - At the start of an item's text it leaves an empty item above, but trims
-//   the space after its box: "- [ ]" is no task for Markdown, only a bullet
-//   whose text is "[ ]". The space goes back (only where the editor trimmed
-//   it, so a "- [ ]" typed by hand is left as it is), and a tick stays with
+//   the space after its bullet or number: the caret sat against the marker, and
+//   what was typed there ("-new", "1.new") was no list item any more. The space
+//   goes back (issue #1902).
+// - In a task list, the same with the space after the box: "- [ ]" is no task
+//   for Markdown, only a bullet whose text is "[ ]". A tick also stays with
 //   the text that moved down instead of going to the empty item.
+//   In both cases only a space the editor has just trimmed goes back: a "-" or
+//   a "- [ ]" typed by hand is left as it is.
 // - A numbered list never carries the box on: "1. [ ] a" gave "2. ". The new
 //   item gets one, as a bulleted list does.
 const TASK_ITEM_LINE_REGEX = /^([\s>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]/
 const TASK_BOX_ONLY_LINE_REGEX = /^[\s>]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\]$/
+// Only markers, the last one with nothing after it ("-", "> 1.", "- -")
+const BARE_ITEM_MARKER_LINE_REGEX = /^[\s>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*(?:[-*+]|\d{1,9}[.)])$/
 const NUMBERED_ITEM_PREFIX_REGEX = /^[\s>]*\d{1,9}[.)][ \t]+/
 
 function continueMarkupKeepingTaskBoxes({ state, dispatch }) {
@@ -1176,14 +1182,18 @@ function continueMarkupKeepingTaskBoxes({ state, dispatch }) {
     return match ? { pos: line.from + match[1].length + 1, state: match[2] } : null
   }
   captured.changes.iterChanges((fromA, toA, fromB, toB) => {
-    const before = TASK_ITEM_LINE_REGEX.exec(state.doc.lineAt(fromA).text)
-    if (!before) return
-    const ticked = before[2] !== ' '
     const upper = newDoc.lineAt(fromB)
     const lower = newDoc.lineAt(toB)
     if (lower.number === upper.number) return
-    const splitAtStart = toA > fromA && /^[ \t]+$/.test(state.sliceDoc(fromA, toA)) &&
-      upper.to === fromB && TASK_BOX_ONLY_LINE_REGEX.test(upper.text)
+    const trimmed = toA > fromA && /^[ \t]+$/.test(state.sliceDoc(fromA, toA)) && upper.to === fromB
+    if (trimmed && BARE_ITEM_MARKER_LINE_REGEX.test(upper.text)) {
+      fixes.push({ from: fromB, insert: ' ' })
+      return
+    }
+    const before = TASK_ITEM_LINE_REGEX.exec(state.doc.lineAt(fromA).text)
+    if (!before) return
+    const ticked = before[2] !== ' '
+    const splitAtStart = trimmed && TASK_BOX_ONLY_LINE_REGEX.test(upper.text)
     if (splitAtStart) {
       fixes.push({ from: fromB, insert: ' ' })
       const upperBox = boxAt(upper)

@@ -5989,6 +5989,60 @@ const hiddenEdgeCaret = ViewPlugin.fromClass(class {
   }
 })
 
+// Where the text of a list item starts, past every marker its line holds
+// ("- ", "> 1. ", "  - [ ] ", "- - "), null for a line that is no item
+function itemTextStart(state, line) {
+  if (!listItemOfLine(state, line)) return null
+  let start = line.from + quotePrefix(line.text).length
+  for (let item; (item = LIST_ITEM_PREFIX_REGEX.exec(line.text.slice(start - line.from))); start += item[0].length) {
+    const mark = start + item[1].length
+    if (syntaxTree(state).resolveInner(mark, 1).name !== 'ListMark') break
+  }
+  // (a marker with nothing after it, not even a space, is an empty item too)
+  return EMPTY_ITEM_LINE_REGEX.test(state.sliceDoc(start, line.to)) ? line.to : start
+}
+
+// Both views: the caret that comes to a list item from another line, by Arrow
+// up or down, or by a click on an item with no text yet, goes where its text
+// is. The place is worked out while the line's syntax is out of sight, and in
+// a quote or a nested list more than one position is drawn there: the caret
+// could stop in front of the marker, and the text typed ("> new- ") was no
+// item any more (issue #1902). In Live preview the syntax then comes back
+// under the pointer, which was read as a drag over it: the click selected the
+// marker, and typing replaced it. Until the next click or key, a selection
+// that stays in that empty item is still that click.
+// Once on the item the caret goes where it is put: its syntax can be edited.
+let clickedEmptyItem = null
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown']) {
+    window.addEventListener(type, () => { clickedEmptyItem = null }, true)
+  }
+}
+
+const itemCaretFilter = EditorState.transactionFilter.of(transaction => {
+  if (transaction.docChanged || !transaction.selection || !transaction.isUserEvent('select')) return transaction
+  const selection = transaction.newSelection
+  if (selection.ranges.length !== 1) return transaction
+  const { anchor, head, empty } = selection.main
+  const state = transaction.startState
+  const line = state.doc.lineAt(head)
+  const before = state.selection.main.head
+  if (anchor < line.from || anchor > line.to || (lastInputWasKey && !empty)) return transaction
+  if (lastInputWasKey || clickedEmptyItem !== line.from) {
+    if (before >= line.from && before <= line.to) return transaction
+    // (Right at the end of the line above walks through what the view shows)
+    if (lastInputWasKey && before === line.from - 1 && head === line.from) return transaction
+  }
+  const start = itemTextStart(state, line)
+  if (start === null) return transaction
+  if (!lastInputWasKey) {
+    if (start !== line.to) return transaction
+    clickedEmptyItem = line.from
+  }
+  if (empty && head >= start) return transaction
+  return [transaction, { selection: { anchor: start }, sequential: true }]
+})
+
 // Arrow up or down that lands on such a line goes on to the next one, in the
 // same column
 function stepOverSeparator(forward) {
@@ -8135,6 +8189,7 @@ export const livePreview = [
   hiddenStartCaretFilter,
   typeOverItemFilter,
   typeOverItems,
+  itemCaretFilter,
   deletedMarkerFilter,
   emptiedHeadingFilter,
   lineClickFilter,
