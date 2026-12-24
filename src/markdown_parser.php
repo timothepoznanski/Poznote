@@ -178,6 +178,74 @@ function renderMarkdownPlainCodeBlockContent($code) {
     }, $html);
 }
 
+/**
+ * The parser sets images, links and HTML tags aside as placeholders
+ * ("\x00PIMG0\x00"...) and puts the HTML back at the end, several passes deep
+ * so that an image inside a link's text comes back too. A placeholder that
+ * ended up inside an attribute value of another protected element (a link
+ * title "![x](y)", a <video class="..."> holding an image) would come back
+ * as a tag whose quotes close that attribute: the image address then becomes
+ * attributes of the outer tag, event handlers included (GHSA-x48q-93v5-66f2).
+ *
+ * Inside every tag of $html, each placeholder in a quoted value becomes the
+ * escaped text $resolve returns for it (the Markdown it stood for, which holds
+ * no quote once escaped), and one outside a quoted value is dropped.
+ * Placeholders in the content between tags are left for the restore step.
+ * Same rules as _mdNeutralizeTagPlaceholders() in js/markdown-parser.js.
+ */
+function markdownNeutralizeTagPlaceholders(string $html, callable $resolve): string {
+    if (strpos($html, "\x00") === false) {
+        return $html;
+    }
+    $resolveValue = function (string $value) use ($resolve): string {
+        for ($pass = 0; $pass < 8 && strpos($value, "\x00") !== false; $pass++) {
+            $value = (string)preg_replace_callback('/\x00[A-Z]+\d+\x00/', function ($match) use ($resolve) {
+                return (string)$resolve($match[0]);
+            }, $value);
+        }
+        return str_replace("\x00", '', $value);
+    };
+    $out = '';
+    $inTag = false;
+    $quote = '';
+    $length = strlen($html);
+    $i = 0;
+    while ($i < $length) {
+        $ch = $html[$i];
+        if ($ch === "\x00") {
+            if (preg_match('/\G\x00[A-Z]+\d+\x00/', $html, $match, 0, $i)) {
+                if (!$inTag) {
+                    $out .= $match[0];
+                } elseif ($quote !== '') {
+                    $out .= $resolveValue($match[0]);
+                }
+                $i += strlen($match[0]);
+                continue;
+            }
+            if ($inTag) {
+                $i++;
+                continue;
+            }
+        }
+        if (!$inTag) {
+            if ($ch === '<' && $i + 1 < $length && preg_match('/[A-Za-z\/!?]/', $html[$i + 1])) {
+                $inTag = true;
+            }
+        } elseif ($quote !== '') {
+            if ($ch === $quote) {
+                $quote = '';
+            }
+        } elseif ($ch === '"' || $ch === "'") {
+            $quote = $ch;
+        } elseif ($ch === '>') {
+            $inTag = false;
+        }
+        $out .= $ch;
+        $i++;
+    }
+    return $out;
+}
+
 function protectMarkdownBackslashEscapes($text, &$protectedEscapes, &$escapeIndex) {
     $escapableChars = "!\"#\$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
     $charClass = '[' . preg_quote($escapableChars, '/') . ']';
@@ -1256,6 +1324,9 @@ function buildMarkdownImageTag($alt, $url, $title = '', $attrBlock = '') {
  */
 function parseMarkdown($text, array $options = []) {
     if (!$text) return '';
+    // The parser's placeholders are made of NUL bytes ("\x00PIMG0\x00"): one
+    // typed in the note itself must not stand for a protected element.
+    $text = str_replace("\x00", '', (string)$text);
     $attachmentCards = array_key_exists('attachment_cards', $options) ? (bool)$options['attachment_cards'] : null;
     
     // STEP 1: Extract and protect code blocks from HTML escaping
@@ -1663,6 +1734,24 @@ function parseMarkdown($text, array $options = []) {
         return $placeholder;
     }, $text);
     
+    // No placeholder may come back inside an attribute of a protected
+    // element: it stands for its escaped Markdown there instead
+    // (markdownNeutralizeTagPlaceholders(), GHSA-x48q-93v5-66f2).
+    $resolveAttributePlaceholder = function (string $placeholder) use (&$placeholderSources, &$protectedEscapes): string {
+        if (preg_match('/^\x00MDESC(\d+)\x00$/', $placeholder, $escapeMatch)) {
+            return $protectedEscapes[(int)$escapeMatch[1]] ?? '';
+        }
+        if (array_key_exists($placeholder, $placeholderSources)) {
+            return htmlspecialchars((string)$placeholderSources[$placeholder], ENT_QUOTES, 'UTF-8');
+        }
+        return '';
+    };
+    foreach ($protectedElements as $elementIndex => $elementHtml) {
+        if (is_string($elementHtml)) {
+            $protectedElements[$elementIndex] = markdownNeutralizeTagPlaceholders($elementHtml, $resolveAttributePlaceholder);
+        }
+    }
+
     // STEP 5: Escape HTML to prevent XSS attacks
     $html = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
     

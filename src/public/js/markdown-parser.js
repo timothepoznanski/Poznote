@@ -345,6 +345,74 @@ function _mdEscapeInlineText(text) {
 }
 
 /**
+ * The parser sets images, links and HTML tags aside as placeholders
+ * (\x00PIMG0\x00...) and puts the HTML back at the end, several passes deep
+ * so that an image inside a link's text comes back too. A placeholder that
+ * ended up inside an attribute value of another protected element (a link
+ * title "![x](y)", a <video class="..."> holding an image) would come back
+ * as a tag whose quotes close that attribute: the image address then becomes
+ * attributes of the outer tag, event handlers included (GHSA-x48q-93v5-66f2).
+ *
+ * Inside every tag of the given HTML, each placeholder in a quoted value
+ * becomes the escaped text resolve() returns for it (the Markdown it stood
+ * for, which holds no quote once escaped), and one outside a quoted value is
+ * dropped. Placeholders in the content between tags are left for the restore
+ * step. Same rules as markdownNeutralizeTagPlaceholders() in
+ * markdown_parser.php.
+ */
+var _MD_PLACEHOLDER_AT = /\x00[A-Z]+\d+\x00/y;
+
+function _mdResolveAttributePlaceholders(value, resolve) {
+    for (var pass = 0; pass < 8 && value.indexOf('\x00') !== -1; pass++) {
+        value = value.replace(/\x00[A-Z]+\d+\x00/g, function (placeholder) {
+            return String(resolve(placeholder) || '');
+        });
+    }
+    return value.replace(/\x00/g, '');
+}
+
+function _mdNeutralizeTagPlaceholders(html, resolve) {
+    html = String(html);
+    if (html.indexOf('\x00') === -1) return html;
+    var out = '';
+    var inTag = false;
+    var quote = '';
+    var i = 0;
+    while (i < html.length) {
+        var ch = html.charAt(i);
+        if (ch === '\x00') {
+            _MD_PLACEHOLDER_AT.lastIndex = i;
+            var match = _MD_PLACEHOLDER_AT.exec(html);
+            if (match) {
+                if (!inTag) {
+                    out += match[0];
+                } else if (quote) {
+                    out += _mdResolveAttributePlaceholders(match[0], resolve);
+                }
+                i += match[0].length;
+                continue;
+            }
+            if (inTag) {
+                i++;
+                continue;
+            }
+        }
+        if (!inTag) {
+            if (ch === '<' && /[A-Za-z/!?]/.test(html.charAt(i + 1))) inTag = true;
+        } else if (quote) {
+            if (ch === quote) quote = '';
+        } else if (ch === '"' || ch === "'") {
+            quote = ch;
+        } else if (ch === '>') {
+            inTag = false;
+        }
+        out += ch;
+        i++;
+    }
+    return out;
+}
+
+/**
  * Bold, italic, strikethrough and highlight, on text already escaped.
  */
 function _mdApplyInlineEmphasis(text) {
@@ -1380,6 +1448,9 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
 
 function parseMarkdown(text) {
     if (!text) return '';
+    // The parser's placeholders are made of NUL characters (\x00PIMG0\x00):
+    // one typed in the note itself must not stand for a protected element.
+    text = String(text).replace(/\x00/g, '');
 
     var escapeHtml = _mdEscapeHtml;
 
@@ -1766,7 +1837,7 @@ function parseMarkdown(text) {
             const attrName = attrMatch[1].toLowerCase();
             const attrValue = attrMatch[2];
             if (['src', 'width', 'height', 'preload', 'poster', 'class', 'style'].includes(attrName)) {
-                safeAttrs.push(attrName + '="' + attrValue + '"');
+                safeAttrs.push(attrName + '="' + escapeHtml(_mdDecodeHtmlEntities(attrValue)) + '"');
             }
         }
 
@@ -1808,7 +1879,7 @@ function parseMarkdown(text) {
             const attrName = attrMatch[1].toLowerCase();
             const attrValue = attrMatch[2];
             if (['src', 'preload', 'class', 'style'].includes(attrName)) {
-                safeAttrs.push(attrName + '="' + attrValue + '"');
+                safeAttrs.push(attrName + '="' + escapeHtml(_mdDecodeHtmlEntities(attrValue)) + '"');
             }
         }
 
@@ -1885,6 +1956,23 @@ function parseMarkdown(text) {
     text = text.replace(/&lt;iframe\s+([\s\S]*?)&gt;\s*&lt;\/iframe&gt;/gi, function (match, attrs) {
         return protectIframeTag(attrs, match);
     });
+
+    // No placeholder may come back inside an attribute of a protected
+    // element: it stands for its escaped Markdown there instead
+    // (_mdNeutralizeTagPlaceholders(), GHSA-x48q-93v5-66f2).
+    function resolveAttributePlaceholder(placeholder) {
+        var escapeMatch = /^\x00MDESC(\d+)\x00$/.exec(placeholder);
+        if (escapeMatch) return protectedMarkdownEscapes[parseInt(escapeMatch[1], 10)] || '';
+        if (Object.prototype.hasOwnProperty.call(placeholderSources, placeholder)) {
+            return escapeHtml(placeholderSources[placeholder]);
+        }
+        return '';
+    }
+    for (let elementIndex = 0; elementIndex < protectedElements.length; elementIndex++) {
+        if (typeof protectedElements[elementIndex] === 'string') {
+            protectedElements[elementIndex] = _mdNeutralizeTagPlaceholders(protectedElements[elementIndex], resolveAttributePlaceholder);
+        }
+    }
 
     // Now escape HTML to prevent XSS
     let html = text
