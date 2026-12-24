@@ -1965,7 +1965,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
     const line = doc.lineAt(ranges[0].head)
     if (line.text.trim()) return null
     const separated = !!(tableNeighbourInsert(state, line.from, 'x') || quoteNeighbourInsert(state, line.from, 'x') || listNeighbourInsert(state, line.from, 'x'))
-    return { number: line.number, separated }
+    return { number: line.number, separated, tight: caretOnSecondEmptyLine(state, line.number) }
   })()
   function typedLineKind(line) {
     if (!typingLine.separated && line.number > 1) {
@@ -2053,7 +2053,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
       const classes = []
       if (info.kind === 'blank') {
         const above = spacingNeighbour(number, -1)
-        const below = spacingNeighbour(number, 1)
+        const below = spacingNeighbour(typingLine && typingLine.tight && number === typingLine.number - 1 ? number + 1 : number, 1)
         // A second blank line in a row is an empty paragraph of the
         // preview (p.blank-line), and so is one before the first block
         // or after the last
@@ -2063,7 +2063,8 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
           classes.push('cm-live-gap', 'cm-live-gap-a-' + above.kind, 'cm-live-gap-b-' + below.kind)
         }
       } else {
-        if (previous && previous.kind !== 'blank' && !sameBlock(previous, info)) {
+        const tight = typingLine && typingLine.tight && number === typingLine.number + 1
+        if (previous && previous.kind !== 'blank' && !sameBlock(previous, info) && !tight) {
           if (drawsOnFirstLine(info, number)) {
             const line = doc.line(number)
             const lastLine = doc.lineAt(Math.max(line.from, info.to))
@@ -2075,7 +2076,7 @@ function buildLivePreviewDecorations(view, armedPair, pendingFormat) {
         // Typed right above a table, the text goes behind an empty line that
         // keeps it apart from the table (tableNeighbourInsert), and the
         // table, with no class of its own, takes no margin
-        if (info.separated && number < doc.lines && spacingKindOf(number + 1).kind === 'table') {
+        if (info.separated && !typingLine.tight && number < doc.lines && spacingKindOf(number + 1).kind === 'table') {
           classes.push('cm-live-gap-below-table')
         }
         if (info.kind === 'list') {
@@ -4851,7 +4852,9 @@ function leaveEmptyItemOnEnter(view) {
   const quoted = quotePrefix(line.text)
   if (!line.text || !EMPTY_ITEM_LINE_REGEX.test(quoted.length < line.text.length ? line.text.slice(quoted.length) : line.text)) return false
   if (liftEmptyItem(view, line)) return true
-  if (isSyntaxRevealed()) return false
+  // (Live preview: a list is cut in two as in Rich text, a quote is left to
+  // the editor's own Enter, its ">" being there to delete)
+  if (isSyntaxRevealed() && (quoted || !listItemOfLine(state, line))) return false
   // The last item of a list in a quote: out of the list, still in the quote
   const inQuote = quoted ? listItemOfLine(state, line) : null
   if (inQuote) {
@@ -5798,10 +5801,12 @@ const deletedMarkerFilter = EditorState.transactionFilter.of(transaction => {
 // the caret does not stop on it (#1903). It used to, and as the line of text
 // it would become there (#1869) it pushed the rest of the note down on a
 // click and pulled it back on the next. A click goes to the nearer of the two
-// lines around it, an arrow to the line beyond. An empty line somebody added
-// (two in a row, one at the end of the note) takes the caret as before, and
-// so does one next to a block whose edge the caret cannot stand on (a table,
-// a picture card, a rule, a toggle): that line is the only way in between.
+// lines around it, an arrow to the line beyond. Several empty lines in a row
+// are the same around the ones somebody added: Enter twice in the middle of a
+// list leaves three, and only the one in the middle takes the caret. An empty
+// line next to a block whose edge the caret cannot stand on (a table, a
+// picture card, a rule, a toggle) takes it when it is alone, being the only way
+// in between, and so does one at the end of the note.
 const CARET_BLOCKS = ['Paragraph', 'BulletList', 'OrderedList', 'LetteredList', 'Blockquote', 'FencedCode']
 
 function topBlock(state, line) {
@@ -5820,18 +5825,100 @@ function isBlockOfItsOwnLine(text) {
     TASKLIST_EMBED_LINE_REGEX.test(text) || ATTACHMENT_CARD_LINE_REGEX.test(text) || isNoteEmbedLine(text)
 }
 
-function isSeparatorLine(state, number) {
+// Whether the caret can stand on the edge of the block this line is in
+function isCaretBlockLine(state, line) {
+  const block = topBlock(state, line)
+  if (!block || (!CARET_BLOCKS.includes(block.name) && !block.name.startsWith('ATXHeading'))) return false
+  if (isBlockOfItsOwnLine(line.text)) return false
+  return !getRenderedBlocks(state.doc).some(rendered => line.from <= rendered.to && line.to >= rendered.from)
+}
+
+// The empty lines in a row around this one: the first, the last and the lines
+// of text on both sides, null when they start or end the note or are a block's
+// own (an empty line of a code block is a line of code)
+function emptyLinesAround(state, number) {
   const doc = state.doc
-  if (number < 2 || number >= doc.lines || doc.line(number).text.trim()) return false
-  const above = doc.line(number - 1)
-  const below = doc.line(number + 1)
-  if (!above.text.trim() || !below.text.trim()) return false
-  const blocks = [topBlock(state, above), topBlock(state, below)]
-  if (!blocks.every(block => block && (CARET_BLOCKS.includes(block.name) || block.name.startsWith('ATXHeading')))) return false
-  // (an empty line of a code block is a line of code)
-  if (blocks[0].name === 'FencedCode' && blocks[0].from === blocks[1].from) return false
-  if (isBlockOfItsOwnLine(above.text) || isBlockOfItsOwnLine(below.text)) return false
-  return !getRenderedBlocks(doc).some(block => (above.from <= block.to && above.to >= block.from) || (below.from <= block.to && below.to >= block.from))
+  if (number < 2 || number >= doc.lines || doc.line(number).text.trim()) return null
+  let first = number
+  let last = number
+  while (first > 1 && !doc.line(first - 1).text.trim()) first--
+  while (last < doc.lines && !doc.line(last + 1).text.trim()) last++
+  if (first === 1 || last === doc.lines) return null
+  const above = doc.line(first - 1)
+  const below = doc.line(last + 1)
+  const inside = topBlock(state, above)
+  if (inside && inside.name === 'FencedCode' && inside.to >= below.from) return null
+  if (getToggles(doc).some(toggle => number > toggle.firstLine && number < toggle.lastLine &&
+    (first - 1 <= toggle.firstLine || last + 1 >= toggle.lastLine))) return null
+  return { first, last, above, below }
+}
+
+// Whether the only empty line between two blocks keeps them apart
+function isSeparatorLine(state, number) {
+  const run = emptyLinesAround(state, number)
+  return !!run && run.first === run.last && isCaretBlockLine(state, run.above) && isCaretBlockLine(state, run.below)
+}
+
+// Rich text: which of several empty lines in a row take the caret. Of two, the
+// one that goes on with the paragraph above, or else the second; the first and
+// the last of three or more only keep the blocks apart.
+function caretEmptyLines(state, run) {
+  if (run.last - run.first >= 2) return { from: run.first + 1, to: run.last - 1 }
+  const number = topBlockName(state, run.above) === 'Paragraph' && isCaretBlockLine(state, run.above) ? run.first : run.last
+  return { from: number, to: number }
+}
+
+// The two lines the caret goes to from an empty line that only keeps blocks
+// apart, null for a line that takes the caret. A line the caret cannot stand
+// on (a table) is left out.
+function linesBesideSeparator(state, number) {
+  const run = emptyLinesAround(state, number)
+  if (!run) return null
+  if (run.first === run.last) return isSeparatorLine(state, number) ? { above: run.above, below: run.below } : null
+  const caret = caretEmptyLines(state, run)
+  if (number >= caret.from && number <= caret.to) return null
+  const above = number === run.first ? run.above : state.doc.line(number - 1)
+  const below = number === run.last ? run.below : state.doc.line(number + 1)
+  return {
+    above: above !== run.above || isCaretBlockLine(state, above) ? above : null,
+    below: below !== run.below || isCaretBlockLine(state, below) ? below : null
+  }
+}
+
+// The caret on the second of two empty lines under a block that is no
+// paragraph: the line below keeps no space of its own until a letter is typed,
+// or the click alone moved the rest of the note down
+function caretOnSecondEmptyLine(state, number) {
+  if (isSyntaxRevealed()) return false
+  const run = emptyLinesAround(state, number)
+  return !!run && run.last === run.first + 1 && number === run.last && caretEmptyLines(state, run).from === number
+}
+
+// Backspace or Delete on an empty line somebody added takes it away with the
+// empty line that kept it apart, and the caret goes to the text beside it. One
+// of the two stayed behind, with the caret on a line that is only a space.
+function deleteEmptyLine(forward) {
+  return view => {
+    const { state } = view
+    if (state.readOnly || isSyntaxRevealed() || !state.selection.main.empty || state.selection.ranges.length > 1) return false
+    const line = state.doc.lineAt(state.selection.main.head)
+    const run = line.text.trim() ? null : emptyLinesAround(state, line.number)
+    if (!run || run.first === run.last) return false
+    const caret = caretEmptyLines(state, run)
+    if (line.number !== (forward ? caret.to : caret.from)) return false
+    const target = forward ? run.below : run.above
+    if (!isCaretBlockLine(state, target)) return false
+    const from = run.above.to
+    const to = state.doc.line(run.last - run.first === 2 ? run.first + 1 : run.first).to
+    const edges = drawnTextEdges(state, target)
+    view.dispatch({
+      changes: { from, to },
+      selection: { anchor: forward ? edges.start - (to - from) : edges.end },
+      userEvent: forward ? 'delete.forward' : 'delete.backward',
+      scrollIntoView: true
+    })
+    return true
+  }
 }
 
 let lastPointer = null
@@ -5849,6 +5936,8 @@ function drawnTextEdges(state, line) {
 
 // Where a click on the space between two blocks puts the caret
 function caretBesideSeparator(state, above, below) {
+  if (!above) return drawnTextEdges(state, below).start
+  if (!below) return drawnTextEdges(state, above).end
   const view = [...noteReferenceViews].find(candidate => candidate.state === state)
   const aboveEnd = drawnTextEdges(state, above).end
   if (!view || !lastPointer) return aboveEnd
@@ -5868,12 +5957,17 @@ const separatorCaretFilter = EditorState.transactionFilter.of(transaction => {
   if (selection.ranges.length !== 1 || !selection.main.empty) return transaction
   const state = transaction.startState
   const line = state.doc.lineAt(selection.main.head)
-  if (line.text.trim() || !isSeparatorLine(state, line.number)) return transaction
-  const above = state.doc.line(line.number - 1)
-  const below = state.doc.line(line.number + 1)
+  const beside = linesBesideSeparator(state, line.number)
+  if (!beside) return transaction
+  const { above, below } = beside
   let target
   if (!lastInputWasKey) target = caretBesideSeparator(state, above, below)
-  else target = state.selection.main.head < line.from ? drawnTextEdges(state, below).start : drawnTextEdges(state, above).end
+  else {
+    const down = state.selection.main.head < line.from
+    // (next to a table, the only way in for the keys)
+    if (!(down ? below : above)) return transaction
+    target = down ? drawnTextEdges(state, below).start : drawnTextEdges(state, above).end
+  }
   return [transaction, { selection: { anchor: target }, sequential: true }]
 })
 
@@ -6054,8 +6148,10 @@ function stepOverSeparator(forward) {
     const move = from => verticalTargetOverHiddenStart(view, from, forward) || view.moveVertically(from, forward)
     const gap = move(range)
     const line = state.doc.lineAt(gap.head)
-    if (line.text.trim() || !isSeparatorLine(state, line.number)) return false
-    const target = state.doc.line(line.number + (forward ? 1 : -1))
+    const beside = linesBesideSeparator(state, line.number)
+    if (!beside) return false
+    const target = forward ? beside.below : beside.above
+    if (!target) return false
     const { start, end } = drawnTextEdges(state, target)
     // (a code block's fence is not drawn: codeFenceCaretFilter goes on to
     // the code from there)
@@ -6133,7 +6229,7 @@ const codeFenceCaretFilter = EditorState.transactionFilter.of(transaction => {
   if (target === null || target === head) return transaction
   // (out of the block, past the empty line that keeps it from the next one)
   const out = doc.lineAt(target)
-  if (isSeparatorLine(state, out.number)) {
+  if (linesBesideSeparator(state, out.number)) {
     const down = out.number > last.number
     const beyond = doc.line(out.number + (down ? 1 : -1))
     target = down ? lineTextStart(state, beyond) : beyond.to
@@ -7365,6 +7461,8 @@ const richTextKeymap = Prec.highest(keymap.of([
   { key: 'Tab', run: readSyntaxFirst, shift: readSyntaxFirst },
   { key: 'Tab', run: insertTabSpacesInText, shift: swallowShiftTabInText },
   { key: 'Home', run: view => homeToTextStart(view, false), shift: view => homeToTextStart(view, true) },
+  { key: 'Backspace', run: deleteEmptyLine(false) },
+  { key: 'Delete', run: deleteEmptyLine(true) },
   { key: 'Backspace', run: backspaceBeforeHiddenMarker },
   { key: 'Backspace', run: backspaceInListItem },
   { key: 'Enter', run: splitItemOverSelection },
