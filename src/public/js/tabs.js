@@ -347,7 +347,10 @@
 
         try {
             var url = new URL(link.getAttribute('href') || 'index.php', window.location.href);
-            if (tabs.length === 0 && _loadFromStorage()) url.searchParams.set('blank', '1');
+            // Not below 800px: a phone has no tabs, and "every tab closed"
+            // stored there dates from the last time the window was wide. Home
+            // would drop the note that is open.
+            if (_areTabsEnabled() && tabs.length === 0 && _loadFromStorage()) url.searchParams.set('blank', '1');
             else url.searchParams.delete('blank');
             link.setAttribute('href', url.pathname + url.search);
         } catch (e) {

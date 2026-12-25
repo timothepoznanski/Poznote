@@ -6159,7 +6159,7 @@
     "help": {
       "button": "Com funciona l'accés ràpid",
       "title": "Com funciona l'accés ràpid",
-      "intro": "L'accés ràpid converteix notes en una pàgina de mosaics d'enllaços, pensada per ser la pàgina d'inici del navegador.",
+      "intro": "L'accés ràpid converteix notes en una pàgina de mosaics d'enllaços.",
       "add_title": "Afegir un mosaic",
       "add": "Trieu «Afegeix a l'accés ràpid» al menú d’una nota o d’una carpeta, o poseu a una nota l’etiqueta «{{tag}}».",
       "kinds_title": "Un enllaç o diversos",

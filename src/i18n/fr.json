@@ -6419,7 +6419,7 @@
     "help": {
       "button": "Fonctionnement de l'accès rapide",
       "title": "Fonctionnement de l'accès rapide",
-      "intro": "L'accès rapide transforme des notes en une page de tuiles de liens, faite pour être la page d'accueil de votre navigateur.",
+      "intro": "L'accès rapide transforme des notes en une page de tuiles de liens.",
       "add_title": "Ajouter une tuile",
       "add": "Choisissez « Ajouter à l'accès rapide » dans le menu d’une note ou d’un dossier, ou donnez à une note le tag « {{tag}} ».",
       "kinds_title": "Un lien ou plusieurs",

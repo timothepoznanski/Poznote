@@ -63,7 +63,7 @@ function speedDialRenderHelp(string $board, string $startPath): void {
         ['start', 'Browser start page', 'Set this address as the start page of your browser. focus=1 also hides the icon rail.'],
     ];
     ?>
-    <p class="speed-dial-help-intro"><?php echo t_h('speed_dial.help.intro', [], 'The speed dial turns notes into a page of link tiles, made to be your browser\'s start page.'); ?></p>
+    <p class="speed-dial-help-intro"><?php echo t_h('speed_dial.help.intro', [], 'The speed dial turns notes into a page of link tiles.'); ?></p>
     <?php // The same speed dial in both views, one shown at a time (js/speed-dial.js) ?>
     <div class="speed-dial-help-examples">
         <img class="speed-dial-help-example" data-example="tiles" src="<?php echo poznoteAsset('images/speed-dial-example.webp'); ?>" width="604" height="270" alt="<?php echo t_h('speed_dial.help.example_alt', [], 'An example: a group of four links, then four tiles of one link each'); ?>">
