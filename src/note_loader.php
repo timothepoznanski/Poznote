@@ -59,6 +59,7 @@ function loadNoteData($con, &$note, $workspace_filter) {
     $res_right = null;
     $current_note_folder = null;
     $missing_note = null;
+    $landing_note_id = null;
     
     if($note != '') {
         // If the note is not empty, it means we have just clicked on a note (now using ID)
@@ -109,19 +110,23 @@ function loadNoteData($con, &$note, $workspace_filter) {
             $latest_note_data = getLatestNote($con, $workspace_filter);
             $res_right = $latest_note_data['res_right'];
             $default_note_folder = $latest_note_data['default_note_folder'];
+            $landing_note_id = $latest_note_data['landing_note_id'] ?? null;
         }
     } else {
         // No specific note requested, check if we have notes to show the latest one
         $latest_note_data = getLatestNote($con, $workspace_filter);
         $res_right = $latest_note_data['res_right'];
         $default_note_folder = $latest_note_data['default_note_folder'];
+        $landing_note_id = $latest_note_data['landing_note_id'] ?? null;
     }
     
     return [
         'default_note_folder' => $default_note_folder,
         'current_note_folder' => $current_note_folder,
         'res_right' => $res_right,
-        'missing_note' => $missing_note
+        'missing_note' => $missing_note,
+        // The note shown when the request named none (or one nobody can open)
+        'landing_note_id' => $landing_note_id
     ];
 }
 
@@ -358,7 +363,8 @@ function getLatestNote($con, $workspace_filter) {
         $stmt_right->execute([$last_opened_id]);
         return [
             'res_right' => $stmt_right,
-            'default_note_folder' => $folder ?: null
+            'default_note_folder' => $folder ?: null,
+            'landing_note_id' => $last_opened_id
         ];
     }
 
@@ -372,6 +378,7 @@ function getLatestNote($con, $workspace_filter) {
     
     $res_right = null;
     $default_note_folder = null;
+    $landing_note_id = null;
     
     if ($note_count > 0) {
         // Show the most recently updated note in the selected workspace
@@ -381,6 +388,7 @@ function getLatestNote($con, $workspace_filter) {
         
         if ($latest_note) {
             $default_note_folder = $latest_note["folder"] ?: null;
+            $landing_note_id = (int)$latest_note["id"];
             // Re-execute query so $res_right is a fresh PDOStatement for the display loop
             // (PDO cursors cannot be reset after fetch)
             $stmt_right = $con->prepare("SELECT * FROM entries WHERE $where_clause ORDER BY updated DESC LIMIT 1");
@@ -391,7 +399,8 @@ function getLatestNote($con, $workspace_filter) {
     
     return [
         'res_right' => $res_right,
-        'default_note_folder' => $default_note_folder
+        'default_note_folder' => $default_note_folder,
+        'landing_note_id' => $landing_note_id
     ];
 }
 

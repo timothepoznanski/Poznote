@@ -1069,8 +1069,8 @@ html[data-theme='dark'] .note-color-name {
     #noteColorModal .modal-buttons button.btn-cancel,
     #noteColorModal .modal-buttons button.btn-primary {
         flex: 1 1 auto;
-        padding-left: 10px;
-        padding-right: 10px;
+        padding-left: 6px;
+        padding-right: 6px;
         overflow: hidden;
         text-overflow: ellipsis;
     }

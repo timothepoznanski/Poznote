@@ -41,6 +41,22 @@
     white-space: nowrap;
 }
 
+/* Three labels do not fit side by side on a phone: one button per line, as
+   css/modals/responsive.css does on the pages that load it. The others (the
+   dashboard, the speed dial, the diary...) only have this rule. */
+@media (max-width: 800px) {
+    #iconSidebarOrderModal .modal-buttons {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #iconSidebarOrderModal .modal-buttons button {
+        flex: none;
+        min-height: 44px;
+        white-space: normal;
+    }
+}
+
 .icon-sidebar-order-list {
     list-style: none;
     margin: 0;

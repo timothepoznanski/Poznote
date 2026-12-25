@@ -196,7 +196,11 @@ function escapeHtml(text) {
                 inp.setAttribute('placeholder', window.t(pKey));
             }
             if (window.POZNOTE_I18N && window.POZNOTE_I18N.lang) {
-                document.documentElement.setAttribute('lang', window.POZNOTE_I18N.lang);
+                // Written only when it changes: Chrome restyles the whole page
+                // for any write of this attribute, even of the same value
+                if (document.documentElement.getAttribute('lang') !== window.POZNOTE_I18N.lang) {
+                    document.documentElement.setAttribute('lang', window.POZNOTE_I18N.lang);
+                }
             }
         } catch (e) {
             // ignore

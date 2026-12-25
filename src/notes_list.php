@@ -1028,6 +1028,40 @@ $renderOtherAccounts($otherAccountProfiles);
     }
 })();
 </script>
+<?php
+// The note the page lands on by itself (the address named none): its row is
+// marked before the first paint, whatever the "Follow the open note" setting
+// says, that one being about opening the folders and scrolling
+// (lib/tree-follow.php). On a phone js/index-events.js used to mark it, once
+// every script had run, and on a computer nothing did. With tabs (above 800px)
+// only when the active one is that note: otherwise js/tabs.js loads the
+// active tab, which marks its own row, or empties the pane when every tab
+// was closed, and nothing is marked then.
+if (!empty($landing_note_id) && empty($is_search_mode)):
+?>
+<script>
+(function () {
+    var id = '<?php echo (int)$landing_note_id; ?>';
+    if (window.innerWidth > 800) {
+        try {
+            // Read as _restoreTabs() of js/tabs.js does. Nothing stored is a
+            // first visit: the note stays and gets the first tab.
+            var stored = JSON.parse(localStorage.getItem(window.__poznoteTabsStorageKey(<?php echo json_encode($workspace_filter ?? '', JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>)) || 'null');
+            if (stored && Array.isArray(stored.tabs)) {
+                if (!stored.tabs.length) return;
+                var active = stored.tabs.filter(function (tab) { return tab && tab.id === stored.activeTabId; })[0]
+                    || (stored.activeTabId ? stored.tabs[0] : null);
+                if (active && (active.type === 'kanban' || String(active.noteId) !== id)) return;
+            }
+        } catch (_error) {
+            console.debug('notes_list: stored tabs not read:', _error);
+        }
+    }
+    var rows = document.querySelectorAll('#left_col .links_arbo_left[data-note-id="' + id + '"]');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.add('selected-note');
+})();
+</script>
+<?php endif; ?>
 
 <?php
 // Single shared dropdown for the per-folder three-dot toggles (position:fixed,

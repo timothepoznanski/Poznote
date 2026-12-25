@@ -852,6 +852,10 @@
         var p = panel();
         if (!p) return;
         p.classList.toggle('ai-chat-open', open);
+        // For the rules outside the panel. A class rather than
+        // body:has(#ai-chat-panel.ai-chat-open): with that selector Chrome
+        // restyled every row of the notes list at each small change of the page.
+        document.body.classList.toggle('ai-chat-panel-open', open);
         document.documentElement.classList.remove('ai-chat-open');
         if (!open) setPromptsMenuOpen(false);
         if (isDesktop()) {

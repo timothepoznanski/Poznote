@@ -206,6 +206,10 @@ function refreshNotesListAfterFolderAction(folderIdToOpen, options) {
 
                 reinitializeLeftColumn(options);
 
+                if (typeof window.poznoteMarkDisplayedNoteInTree === 'function') {
+                    window.poznoteMarkDisplayedNoteInTree();
+                }
+
                 // Once the folders are open again, or there is nothing to scroll back to
                 const newList = currentLeftCol.querySelector('.notes-list-scrollable-content');
                 if (newList) {

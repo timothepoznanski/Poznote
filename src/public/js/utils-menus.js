@@ -770,6 +770,9 @@ function syncActionsMenuSeparators(menu) {
             return;
         }
 
+        // The cross of the View options menu is not an item
+        if (child.classList.contains('folder-actions-menu-close')) return;
+
         if (window.getComputedStyle(child).display === 'none') return;
 
         // A visible item closes every separator still waiting behind it, but
