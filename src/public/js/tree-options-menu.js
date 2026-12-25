@@ -13,6 +13,7 @@
 //   toggle-offline-dots js/offline-marks.js
 //   toggle-lock-all-notes js/lock-all-notes.js
 //   open-tree-follow-settings js/tree-follow-note.js
+// The cross (close-tree-options-menu) only closes, like any item does here.
 // The indentation and row spacing sliders have no data-action, so using them
 // keeps the menu open; js/tree-indent-slider.js handles them.
 //

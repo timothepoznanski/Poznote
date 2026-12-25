@@ -1171,7 +1171,13 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     $treeOptionsButton = '<button type="button" class="folder-actions-toggle" id="sidebarTreeOptionsBtn" data-action="toggle-tree-options-menu" aria-haspopup="menu" aria-expanded="false" title="' . $treeOptionsTitle . '" aria-label="' . $treeOptionsTitle . '">'
         . '<i class="lucide lucide-more-vertical"></i>'
         . '</button>';
+    // A cross at the top right: an order or a view leaves the menu open.
+    // js/tree-options-menu.js closes it, as on any other data-action.
+    $treeOptionsClose = t_h('common.close', [], 'Close');
     $treeOptionsMenu = '<div class="folder-actions-menu" id="tree-options-menu" role="menu" aria-label="' . $treeOptionsTitle . '">'
+        . '<button type="button" class="folder-actions-menu-close" data-action="close-tree-options-menu" title="' . $treeOptionsClose . '" aria-label="' . $treeOptionsClose . '">'
+        . '<i class="lucide lucide-x"></i>'
+        . '</button>'
         . implode('<div class="folder-actions-menu-separator"></div>', $treeOptionsGroups)
         . '</div>';
     ?>

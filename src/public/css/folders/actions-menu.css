@@ -315,6 +315,37 @@ body.folder-actions-always-visible .folder-toggle .folder-actions i {
     cursor: pointer;
 }
 
+/* Cross of the tree's View options menu (index.php). Floated, so that the
+   first row shown, whichever it is, stops before it instead of running under
+   it; no taller than a row, so the second one keeps the full width. Sticky
+   for a menu taller than the window, which scrolls. */
+.folder-actions-menu-close {
+    float: right;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 24px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--pz-radius);
+    background-color: inherit;
+    color: var(--pz-text-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.folder-actions-menu-close:hover,
+.folder-actions-menu-close:focus-visible {
+    background-color: var(--pz-surface-hover);
+    color: var(--pz-text);
+    outline: none;
+}
+
 /* Destructive items */
 .folder-actions-menu-item.danger,
 .note-actions-menu-item.danger {
