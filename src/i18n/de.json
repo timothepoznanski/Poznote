@@ -6314,7 +6314,7 @@
     "help": {
       "button": "So funktioniert die Schnellwahl",
       "title": "So funktioniert die Schnellwahl",
-      "intro": "Die Schnellwahl macht aus Notizen eine Seite mit Link-Kacheln, gedacht als Startseite deines Browsers.",
+      "intro": "Die Schnellwahl macht aus Notizen eine Seite mit Link-Kacheln.",
       "add_title": "Kachel hinzufügen",
       "add": "Wählen Sie „Zur Schnellwahl hinzufügen“ im Menü einer Notiz oder eines Ordners, oder geben Sie einer Notiz das Tag „{{tag}}“.",
       "kinds_title": "Ein Link oder mehrere",

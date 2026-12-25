@@ -6159,7 +6159,7 @@
     "help": {
       "button": "Zo werkt de snelkiezer",
       "title": "Zo werkt de snelkiezer",
-      "intro": "De snelkiezer maakt van notities een pagina met linktegels, bedoeld als startpagina van je browser.",
+      "intro": "De snelkiezer maakt van notities een pagina met linktegels.",
       "add_title": "Een tegel toevoegen",
       "add": "Kies \"Toevoegen aan snelkiezer\" in het menu van een notitie of map, of geef een notitie de tag \"{{tag}}\".",
       "kinds_title": "Eén link of meer",

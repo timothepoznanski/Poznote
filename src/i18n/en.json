@@ -6159,7 +6159,7 @@
     "help": {
       "button": "How the speed dial works",
       "title": "How the speed dial works",
-      "intro": "The speed dial turns notes into a page of link tiles, made to be your browser's start page.",
+      "intro": "The speed dial turns notes into a page of link tiles.",
       "add_title": "Add a tile",
       "add": "Choose \"Add to speed dial\" in the menu of a note or a folder, or give a note the tag \"{{tag}}\".",
       "kinds_title": "One link or several",
