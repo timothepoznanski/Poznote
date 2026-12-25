@@ -391,7 +391,7 @@ body.mobile-keyboard-open #right_col .note-header {
 /* The Customize panel and the AI chat slide over the note (z-index 1200): the
    keyboard their inputs open must not lift the note toolbar above them. */
 body.ui-custom-panel-open #right_col .note-header,
-body:has(#ai-chat-panel.ai-chat-open) #right_col .note-header {
+body.ai-chat-panel-open #right_col .note-header {
     z-index: 1200;
 }
 

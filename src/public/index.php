@@ -266,6 +266,8 @@ $res_right = $note_load_result['res_right'] ?? null;
 // which alone looks like a plain reload, so it says so instead (js/ui.js
 // toast, fired by js/note-loader.js).
 $missing_note = $note_load_result['missing_note'] ?? null;
+// The note the page lands on by itself: notes_list.php marks its row
+$landing_note_id = $note_load_result['landing_note_id'] ?? null;
 
 // Two counts over the same rows the notifications modal lists (everything
 // triggered and not dismissed, see RemindersController::index): the total says

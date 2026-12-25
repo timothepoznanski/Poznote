@@ -25,7 +25,7 @@
    and the speed dial too. */
 @media (min-width: 801px) {
     html.ai-chat-open,
-    body:has(#ai-chat-panel.ai-chat-open) {
+    body.ai-chat-panel-open {
         --pz-docked-ai-chat: var(--ai-chat-width, 380px);
     }
 
@@ -102,8 +102,11 @@
 
 /* The toggles of the "..." menu (AI assistant, focus mode, Element
    visibility) are lit while what they open is on, like the view the note is
-   in (html.ai-chat-open is the pre-paint restore of the AI chat state, see
-   js/ai-chat.js). Focus mode (discussion 1482, js/icon-sidebar-toggle.js):
+   in (html.ai-chat-open is the pre-paint restore of the AI chat state,
+   body.ai-chat-panel-open the open panel, see js/ai-chat.js; never
+   body:has(...) here, it made Chrome restyle the whole notes list at every
+   small change of the page).
+   Focus mode (discussion 1482, js/icon-sidebar-toggle.js):
    the icon says what the click does, the "go in" arrows while it is off, the
    "come out" ones while it is on. Desktop only, like the chrome it hides. */
 html.focus-mode .pz-edge-focus-icon-on,
@@ -115,8 +118,8 @@ body.ui-custom-panel-open #edgeCustomizeBtn,
 body.ui-custom-panel-open #edgeCustomizeBtn [class*="lucide-"],
 html.ai-chat-open #edgeAiChatBtn,
 html.ai-chat-open #edgeAiChatBtn [class*="lucide-"],
-body:has(#ai-chat-panel.ai-chat-open) #edgeAiChatBtn,
-body:has(#ai-chat-panel.ai-chat-open) #edgeAiChatBtn [class*="lucide-"],
+body.ai-chat-panel-open #edgeAiChatBtn,
+body.ai-chat-panel-open #edgeAiChatBtn [class*="lucide-"],
 html.focus-mode .pz-edge-focus-btn,
 html.focus-mode .pz-edge-focus-btn [class*="lucide-"] {
     color: var(--pz-accent-text);

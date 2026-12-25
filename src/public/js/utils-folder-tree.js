@@ -785,7 +785,27 @@ function treeRevealTargetShown(type, id) {
     return !!(entry && entry.isConnected && (!card || card.style.display !== 'none'));
 }
 
-function revealTreeTarget(type, id, quiet) {
+// The row of a note in the tree itself, else in Favorites or Recent notes
+function findTreeNoteRow(id) {
+    var rows = document.querySelectorAll('#left_col .links_arbo_left[data-note-id="' + CSS.escape(id) + '"]');
+    for (var i = 0; i < rows.length; i++) {
+        if (!isFavoritesTreeElement(rows[i])) return rows[i];
+    }
+    return rows[0] || null;
+}
+
+// The tree was drawn again from the page's address, which does not always
+// name the open note (the one the app landed on by itself): its row gets the
+// look of the open note back. Nothing when the server marked a row, when a
+// Kanban board is shown, or when no note is open (every tab closed).
+function markDisplayedNoteInTree() {
+    if (window._isKanbanViewActive || document.querySelector('#left_col .links_arbo_left.selected-note')) return;
+    var id = typeof getDisplayedNoteId === 'function' ? getDisplayedNoteId() : null;
+    var row = id ? findTreeNoteRow(String(id)) : null;
+    if (row && typeof updateSelectedNote === 'function') updateSelectedNote(row);
+}
+
+function revealTreeTarget(type, id, quiet, markOnly) {
     if (type === 'folder') {
         var header = findTreeFolderHeader(id);
         // Not in the tree as drawn (a search, a folder filter)
@@ -796,16 +816,11 @@ function revealTreeTarget(type, id, quiet) {
         return;
     }
 
-    var rows = document.querySelectorAll('#left_col .links_arbo_left[data-note-id="' + CSS.escape(id) + '"]');
-    var row = null;
-    for (var i = 0; i < rows.length; i++) {
-        if (!isFavoritesTreeElement(rows[i])) { row = rows[i]; break; }
-    }
-    if (!row) row = rows[0] || null;
+    var row = findTreeNoteRow(id);
     if (!row) return;
-    openTreePathTo(row, quiet);
+    if (!markOnly) openTreePathTo(row, quiet);
     if (typeof updateSelectedNote === 'function') updateSelectedNote(row);
-    scrollTreeRowIntoView(row, quiet);
+    if (!markOnly) scrollTreeRowIntoView(row, quiet);
 }
 
 function cancelTreeReveal() {
@@ -818,10 +833,11 @@ function cancelTreeReveal() {
  * Show a link's target in the tree once it is on screen.
  * @param {'note'|'folder'} type
  * @param {string|number} id - Note or folder id
- * @param {{quiet?: boolean}} [options] - quiet: the target is shown, not
+ * @param {{quiet?: boolean, markOnly?: boolean}} [options] - quiet: the target is shown, not
  *   asked for (the note a phone lands on, behind the list). Its folders are
  *   only painted open, the tree jumps instead of gliding, and the request
- *   does not outlive the page.
+ *   does not outlive the page. markOnly: the row takes the look of the open
+ *   note, no folder is opened and the tree does not scroll.
  */
 function requestTreeReveal(type, id, options) {
     id = String(id);
@@ -845,7 +861,7 @@ function requestTreeReveal(type, id, options) {
         if (treeRevealTargetShown(type, id)) {
             cancelTreeReveal();
             // After the loader's own last touches to the tree
-            setTimeout(function () { revealTreeTarget(type, id, quiet); }, 80);
+            setTimeout(function () { revealTreeTarget(type, id, quiet, !!(options && options.markOnly)); }, 80);
             return;
         }
         if (Date.now() - since > TREE_REVEAL_WAIT_MS) cancelTreeReveal();
@@ -901,6 +917,10 @@ function requestTreeRevealFor(source, type, id, options) {
             console.debug('utils-folder-tree: follow skip not kept:', e);
         }
     }
+    // The setting is about opening folders and scrolling. Which note is open
+    // is shown whatever it says, and nothing else marks the row of the note a
+    // phone lands on.
+    if (source === 'mobile_landing') requestTreeReveal(type, id, { quiet: true, markOnly: true });
     return false;
 }
 
@@ -923,6 +943,7 @@ function consumeTreeFollowSkip(noteId) {
 window.poznoteRequestTreeReveal = requestTreeReveal;
 window.poznoteRequestTreeRevealFor = requestTreeRevealFor;
 window.poznoteTreeFollowsCase = treeFollowsCase;
+window.poznoteMarkDisplayedNoteInTree = markDisplayedNoteInTree;
 window.poznoteConsumeTreeFollowSkip = consumeTreeFollowSkip;
 window.poznoteCancelTreeReveal = cancelTreeReveal;
 window.markOpenKanbanFolder = markOpenKanbanFolder;
