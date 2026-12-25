@@ -835,7 +835,9 @@
     align-items: center !important;
     justify-content: center !important;
     box-sizing: border-box !important;
-    white-space: nowrap !important;
+    /* The confirm button is capped at 200px: a longer label ("Send notes to
+       trash" in most languages) takes a second line instead of being cut */
+    white-space: normal !important;
 }
 
 #confirmModal .modal-buttons .btn-danger,
@@ -861,6 +863,11 @@
     #confirmModal .modal-buttons .btn-cancel {
         min-width: 0 !important;
         flex: 1 1 auto !important;
+    }
+
+    /* The long label wraps, Cancel keeps its word whole */
+    #confirmModal .modal-buttons .btn-cancel {
+        flex-shrink: 0 !important;
     }
 }
 

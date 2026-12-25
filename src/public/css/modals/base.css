@@ -617,6 +617,10 @@ html[data-theme='dark'] .modal .modal-info-note {
     #noteColorPaletteModal .modal-buttons {
         flex-wrap: wrap;
     }
+
+    #noteColorPaletteModal .modal-buttons button {
+        white-space: normal;
+    }
 }
 
 /* "Back to dashboard" footer button: pushed left, quiet outlined style.
