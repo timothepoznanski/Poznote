@@ -503,10 +503,14 @@
 
         paintManualLockButton(noteId, locked);
         if (locked) {
-            stopHeartbeat();
-            stopStatusChecks();
-            releaseCurrentLock();
-            applyManualLockState(noteId);
+            if (String(activeNoteId) === noteId) {
+                // The edit lock goes back, but the note stays the active one:
+                // unlocking it below then watches and takes the edit lock again
+                releaseLock(noteId);
+                openNoteLock(noteId);
+            } else {
+                applyManualLockState(noteId);
+            }
         } else {
             clearNoteLockedState(noteId);
             if (String(activeNoteId) === noteId) {
@@ -975,7 +979,9 @@
 
     function checkLockStatus(noteId) {
         noteId = normalizeNoteId(noteId);
-        if (!noteId || String(activeNoteId) !== noteId || isReadOnlyShare()) {
+        // A note its owner locked has no edit lock to look at: "nobody is
+        // editing it" would make it editable again (issue #1906)
+        if (!noteId || String(activeNoteId) !== noteId || isReadOnlyShare() || isNoteManuallyLocked(noteId)) {
             return;
         }
 
@@ -989,6 +995,10 @@
             credentials: 'same-origin'
         }).then(parseResponse).then(function (result) {
             if (String(activeNoteId) !== noteId || !result.ok || !result.data || !result.data.success) {
+                return;
+            }
+            // Locked by its owner while this request was on its way
+            if (isNoteManuallyLocked(noteId)) {
                 return;
             }
 
@@ -1100,7 +1110,8 @@
         postJson('/api/v1/notes/' + encodeURIComponent(noteId) + '/lock/heartbeat', {
             editor_session_id: getEditorSessionId()
         }).then(parseResponse).then(function (result) {
-            if (String(activeNoteId) !== noteId) {
+            // Left, or locked by its owner, while this request was on its way
+            if (String(activeNoteId) !== noteId || isNoteManuallyLocked(noteId)) {
                 return;
             }
 
