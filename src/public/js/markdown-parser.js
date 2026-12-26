@@ -931,6 +931,24 @@ function _mdUnescapeMermaidSource(codeContent) {
 }
 
 /*
+ * The code of a fence indented under a list item is indented with it: as in
+ * CommonMark, each line loses the indentation of the opening fence, or what it
+ * has of it, and keeps the rest. Same as markdownStripFenceIndent() in
+ * markdown_parser.php.
+ */
+function _mdStripFenceIndent(line, fenceIndent) {
+    var width = fenceIndent.replace(/\t/g, '    ').length;
+    var column = 0;
+    var length = 0;
+    while (column < width && (line[length] === ' ' || line[length] === '\t')) {
+        column += line[length] === '\t' ? 4 - column % 4 : 1;
+        length++;
+    }
+    // A tab that ends past the fence leaves its last columns to the code
+    return ' '.repeat(Math.max(0, column - width)) + line.slice(length);
+}
+
+/*
  * Renders one fenced code block (mermaid excluded, the caller handles that).
  * `withLanguageAttr` says whether a syntax-highlighted <pre> also carries
  * data-language: the closed-fence path emits it, the unclosed-fence fallback
@@ -1093,6 +1111,17 @@ function _mdOrderedListOpenTag(start, type, delim) {
     }
     if (start === null || start === undefined) return '<ol>';
     return '<ol start="' + start + '" style="counter-reset: item ' + (start - 1) + ';">';
+}
+
+/*
+ * Whether a code block of a list item starts on this line: a ``` whose closing
+ * one is set in under the list too. It is no text of the item, with or without
+ * a blank line above it.
+ */
+function _mdIsListFencedCode(lines, index, baseIndent) {
+    if (!/^\s*```/.test(lines[index])) return false;
+    var closing = lines.slice(index + 1).find(function (line) { return /^\s*```/.test(line); });
+    return closing !== undefined && /^\s*```$/.test(closing) && closing.match(/^\s*/)[0].length > baseIndent;
 }
 
 /*
@@ -1344,7 +1373,7 @@ function _mdParseNestedList(startIndex, isTaskList, ctx) {
             // text of the previous item instead of ending the list
             if (baseIndent !== null && listItems.length > 0 && currentLine.trim() !== '') {
                 let contIndent = currentLine.match(/^\s*/)[0].length;
-                if (contIndent > baseIndent) {
+                if (contIndent > baseIndent && !_mdIsListFencedCode(ctx.lines, currentIndex, baseIndent)) {
                     let lastIdx = listItems.length - 1;
                     listItems[lastIdx] = _mdAppendListContinuation(listItems[lastIdx], (afterBlank ? '<br>' : '') + ctx.renderInline(currentLine.trim()));
                     afterBlank = false;
@@ -2310,6 +2339,8 @@ function parseMarkdown(text) {
     let inCodeBlock = false;
     let codeBlockLang = '';
     let codeBlockContent = [];
+    let codeBlockIndent = '';
+    let codeBlockEnd = -1;
     let codeBlockStartLine = -1;
 
     // Line of the markdown source each of `lines` comes from, for data-line.
@@ -2386,10 +2417,12 @@ function parseMarkdown(text) {
             if (!inCodeBlock) {
                 inCodeBlock = true;
                 codeBlockLang = line.replace(/^\s*```/, '').trim();
+                codeBlockIndent = line.match(/^\s*/)[0];
                 codeBlockContent = [];
                 codeBlockStartLine = sourceLineOf(i);
             } else {
                 inCodeBlock = false;
+                codeBlockEnd = i;
                 let codeContent = codeBlockContent.join('\n');
                 if (_mdIsMermaidCodeBlockLanguage(codeBlockLang)) {
                     result.push(_mdRenderMermaidBlock(_mdUnescapeMermaidSource(codeContent), codeBlockStartLine));
@@ -2404,7 +2437,7 @@ function parseMarkdown(text) {
         }
 
         if (inCodeBlock) {
-            codeBlockContent.push(line);
+            codeBlockContent.push(_mdStripFenceIndent(line, codeBlockIndent));
             continue;
         }
 
@@ -2412,8 +2445,10 @@ function parseMarkdown(text) {
         // As in CommonMark and the editor, such a line right under a line of
         // a paragraph cannot start one (#1876): it goes through the rules
         // below like any other line, so it is a list item or more text of the
-        // paragraph. Same in markdown_parser.php.
-        if (currentParagraph.length === 0 && line.match(/^(    |\t)/)) {
+        // paragraph. Right under the code block of a list item the indentation
+        // is counted from the fence. Same in markdown_parser.php.
+        let ownIndent = i === codeBlockEnd + 1 ? _mdStripFenceIndent(line, codeBlockIndent) : line;
+        if (currentParagraph.length === 0 && line.match(/^(    |\t)/) && ownIndent.match(/^(    |\t)/)) {
             flushParagraph();
             let indentedBlockStartLine = sourceLineOf(i);
             let indentedLines = [];
