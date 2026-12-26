@@ -285,6 +285,29 @@ function restoreMarkdownBackslashEscapes($html, $protectedEscapes) {
  *                  accept for the start attribute
  */
 /**
+ * The code of a fence indented under a list item is indented with it: as in
+ * CommonMark, each line loses the indentation of the opening fence, or what it
+ * has of it, and keeps the rest. Same as _mdStripFenceIndent() in
+ * js/markdown-parser.js.
+ */
+function markdownStripFenceIndent(string $code, string $fenceIndent): string {
+    $width = strlen(str_replace("\t", '    ', $fenceIndent));
+    if ($width === 0) {
+        return $code;
+    }
+    return implode("\n", array_map(function ($line) use ($width) {
+        $column = 0;
+        $length = 0;
+        while ($column < $width && in_array($line[$length] ?? '', [' ', "\t"], true)) {
+            $column += $line[$length] === "\t" ? 4 - $column % 4 : 1;
+            $length++;
+        }
+        // A tab that ends past the fence leaves its last columns to the code
+        return str_repeat(' ', max(0, $column - $width)) . substr($line, $length);
+    }, explode("\n", $code)));
+}
+
+/**
  * A continuation line of a list item (indented under it, no marker of its
  * own) is more text of the item on a line of its own, as a line break inside
  * a paragraph is: the editor shows it there, under the item's text (#1877; it
@@ -1349,11 +1372,14 @@ function parseMarkdown($text, array $options = []) {
     
     // STEP 1: Extract and protect code blocks from HTML escaping
     $protectedCodeBlocks = [];
+    $codeBlockIndents = [];
     $codeBlockIndex = 0;
     
-    $text = preg_replace_callback('/(^|\n)([ \t]*```([^\n]*)\n(?:(.*?)\n)?[ \t]*```)(?=\n|$)/s', function($matches) use (&$protectedCodeBlocks, &$codeBlockIndex) {
+    $text = preg_replace_callback('/(^|\n)([ \t]*```([^\n]*)\n(?:(.*?)\n)?[ \t]*```)(?=\n|$)/s', function($matches) use (&$protectedCodeBlocks, &$codeBlockIndents, &$codeBlockIndex) {
         $lang = trim($matches[3]);
-        $code = isset($matches[4]) ? $matches[4] : '';
+        $fenceIndent = substr($matches[2], 0, strspn($matches[2], " \t"));
+        $code = markdownStripFenceIndent($matches[4] ?? '', $fenceIndent);
+        $codeBlockIndents[$codeBlockIndex] = $fenceIndent;
         $placeholder = "\x00CODEBLOCK" . $codeBlockIndex . "\x00";
         
         if (strtolower($lang) === 'mermaid') {
@@ -2094,8 +2120,11 @@ function parseMarkdown($text, array $options = []) {
         // As in CommonMark and the editor, such a line right under a line of
         // a paragraph cannot start one (#1876): it goes through the rules
         // below like any other line, so it is a list item or more text of the
-        // paragraph. Same in js/markdown-parser.js.
-        if (count($currentParagraph) === 0 && preg_match('/^(    |\t)/', $line)) {
+        // paragraph. Right under the code block of a list item the indentation
+        // is counted from the fence. Same in js/markdown-parser.js.
+        $ownIndent = $i > 0 && preg_match('/^\x00CODEBLOCK(\d+)\x00$/', $lines[$i - 1], $matches)
+            ? markdownStripFenceIndent($line, $codeBlockIndents[(int)$matches[1]] ?? '') : $line;
+        if (count($currentParagraph) === 0 && preg_match('/^(    |\t)/', $line) && preg_match('/^(    |\t)/', $ownIndent)) {
             $flushParagraph();
             $indentedStartLine = $i;
             $indentedLines = [];
