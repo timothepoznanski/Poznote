@@ -91,7 +91,8 @@ final class ApiClient
     }
 
     /**
-     * @param array{query?:array,json?:array,form?:array,upload?:array{name:string,type:string,content:string},raw?:string} $options
+     * @param array{query?:array,json?:array,form?:array,upload?:array{name:string,type:string,content:string},raw?:string,headers?:string[],target?:string} $options
+     *        target: the request target sent as is, for what curl would normalise (a "#")
      */
     public function request(string $method, string $path, array $options = []): Response
     {
@@ -104,6 +105,8 @@ final class ApiClient
         if ($this->userId !== null) {
             $headers[] = 'X-User-ID: ' . $this->userId;
         }
+
+        $headers = array_merge($headers, $options['headers'] ?? []);
 
         $body = null;
         if (isset($options['json'])) {
@@ -134,6 +137,9 @@ final class ApiClient
         ]);
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        }
+        if (isset($options['target'])) {
+            curl_setopt($ch, CURLOPT_REQUEST_TARGET, $options['target']);
         }
 
         $raw = curl_exec($ch);

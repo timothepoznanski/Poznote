@@ -1366,6 +1366,8 @@ class UsersController {
      * Accessible to administrators only (no X-User-ID required)
      */
     public function lookup($username) {
+        if ($err = $this->requireAdmin()) return $err;
+
         require_once dirname(__DIR__, 3) . '/users/db_master.php';
         
         if (empty($username)) {

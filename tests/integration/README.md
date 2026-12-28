@@ -48,6 +48,8 @@ Beyond the replay it checks:
   note token, an invented token opens nothing;
 - **workspace scoping** - naming the owner's workspace in a query string does
   not widen what the stranger sees;
+- **path spelling** - a path the access checks do not recognise
+  (`/api/v1notes/12`, `/api/v1/trash#x`, an encoded `%2f..`) is not one the router still serves;
 - **path traversal** - the two routes that take a caller-supplied filename
   cannot be walked out of the account's own directory;
 - **the detectors themselves** - shown a fabricated leak and a fabricated

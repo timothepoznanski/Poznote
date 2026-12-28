@@ -210,16 +210,18 @@ class Router {
         // Remove query string from URI
         $uri = parse_url($uri, PHP_URL_PATH);
         
-        // Remove base path from URI
-        if (strpos($uri, $this->basePath) === 0) {
-            $uri = substr($uri, strlen($this->basePath));
+        // Remove base path from URI. Only /api/v1 itself and /api/v1/... are
+        // routes: the access checks (auth.php, lib/workspace-scope.php, the top
+        // of this file) look for "/api/v1/", so a path they would not recognise,
+        // like /api/v1notes/12, must not reach a handler either.
+        $uri = (string)$uri;
+        if ($uri !== $this->basePath && strpos($uri, $this->basePath . '/') !== 0) {
+            $this->sendError(404, 'Endpoint not found');
+            return;
         }
-        
-        // Ensure URI starts with /
-        if (empty($uri)) {
+        $uri = substr($uri, strlen($this->basePath));
+        if ($uri === '') {
             $uri = '/';
-        } elseif ($uri[0] !== '/') {
-            $uri = '/' . $uri;
         }
         
         // Remove trailing slash (except for root)
@@ -1247,29 +1249,45 @@ $router->get('/admin/stats', function($params) use ($usersController) {
     echo json_encode($usersController->stats());
 });
 
+/**
+ * A route handler that answers administrators only. The gate at the top of
+ * this file already asks for one on /admin/*, by reading the path; the handler
+ * asks again, so that a path the gate misreads opens nothing (GHSA-gx5w-978j-c462).
+ */
+function adminOnly(callable $handler): callable {
+    return function($params) use ($handler) {
+        if (!isCurrentUserAdmin()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Admin access required']);
+            return;
+        }
+        $handler($params);
+    };
+}
+
 // Admin: statistics token for GET /public/statistics (shown once on creation)
-$router->get('/admin/statistics/token', function($params) {
+$router->get('/admin/statistics/token', adminOnly(function($params) {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     echo json_encode(['success' => true] + InstanceStatistics::tokenStatus());
-});
+}));
 
-$router->post('/admin/statistics/token', function($params) {
+$router->post('/admin/statistics/token', adminOnly(function($params) {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     $token = InstanceStatistics::generateToken();
     logActivity(ACTIVITY_STATISTICS_TOKEN_CREATED, ['hint' => statisticsTokenHint($token)]);
     http_response_code(201);
     echo json_encode(['success' => true, 'token' => $token] + InstanceStatistics::tokenStatus());
-});
+}));
 
-$router->delete('/admin/statistics/token', function($params) {
+$router->delete('/admin/statistics/token', adminOnly(function($params) {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     InstanceStatistics::revokeToken();
     logActivity(ACTIVITY_STATISTICS_TOKEN_REVOKED, []);
     echo json_encode(['success' => true] + InstanceStatistics::tokenStatus());
-});
+}));
 
 // Admin: serve GET /public/statistics to anyone, without a token (off by default)
-$router->put('/admin/statistics/public', function($params) {
+$router->put('/admin/statistics/public', adminOnly(function($params) {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     $input = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($input) || !is_bool($input['enabled'] ?? null)) {
@@ -1282,13 +1300,13 @@ $router->put('/admin/statistics/public', function($params) {
         logActivity($input['enabled'] ? ACTIVITY_STATISTICS_PUBLIC_ENABLED : ACTIVITY_STATISTICS_PUBLIC_DISABLED, []);
     }
     echo json_encode(['success' => true] + InstanceStatistics::tokenStatus());
-});
+}));
 
 // Admin: the same summary the dashboard gets, for a signed-in admin
-$router->get('/admin/statistics', function($params) {
+$router->get('/admin/statistics', adminOnly(function($params) {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     echo json_encode(['success' => true] + InstanceStatistics::cached());
-});
+}));
 
 // Admin: List all user profiles
 $router->get('/admin/users', function($params) use ($usersController) {

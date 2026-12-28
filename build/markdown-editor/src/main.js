@@ -25,8 +25,8 @@ import { ruby } from '@codemirror/legacy-modes/mode/ruby'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { hclMode, tomlMode } from './config-languages.js'
 import { listMoveKeymap } from './list-move.js'
-import { listNumbersFilter } from './list-numbers.js'
-import { continueLetteredList, indentLetteredItems, letteredListSyntax, listItemOfLine, quotePrefix } from './lettered-list.js'
+import { dispatchWithListNumbers, listNumbersFilter } from './list-numbers.js'
+import { continueLetteredList, indentLetteredItems, letteredListSyntax, liftEmptyItem, listItemOfLine, quotePrefix } from './lettered-list.js'
 import { previewListSyntax } from './list-grammar.js'
 import { isMarkdownTableSourceLine, sidewaysScroll } from './sideways-scroll.js'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
@@ -1222,6 +1222,19 @@ function continueMarkupKeepingTaskBoxes({ state, dispatch }) {
 }
 // --- #1866 Enter keeps a task box a task (end) ---
 
+// Enter on a nested bullet or number with nothing after it: one level up, as
+// in the live views (PR #1914). The editor's own Enter does it too, but for
+// the second item of a list, which it moves down one line first.
+function liftEmptyItemOnEnter(view) {
+  const { state } = view
+  const main = state.selection.main
+  if (state.readOnly || !main.empty) return false
+  const line = state.doc.lineAt(main.head)
+  const item = listItemOfLine(state, line)
+  if (!item || main.head < item.markTo) return false
+  return /^\s*(?:\[[ xX]\]\s*)?$/.test(state.sliceDoc(item.markTo, line.to)) && liftEmptyItem(view, line)
+}
+
 // --- #1422 Enter: break the line at column 0 (start) ---
 // CodeMirror's default Enter (insertNewlineAndIndent) asks the language how far
 // to indent the new line; lang-markdown answers null for a markdown Document,
@@ -1294,27 +1307,12 @@ function runMarkdownTableEnter(host) {
   }
 }
 
-function runMarkdownOrderedListTab(host, shiftKey = false) {
-  return function run(view) {
-    if (host && typeof window.handleMarkdownOrderedListTab === 'function') {
-      const noteEntry = host.closest ? host.closest('.noteentry') : null
-      const noteId = noteEntry && noteEntry.id ? noteEntry.id.replace(/^entry/, '') : null
-
-      if (noteEntry && noteId && window.handleMarkdownOrderedListTab({
-        key: 'Tab',
-        shiftKey: !!shiftKey,
-        ctrlKey: false,
-        metaKey: false,
-        altKey: false,
-        preventDefault() {},
-        stopPropagation() {}
-      }, host, noteEntry, noteId)) {
-        return true
-      }
-    }
-
-    return shiftKey ? indentLess(view) : indentMore(view)
-  }
+// Tab / Shift+Tab: a list item goes one level down or up with what is nested
+// in it, any other line is indented
+function indentLines(view, less) {
+  const live = drawsLive(view)
+  const target = live ? view : { state: view.state, dispatch: spec => dispatchWithListNumbers(view, spec) }
+  return indentLetteredItems(target, less, live) || (less ? indentLess(view) : indentMore(view))
 }
 
 function createReadOnlyExtensions(readOnly) {
@@ -1634,20 +1632,27 @@ function toggleFormatInText(text, from, to, prefix, suffix) {
 }
 
 // Steps on the lists of a text without an editor, the numbers following as in
-// Rich text (tests/js/list-move.test.js). A step is a key of listMoveKeymap,
-// or { from, insert } for typed text. Returns the text after each step.
-function editListsInText(text, from, to, steps) {
+// Rich text, or as in the source view (`source`), where they only do on Tab
+// (tests/js/list-move.test.js, tests/js/list-levels.test.js). A step is a key
+// of listMoveKeymap, Tab, Shift-Tab, Enter in the source view, or
+// { from, insert } for typed text. Returns the text after each step.
+function editListsInText(text, from, to, steps, source) {
   let state = EditorState.create({
     doc: text,
     selection: EditorSelection.range(from, to),
-    extensions: [noteMarkdown(), listNumbersFilter]
+    extensions: source ? noteMarkdown() : [noteMarkdown(), listNumbersFilter]
   })
   const view = {
     get state() { return state },
     dispatch(...specs) { state = state.update(...specs).state }
   }
+  const indentItems = less => source
+    ? indentLetteredItems({ state, dispatch: spec => dispatchWithListNumbers(view, spec) }, less)
+    : indentLetteredItems(view, less, true)
   return steps.map(step => {
-    if (typeof step === 'string') listMoveKeymap.find(binding => binding.key === step).run(view)
+    if (step === 'Tab' || step === 'Shift-Tab') indentItems(step === 'Shift-Tab')
+    else if (step === 'Enter') continueLetteredList(view) || liftEmptyItemOnEnter(view) || continueMarkupKeepingTaskBoxes(view)
+    else if (typeof step === 'string') listMoveKeymap.find(binding => binding.key === step).run(view)
     else view.dispatch({ changes: { from: step.from, insert: step.insert }, userEvent: 'input.type' })
     return state.doc.toString()
   })
@@ -1738,8 +1743,7 @@ function indent(host, less) {
   if (!instance || instance.view.composing) return false
   // Rich text, a line of text: what the Tab key does there (./live-preview.js)
   if (less ? swallowShiftTabInText(instance.view) : insertTabSpacesInText(instance.view)) return true
-  if (indentLetteredItems(instance.view, !!less, drawsLive(instance.view))) return true
-  return runMarkdownOrderedListTab(host, !!less)(instance.view)
+  return indentLines(instance.view, !!less)
 }
 
 // Rich text: the table a cell is being typed in ({ from, to }), or null
@@ -2460,6 +2464,7 @@ function createEditor(host, options = {}) {
         // a. b. c. and i. ii. iii. (lettered-list.js), before the editor's own
         // continuation, which only knows numbers and bullets
         { key: 'Enter', run: continueLetteredList },
+        { key: 'Enter', run: liftEmptyItemOnEnter },
         { key: 'Enter', run: continueMarkupKeepingTaskBoxes },
         { key: 'Enter', run: insertNewlineAtColumnZero },
         { key: 'Mod-Shift-b', run: toggleFencedCodeBlock },
@@ -2476,8 +2481,8 @@ function createEditor(host, options = {}) {
         { key: 'Mod-k', run: openLinkModal },
         {
           key: 'Tab',
-          run: view => moveTableCell(view, false) || indentLetteredItems(view, false, drawsLive(view)) || runMarkdownOrderedListTab(host)(view),
-          shift: view => moveTableCell(view, true) || indentLetteredItems(view, true, drawsLive(view)) || runMarkdownOrderedListTab(host, true)(view)
+          run: view => moveTableCell(view, false) || indentLines(view, false),
+          shift: view => moveTableCell(view, true) || indentLines(view, true)
         },
         ...filteredSearchKeymap,
         ...historyKeymap,

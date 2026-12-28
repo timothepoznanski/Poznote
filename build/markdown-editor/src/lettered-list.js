@@ -73,14 +73,15 @@ export const letteredListSyntax = {
     name: 'LetteredList',
     block: true,
     // Whether the list goes on at this line: a blank line (the item decides),
-    // a line set in deeper than the list (its items' content or a nested
-    // list), or the next item, in the same style with the same delimiter
+    // a line set in as far as what its current item holds (the rule of the
+    // grammar's own lists: a list of another kind next to a nested "1.1."
+    // ends it), or the next item, in the same style with the same delimiter
     composite(cx, line, value) {
       if (line.pos === line.text.length) {
         lastBlankLineEnd.set(cx, cx.lineStart + line.text.length)
         return true
       }
-      if (line.indent > line.baseIndent) return true
+      if (line.depth + 1 < cx.stack.length && line.indent >= cx.stack[line.depth + 1].value + line.baseIndent) return true
       if (line.indent >= line.baseIndent + 4) return false
       const marker = markerAt(line.text, line.pos)
       if (!marker || !continuesList(marker, value)) return false
@@ -158,7 +159,7 @@ function toRoman(value) {
 // The marker of item number `value` (1-based) of a list of this type
 // (`prefix`: what comes before the last number of a dotted one, "2.1.")
 export function formatListMarker(type, value, delim, prefix = '') {
-  if (type === 'number') return value + '.'
+  if (type === 'number') return value + (delim || '.')
   if (type === 'dotted') return prefix + value + '.'
   if (type === 'bullet') return '-'
   const upper = type.startsWith('upper')
@@ -230,7 +231,8 @@ const isLettered = item => !!item && /alpha|roman|dotted/.test(item.type)
 // take the values from `value` on, as CodeMirror renumbers a numbered list on
 // Enter: only while they follow on from it (e. f. g. after d.), so a list
 // someone numbered on purpose ("a. b. e.") keeps its gap. An alpha list stops
-// at z, where formatListMarker() has no next letter. (#1875)
+// at z, where formatListMarker() has no next letter. (#1875) The "2.1." nested
+// in an item that was number 2 follow it.
 function renumberFollowing(state, item, value, changes) {
   let prev = item.value
   for (let node = item.node && item.node.nextSibling; node; node = node.nextSibling) {
@@ -242,15 +244,31 @@ function renumberFollowing(state, item, value, changes) {
     if (value < 1 || (next.type.endsWith('alpha') && value > 26)) return
     if (value !== next.value) {
       changes.push({ from: mark.from, to: mark.to, insert: formatListMarker(next.type, value, next.delim, next.prefix) })
+      if (next.type === 'number' || next.type === 'dotted') {
+        relabelNested(state, next.node, (next.prefix || '') + next.value + '.', (next.prefix || '') + value + '.', changes)
+      }
     }
     prev = next.value
     value++
   }
 }
 
+// The dotted numbers nested in an item, at any depth, that start with its
+// number (`from`, "2.") start with its new one (`to`, "3.")
+function relabelNested(state, itemNode, from, to, changes) {
+  for (const list of itemNode.getChildren('LetteredList')) {
+    for (const node of list.getChildren('ListItem')) {
+      const nested = listItemOfNode(state, node)
+      if (!nested || nested.type !== 'dotted' || !nested.markerText.startsWith(from)) continue
+      changes.push({ from: nested.markFrom, to: nested.markFrom + from.length, insert: to })
+      relabelNested(state, node, from, to, changes)
+    }
+  }
+}
+
 // Enter in a lettered or roman item: the next line starts with the next
-// letter or numeral; on an item with no text the marker goes and the list
-// ends. The items below follow: one letter on when an item is added, one
+// letter or numeral; an item with no text goes one level up, or, when it is
+// not nested, loses its marker and the list ends. The items below follow: one letter on when an item is added, one
 // letter back when an empty one goes. Numbered and bulleted lists keep the
 // editor's own Enter.
 export function continueLetteredList(view) {
@@ -265,6 +283,7 @@ export function continueLetteredList(view) {
   const text = state.doc.sliceString(item.textFrom, line.to)
   const box = /^\[[ xX]\](?:[ \t]+|$)/.exec(text)
   if (text.slice(box ? box[0].length : 0).trim() === '') {
+    if (liftEmptyItem(view, line)) return true
     const changes = [{ from: line.from + item.quote.length, to: line.to, insert: '' }]
     renumberFollowing(state, item, item.value, changes)
     view.dispatch({
@@ -394,11 +413,13 @@ export function liftEmptyItem(view, line) {
   const spacing = /[ \t]*$/.exec(state.doc.sliceString(parent.markTo, parent.textFrom))[0] || ' '
   const insert = parent.indent + marker + spacing + (holder.getChild('Task') ? '[ ] ' : '')
   const from = line.from + item.quote.length
+  const changes = [
+    { from, to: line.to, insert },
+    ...shiftNestedLines(state, item, indentColumns(parent.indent) - indentColumns(item.indent))
+  ]
+  if (parent.type !== 'bullet') renumberFollowing(state, parent, parent.value + 2, changes)
   view.dispatch({
-    changes: [
-      { from, to: line.to, insert },
-      ...shiftNestedLines(state, item, indentColumns(parent.indent) - indentColumns(item.indent))
-    ],
+    changes,
     selection: { anchor: from + insert.length },
     userEvent: 'delete.dedent',
     scrollIntoView: true
@@ -406,14 +427,14 @@ export function liftEmptyItem(view, line) {
   return true
 }
 
-// Tab nests a lettered, roman or dotted item one level down, Shift+Tab brings
+// Tab nests a numbered, lettered or roman item one level down, Shift+Tab brings
 // it one level up, what is nested in it going along, each with the marker
 // that fits its new place: the one after the item it joins, or the first of a
 // new list. An item with none above it at its level stays where it is: set in
-// further, Markdown would read it as code. With `live` (the live views, where
-// list-numbers.js then renumbers what follows), any item, bullets included.
+// further, Markdown would read it as code. list-numbers.js then renumbers the
+// lists touched. With `live` (the live views), any item, bullets included.
 // Returns false when no line of the selection is such an item, for the
-// numbered lists' own Tab.
+// editor's own Tab.
 export function indentLetteredItems(view, outdent, live = false) {
   const { state } = view
   if (state.readOnly) return false
@@ -424,7 +445,7 @@ export function indentLetteredItems(view, outdent, live = false) {
   for (let n = fromLine; n <= toLine; n++) {
     const line = state.doc.line(n)
     const item = listItemOfLine(state, line)
-    if (!isLettered(item) && !(live && item)) continue
+    if (!item || (item.type === 'bullet' && !live)) continue
     const above = previousSibling(state, n, indentColumns(item.indent))
     let newIndent
     if (outdent) {

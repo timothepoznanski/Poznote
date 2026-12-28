@@ -6,7 +6,8 @@
 //
 // Done in the change itself (one Ctrl+Z), and only for the lists it touches,
 // when it adds, removes or moves lines or items; typing in an item changes
-// nothing. The source view, where the numbers are typed by hand, keeps them.
+// nothing. The source view, where the numbers are typed by hand, keeps them,
+// except for Tab and Shift+Tab (dispatchWithListNumbers()).
 //
 // What a list starts at:
 // - the number of its first item, so that a list started at 12 stays there
@@ -383,7 +384,7 @@ function renumber(state, tree, places, kept, written, move) {
   return changes
 }
 
-export const listNumbersFilter = EditorState.transactionFilter.of(transaction => {
+function followListNumbers(transaction) {
   if (!transaction.docChanged) return transaction
   if (!['input', 'delete', 'move'].some(event => transaction.isUserEvent(event))) return transaction
   const ranges = changedRanges(transaction.changes)
@@ -433,4 +434,12 @@ export const listNumbersFilter = EditorState.transactionFilter.of(transaction =>
   if (!letters.length && !pulled.length) numbers.push(...widenItems(startState, state, transaction.changes, kept, written))
   if (numbers.length) specs.push({ changes: numbers, sequential: true })
   return specs.length > 1 ? specs : transaction
-})
+}
+
+export const listNumbersFilter = EditorState.transactionFilter.of(followListNumbers)
+
+// One change of the source view, where the filter is not, with the lists it
+// touches renumbered (Tab on an item)
+export function dispatchWithListNumbers(view, spec) {
+  view.dispatch(view.state.update(...[followListNumbers(view.state.update(spec))].flat()))
+}

@@ -15,6 +15,8 @@ if (!function_exists('createDirectoryWithPermissions')) {
 require_once __DIR__ . '/lib/search-text.php';
 // The version the bootstrap below brings an account database to
 require_once __DIR__ . '/lib/schema-version.php';
+// The routes on which a share token chooses the account below
+require_once __DIR__ . '/lib/share-token-routing.php';
 
 // Determine database path based on authenticated user
 $dbPath = SQLITE_DATABASE; // Default path (fallback)
@@ -23,11 +25,13 @@ $activeUserId = null;
 // Public share API requests always act on the share owner's data. The visitor
 // may be logged in as a different user on the same instance, so for these
 // requests the share token must take precedence over the session. The
-// controllers still validate the token (and share password) themselves.
-$routingUri = (string)($_SERVER['REQUEST_URI'] ?? '');
+// controllers still validate the token (and share password) themselves; no
+// other route does, so a token must not change the database there.
 $forcePublicTokenRouting = (!empty($_GET['token']) || !empty($_GET['folder_token']))
-    && (strpos($routingUri, '/api/v1/public/') !== false
-        || preg_match('#/api/v1/notes/\d+/attachments/#', $routingUri));
+    && poznoteIsShareTokenApiRoute(
+        (string)($_SERVER['REQUEST_METHOD'] ?? ''),
+        (string)($_SERVER['REQUEST_URI'] ?? '')
+    );
 
 // Use user-specific database if authenticated
 if (!$forcePublicTokenRouting && isset($_SESSION['user_id']) && $_SESSION['user_id']) {

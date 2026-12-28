@@ -1276,18 +1276,20 @@ function enforceSharedWorkspaceScopeOnRequest(array $scope): void {
     // Requests that manage workspaces or the owner's account are not for a
     // scoped session. Settings stay readable, as for any borrowed account
     // (SettingsController), since the interface reads display preferences.
-    $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+    // On the path alone, as the router reads it: in the raw URI, "#x" after a
+    // route would hide it from the patterns below.
+    $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
     $isRead = in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
-    if (preg_match('#/api/v1/(workspaces|settings)(/|$|\?)#', $uri) && !$isRead) {
+    if (preg_match('#/api/v1/(workspaces|settings)(/|$)#', $path) && !$isRead) {
         denyAccountAccessResponse('This workspace is shared with you: its settings belong to its owner', 403);
     }
-    if (preg_match('#/api/v1/(shared|backups|git-sync|github-sync|admin|trash)(/|$|\?)#', $uri)) {
+    if (preg_match('#/api/v1/(shared|backups|git-sync|github-sync|admin|trash)(/|$)#', $path)) {
         denyAccountAccessResponse('This endpoint is not available in a shared workspace', 403);
     }
     // Publishing a note or a folder on the public web is the owner's call, and
     // the page that manages those links is theirs too.
-    if (preg_match('#/api/v1/(notes|folders)/\d+/share(/|$|\?)#', $uri)) {
+    if (preg_match('#/api/v1/(notes|folders)/\d+/share(/|$)#', $path)) {
         denyAccountAccessResponse('Public links are managed by the workspace owner', 403);
     }
 
@@ -1324,7 +1326,7 @@ function enforceSharedWorkspaceScopeOnRequest(array $scope): void {
 
     require_once __DIR__ . '/lib/workspace-scope.php';
     $ids = poznoteScopeRequestIds(
-        (string)parse_url($uri, PHP_URL_PATH),
+        $path,
         $_GET,
         $_POST,
         $body,

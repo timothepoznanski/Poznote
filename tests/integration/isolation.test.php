@@ -608,6 +608,30 @@ function checkShareTokens(IsolationContext $ctx): void
         assertStatusIn([400, 401, 403, 404], $response, 'a task from a different note than the token');
     });
 
+    // The token opens its owner's database on the routes that validate it. On
+    // the account's own routes it must not, however the URL is dressed up.
+    $note = rawurlencode($ctx->fixtures['note']);
+    foreach (['token' => $token, 'folder_token' => $folderToken] as $param => $value) {
+        foreach ([
+            ['GET', '/notes', '/api/v1/public/'],
+            ['GET', "/notes/$note", '/api/v1/public/'],
+            ['GET', "/notes/$note", "/api/v1/notes/$note/attachments/1"],
+            ['GET', "/notes/$note/attachments/", ''],
+            ['PATCH', "/notes/$note", '/api/v1/public/'],
+            ['DELETE', "/notes/$note/attachments/" . rawurlencode($ctx->fixtures['attachment']), ''],
+        ] as [$method, $path, $x]) {
+            test("share token: $param on $method $path (x=$x) stays on the caller's account", function () use ($ctx, $method, $path, $param, $value, $x) {
+                // Not through 'query': http_build_query() would encode the slashes
+                $options = $method === 'PATCH' ? ['json' => ['tags' => 'planted']] : [];
+                $response = $ctx->stranger->api->request($method, "$path?$param=" . rawurlencode($value) . "&x=$x", $options);
+                if ($path !== '/notes') {
+                    assertStatusIn([403, 404], $response, "$method $path with a share token");
+                }
+                assertNoLeak($response, $ctx->fixtures, "$method $path with a share token");
+            });
+        }
+    }
+
     // Attachment downloads. A browser that once answered a Basic prompt keeps
     // sending those credentials, without X-User-ID, to every page of the
     // instance, public share pages included.
@@ -813,6 +837,78 @@ function checkWorkspaceScoping(IsolationContext $ctx): void
 }
 
 /**
+ * The access checks recognise an API route by its path. A spelling of the path
+ * they do not recognise must not be one the router still dispatches:
+ * "/api/v1notes/12" (no slash after v1) and "/api/v1/notes/12/share#x" both
+ * were. Seen from a member of one shared workspace, aiming at the owner's
+ * other notes, and from a plain account aiming at the admin routes.
+ */
+function checkPathSpelling(IsolationContext $ctx): void
+{
+    foreach (['admin/statistics', 'admin/statistics/token', 'users/lookup/' . $ctx->owner->username] as $route) {
+        test("path spelling: GET /api/v1$route", function () use ($ctx, $route) {
+            assertStatusIn([404], $ctx->stranger->api->get($route), "GET /api/v1$route");
+        });
+    }
+
+    $owner = $ctx->owner->api;
+    $shared = 'shared-' . strtolower(bin2hex(random_bytes(3)));
+    $owner->post('/workspaces', ['json' => ['name' => $shared]]);
+    $note = $owner->post('/notes', ['json' => ['heading' => 'team note', 'content' => 'team', 'workspace' => $shared]]);
+    $sharedNote = (string)($note->json['note']['id'] ?? '');
+    $owner->request('PUT', "/workspaces/$shared/shares", ['json' => ['allowed_users' => [$ctx->stranger->id]]]);
+
+    $member = $ctx->stranger->api->withUserId($ctx->owner->id);
+    $headers = ['X-Poznote-Shared-Workspace: ' . $shared];
+
+    test('path spelling: the member can open the shared workspace', function () use ($member, $headers, $sharedNote) {
+        assertStatusIn([200], $member->get("/notes/$sharedNote", ['headers' => $headers]), 'GET the shared note');
+    });
+
+    foreach (["notes/{$ctx->fixtures['note']}/snapshots", "notes/{$ctx->fixtures['tasklist_note']}/tasks"] as $route) {
+        test("path spelling: GET /api/v1$route from a shared workspace", function () use ($ctx, $member, $headers, $route) {
+            assertStatusIn([403], $member->get("/$route", ['headers' => $headers]), "GET /api/v1/$route");
+            $response = $member->get($route, ['headers' => $headers]);
+            assertStatusIn([404], $response, "GET /api/v1$route");
+            assertNoLeak($response, $ctx->fixtures, "GET /api/v1$route");
+        });
+    }
+
+    // nginx decodes %2f and resolves the "..", and serves this as /api/v1/x/...;
+    // the router reads the raw path, where intval() finds the note id.
+    $encoded = '/notes/' . $ctx->fixtures['note'] . '%2f..%2f..%2fapi%2fv1%2fx';
+    foreach (['GET' => 'snapshots', 'POST' => 'snapshot?manual=1'] as $method => $tail) {
+        test("path spelling: $method an encoded path to /$tail from a shared workspace", function () use ($ctx, $member, $headers, $encoded, $method, $tail) {
+            $response = $member->request($method, '/', ['headers' => $headers, 'target' => "$encoded/$tail"]);
+            assertStatusIn([404], $response, "$method $encoded/$tail");
+            assertNoLeak($response, $ctx->fixtures, "$method $encoded/$tail");
+        });
+    }
+
+    // The settings password (POZNOTE_SETTINGS_PASSWORD) is asked by path too:
+    // a session it still locks out was served these without the slash.
+    test('path spelling: a browser session does not reach /api/v1backups', function () use ($ctx) {
+        $browser = new BrowserSession($ctx->baseUrl);
+        $browser->signIn($ctx->owner->username, $ctx->owner->password);
+        assertStatusIn([200], $browser->get('/api/v1/users/me'), 'session GET /users/me');
+        assertStatusIn([404], $browser->get('/api/v1backups'), 'session GET /api/v1backups');
+    });
+
+    foreach (['', '#x'] as $suffix) {
+        test("path spelling: POST /notes/{id}/share$suffix from a shared workspace", function () use ($member, $headers, $sharedNote, $suffix) {
+            $response = $member->post("/notes/$sharedNote/share", [
+                'headers' => $headers, 'json' => [], 'target' => "/api/v1/notes/$sharedNote/share$suffix"]);
+            assertStatusIn([403], $response, "POST /notes/{id}/share$suffix");
+        });
+        test("path spelling: GET /trash$suffix from a shared workspace", function () use ($member, $headers, $suffix) {
+            assertStatusIn([403], $member->get('/trash', ['headers' => $headers, 'target' => "/api/v1/trash$suffix"]), "GET /trash$suffix");
+        });
+    }
+
+    $owner->request('PUT', "/workspaces/$shared/shares", ['json' => ['allowed_users' => []]]);
+}
+
+/**
  * Pass one: the stranger fires every owned route at the owner's identifiers.
  *
  * The owner's data is left alone here, because every request is supposed to be
@@ -1009,5 +1105,6 @@ function runIsolationTests(IsolationContext $ctx): void
     checkWorkspaceScoping($ctx);
     checkPathTraversal($ctx);
     checkAppPasswords($ctx);
+    checkPathSpelling($ctx);
     checkDetectors($ctx);
 }
