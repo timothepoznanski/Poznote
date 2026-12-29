@@ -13,7 +13,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../db_connect.php';
 
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'self';");
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'self';");
 header("X-Content-Type-Options: nosniff");
 header("X-Frame-Options: SAMEORIGIN");
 header("Referrer-Policy: strict-origin-when-cross-origin");
@@ -72,7 +72,7 @@ $noteData = [
         <p id="shareMessage"><?php echo t_h('common.loading', [], 'Loading...'); ?></p>
         <p id="shareError" style="display:none"><a href="index.php"><?php echo t_h('common.error', [], 'Error'); ?></a></p>
     </div>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function () {
         var noteData = <?php echo json_encode($noteData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 

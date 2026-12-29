@@ -1980,7 +1980,10 @@
       "shared_via_folder_message_generic": "Deze notitie is al gedeeld omdat ze in een gedeelde map staat.",
       "shared_via_folder_create_question": "Wil je naast het delen van de map ook een deellink speciaal voor deze notitie maken?",
       "shared_via_folder_view_shares": "Gedeelde items bekijken",
-      "shared_via_folder_edit_folder_share": "Delen van de map bewerken"
+      "shared_via_folder_edit_folder_share": "Delen van de map bewerken",
+      "folder_via_folder_title": "Gedeelde map",
+      "folder_via_folder_message": "Deze map is al gedeeld omdat ze in de gedeelde map \"{{folder}}\" staat.",
+      "folder_via_folder_create_question": "Wil je ook een eigen deellink voor deze map maken, naast die van de bovenliggende map?"
     },
     "public_modal": {
       "title": "Gedeelde URL",
@@ -2604,10 +2607,6 @@
   "public": {
     "filter_placeholder": "Filteren op naam of link...",
     "no_filter_results": "Geen items gevonden voor je zoekopdracht.",
-    "sort_label": "Gedeelde items sorteren",
-    "sort_name": "Sorteren op naam",
-    "sort_updated": "Sorteren op laatste wijziging",
-    "sort_shared": "Sorteren op datum van delen",
     "no_shares": "Nog niets gedeeld.",
     "no_shares_hint": "Als je een notitie of map deelt, krijgt die een link die in elke browser opent, zonder Poznote-account.",
     "no_shares_note": "Om een notitie te delen, open je die en klik je op {{icon}} in de werkbalk, of kies je \"{{share}}\" in het menu van de notitie in de zijbalk.",
@@ -2620,27 +2619,30 @@
     "restricted_badge": "Beperkt",
     "restricted_help": "Bij beperking hebben alleen de vermelde gebruikers na het inloggen toegang tot dit gedeelde item.",
     "disabled_badge": "Ontoegankelijk",
-    "disabled_help": "Dit gedeelde item is ontoegankelijk: de link werkt niet meer totdat je het weer toegankelijk maakt.",
-    "password_inherited_help": "Wachtwoord van de gedeelde map. Klik om deze notitie zonder wachtwoord te laten openen.",
+    "disabled_help": "Dit gedeelde item is ontoegankelijk: de link werkt niet meer. Klik om het weer toegankelijk te maken.",
+    "password_inherited_help": "De gedeelde map heeft een wachtwoord. Klik om deze notitie zonder wachtwoord te laten openen.",
     "password_exempt_help": "Deze notitie opent zonder wachtwoord, hoewel de gedeelde map met een wachtwoord is beveiligd. Klik om haar weer te beveiligen.",
-    "password_own_help": "Wachtwoord van dit gedeelde item. Klik om het te verwijderen.",
+    "access_switch_help": "{{access}}. Klik om over te schakelen naar ‘{{next}}’.",
+    "access_switch_folder_help": "{{access}}. Klik om over te schakelen naar ‘{{next}}’. Dit wijzigt ook alle notities en submappen erin die niet zelf gedeeld zijn.",
+    "access_parent_folder_help": "{{access}}. Ingesteld door de gedeelde bovenliggende map.",
+    "password_own_help": "Dit gedeelde item heeft een wachtwoord. Klik om het te verwijderen.",
     "password_own_and_parent_help": "Twee wachtwoorden: dat van deze deellink zelf en dat van een gedeelde bovenliggende map. Klik om er een of beide te verwijderen.",
-    "password_own_folder_waived_help": "Wachtwoord van dit gedeelde item. Het wachtwoord van de gedeelde map geldt niet voor deze notitie.",
-    "password_parent_folder_help": "Wachtwoord van de gedeelde bovenliggende map.",
+    "password_own_folder_waived_help": "Dit gedeelde item heeft een wachtwoord. Het wachtwoord van de gedeelde map geldt niet voor deze notitie.",
+    "password_parent_folder_help": "De gedeelde bovenliggende map heeft een wachtwoord.",
     "back_to_notes": "Terug naar notities",
     "revoke_modal": {
       "title": "Delen intrekken",
-      "text": "Je kunt dit gedeelde item definitief verwijderen, of het bewaren en ontoegankelijk maken totdat je het weer inschakelt.",
-      "text_disabled": "Dit gedeelde item is momenteel ontoegankelijk. Je kunt het weer toegankelijk maken of definitief verwijderen.",
+      "text": "‘{{disable}}’ pauzeert de link, zonder hem te verwijderen.\n‘{{delete}}’ verwijdert de link definitief.\nJe notitie of map wordt nooit verwijderd.",
+      "text_disabled": "De link werkt op dit moment niet.\n‘{{enable}}’ schakelt hem weer in.\n‘{{delete}}’ verwijdert de link definitief.\nJe notitie of map wordt nooit verwijderd.",
       "text_via_folder": "Deze notitie is gedeeld via een map. Je kunt alleen deze notitie ontoegankelijk maken; de gedeelde map en de andere notities erin blijven ongewijzigd.",
       "text_via_folder_disabled": "Deze notitie is momenteel ontoegankelijk. Je kunt haar via de gedeelde map weer toegankelijk maken.",
       "text_via_folder_parent_disabled": "Deze notitie is ontoegankelijk omdat de gedeelde map ontoegankelijk is gemaakt. Maak de gedeelde map weer toegankelijk om de toegang te herstellen.",
+      "text_subfolder": "Deze map is gedeeld via een bovenliggende map. Je kunt alleen deze map ontoegankelijk maken, met alles wat erin staat; het delen van de bovenliggende map en de rest van de inhoud blijven ongewijzigd.",
+      "text_subfolder_disabled": "Deze map is momenteel ontoegankelijk, met alles wat erin staat. Je kunt haar weer toegankelijk maken via de gedeelde bovenliggende map.",
+      "text_subfolder_parent_disabled": "Deze map is ontoegankelijk omdat een gedeelde bovenliggende map ontoegankelijk is gemaakt. Maak die weer toegankelijk om de toegang te herstellen.",
       "delete": "Intrekken",
-      "delete_help": "Alleen de openbare link wordt verwijderd, niet de inhoud: je notitie of map blijft zoals hij is. De link werkt definitief niet meer en de instellingen (token, wachtwoord, rechten) gaan verloren. Later opnieuw delen maakt een nieuwe link.",
       "disable": "Ontoegankelijk maken",
-      "disable_help": "De openbare link werkt voorlopig niet meer. Je notitie of map blijft onaangeroerd en de link behoudt zijn adres en instellingen, zodat je hem later weer toegankelijk kunt maken.",
-      "enable": "Weer toegankelijk maken",
-      "enable_help": "De openbare link werkt weer, op hetzelfde adres en met dezelfde instellingen."
+      "enable": "Weer toegankelijk maken"
     },
     "password_modal": {
       "title": "Wachtwoord",
@@ -2684,7 +2686,7 @@
     "via_folder": "Gedeeld via map",
     "note_shared_through_folder": "Notitie gedeeld via de bovenliggende map",
     "folder_shared_through_parent": "Map gedeeld via de bovenliggende map",
-    "token_help": "De aangepaste link is het unieke deel dat je kiest in de openbare URL. Met project-2026 krijg je bijvoorbeeld https://your-domain.example/project-2026 voor een notitie, of https://your-domain.example/folder/project-2026 voor een map.",
+    "token_help": "De aangepaste link is het unieke deel dat je kiest in de openbare URL. Bijvoorbeeld met project-2026:\nNotitie:\nhttps://your-domain.example/project-2026\nMap:\nhttps://your-domain.example/folder/project-2026",
     "protection": {
       "title": "Met wachtwoord beveiligd",
       "note_heading": "Met wachtwoord beveiligd",
@@ -2714,6 +2716,7 @@
       "share_disabled_title": "Dit gedeelde item is ontoegankelijk",
       "share_disabled_message": "De eigenaar heeft dit gedeelde item ontoegankelijk gemaakt. Neem contact op met de eigenaar of de beheerder als je weer toegang nodig hebt.",
       "registry_admin_hint": "Je bent ingelogd als beheerder. Staat dit gedeelde item nog in het account van de eigenaar, dan is het register van gedeelde links niet gesynchroniseerd: bouw de hoofddatabase opnieuw op via Instellingen > Beheertools.",
+      "embed_not_allowed": "Een bezoeker kan geen andere notitie in deze notitie insluiten. Verwijder de ingesloten notitie en sla opnieuw op.",
       "password_too_short": "Het wachtwoord moet minstens {{count}} tekens lang zijn."
     },
     "edit": {

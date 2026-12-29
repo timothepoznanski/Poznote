@@ -373,26 +373,12 @@ function shouldFolderBeOpen($con, $folderData, $is_search_mode, $folders_with_re
  * @return string HTML for folder actions
  */
 function generateFolderActions($folderId, $folderName, $con, $workspace_filter, $noteCount = 0, $isFavorite = false, $isOffline = false) {
-    static $sharedFoldersCache = null;
-
     if ($folderName === FAVORITES_FOLDER_NAME) {
         return "";
     }
 
-    // Pre-load all shared folders on first call to avoid N+1 queries
-    if ($sharedFoldersCache === null) {
-        $sharedFoldersCache = [];
-        try {
-            $stmt = $con->query('SELECT folder_id FROM shared_folders');
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                $sharedFoldersCache[(int)$row['folder_id']] = true;
-            }
-        } catch (Exception $e) {
-            $sharedFoldersCache = [];
-        }
-    }
-
-    $isShared = isset($sharedFoldersCache[(int)$folderId]);
+    // Shared by a link of its own, or through a folder above it
+    $isShared = getSharedAncestorFolderName($folderId) !== null;
     $htmlEscapedFolderName = htmlspecialchars($folderName, ENT_QUOTES);
 
     return "<div class='folder-actions-toggle' data-action='toggle-folder-actions-menu'"

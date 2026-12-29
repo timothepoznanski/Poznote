@@ -96,7 +96,7 @@ if ($note) {
     
     <!-- Modal alerts system -->
     <script src="<?php echo poznoteAsset('js/modal-alerts.js'); ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         window.EXCALIDRAW_ASSET_PATH = window.EXCALIDRAW_ASSET_PATH || 'js/excalidraw-dist/';
     </script>
     <!-- Excalidraw Bundle (compiled with Vite) -->

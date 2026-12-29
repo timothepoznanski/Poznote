@@ -638,7 +638,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE
         </form>
 </div>
 <?php poznoteSettingsShellClose(); ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 document.addEventListener('DOMContentLoaded', function () {
     var enabledCheckbox = document.getElementById('oidc_enabled');
     var enabledState = document.getElementById('oidc-enabled-state');

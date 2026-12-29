@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/lib/app-secret.php';
+require_once __DIR__ . '/lib/share-access.php';
 
 function poznoteSharePasswordEncryptionKey(): string {
     return poznoteAppSecretKey();

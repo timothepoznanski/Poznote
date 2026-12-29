@@ -310,7 +310,26 @@ function bindPublicFolderToggles() {
     }
 
     loadPublicFolderExpandedState();
+    openPublicFolderFromHash();
     updatePublicFolderToggles();
+    window.addEventListener('hashchange', function() {
+        openPublicFolderFromHash();
+        updatePublicFolderToggles();
+    });
+}
+
+// "#folder-12", the link of one subfolder (Shares page): unfolded with the
+// ones around it, and brought to the top. Not remembered, the visitor did not
+// open it.
+function openPublicFolderFromHash() {
+    var match = /^#folder-(\d+)$/.exec(window.location.hash);
+    var target = match && document.querySelector('.public-folder-group[data-folder-id="' + match[1] + '"]');
+    if (!target) return;
+
+    for (var group = target; group; group = group.parentElement.closest('.public-folder-group')) {
+        group.classList.remove('is-collapsed');
+    }
+    target.scrollIntoView({ block: 'start' });
 }
 
 function applyFilter() {
@@ -394,6 +413,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     bindPublicFolderToggles();
+
+    var viewToggle = document.getElementById('viewToggle');
+    if (viewToggle) viewToggle.addEventListener('click', toggleView);
+    var themeToggle = document.querySelector('.theme-toggle');
+    if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
 
     var filterInput = document.getElementById('folderFilterInput');
     var clearFilterBtn = document.getElementById('clearFilterBtn');

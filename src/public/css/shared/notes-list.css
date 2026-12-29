@@ -170,30 +170,78 @@
     text-decoration: underline;
 }
 
-.shared-password-icon {
-    margin-left: 6px;
+/* Shares page: the padlock and the rights of the link, in one Access column */
+.shares-list-page .shared-notes-list {
+    --shared-column-gap: 32px;
+}
+
+.shared-access-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+    white-space: nowrap;
+    flex: 0 0 var(--shared-access-width, 60px);
+    width: var(--shared-access-width, 60px);
+}
+
+.shared-access-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 26px;
+    width: 26px;
+}
+
+.has-no-password .shared-access-slot.is-password {
+    display: none;
+}
+
+.shared-password-icon,
+.shared-access-icon {
     font-size: 14px;
     opacity: 1;
 }
 
-.shared-password-icon.is-password-protected,
+/* Blue when a click changes the right, grey when it is set elsewhere */
+.shared-access-icon {
+    color: var(--pz-text-muted);
+}
+
+.shared-access-toggle .shared-access-icon {
+    color: var(--pz-accent-text);
+}
+
+.shared-access-icon:hover,
+.shared-access-toggle:focus .shared-access-icon {
+    transform: none;
+}
+
 .shared-restricted-icon.is-restricted {
     filter: none;
     color: var(--pz-danger-text);
 }
 
 /* A note reached through a shared folder can be exempted from that folder
-   share's password: its padlock is then open and grey, and clicking it asks
-   for the password again. */
+   share's password: its padlock is then open, and clicking it asks for the
+   password again. Both padlocks are blue when a click acts on them, grey when
+   the password belongs to a parent folder's share. */
+.shared-password-icon.is-password-protected,
 .shared-password-icon.is-password-exempt {
     filter: none;
     color: var(--pz-text-muted);
 }
 
+.shared-password-toggle .shared-password-icon {
+    color: var(--pz-accent-text);
+}
+
 /* The padlock of a note whose password comes from its folder share alone is a
    button (the dialog that waives or restores that password). Two flat states,
    no hover look: every click changes the padlock. */
-.shared-password-toggle {
+.shared-password-toggle,
+.shared-access-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -209,22 +257,14 @@
     cursor: pointer;
 }
 
-.shared-password-toggle .shared-password-icon {
-    margin-left: 0;
-}
-
 .shared-password-toggle:hover .shared-password-icon,
 .shared-password-toggle:focus .shared-password-icon {
     transform: none;
 }
 
-/* Disabled (inaccessible) share: the row stays listed, the badge and the
-   struck-through token signal that the public link no longer resolves. */
-.shared-disabled-icon {
-    filter: none;
-    color: var(--pz-warning-text-hover);
-}
-
+/* Disabled (inaccessible) share: the row stays listed, its struck-through
+   link and the crossed-out eye of its Access column signal that the public
+   link no longer resolves. */
 .shared-note-item.is-share-disabled .note-token {
     opacity: 0.55;
     text-decoration: line-through;
@@ -535,6 +575,7 @@ html[data-theme='dark'] .folder-name-path {
    and removed within the same frame. */
 .shared-notes-list.shared-measure .shared-notes-header-note,
 .shared-notes-list.shared-measure .note-name-container,
+.shared-notes-list.shared-measure .shared-access-cell,
 .shared-notes-list.shared-measure .shared-notes-header-token,
 .shared-notes-list.shared-measure .note-token-wrap,
 .shared-notes-list.shared-measure .shared-notes-header-actions,
@@ -642,6 +683,12 @@ html[data-theme='dark'] .folder-name-path {
 .note-actions .btn-primary {
     background: rgba(var(--pz-accent-rgb), 0.13);
     color: var(--pz-accent-text);
+}
+
+/* The edit button of a note without a link of its own (shared through its
+   folder): the same blue pen without a ground, and just as clickable */
+.note-actions .btn-primary.is-inherited:not(:hover) {
+    background: transparent;
 }
 
 .note-actions .btn-primary:hover {

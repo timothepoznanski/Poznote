@@ -107,7 +107,8 @@
     function escapeHtml(value) {
         var div = document.createElement('div');
         div.textContent = String(value);
-        return div.innerHTML;
+        // Also written inside quoted attributes
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
     function updateCount(totalCount, unreadCount) {

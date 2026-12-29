@@ -1,5 +1,7 @@
-/* Folded search field (js/search-toggle.js), as on graph.php: a magnifier
-   button first on the row of buttons, replaced by the field while it is open.
+/* Search field of a row of buttons (js/search-toggle.js), as on graph.php.
+   Desktop: always open, without its magnifier. Phone: a magnifier button first
+   on the row, replaced by the field while it is open. The width decides here,
+   not the script, so the field is there from the first paint.
    Loaded after each page's own stylesheet (css_assets.php), so the open and
    folded states win over the page's sizing of the field. */
 
@@ -39,17 +41,40 @@
     display: none;
 }
 
-.pz-search-collapsible.is-search-collapsed {
-    display: none;
+@media (min-width: 801px) {
+    .pz-search-row > .pz-search-toggle {
+        display: none;
+    }
+
+    /* Nothing to empty, and the field does not fold here */
+    .pz-search-row > .pz-search-collapsible:has(input:placeholder-shown) button {
+        display: none;
+    }
 }
 
-/* The open field has one width on every page, the graph's */
-.pz-search-row > .pz-search-collapsible:not(.is-search-collapsed) {
+@media (max-width: 800px) {
+    .pz-search-collapsible.is-search-collapsed {
+        display: none;
+    }
+}
+
+/* The field has one width on every page, the graph's (the class is doubled to
+   win over the pages' own sizing) */
+.pz-search-row > .pz-search-collapsible.pz-search-collapsible {
     flex: 0 1 340px;
     width: auto;
     min-width: 180px;
     max-width: 100%;
     margin: 0;
+}
+
+/* As tall as the buttons of its row, whatever the page's own padding */
+.pz-search-row > .pz-search-collapsible.pz-search-collapsible input[type="text"] {
+    box-sizing: border-box;
+    height: var(--pz-search-toggle-size, var(--pz-toolbar-btn-height, 33px));
+    min-height: 0;
+    margin-block: 0;
+    padding-block: 0;
 }
 
 /* Phone: the open field takes its row, the buttons after it go below */

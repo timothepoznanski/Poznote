@@ -164,7 +164,7 @@ final class ApiClient
     }
 
     /** @param array{name:string,type:string,content:string} $file */
-    private static function multipart(array $file): array
+    public static function multipart(array $file): array
     {
         $boundary = '----poznote' . bin2hex(random_bytes(8));
         $body = "--$boundary\r\n"
@@ -208,11 +208,27 @@ final class BrowserSession
     }
 
     /**
-     * @param array{form?:array,basic?:array{0:string,1:string}} $options
+     * Opens one shared workspace of another account, as the workspace menu does.
+     */
+    public function openSharedWorkspace(int $ownerId, string $workspace): void
+    {
+        $page = $this->get('/index.php');
+        if (!preg_match('/"csrfToken":"([a-f0-9]+)"/', $page->body, $m)) {
+            throw new RuntimeException('No account switch token on index.php: ' . $page->summary());
+        }
+        $this->request('POST', '/switch_account.php', ['form' => [
+            'csrf_token' => $m[1], 'account_user_id' => $ownerId, 'workspace' => $workspace]]);
+    }
+
+    /**
+     * @param array{query?:array,json?:array,form?:array,upload?:array{name:string,type:string,content:string},basic?:array{0:string,1:string}} $options
      *        basic: credentials sent alongside the cookie, as an extension does
      */
     public function request(string $method, string $path, array $options = []): Response
     {
+        if (!empty($options['query'])) {
+            $path .= (strpos($path, '?') === false ? '?' : '&') . http_build_query($options['query']);
+        }
         $ch = curl_init($this->baseUrl . $path);
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
@@ -225,6 +241,13 @@ final class BrowserSession
         ]);
         if (isset($options['form'])) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($options['form']));
+        } elseif (isset($options['json'])) {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($options['json']));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json', 'Content-Type: application/json']);
+        } elseif (isset($options['upload'])) {
+            [$body, $contentType] = ApiClient::multipart($options['upload']);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json', 'Content-Type: ' . $contentType]);
         }
         if (isset($options['basic'])) {
             curl_setopt($ch, CURLOPT_USERPWD, $options['basic'][0] . ':' . $options['basic'][1]);

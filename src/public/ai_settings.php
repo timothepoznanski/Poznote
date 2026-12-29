@@ -288,7 +288,7 @@ $aiLocalHost = aiChatLocalDefaultHost();
 
     <script src="<?php echo poznoteAsset('js/icon-sidebar-toggle.js'); ?>"></script>
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     window.poznoteAiSettingsScope = 'instance';
     window.poznoteAiSettingsI18n = {
         testing: <?php echo json_encode(t('ai_settings.testing', [], 'Testing connection...')); ?>,

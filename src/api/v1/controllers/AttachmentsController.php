@@ -609,8 +609,8 @@ class AttachmentsController {
     }
 
     private function authorizePublicAttachmentAccess(int $noteId): bool {
-        $noteToken = trim((string)($_GET['token'] ?? ''));
-        $folderToken = trim((string)($_GET['folder_token'] ?? ''));
+        $noteToken = is_string($_GET['token'] ?? null) ? trim($_GET['token']) : '';
+        $folderToken = is_string($_GET['folder_token'] ?? null) ? trim($_GET['folder_token']) : '';
 
         try {
             if ($noteToken !== '' && $this->authorizePublicNoteAttachment($noteId, $noteToken)) {
@@ -666,7 +666,7 @@ class AttachmentsController {
             return false;
         }
 
-        return $this->validateProtectedFolderContext($noteId, $ownerId, $passedUserRestriction);
+        return $this->passesProtectedFolder($noteId, $ownerId, $passedUserRestriction);
     }
 
     private function authorizePublicFolderAttachment(int $noteId, string $token): bool {
@@ -695,11 +695,9 @@ class AttachmentsController {
             return false;
         }
 
-        // A per-note block makes just this note (and its attachments)
-        // inaccessible through the folder share.
-        $stmt = $this->con->prepare('SELECT 1 FROM shared_notes WHERE note_id = ? AND access_mode IS NULL AND COALESCE(disabled, 0) = 1');
-        $stmt->execute([$noteId]);
-        if ($stmt->fetchColumn() !== false) {
+        // The owner left this note, or a subfolder around it, out of the
+        // folder share: its attachments go with it.
+        if (poznoteNoteBlockedFromFolderShare($this->con, $noteId, (int)$sharedFolder['folder_id'])) {
             return false;
         }
 
@@ -718,7 +716,7 @@ class AttachmentsController {
             return false;
         }
 
-        return $this->validateProtectedFolderContext($noteId, $ownerId, $passedUserRestriction);
+        return $this->passesProtectedFolder($noteId, $ownerId, $passedUserRestriction, $token, (string)($sharedFolder['password'] ?? ''));
     }
 
     private function getSharedLinkRegistryRow(string $token, string $targetType): ?array {
@@ -768,7 +766,7 @@ class AttachmentsController {
 
     private function validateAllowedUsers($allowedUsersRaw, ?int $ownerId, bool &$passedUserRestriction): bool {
         $passedUserRestriction = false;
-        $allowedUserIds = $this->decodeAllowedUserIds($allowedUsersRaw);
+        $allowedUserIds = poznoteShareAllowedUserIds($allowedUsersRaw);
         if (empty($allowedUserIds)) {
             return true;
         }
@@ -787,80 +785,24 @@ class AttachmentsController {
         return $passedUserRestriction;
     }
 
-    private function decodeAllowedUserIds($allowedUsersRaw): array {
-        if (empty($allowedUsersRaw)) {
-            return [];
-        }
-
-        $decoded = is_array($allowedUsersRaw) ? $allowedUsersRaw : json_decode((string)$allowedUsersRaw, true);
-        if (!is_array($decoded)) {
-            return [];
-        }
-
-        return array_values(array_unique(array_map('intval', $decoded)));
-    }
-
     private function validatePublicPassword($passwordHash, string $sessionKey): bool {
         if (empty($passwordHash)) {
             return true;
         }
 
-        return !empty($_SESSION[$sessionKey]);
+        return poznoteShareIsUnlocked($sessionKey, (string)$passwordHash);
     }
 
-    private function validateProtectedFolderContext(int $noteId, ?int $ownerId, bool $passedUserRestriction): bool {
-        $protectedFolderContext = $this->getProtectedFolderContext($noteId);
-        if (!$protectedFolderContext) {
-            return true;
-        }
-
-        $passedFolderRestriction = false;
-        if (!$passedUserRestriction && !$this->validateAllowedUsers($protectedFolderContext['allowed_users'] ?? null, $ownerId, $passedFolderRestriction)) {
-            return false;
-        }
-
-        if ($passedFolderRestriction) {
-            $passedUserRestriction = true;
-        }
-
-        if (!$passedUserRestriction && !empty($protectedFolderContext['password']) && !empty($protectedFolderContext['token'])
-            && !poznoteNoteIsFolderPasswordExempt($this->con, $noteId)) {
-            return $this->validatePublicPassword($protectedFolderContext['password'], 'public_folder_auth_' . $protectedFolderContext['token']);
-        }
-
-        return true;
-    }
-
-    private function getProtectedFolderContext(int $noteId): ?array {
-        $stmt = $this->con->prepare('SELECT folder_id FROM entries WHERE id = ? AND trash = 0');
-        $stmt->execute([$noteId]);
-        $noteFolderData = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$noteFolderData || $noteFolderData['folder_id'] === null) {
-            return null;
-        }
-
-        $stmt = $this->con->prepare(
-            'WITH RECURSIVE folder_path(id, parent_id, depth) AS (
-                SELECT f.id, f.parent_id, 0
-                FROM folders f
-                WHERE f.id = ?
-                UNION ALL
-                SELECT parent.id, parent.parent_id, folder_path.depth + 1
-                FROM folders parent
-                INNER JOIN folder_path ON folder_path.parent_id = parent.id
-            )
-            SELECT sf.token, sf.password, sf.allowed_users, folder_path.depth
-            FROM folder_path
-            INNER JOIN shared_folders sf ON sf.folder_id = folder_path.id
-            WHERE (sf.password IS NOT NULL AND sf.password != "")
-               OR (sf.allowed_users IS NOT NULL AND sf.allowed_users != "")
-            ORDER BY folder_path.depth ASC
-            LIMIT 1'
-        );
-        $stmt->execute([(int)$noteFolderData['folder_id']]);
-        $context = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        return $context ?: null;
+    /** The rule of the note's page, see poznoteShareFolderGate(). */
+    private function passesProtectedFolder(int $noteId, ?int $ownerId, bool $passedUserRestriction, string $folderToken = '', string $folderPassword = ''): bool {
+        return poznoteShareFolderGate(poznoteProtectedFolderOfNote($this->con, $noteId), [
+            'owner_id' => $ownerId,
+            'viewer_id' => poznoteShareViewerUserId(),
+            'restriction_passed' => $passedUserRestriction,
+            'password_waived' => poznoteNoteIsFolderPasswordExempt($this->con, $noteId),
+            'folder_token' => $folderToken,
+            'folder_password' => $folderPassword,
+        ]) === 'ok';
     }
 
     private function noteBelongsToSharedFolder(int $noteId, int $sharedFolderId): bool {

@@ -235,7 +235,7 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 	<script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
 	<script src="<?php echo poznoteAsset('js/speed-dial.js'); ?>"></script>
 	<?php // The view and the sizes this browser keeps, before the first paint ?>
-	<script>window.speedDialApplyStoredDisplay(<?php echo json_encode(['legacyTileSize' => $legacyTileSize, 'tile' => [POZNOTE_SPEED_DIAL_TILE_MIN, POZNOTE_SPEED_DIAL_TILE_MAX, POZNOTE_SPEED_DIAL_TILE_DEFAULT, 10], 'icon' => [POZNOTE_SPEED_DIAL_LIST_ICON_MIN, POZNOTE_SPEED_DIAL_LIST_ICON_MAX, POZNOTE_SPEED_DIAL_LIST_ICON_DEFAULT, 2]]); ?>);</script>
+	<script<?php echo poznoteScriptNonceAttribute(); ?>>window.speedDialApplyStoredDisplay(<?php echo json_encode(['legacyTileSize' => $legacyTileSize, 'tile' => [POZNOTE_SPEED_DIAL_TILE_MIN, POZNOTE_SPEED_DIAL_TILE_MAX, POZNOTE_SPEED_DIAL_TILE_DEFAULT, 10], 'icon' => [POZNOTE_SPEED_DIAL_LIST_ICON_MIN, POZNOTE_SPEED_DIAL_LIST_ICON_MAX, POZNOTE_SPEED_DIAL_LIST_ICON_DEFAULT, 2]]); ?>);</script>
 	<script src="<?php echo poznoteAsset('js/search-toggle.js'); ?>"></script>
 	<?php poznoteRenderBrandIcons(); ?>
 	<?php poznoteRenderUiCustomizationBootstrap(); ?>
@@ -402,7 +402,7 @@ $cache_v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 			<?php endforeach; ?>
 		</div>
 		<?php // The view this browser keeps, on the grid and the buttons before the first paint ?>
-		<script>window.speedDialSyncDisplay();</script>
+		<script<?php echo poznoteScriptNonceAttribute(); ?>>window.speedDialSyncDisplay();</script>
 		<p id="speedDialNoResults" class="speed-dial-empty" hidden><?php echo t_h('public.no_filter_results', [], 'No items match your search.'); ?></p>
 		<?php // Right click on a label. Under the id of the note title's menu for its look (css/notes/title-menu.css). ?>
 		<div id="noteTitleMenu" role="dialog" aria-label="<?php echo t_h('speed_dial.label_color', [], 'Label color'); ?>" hidden>

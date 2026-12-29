@@ -22,17 +22,20 @@
     top: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%);
-    min-width: 260px;
-    max-width: 320px;
-    padding: 10px 12px;
+    /* As wide as its longest line, the example address of a folder */
+    width: max-content;
+    max-width: min(400px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 12px 14px;
     border-radius: var(--pz-radius-lg);
     background: rgba(20, 20, 20, 0.94);
     color: var(--pz-text-inverse);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    font-size: 0.95rem;
+    font-size: 13px;
     font-weight: var(--pz-weight-normal);
     letter-spacing: normal;
     line-height: 1.45;
+    text-align: left;
     text-transform: none;
     white-space: normal;
     box-shadow: 0 8px 24px rgba(var(--pz-shadow-rgb), 0.18);
@@ -48,6 +51,23 @@
 .shared-header-help:focus-visible .shared-header-help-tooltip {
     opacity: 1;
     visibility: visible;
+}
+
+.shared-header-help-line,
+.shared-header-help-url {
+    display: block;
+}
+
+.shared-header-help-url + .shared-header-help-line,
+.shared-header-help-line + .shared-header-help-line {
+    margin-top: 10px;
+}
+
+.shared-header-help-url {
+    margin-top: 2px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    opacity: 0.8;
 }
 
 body .shared-edit-token-modal.share-settings-modal .shared-edit-token-modal-title h3 {
@@ -157,8 +177,28 @@ body .shared-edit-token-modal.share-settings-modal .shared-edit-token-label-with
 body .shared-edit-token-modal.share-settings-modal .shared-edit-token-label-with-help .shared-header-help-tooltip {
     left: 0;
     transform: none;
-    min-width: 240px;
-    max-width: min(320px, calc(100vw - 64px));
+    max-width: min(400px, calc(100vw - 64px));
+}
+
+/* On a phone the bubble starts at the edge of the label, not at the icon: it
+   would run out of the dialog. */
+@media (max-width: 680px) {
+    body .shared-edit-token-modal.share-settings-modal .shared-edit-token-label-with-help {
+        position: relative;
+    }
+
+    body .shared-edit-token-modal.share-settings-modal .shared-edit-token-label-with-help .shared-header-help {
+        position: static;
+    }
+
+    body .shared-edit-token-modal.share-settings-modal .shared-edit-token-label-with-help .shared-header-help-tooltip {
+        max-width: calc(100vw - 66px);
+    }
+
+    body .shared-edit-token-modal.share-settings-modal .shared-header-help-url {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 body .shared-edit-token-modal.share-settings-modal .shared-edit-token-field-value {
@@ -369,6 +409,7 @@ body .modal.shared-revoke-modal .shared-revoke-modal-text {
     margin: 10px 0 18px;
     color: var(--text-muted, var(--pz-text-muted));
     line-height: 1.5;
+    white-space: pre-line;
 }
 
 body .modal.shared-revoke-modal .shared-revoke-modal-actions {
@@ -414,105 +455,6 @@ body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn {
 
     body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions > .btn:last-child {
         order: -1;
-    }
-
-    /* On one line the label does not need centring: the "?" follows it. */
-    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-actions > .btn.has-help {
-        padding-left: 16px;
-        padding-right: 12px;
-    }
-
-    body .modal.shared-revoke-modal .is-inline .shared-revoke-modal-help {
-        position: relative;
-        top: auto;
-        right: auto;
-        transform: none;
-        margin-left: 6px;
-    }
-}
-
-/* "?" at the end of an action button: hovering it says what the action does.
-   It sits at the right edge so the label stays centred; the padding on that
-   side keeps a long label from running under it. The tooltip opens above the
-   icon, where the explanation text leaves room inside the dialog. */
-body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help {
-    position: relative;
-}
-
-@media (hover: hover) {
-    body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help {
-        padding-left: 40px;
-        padding-right: 40px;
-    }
-}
-
-.shared-revoke-modal-help {
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    padding: 4px;
-    cursor: help;
-    line-height: 1;
-}
-
-.shared-revoke-modal-help .lucide {
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    background-color: currentColor;
-    opacity: 0.7;
-    transition: opacity 0.15s ease;
-}
-
-.shared-revoke-modal-help:hover .lucide {
-    opacity: 1;
-}
-
-/* `.btn:hover` fades the button, and the tooltip with it: the text behind
-   showed through. Hovering the icon keeps the button opaque. */
-body .modal.shared-revoke-modal .shared-revoke-modal-actions > .btn.has-help:has(.shared-revoke-modal-help:hover) {
-    opacity: 1;
-}
-
-.shared-revoke-modal-help::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    bottom: calc(100% + 6px);
-    right: -4px;
-    width: max-content;
-    max-width: min(300px, calc(100vw - 64px));
-    box-sizing: border-box;
-    background: var(--pz-tooltip-bg);
-    color: var(--pz-tooltip-text);
-    border: 1px solid rgba(var(--pz-highlight-rgb), 0.15);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    font-size: 13px;
-    font-weight: var(--pz-weight-normal);
-    line-height: 1.4;
-    text-align: left;
-    white-space: normal;
-    padding: 8px 10px;
-    border-radius: var(--pz-radius-lg);
-    box-shadow: 0 4px 12px rgba(var(--pz-shadow-rgb), 0.25);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 50;
-}
-
-.shared-revoke-modal-help:hover::after {
-    opacity: 1;
-    visibility: visible;
-}
-
-/* No hover on a touch screen: no icon, as on the settings cards */
-@media (hover: none) {
-    .shared-revoke-modal-help {
-        display: none;
     }
 }
 

@@ -320,3 +320,55 @@ function poznoteFoldersWithLatestUpdate(PDO $con, array $rows, string $sortMode)
     unset($row);
     return $rows;
 }
+
+/**
+ * Name of the nearest shared folder among a folder and its ancestors, or null
+ * when none is shared. A note or a subfolder in there is publicly reachable
+ * through the folder link, so its menu shows the "Is shared" variant like the
+ * toolbar button (note_display.php runs the same lookup for the opened note).
+ *
+ * Loads the folder tree and shared_folders once.
+ */
+function getSharedAncestorFolderName($folderId) {
+    global $con;
+    static $folders = null;
+    static $sharedFolderIds = null;
+
+    if ($folders === null) {
+        $folders = [];
+        $sharedFolderIds = [];
+        try {
+            $stmt = $con->query('SELECT id, parent_id, name FROM folders');
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $folders[(int)$row['id']] = [
+                    'parent_id' => $row['parent_id'] !== null ? (int)$row['parent_id'] : null,
+                    'name' => (string)$row['name'],
+                ];
+            }
+            $stmt = $con->query('SELECT folder_id FROM shared_folders');
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $sharedFolderIds[(int)$row['folder_id']] = true;
+            }
+        } catch (Exception $e) {
+            $folders = [];
+            $sharedFolderIds = [];
+        }
+    }
+
+    if (empty($sharedFolderIds)) {
+        return null;
+    }
+
+    // $seen guards against a parent_id cycle in a damaged database
+    $seen = [];
+    $currentId = (int)$folderId;
+    while ($currentId > 0 && isset($folders[$currentId]) && !isset($seen[$currentId])) {
+        if (isset($sharedFolderIds[$currentId])) {
+            return $folders[$currentId]['name'];
+        }
+        $seen[$currentId] = true;
+        $currentId = (int)($folders[$currentId]['parent_id'] ?? 0);
+    }
+
+    return null;
+}

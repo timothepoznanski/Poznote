@@ -455,7 +455,7 @@ if ($canUseUserWebhooks) {
     <?php poznoteRenderBrandIcons('', $cache_v); ?>
     <script src="js/theme-init.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/session-guard.js?v=<?php echo $cache_v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // Settings page text size (Font size card): applied before the first
         // paint so the page does not render at the default size and then
         // jump. js/font-size-settings.js re-applies it on load and on save.
@@ -2744,7 +2744,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
     <script src="<?php echo poznoteAsset('js/workspaces-actions.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/workspaces-page.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/workspace-background.js'); ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     // Factory palette, used by the "Reset to defaults" action in the editor.
     window.NOTE_COLOR_DEFAULT_PALETTE = <?php echo json_encode(getDefaultNoteColorPalette(), JSON_UNESCAPED_UNICODE); ?>;
     // id => localized name, and id => every shipped name for that color, so the

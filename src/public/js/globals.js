@@ -144,7 +144,9 @@ function escapeHtml(text) {
     if (!text) return '';
     var div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    // Also written between quotes in attributes, which innerHTML alone would
+    // let the text close
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
 // --- i18n (client-side) ---

@@ -27,7 +27,7 @@ require_once __DIR__ . '/../version_helper.php';
 require_once __DIR__ . '/index_js.php';
 require_once __DIR__ . '/index_css.php';
 
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'self'; form-action 'self';");
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'self'; form-action 'self';");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');

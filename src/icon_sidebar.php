@@ -500,7 +500,7 @@ $iconSidebarProfileStrings = [
 <?php if (function_exists('isSharedWorkspaceReadOnly') && isSharedWorkspaceReadOnly()): ?>
 <link rel="stylesheet" href="<?php echo $iconSidebarAsset('css/shared-workspace-readonly.css'); ?>">
 <?php endif; ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 window.PoznoteProfileI18n = <?php echo json_encode($iconSidebarProfileStrings, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
 // False while the active account is not the login's own (a workspace shared
 // with it, an account granted to it): the scripts then leave out what only
@@ -515,6 +515,11 @@ window.PoznoteAccountSwitch = <?php echo json_encode($iconSidebarAccountSwitch, 
 <?php endif; ?>
 </script>
 <?php // Read by the logout dialog: changes made offline a logout would erase ?>
+<?php // Not deferred: the scripts of the page declare their handlers with it.
+      // index.php has it first in its own bundle. ?>
+<?php if ($iconSidebarCurrentPage !== 'index.php'): ?>
+<script src="<?php echo $iconSidebarAsset('js/element-handlers.js'); ?>"></script>
+<?php endif; ?>
 <script src="<?php echo $iconSidebarAsset('js/offline-store.js'); ?>" defer></script>
 <script src="<?php echo $iconSidebarAsset('js/profile.js'); ?>" defer></script>
 <?php // A note tapped on any page is shown on a phone, not left behind the list ?>
@@ -556,7 +561,7 @@ $iconSidebarDisplayProfileStrings['font_names'] = [
 ?>
 <script type="application/json" id="displayProfilesStrings"><?php echo json_encode($iconSidebarDisplayProfileStrings, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 <script src="<?php echo $iconSidebarAsset('js/display-profiles.js'); ?>" defer></script>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 window.PoznoteIconSidebarColorsConfig = <?php echo json_encode([
     'colors' => (object)poznoteGetIconSidebarColors(),
     // Both entries of the right-click menu write a setting of the account
@@ -582,7 +587,7 @@ window.PoznoteIconSidebarColorsConfig = <?php echo json_encode([
 <script src="<?php echo $iconSidebarAsset('js/color-palette.js'); ?>" defer></script>
 <script src="<?php echo $iconSidebarAsset('js/icon-sidebar-colors.js'); ?>" defer></script>
 <script src="<?php echo $iconSidebarAsset('js/page-title-workspace-menu.js'); ?>" defer></script>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 // Apply the collapsed state, and focus mode (discussion 1482), before the
 // rail paints; js/icon-sidebar-toggle.js owns both afterwards. Focus mode goes
 // on <html> so the notes column and the rows around the note's title, which come later in
@@ -651,7 +656,7 @@ try {
         : [];
     ?>
     <?php if ($iconSidebarThemeIcons): ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function () {
         var icons = <?php echo json_encode($iconSidebarThemeIcons, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         var icon = document.querySelector('#<?php echo $iconSidebarItem['id']; ?> i');
@@ -724,7 +729,7 @@ try {
         : [];
     ?>
     <?php if ($iconSidebarThemeIcons): ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function () {
         var icons = <?php echo json_encode($iconSidebarThemeIcons, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         var icon = document.querySelector('#<?php echo $iconSidebarItem['id']; ?> i');
@@ -857,7 +862,6 @@ $iconSidebarOrderDividerRow = static function (): string {
             <h3 id="iconSidebarOrderModalTitle"><?php echo t_h('modals.icon_sidebar_order.title', [], 'Icon sidebar order'); ?></h3>
         </div>
         <div class="modal-body">
-            <p class="icon-sidebar-order-description"><?php echo t_h('modals.icon_sidebar_order.description', [], 'Drag the entries to change the order of the buttons in the icon sidebar. Separators draw a thin line between two groups of buttons. The account buttons at the bottom of the sidebar stay in place. Click an icon to change its color. You can also right-click any button directly in the sidebar.'); ?></p>
             <ul class="icon-sidebar-order-list" id="iconSidebarOrderList">
             <?php foreach ($iconSidebarOrderItems as $iconSidebarOrderItem): ?>
                 <?php if (!empty($iconSidebarOrderItem['divider'])): ?>
@@ -878,6 +882,8 @@ $iconSidebarOrderDividerRow = static function (): string {
             </button>
         </div>
         <div class="modal-buttons">
+            <button type="button" class="btn-cancel icon-sidebar-order-help" id="iconSidebarOrderHelpBtn" aria-label="<?php echo t_h('common.information', [], 'Information'); ?>" aria-describedby="iconSidebarOrderHelpText" aria-expanded="false"><i class="lucide lucide-help-circle" aria-hidden="true"></i></button>
+            <span class="icon-sidebar-order-help-text" id="iconSidebarOrderHelpText" role="tooltip"><?php echo t_h('modals.icon_sidebar_order.description', [], 'Drag the entries to change the order of the buttons in the icon sidebar. Separators draw a thin line between two groups of buttons. The account buttons at the bottom of the sidebar stay in place. Click an icon to change its color. You can also right-click any button directly in the sidebar.'); ?></span>
             <button type="button" class="btn-cancel" id="resetIconSidebarOrderBtn"><?php echo t_h('modals.icon_sidebar_order.reset', [], 'Reset order'); ?></button>
             <button type="button" class="btn-cancel" id="cancelIconSidebarOrderBtn"><?php echo t_h('common.cancel'); ?></button>
             <button type="button" class="btn-primary" id="saveIconSidebarOrderBtn"><?php echo t_h('common.save'); ?></button>

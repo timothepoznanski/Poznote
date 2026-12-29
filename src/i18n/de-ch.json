@@ -130,6 +130,11 @@
   "slash_menu": {
     "template_none_hint": "Lege Notizen in einen Ordner oder einen Arbeitsbereich namens «Vorlagen»"
   },
+  "index": {
+    "share_modal": {
+      "folder_via_folder_message": "Dieser Ordner ist bereits geteilt, weil er sich im geteilten Ordner «{{folder}}» befindet."
+    }
+  },
   "image_menu": {
     "resize": "Grösse ändern"
   },
@@ -167,7 +172,13 @@
   "public": {
     "no_shares_note": "Um eine Notiz zu teilen, öffnen Sie sie und klicken Sie auf {{icon}} in ihrer Symbolleiste, oder wählen Sie «{{share}}» in ihrem Menü in der Seitenleiste.",
     "no_shares_folder": "Um einen Ordner zu teilen, wählen Sie «{{share}}» in seinem Menü in der Seitenleiste. Seine Notizen und Unterordner werden mit ihm geteilt.",
-    "no_shares_options": "Anschliessend können Sie den Link mit einem Passwort schützen, die Bearbeitung erlauben oder ihn jederzeit widerrufen."
+    "no_shares_options": "Anschliessend können Sie den Link mit einem Passwort schützen, die Bearbeitung erlauben oder ihn jederzeit widerrufen.",
+    "access_switch_help": "{{access}}. Klicken, um zu «{{next}}» zu wechseln.",
+    "access_switch_folder_help": "{{access}}. Klicken, um zu «{{next}}» zu wechseln. Das ändert auch alle enthaltenen Notizen und Unterordner, die keine eigene Freigabe haben.",
+    "revoke_modal": {
+      "text": "«{{disable}}» pausiert den Link, ohne ihn zu löschen.\n«{{delete}}» löscht den Link endgültig.\nIhre Notiz oder Ihr Ordner wird nie gelöscht.",
+      "text_disabled": "Der Link funktioniert derzeit nicht.\n«{{enable}}» aktiviert ihn wieder.\n«{{delete}}» löscht den Link endgültig.\nIhre Notiz oder Ihr Ordner wird nie gelöscht."
+    }
   },
   "icon_names": {
     "times-circle": "Schliessen",

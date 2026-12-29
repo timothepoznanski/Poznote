@@ -360,6 +360,13 @@
    then its link, and a single "..." button whose menu holds the actions
    (js/shared-page.js, appendMobileActionsMenu()). The Offline page keeps
    the compact table above. */
+/* A narrow window: the Access column takes its room from the gaps */
+@media (min-width: 801px) and (max-width: 1100px) {
+    .shares-list-page .shared-notes-list {
+        --shared-column-gap: 12px;
+    }
+}
+
 @media (max-width: 800px) {
     .shares-list-page #sharedItemsContainer .shared-notes-list {
         --shared-indent-step: 16px;
@@ -377,10 +384,10 @@
 
     .shares-list-page #sharedItemsContainer .shared-note-item {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto 38px;
         grid-template-areas:
-            "name actions"
-            "token actions";
+            "name access actions"
+            "token access actions";
         column-gap: 10px;
         row-gap: 3px;
         align-items: center;
@@ -439,8 +446,16 @@
         height: 26px;
     }
 
-    .shares-list-page #sharedItemsContainer .shared-password-icon {
-        margin-left: 0;
+    /* The padlock and the rights, before the "..." button */
+    .shares-list-page #sharedItemsContainer .shared-access-cell {
+        grid-area: access;
+        width: auto;
+        gap: 6px;
+    }
+
+    .shares-list-page #sharedItemsContainer .shared-password-icon,
+    .shares-list-page #sharedItemsContainer .shared-access-icon {
+        font-size: 16px;
     }
 
     .shares-list-page #sharedItemsContainer .note-token-wrap,
@@ -520,26 +535,6 @@
         width: 18px;
         height: 18px;
         font-size: 18px;
-    }
-
-    /* A subfolder served through its parent share has no link and no action
-       of its own: the line under its name says so */
-    .shares-list-page #sharedItemsContainer .shared-via-parent .note-token-wrap {
-        display: none;
-    }
-
-    .shares-list-page #sharedItemsContainer .shared-via-parent .note-actions {
-        grid-area: token;
-        justify-content: flex-start;
-        padding-left: calc(var(--shared-indent-level, 0) * var(--shared-indent-step) + var(--shares-guide-gap, 0px) + var(--shares-text-indent));
-    }
-
-    .shares-list-page #sharedItemsContainer .shared-via-parent .note-actions-placeholder {
-        font-size: 12px;
-        text-align: left;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     /* A share received from another user: who shared it goes under the name */

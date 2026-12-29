@@ -244,8 +244,7 @@ body.speed-dial-page {
 /* The size of the filter and buttons of the diary and the dashboard */
 #speedDialFilter .home-search-input {
     box-sizing: border-box;
-    height: 31px;
-    padding: 7px 36px 7px 12px;
+    padding: 0 36px 0 12px;
     font-family: inherit;
     font-size: 13px;
     box-shadow: none;

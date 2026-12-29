@@ -74,7 +74,7 @@ function renderPublicForcedThemeScript($theme): void {
         return;
     }
 
-    echo '<script>window.__poznoteForcedTheme=' . json_encode($theme, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';</script>' . "\n";
+    echo '<script' . poznoteScriptNonceAttribute() . '>window.__poznoteForcedTheme=' . json_encode($theme, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';</script>' . "\n";
 }
 
 function getPublicHtmlAttributeValue(string $attrs, string $name): string {

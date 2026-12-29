@@ -137,12 +137,20 @@ class ShareController {
             
             $theme = isset($input['theme']) ? trim($input['theme']) : null;
             $indexable = isset($input['indexable']) ? (int)$input['indexable'] : 0;
+            // Like the password: kept as it is when the request does not name it
+            $allowedUsersProvided = array_key_exists('allowed_users', $input);
+            $allowedUsers = poznoteShareAllowedUsersInput($input['allowed_users'] ?? null);
+            if (isset($allowedUsers['error'])) {
+                http_response_code($allowedUsers['status']);
+                echo json_encode(['success' => false, 'error' => $allowedUsers['error']]);
+                return;
+            }
             $passwordProvided = array_key_exists('password', $input);
             $password = $passwordProvided ? trim($input['password'] ?? '') : '';
             $accessMode = $this->sanitizeAccessMode($input['access_mode'] ?? 'full', $noteType);
             
             // Check if share already exists
-            $stmt = $this->con->prepare('SELECT id, token, password, password_encrypted FROM shared_notes WHERE note_id = ? LIMIT 1');
+            $stmt = $this->con->prepare('SELECT id, token, password, password_encrypted, allowed_users FROM shared_notes WHERE note_id = ? LIMIT 1');
             $stmt->execute([$noteId]);
             $existingShare = $stmt->fetch(PDO::FETCH_ASSOC);
             $existsRow = $existingShare['id'] ?? null;
@@ -152,11 +160,14 @@ class ShareController {
                 return;
             }
             $hashedPassword = $passwordProvided
-                ? ($password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null)
+                ? poznoteSharePasswordHash($password, [$existingShare['password'] ?? null])
                 : ($existingShare['password'] ?? null);
             $encryptedPassword = $passwordProvided
                 ? poznoteEncryptSharePassword($password)
                 : ($existingShare['password_encrypted'] ?? null);
+            $allowedUsersStored = $allowedUsersProvided
+                ? ($allowedUsers['ids'] !== [] ? json_encode($allowedUsers['ids']) : null)
+                : ($existingShare['allowed_users'] ?? null);
             
             $oldToken = null;
             if ($existsRow) {
@@ -164,15 +175,15 @@ class ShareController {
             }
 
             if ($existsRow) {
-                $stmt = $this->con->prepare('UPDATE shared_notes SET token = ?, theme = ?, indexable = ?, password = ?, password_encrypted = ?, access_mode = ?, created = CURRENT_TIMESTAMP WHERE note_id = ?');
-                $stmt->execute([$token, $theme, $indexable, $hashedPassword, $encryptedPassword, $accessMode, $noteId]);
+                $stmt = $this->con->prepare('UPDATE shared_notes SET token = ?, theme = ?, indexable = ?, password = ?, password_encrypted = ?, access_mode = ?, allowed_users = ?, created = CURRENT_TIMESTAMP WHERE note_id = ?');
+                $stmt->execute([$token, $theme, $indexable, $hashedPassword, $encryptedPassword, $accessMode, $allowedUsersStored, $noteId]);
                 
                 if ($oldToken && $oldToken !== $token) {
                     unregisterSharedLink($oldToken);
                 }
             } else {
-                $stmt = $this->con->prepare('INSERT INTO shared_notes (note_id, token, theme, indexable, password, password_encrypted, access_mode) VALUES (?, ?, ?, ?, ?, ?, ?)');
-                $stmt->execute([$noteId, $token, $theme, $indexable, $hashedPassword, $encryptedPassword, $accessMode]);
+                $stmt = $this->con->prepare('INSERT INTO shared_notes (note_id, token, theme, indexable, password, password_encrypted, access_mode, allowed_users) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+                $stmt->execute([$noteId, $token, $theme, $indexable, $hashedPassword, $encryptedPassword, $accessMode, $allowedUsersStored]);
             }
             
             registerSharedLink($token, $_SESSION['user_id'], 'note', (int)$noteId);
@@ -213,6 +224,7 @@ class ShareController {
                 'url_workspace' => $urls['workspace'],
                 'hasPassword' => !empty($hashedPassword),
                 'passwordValue' => poznoteDecryptSharePassword($encryptedPassword),
+                'allowed_users' => poznoteShareAllowedUserIds($allowedUsersStored) ?: null,
                 'noteType' => $noteType,
                 'accessMode' => $accessMode,
                 'workspace' => $noteWorkspace
@@ -367,12 +379,13 @@ class ShareController {
                 $password = trim($input['password'] ?? '');
                 $stmtHashes = $this->con->prepare('SELECT password FROM shared_notes WHERE note_id = ? AND password IS NOT NULL');
                 $stmtHashes->execute([$noteId]);
-                if (!poznoteSharePasswordAccepted($password, $stmtHashes->fetchAll(PDO::FETCH_COLUMN))) {
+                $storedHashes = $stmtHashes->fetchAll(PDO::FETCH_COLUMN);
+                if (!poznoteSharePasswordAccepted($password, $storedHashes)) {
                     http_response_code(400);
                     echo json_encode(poznoteSharePasswordTooShortResponse());
                     return;
                 }
-                $hashedPassword = $password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null;
+                $hashedPassword = poznoteSharePasswordHash($password, $storedHashes);
                 $encryptedPassword = poznoteEncryptSharePassword($password);
                 $updates[] = 'password = ?';
                 $params[] = $hashedPassword;
@@ -386,22 +399,14 @@ class ShareController {
             }
 
             if (array_key_exists('allowed_users', $input)) {
-                $allowedUsersValue = $input['allowed_users'];
-                if (is_array($allowedUsersValue) && !empty($allowedUsersValue)) {
-                    // Clearing the restriction stays allowed under tenant isolation;
-                    // only naming other accounts is refused.
-                    if (function_exists('poznoteCanTargetOtherUsers') && !poznoteCanTargetOtherUsers()) {
-                        http_response_code(403);
-                        echo json_encode(['success' => false, 'error' => 'Sharing with specific users is disabled on this instance']);
-                        return;
-                    }
-                    $sanitized = array_values(array_unique(array_map('intval', $allowedUsersValue)));
-                    $updates[] = 'allowed_users = ?';
-                    $params[] = json_encode($sanitized);
-                } else {
-                    $updates[] = 'allowed_users = ?';
-                    $params[] = null;
+                $allowedUsers = poznoteShareAllowedUsersInput($input['allowed_users']);
+                if (isset($allowedUsers['error'])) {
+                    http_response_code($allowedUsers['status']);
+                    echo json_encode(['success' => false, 'error' => $allowedUsers['error']]);
+                    return;
                 }
+                $updates[] = 'allowed_users = ?';
+                $params[] = $allowedUsers['ids'] !== [] ? json_encode($allowedUsers['ids']) : null;
             }
 
             // Revoke-as-disable: the share row (token, settings) is kept but the
@@ -458,10 +463,7 @@ class ShareController {
                 $response['accessMode'] = $this->sanitizeAccessMode($input['access_mode'], $noteType);
             }
             if (array_key_exists('allowed_users', $input)) {
-                $au = $input['allowed_users'];
-                $response['allowed_users'] = (is_array($au) && !empty($au))
-                    ? array_values(array_unique(array_map('intval', $au)))
-                    : null;
+                $response['allowed_users'] = ($allowedUsers['ids'] ?? []) ?: null;
             }
             if (array_key_exists('disabled', $input)) {
                 $response['disabled'] = !empty($input['disabled']) ? 1 : 0;
@@ -498,6 +500,7 @@ class ShareController {
                 SELECT parent.id, parent.parent_id, folder_path.depth + 1
                 FROM folders parent
                 INNER JOIN folder_path ON folder_path.parent_id = parent.id
+                WHERE folder_path.depth < 64
             )
             SELECT fo.id, fo.name, sf.token
             FROM folder_path

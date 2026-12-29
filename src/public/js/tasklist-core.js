@@ -320,7 +320,6 @@ function handleTaskLinkClick(event) {
         event.stopPropagation();
     }
 
-    // event.currentTarget is null for inline onclick attributes; use event.target.closest instead.
     const link = event && event.target ? event.target.closest('a') : null;
     if (!link || !link.href) return false;
 
@@ -329,3 +328,6 @@ function handleTaskLinkClick(event) {
 }
 
 window.handleTaskLinkClick = handleTaskLinkClick;
+
+// The links linkifyHtml() (tasklist-order-drag.js) makes of a task's text
+window.poznoteHandle('click', 'a[data-task-url]', handleTaskLinkClick);

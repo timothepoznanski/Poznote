@@ -25,6 +25,8 @@
  * read-only.
  */
 
+require_once dirname(__DIR__, 3) . '/lib/share-access.php';
+
 class SharedWithMeController {
 
     /** The owner's database, opened read-only for the request */
@@ -137,6 +139,7 @@ class SharedWithMeController {
     /**
      * Ids of a folder and all its descendants in the owner's database.
      */
+    /** The shared folder and those below it, without the ones its owner left out of the share. */
     private function folderTreeIds(int $rootFolderId): array {
         $stmt = $this->ownerCon->prepare(
             'WITH RECURSIVE tree(id) AS (
@@ -146,7 +149,10 @@ class SharedWithMeController {
             ) SELECT id FROM tree'
         );
         $stmt->execute([$rootFolderId]);
-        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        return array_values(array_diff(
+            array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)),
+            poznoteFoldersBlockedFromShare($this->ownerCon, $rootFolderId)
+        ));
     }
 
     /**

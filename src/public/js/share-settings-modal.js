@@ -11,15 +11,12 @@ window.PoznoteShareSettings = (function() {
         return {
             currentUserId: parseInt(el.getAttribute('data-current-user-id') || '0', 10),
             txtRevokeModalTitle: el.getAttribute('data-txt-revoke-modal-title') || 'Revoke share',
-            txtRevokeModalText: el.getAttribute('data-txt-revoke-modal-text') || 'You can permanently delete this share, or keep it and make it inaccessible until you enable it again.',
-            txtRevokeModalTextDisabled: el.getAttribute('data-txt-revoke-modal-text-disabled') || 'This share is currently inaccessible. You can make it accessible again, or permanently delete it.',
+            txtRevokeModalText: el.getAttribute('data-txt-revoke-modal-text') || '“Make inaccessible” pauses the link, without deleting it.\n“Revoke” deletes the link for good.\nYour note or folder is never deleted.',
+            txtRevokeModalTextDisabled: el.getAttribute('data-txt-revoke-modal-text-disabled') || 'The link does not work at the moment.\n“Make accessible again” turns it back on.\n“Revoke” deletes the link for good.\nYour note or folder is never deleted.',
             txtOk: el.getAttribute('data-txt-ok') || 'OK',
             txtRevokeDelete: el.getAttribute('data-txt-revoke-delete') || 'Revoke',
             txtRevokeDisable: el.getAttribute('data-txt-revoke-disable') || 'Make inaccessible',
             txtRevokeEnable: el.getAttribute('data-txt-revoke-enable') || 'Make accessible again',
-            txtRevokeDeleteHelp: el.getAttribute('data-txt-revoke-delete-help') || '',
-            txtRevokeDisableHelp: el.getAttribute('data-txt-revoke-disable-help') || '',
-            txtRevokeEnableHelp: el.getAttribute('data-txt-revoke-enable-help') || '',
             txtRevoke: el.getAttribute('data-txt-revoke') || 'Revoke',
             txtShareDisabledBadge: el.getAttribute('data-txt-share-disabled-badge') || 'Inaccessible',
             hideProtocolToggle: el.getAttribute('data-hide-protocol-toggle') === '1',
@@ -50,9 +47,19 @@ window.PoznoteShareSettings = (function() {
             txtTaskFull: el.getAttribute('data-txt-task-full') || 'Full edit',
             txtTaskPermissions: el.getAttribute('data-txt-task-permissions') || 'Permissions',
             txtTaskReadOnly: el.getAttribute('data-txt-task-read-only') || 'Read only',
-            txtTokenHelp: el.getAttribute('data-txt-token-help') || 'The token is the unique part you choose in the public link. For example, using project-2026 gives https://your-domain.example/project-2026 for a note, or https://your-domain.example/folder/project-2026 for a folder.',
+            txtTokenHelp: el.getAttribute('data-txt-token-help') || 'The custom link is the unique part you choose in the public URL. With project-2026, for example:\nNote:\nhttps://your-domain.example/project-2026\nFolder:\nhttps://your-domain.example/folder/project-2026',
             txtTokenUpdateFailed: el.getAttribute('data-txt-token-update-failed') || 'Failed to update token',
             txtUseHttps: el.getAttribute('data-txt-use-https') || 'HTTPS',
+            txtViaFolderTitle: el.getAttribute('data-txt-via-folder-title') || 'Shared note',
+            txtViaFolderMessage: el.getAttribute('data-txt-via-folder-message') || 'This note is already shared because it is located in the shared folder "{{folder}}".',
+            txtViaFolderMessageGeneric: el.getAttribute('data-txt-via-folder-message-generic') || 'This note is already shared because it is located in a shared folder.',
+            txtViaFolderCreateQuestion: el.getAttribute('data-txt-via-folder-create-question') || 'Do you want to also create a share link specific to this note, in addition to the folder share?',
+            txtViaFolderEditShare: el.getAttribute('data-txt-via-folder-edit-share') || 'Edit folder share',
+            txtViaFolderViewShares: el.getAttribute('data-txt-via-folder-view-shares') || 'View shares',
+            txtFolderViaFolderTitle: el.getAttribute('data-txt-folder-via-folder-title') || 'Shared folder',
+            txtFolderViaFolderMessage: el.getAttribute('data-txt-folder-via-folder-message') || 'This folder is already shared because it is located in the shared folder "{{folder}}".',
+            txtFolderViaFolderCreateQuestion: el.getAttribute('data-txt-folder-via-folder-create-question') || 'Do you want to also create a share link specific to this folder, in addition to the parent folder\'s share?',
+            txtCreateUrl: el.getAttribute('data-txt-create-url') || 'Create URL',
             txtUsersLoading: el.getAttribute('data-txt-users-loading') || 'Loading users...'
         };
     }
@@ -89,6 +96,17 @@ window.PoznoteShareSettings = (function() {
             document.body.appendChild(toast);
         }
         setTimeout(function() { if (toast.parentNode) toast.remove(); }, 5000);
+    }
+
+    // The help of the custom link: a sentence, then an example address for a
+    // note and one for a folder, each on a line that is never cut.
+    function fillTokenHelp(tooltip, text) {
+        String(text || '').split('\n').forEach(function(line) {
+            var row = document.createElement('span');
+            row.className = /^https?:\/\//.test(line) ? 'shared-header-help-url' : 'shared-header-help-line';
+            row.textContent = line;
+            tooltip.appendChild(row);
+        });
     }
 
     function buildNotePublicUrl(token) {
@@ -244,10 +262,9 @@ window.PoznoteShareSettings = (function() {
     // Shared layout of the small decision dialogs of a share (revoke, the
     // padlock of a note that inherits a folder password): a title, a line of
     // explanation, one button per action and a closing button last.
-    // options: { title, text, actions: [{ label, icon, className, onClick, help }],
+    // options: { title, text, actions: [{ label, icon, className, onClick }],
     //            closeLabel, closeClassName, wide }
-    // `help` puts a "?" icon at the end of the button, which explains on hover
-    // what the action does; a click on the icon does not run the action.
+    // A line break in the text starts a new line.
     // `inline` lays the buttons on one line (closing button first) when they
     // fit, and falls back to one per line when they do not.
     // `wide` widens the dialog so that long action labels (the ones naming
@@ -294,20 +311,7 @@ window.PoznoteShareSettings = (function() {
                 btn.innerHTML = '<i class="lucide ' + action.icon + '" style="margin-right: 6px;"></i>';
             }
             btn.appendChild(document.createTextNode(action.label || ''));
-            if (action.help) {
-                var help = document.createElement('span');
-                help.className = 'shared-revoke-modal-help';
-                help.setAttribute('data-tooltip', action.help);
-                help.setAttribute('aria-hidden', 'true');
-                help.innerHTML = '<i class="lucide lucide-help-circle"></i>';
-                btn.classList.add('has-help');
-                btn.setAttribute('aria-description', action.help);
-                btn.appendChild(help);
-            }
-            btn.addEventListener('click', function(event) {
-                if (event.target && event.target.closest && event.target.closest('.shared-revoke-modal-help')) {
-                    return;
-                }
+            btn.addEventListener('click', function() {
                 closeModal();
                 if (action.onClick) action.onClick();
             });
@@ -359,16 +363,12 @@ window.PoznoteShareSettings = (function() {
             actions: [
                 options.onToggle ? {
                     label: options.isDisabled ? config.txtRevokeEnable : config.txtRevokeDisable,
-                    icon: options.isDisabled ? 'lucide-eye' : 'lucide-eye-off',
                     className: 'btn-primary',
-                    help: options.isDisabled ? config.txtRevokeEnableHelp : config.txtRevokeDisableHelp,
                     onClick: function() { options.onToggle(!options.isDisabled); }
                 } : null,
                 options.onDelete ? {
                     label: config.txtRevokeDelete,
-                    icon: 'lucide-trash-2',
                     className: 'btn-danger',
-                    help: config.txtRevokeDeleteHelp,
                     onClick: function() { options.onDelete(); }
                 } : null
             ],
@@ -376,6 +376,80 @@ window.PoznoteShareSettings = (function() {
             closeClassName: isInformational ? 'btn-primary' : 'btn-secondary',
             inline: !isInformational
         });
+    }
+
+    // Dialog of a note or a subfolder that is shared only because it sits in a
+    // shared folder, opened from the note itself and from the Shares page.
+    // options: { itemType: 'note' (default) or 'folder',
+    //            folderName: of the shared folder,
+    //            url: its public page through the folder token,
+    //            onEditFolderShare: null when that folder share is unknown,
+    //            onViewShares: offered in its place,
+    //            onCreate: gives it a link of its own }
+    function showViaFolderModal(options) {
+        var config = getConfig();
+        var isFolder = options.itemType === 'folder';
+        var existing = document.getElementById('sharedViaFolderModal');
+        if (existing) existing.remove();
+
+        var modal = document.createElement('div');
+        modal.id = 'sharedViaFolderModal';
+        modal.className = 'modal share-modal';
+        modal.style.display = 'flex';
+
+        var content = document.createElement('div');
+        content.className = 'modal-content share-modal-content';
+
+        var title = document.createElement('h3');
+        title.textContent = isFolder ? config.txtFolderViaFolderTitle : config.txtViaFolderTitle;
+        content.appendChild(title);
+
+        [
+            options.folderName
+                ? (isFolder ? config.txtFolderViaFolderMessage : config.txtViaFolderMessage).split('{{folder}}').join(options.folderName)
+                : config.txtViaFolderMessageGeneric,
+            isFolder ? config.txtFolderViaFolderCreateQuestion : config.txtViaFolderCreateQuestion
+        ].forEach(function(text) {
+            var paragraph = document.createElement('p');
+            paragraph.textContent = text;
+            content.appendChild(paragraph);
+        });
+
+        var buttons = document.createElement('div');
+        buttons.className = 'modal-buttons share-modal-buttons';
+
+        function addButton(className, label, onClick, staysOpen) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = className;
+            button.textContent = label;
+            button.addEventListener('click', function() {
+                if (!staysOpen) modal.remove();
+                if (onClick) onClick();
+            });
+            buttons.appendChild(button);
+        }
+
+        addButton('btn-cancel', config.txtCancel);
+        if (options.url) {
+            addButton('btn-success', config.txtOpenUrl, function() {
+                window.open(applyProtocolToPublicUrl(options.url, getPreferredPublicUrlProtocol()), '_blank', 'noopener');
+            }, true);
+        }
+        // The settings of the folder share when it is known, else the list of
+        // shares: both would only add a fifth button
+        if (options.onEditFolderShare) {
+            addButton('btn-view-shares', config.txtViaFolderEditShare, options.onEditFolderShare);
+        } else if (options.onViewShares) {
+            addButton('btn-view-shares', config.txtViaFolderViewShares, options.onViewShares);
+        }
+        // btn-primary: the green #shareModal .btn-create-share rule is scoped
+        // to that modal, so the blue accent style applies here
+        addButton('btn-create-share btn-primary', config.txtCreateUrl, options.onCreate);
+
+        content.appendChild(buttons);
+        modal.appendChild(content);
+        document.body.appendChild(modal);
     }
 
     function shareRequest(itemType, itemId, method, body) {
@@ -394,6 +468,17 @@ window.PoznoteShareSettings = (function() {
             if (data.error) throw new Error(data.error);
             return data;
         });
+    }
+
+    // A link of its own for this note or folder, with the settings a new
+    // share gets
+    function createShare(itemType, itemId) {
+        var body = {
+            theme: (window.__poznoteUserStorage || localStorage).getItem('poznote-theme') || 'light',
+            indexable: 0
+        };
+        if (itemType === 'note') body.access_mode = 'full';
+        return shareRequest(itemType, itemId, 'POST', body);
     }
 
     function deleteShare(itemType, itemId) {
@@ -506,7 +591,7 @@ window.PoznoteShareSettings = (function() {
 
         var tokenHelpTooltip = document.createElement('span');
         tokenHelpTooltip.className = 'shared-header-help-tooltip';
-        tokenHelpTooltip.textContent = config.txtTokenHelp;
+        fillTokenHelp(tokenHelpTooltip, config.txtTokenHelp);
         tokenHelp.appendChild(tokenHelpTooltip);
 
         tokenLabel.appendChild(tokenLabelText);
@@ -588,7 +673,10 @@ window.PoznoteShareSettings = (function() {
         passwordFieldGroup.className = 'shared-edit-token-inline-group';
 
         var passwordInput = document.createElement('input');
-        passwordInput.type = 'text';
+        // Hidden until the eye is clicked. new-password keeps the browser from
+        // filling in the account's own password, which would then be saved.
+        passwordInput.type = 'password';
+        passwordInput.autocomplete = 'new-password';
         passwordInput.value = initialPasswordValue;
         passwordInput.placeholder = config.txtPasswordPlaceholder;
         passwordInput.className = 'modal-password-input';
@@ -1058,6 +1146,8 @@ window.PoznoteShareSettings = (function() {
         show: show,
         showRevokeModal: showRevokeModal,
         showChoiceModal: showShareChoiceModal,
+        showViaFolderModal: showViaFolderModal,
+        createShare: createShare,
         deleteShare: deleteShare,
         setShareDisabled: setShareDisabled,
         setNoteFolderPasswordExempt: setNoteFolderPasswordExempt,
@@ -1066,6 +1156,7 @@ window.PoznoteShareSettings = (function() {
         showErrorToast: showErrorToast,
         showCopyToast: showCopyToast,
         copyTextToClipboard: copyTextToClipboard,
+        fillTokenHelp: fillTokenHelp,
         normalizePublicUrl: normalizePublicUrl,
         buildNotePublicUrl: buildNotePublicUrl,
         buildFolderPublicUrl: buildFolderPublicUrl

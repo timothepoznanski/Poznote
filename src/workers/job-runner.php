@@ -442,11 +442,21 @@ function runRestoreOfArchive(int $userId, string $jobId, string $zipPath, string
     require_once __DIR__ . '/../storage/AttachmentStorage.php';
     require_once __DIR__ . '/../db_connect.php';
 
+    // Same identity as the import job below: an administrator has no quota
+    $ownerProfile = getUserProfileById($userId);
+    if ($ownerProfile !== null) {
+        $_SESSION['login_user_id'] = $userId;
+        $_SESSION['login_user'] = $ownerProfile;
+    }
+
     // Surface the restore pipeline's milestones (see
     // poznoteRestoreReportProgress) into the polled job state
     poznoteJobInstallProgressHook($userId, $jobId);
 
-    $result = restoreCompleteBackup(['tmp_name' => $zipPath, 'name' => $originalName], true);
+    // Quotas hold for an archive the user sent, not for the server's own
+    $restoredPayload = poznoteJobRead($userId, $jobId)['payload'] ?? [];
+    $serverArchive = !empty($restoredPayload['local_backup_filename']) || !empty($restoredPayload['s3_key']);
+    $result = restoreCompleteBackup(['tmp_name' => $zipPath, 'name' => $originalName], true, !$serverArchive);
     unset($GLOBALS['poznote_restore_progress_hook']);
     if ($deleteArchive) {
         @unlink($zipPath);

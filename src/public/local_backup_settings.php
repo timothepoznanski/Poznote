@@ -506,7 +506,7 @@ function localBackupRenderUsersPicker(array $users, string $prefix, string $inpu
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/modal-alerts.js?v=<?php echo $cache_v; ?>"></script>
     <script src="<?php echo poznoteAsset('js/row-actions-menu.js'); ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     document.addEventListener('DOMContentLoaded', function() {
         var i18n = {
             confirmRun: <?php echo json_encode(t('local_backup.confirm_run', [], 'Back up the selected users into the backup folder now?')); ?>,

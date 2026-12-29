@@ -165,7 +165,7 @@ $modalsPasswordDisabledHelp = $modalsPasswordDisabledReason === 'sso_only'
         </div>
         <div class="modal-buttons">
             <button type="button" class="btn-cancel" data-action="close-update-modal"><?php echo t_h('common.close'); ?></button>
-            <button type="button" class="btn-primary" id="releaseNotesHref" onclick="window.open('https://github.com/timothepoznanski/poznote/releases', '_blank', 'noopener');"><?php echo t_h('modals.update.release_notes_button', [], 'View release notes'); ?></button>
+            <button type="button" class="btn-primary" id="releaseNotesHref"><?php echo t_h('modals.update.release_notes_button', [], 'View release notes'); ?></button>
         </div>
     </div>
 </div>
@@ -1149,7 +1149,7 @@ $pzNoteInfoRows = [
         </div>
         <div class="modal-buttons">
             <?php $paletteDashboardHref = 'dashboard.php' . (isset($pageWorkspace) && $pageWorkspace !== '' ? '?workspace=' . urlencode($pageWorkspace) : ''); ?>
-            <button type="button" class="note-palette-back" onclick="window.location.href='<?php echo htmlspecialchars($paletteDashboardHref, ENT_QUOTES, 'UTF-8'); ?>'"><?php echo t_h('common.back_to_home', [], 'Dashboard'); ?></button>
+            <button type="button" class="note-palette-back" data-go-to="<?php echo htmlspecialchars($paletteDashboardHref, ENT_QUOTES, 'UTF-8'); ?>"><?php echo t_h('common.back_to_home', [], 'Dashboard'); ?></button>
             <button type="button" class="btn-secondary" id="noteColorPaletteResetBtn"><?php echo t_h('modals.note_color_palette.reset', [], 'Reset to defaults'); ?></button>
             <button type="button" class="btn-cancel" data-action="close-modal" data-modal="noteColorPaletteModal"><?php echo t_h('common.cancel'); ?></button>
             <button type="button" class="btn-primary" id="saveNoteColorPaletteBtn"><?php echo t_h('common.save'); ?></button>
@@ -1484,7 +1484,7 @@ include __DIR__ . '/modals/speed_dial_submenu.php';
             <?php endif; ?>
         </div>
         <div class="modal-buttons">
-            <button type="button" class="btn-primary" onclick="window.location.href='settings.php?open=profile#my-profile-card'"><?php echo t_h('modals.user_settings_info.edit_profile_button', [], 'Edit Profile'); ?></button>
+            <button type="button" class="btn-primary" data-go-to="settings.php?open=profile#my-profile-card"><?php echo t_h('modals.user_settings_info.edit_profile_button', [], 'Edit Profile'); ?></button>
             <button type="button" class="btn-primary"<?php echo $modalsPasswordDisabled
                 ? ' disabled aria-disabled="true" title="' . $modalsPasswordDisabledHelp . '"'
                 : ' data-action="open-password-settings"'; ?>><?php echo t_h('modals.user_settings_info.change_password_button', [], 'Change Password'); ?></button>

@@ -312,8 +312,8 @@ function saveTaskEdit(taskId, noteId, newText) {
                 window.processNoteReferences(newTaskText, workspace);
             }
 
-            newTaskText.onclick = () => editTask(taskId, noteId);
-            // Ensure links inside don't trigger the span's onclick
+            // The row's own handler (tasklist-render.js) opens the editor on a
+            // click: links inside must not trigger it
             const anchors = newTaskText.querySelectorAll('a');
             anchors.forEach(a => a.addEventListener('click', e => e.stopPropagation()));
 
@@ -344,7 +344,6 @@ function cancelTaskEdit(taskId, noteId, originalText) {
     const taskText = document.createElement('span');
     taskText.className = 'task-text';
     taskText.innerHTML = linkifyHtml(originalText);
-    taskText.onclick = () => editTask(taskId, noteId);
     const anchors2 = taskText.querySelectorAll('a');
     anchors2.forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     input.replaceWith(taskText);

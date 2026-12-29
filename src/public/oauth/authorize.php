@@ -23,11 +23,10 @@ require_once __DIR__ . '/../../auth.php';
 require_once __DIR__ . '/../../functions.php';
 require_once __DIR__ . '/../../users/oauth.php';
 
-// Same policy as login.php ('unsafe-inline' for the theme scripts the app
-// writes into every page head), minus form-action: approving redirects the
+// Same policy as login.php, minus form-action: approving redirects the
 // form post to the app, another origin, and Chrome applies form-action to
 // that redirect too.
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none';");
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none';");
 header('Referrer-Policy: no-referrer');
 
 const OAUTH_PENDING_TTL = 1800;

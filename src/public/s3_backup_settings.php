@@ -467,7 +467,7 @@ $allBackupUsers = listAllUserProfiles();
 
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/modal-alerts.js?v=<?php echo $cache_v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     document.addEventListener('DOMContentLoaded', function() {
         // Master switch saves immediately
         document.getElementById('s3_backup_enabled').addEventListener('change', function() {

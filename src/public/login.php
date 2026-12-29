@@ -14,7 +14,7 @@ require_once __DIR__ . '/../users/db_master.php';
 require_once __DIR__ . '/../lib/default-credentials.php';
 
 // Set security headers for login page
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; form-action 'self';");
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; form-action 'self';");
 header("X-Content-Type-Options: nosniff");
 header("X-Frame-Options: SAMEORIGIN");
 header("Referrer-Policy: strict-origin-when-cross-origin");
@@ -557,7 +557,7 @@ $loginMethodCount = $renderLoginStep ? 1 : max(1, (int)$passwordLoginVisible + (
                 ?>
                 <a class="login-button oidc-button" href="oidc_login.php<?php echo $oidcRedirectParam !== '' ? '?' . $oidcRedirectParam : ''; ?>" id="oidc-login-btn"<?php if (!$passwordLoginVisible && !$justLoggedOut): ?> autofocus<?php endif; ?>><?php echo htmlspecialchars(defined('OIDC_PROVIDER_NAME') && OIDC_PROVIDER_NAME !== '' ? (string)OIDC_PROVIDER_NAME : 'SSO', ENT_QUOTES, 'UTF-8'); ?></a>
                 <a class="login-button oidc-button oidc-other-account-button" href="oidc_login.php?prompt=select_account<?php echo $oidcRedirectParam !== '' ? '&amp;' . $oidcRedirectParam : ''; ?>" id="oidc-other-account-btn" hidden style="display:none"><?php echo t_h('login.oidc_other_account', [], 'Sign in with another account', $currentLang ?? 'en'); ?></a>
-                <script>
+                <script<?php echo poznoteScriptNonceAttribute(); ?>>
                 // Put the remembered SSO account in the button label and in its
                 // link before the first paint (the provider name showed until
                 // the scripts loaded)

@@ -105,6 +105,8 @@ $attachmentsPerPage = (ctype_digit((string)$attachmentsPerPage) && in_array((int
 	<script src="<?php echo poznoteAsset('js/icon-sidebar-toggle.js'); ?>"></script>
 	<?php // Draws the .drawio thumbnails of the list and opens them in the viewer page (discussion #1849) ?>
 	<script src="<?php echo poznoteAsset('js/drawio-preview.js'); ?>"></script>
+	<?php // Its images open in this viewer on touch screens and in the installed app (#1916) ?>
+	<?php require_once __DIR__ . '/../lib/zoom-viewer.php'; echo poznoteRenderImageViewerScripts(); ?>
 	<script src="<?php echo poznoteAsset('js/attachments-list.js'); ?>"></script>
 	<script src="<?php echo poznoteAsset('js/inserted-images-toggle.js'); ?>"></script>
 	<script src="<?php echo poznoteAsset('js/page-width.js'); ?>"></script>

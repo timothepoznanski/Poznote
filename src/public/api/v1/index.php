@@ -3,7 +3,8 @@
  * Poznote REST API v1 Router
  * 
  * This is the main entry point for the RESTful API.
- * All requests to /api/v1/* are routed through this file.
+ * All requests to /api/v1/* are routed through this file. A new route needs
+ * its line in lib/api-routes.php, which says who may call it, or it answers 404.
  * 
  * Endpoints:
  *   GET    /api/v1/notes              - List all notes
@@ -57,29 +58,31 @@ if (poznoteIsCrossSiteWriteRefused($_SERVER, hasApiAuthCredentials())) {
     poznoteRefuseCrossSiteWrite($_SERVER);
 }
 
-// Check if this is an admin/user endpoint that doesn't need X-User-ID
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$isAdminEndpoint = strpos($uri, '/api/v1/admin') !== false;
-$isPublicProfilesEndpoint = strpos($uri, '/api/v1/users/profiles') !== false;
-$isMeEndpoint = strpos($uri, '/api/v1/users/me') !== false;
-$isLookupEndpoint = strpos($uri, '/api/v1/users/lookup/') !== false;
-$isSystemEndpoint = strpos($uri, '/api/v1/system') !== false;
-$isSharedEndpoint = strpos($uri, '/api/v1/shared') !== false;
-$isPublicApiEndpoint = strpos($uri, '/api/v1/public') !== false;
-$isAttachmentDownload = $_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('#/api/v1/notes/\d+/attachments/[^/]+#', $uri);
+$uri = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 // Instance statistics for dashboards: checks its own token and answers here,
 // before db_connect.php would open a user database for an anonymous caller
-if (rtrim((string)$uri, '/') === '/api/v1/public/statistics') {
+if (rtrim($uri, '/') === '/api/v1/public/statistics') {
     require_once __DIR__ . '/../../../InstanceStatistics.php';
     InstanceStatistics::serveRequest();
     exit;
 }
 
-// Require authentication (with X-User-ID for data endpoints, without for admin/public endpoints)
-if ($isPublicApiEndpoint) {
+// Which route is this, and who may call it (lib/api-routes.php)? Decided once,
+// before anyone is authenticated or any database is opened. Everything below
+// follows from the answer; no route, no access.
+require_once __DIR__ . '/../../../lib/api-routes.php';
+$apiRoute = poznoteMatchApiRoute((string)$_SERVER['REQUEST_METHOD'], $uri);
+if ($apiRoute === null) {
+    http_response_code(404);
+    echo json_encode(['success' => false, 'error' => 'Endpoint not found']);
+    exit;
+}
+poznoteCurrentApiRoute($apiRoute);
+
+if ($apiRoute['who'] === API_SHARE_LINK) {
     // No additional authentication required (token validation happens in controller)
-} elseif ($isAttachmentDownload) {
+} elseif ($apiRoute['who'] === API_SHARE_LINK_OR_ACCOUNT) {
     // Attachment downloads check authentication conditionally (public shared notes don't need auth)
     // Try to authenticate if credentials provided, but don't require it.
     // A share link (token / folder_token) is left to the controller unless a
@@ -108,14 +111,11 @@ if ($isPublicApiEndpoint) {
         // Controller will check if note is publicly shared
         error_log('index: failed: ' . $e->getMessage());
     }
-} elseif ($isAdminEndpoint || $isLookupEndpoint) {
-    // Admin endpoints only need credential validation, not X-User-ID
+} elseif ($apiRoute['who'] === API_ADMIN) {
     requireApiAuthAdmin();
-} elseif ($isPublicProfilesEndpoint || $isMeEndpoint || $isSystemEndpoint || $isSharedEndpoint) {
-    // User endpoints only need credential validation, not X-User-ID
+} elseif ($apiRoute['who'] === API_CALLER) {
     requireApiAuthUser();
 } else {
-    // Data endpoints require X-User-ID to know which user's data to access
     requireApiAuth();
 }
 
@@ -124,7 +124,7 @@ if ($isPublicApiEndpoint) {
 // matching page is (GHSA-wgwc-mvq9-rmfh, lib/api-step-up.php).
 require_once __DIR__ . '/../../../lib/api-step-up.php';
 poznoteRejectCrossSiteSessionWrite();
-if (poznoteApiRouteNeedsSettingsUnlock((string)$_SERVER['REQUEST_METHOD'], (string)$uri)) {
+if ($apiRoute['settings_unlock']) {
     poznoteRequireSettingsUnlockForSession();
 }
 
@@ -160,128 +160,46 @@ require_once __DIR__ . '/../../../api/v1/controllers/OfflineController.php';
 require_once __DIR__ . '/../../../api/v1/controllers/SharedWithMeController.php';
 
 /**
- * Simple Router class for handling RESTful routes
+ * The handlers, by route. Which one runs was decided at the top of this file,
+ * from lib/api-routes.php: a handler registered for a route that has no line
+ * there is never called.
  */
 class Router {
-    private $routes = [];
-    private $basePath = '/api/v1';
-    
-    /**
-     * Register a route
-     */
-    public function addRoute(string $method, string $pattern, callable $handler): void {
-        $this->routes[] = [
-            'method' => strtoupper($method),
-            'pattern' => $pattern,
-            'handler' => $handler
-        ];
-    }
-    
-    /**
-     * Convenience methods for HTTP verbs
-     */
+    /** @var array<string,callable> "METHOD /path" => handler */
+    private array $handlers = [];
+
     public function get(string $pattern, callable $handler): void {
-        $this->addRoute('GET', $pattern, $handler);
+        $this->handlers['GET ' . $pattern] = $handler;
     }
-    
+
     public function post(string $pattern, callable $handler): void {
-        $this->addRoute('POST', $pattern, $handler);
+        $this->handlers['POST ' . $pattern] = $handler;
     }
-    
+
     public function put(string $pattern, callable $handler): void {
-        $this->addRoute('PUT', $pattern, $handler);
+        $this->handlers['PUT ' . $pattern] = $handler;
     }
-    
+
     public function patch(string $pattern, callable $handler): void {
-        $this->addRoute('PATCH', $pattern, $handler);
+        $this->handlers['PATCH ' . $pattern] = $handler;
     }
-    
+
     public function delete(string $pattern, callable $handler): void {
-        $this->addRoute('DELETE', $pattern, $handler);
+        $this->handlers['DELETE ' . $pattern] = $handler;
     }
-    
-    /**
-     * Parse the request URI and match against routes
-     */
-    public function dispatch(): void {
-        $method = $_SERVER['REQUEST_METHOD'];
-        $uri = $_SERVER['REQUEST_URI'];
-        
-        // Remove query string from URI
-        $uri = parse_url($uri, PHP_URL_PATH);
-        
-        // Remove base path from URI. Only /api/v1 itself and /api/v1/... are
-        // routes: the access checks (auth.php, lib/workspace-scope.php, the top
-        // of this file) look for "/api/v1/", so a path they would not recognise,
-        // like /api/v1notes/12, must not reach a handler either.
-        $uri = (string)$uri;
-        if ($uri !== $this->basePath && strpos($uri, $this->basePath . '/') !== 0) {
-            $this->sendError(404, 'Endpoint not found');
-            return;
-        }
-        $uri = substr($uri, strlen($this->basePath));
-        if ($uri === '') {
-            $uri = '/';
-        }
-        
-        // Remove trailing slash (except for root)
-        if ($uri !== '/' && substr($uri, -1) === '/') {
-            $uri = rtrim($uri, '/');
-        }
-        
-        // Try to match a route
-        foreach ($this->routes as $route) {
-            if ($route['method'] !== $method) {
-                continue;
+
+    /** Runs the handler of the route the request was matched to. */
+    public function run(array $route): void {
+        try {
+            if (!isset($this->handlers[$route['key']])) {
+                throw new RuntimeException('No handler for the declared route ' . $route['key']);
             }
-            
-            $params = $this->matchRoute($route['pattern'], $uri);
-            if ($params !== false) {
-                try {
-                    call_user_func($route['handler'], $params);
-                    return;
-                } catch (Exception $e) {
-                    error_log("API Error: " . $e->getMessage());
-                    $this->sendError(500, 'Internal server error');
-                    return;
-                }
-            }
+            call_user_func($this->handlers[$route['key']], $route['params']);
+        } catch (Exception $e) {
+            error_log("API Error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'Internal server error']);
         }
-        
-        // No route matched
-        $this->sendError(404, 'Endpoint not found');
-    }
-    
-    /**
-     * Match a route pattern against a URI
-     * Returns array of params on match, false otherwise
-     */
-    private function matchRoute(string $pattern, string $uri): array|false {
-        // Convert pattern to regex
-        // {param} becomes a named capture group
-        $regex = preg_replace('/\{([a-zA-Z_]+)\}/', '(?P<$1>[^/]+)', $pattern);
-        $regex = '#^' . $regex . '$#';
-        
-        if (preg_match($regex, $uri, $matches)) {
-            // Filter out numeric keys, keep only named params
-            $params = array_filter($matches, function($key) {
-                return !is_numeric($key);
-            }, ARRAY_FILTER_USE_KEY);
-            return $params;
-        }
-        
-        return false;
-    }
-    
-    /**
-     * Send an error response
-     */
-    private function sendError(int $code, string $message): void {
-        http_response_code($code);
-        echo json_encode([
-            'success' => false,
-            'error' => $message
-        ]);
     }
 }
 
@@ -1250,9 +1168,9 @@ $router->get('/admin/stats', function($params) use ($usersController) {
 });
 
 /**
- * A route handler that answers administrators only. The gate at the top of
- * this file already asks for one on /admin/*, by reading the path; the handler
- * asks again, so that a path the gate misreads opens nothing (GHSA-gx5w-978j-c462).
+ * A route handler that answers administrators only. The route's line in
+ * lib/api-routes.php already asks for one; the handler asks again, so that a
+ * wrong line opens nothing (GHSA-gx5w-978j-c462).
  */
 function adminOnly(callable $handler): callable {
     return function($params) use ($handler) {
@@ -1406,5 +1324,4 @@ $router->post('/public/notes/lock/release', function($params) use ($publicContro
     $publicController->releaseEditLock();
 });
 
-// Dispatch the request
-$router->dispatch();
+$router->run($apiRoute);

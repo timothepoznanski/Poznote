@@ -330,3 +330,82 @@ function poznoteFolderLatestUpdates(array $parentOf, array $ownLatest): array
     }
     return $latest;
 }
+
+/**
+ * Whether the tree shows the notes of a folder (and those in no folder) before
+ * its subfolders. $setting is the stored `notes_without_folders_after_folders`,
+ * on when unset. Ordering by name always puts them after (notes_list.php).
+ *
+ * @param mixed $setting
+ */
+function poznoteTreeNotesBeforeFolders(string $mode, $setting): bool
+{
+    return poznoteNormalizeNoteSort($mode) !== 'heading_asc'
+        && in_array((string)($setting ?? ''), ['0', 'false'], true);
+}
+
+/**
+ * Position of every folder and note in the tree, read from top to bottom with
+ * every folder open. A page listing only some of them (the Shares page) sorts
+ * on it and shows them in the order of the sidebar.
+ *
+ * Folder rows are those poznoteCompareFolders() reads plus 'parent_id', note
+ * rows those poznoteCompareNotes() reads plus 'folder_id'. A folder whose
+ * parent is not among the rows stands at the root, and so does a note.
+ *
+ * @param array<int|string,array<string,mixed>> $folders
+ * @param array<int|string,array<string,mixed>> $notes
+ * @return array{folders:array<int,int>,notes:array<int,int>} position by id
+ */
+function poznoteTreePositions(array $folders, array $notes, string $mode, bool $notesBeforeFolders): array
+{
+    usort($folders, static fn(array $a, array $b): int => poznoteCompareFolders($mode, $a, $b));
+    usort($notes, static fn(array $a, array $b): int => poznoteCompareNotes($mode, $a, $b));
+
+    $known = [];
+    foreach ($folders as $folder) {
+        $known[(int)$folder['id']] = true;
+    }
+    // Key 0: the root of the tree
+    $foldersIn = [];
+    foreach ($folders as $folder) {
+        $parentId = (int)($folder['parent_id'] ?? 0);
+        $foldersIn[isset($known[$parentId]) ? $parentId : 0][] = (int)$folder['id'];
+    }
+    $notesIn = [];
+    foreach ($notes as $note) {
+        $folderId = (int)($note['folder_id'] ?? 0);
+        $notesIn[isset($known[$folderId]) ? $folderId : 0][] = (int)$note['id'];
+    }
+
+    $positions = ['folders' => [], 'notes' => []];
+    $next = 0;
+    $placeNotes = static function (int $folderId) use (&$positions, &$next, $notesIn): void {
+        foreach ($notesIn[$folderId] ?? [] as $noteId) {
+            $positions['notes'][$noteId] = $next++;
+        }
+    };
+    $placeInside = static function (int $folderId) use (&$placeInside, &$positions, &$next, $placeNotes, $foldersIn, $notesBeforeFolders): void {
+        if ($notesBeforeFolders) {
+            $placeNotes($folderId);
+        }
+        foreach ($foldersIn[$folderId] ?? [] as $childId) {
+            $positions['folders'][$childId] = $next++;
+            $placeInside($childId);
+        }
+        if (!$notesBeforeFolders) {
+            $placeNotes($folderId);
+        }
+    };
+    $placeInside(0);
+
+    // Folders whose parents loop (a hand-made backup) hang from no root: last
+    foreach ($folders as $folder) {
+        $folderId = (int)$folder['id'];
+        if (!isset($positions['folders'][$folderId])) {
+            $positions['folders'][$folderId] = $next++;
+            $placeNotes($folderId);
+        }
+    }
+    return $positions;
+}

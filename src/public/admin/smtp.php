@@ -719,7 +719,7 @@ $notifyCandidates = listNewUserNotificationCandidates();
     </form>
 </div>
 <?php poznoteSettingsShellClose(); ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 document.addEventListener('DOMContentLoaded', function () {
     var securitySelect = document.getElementById('smtp_security');
     var portInput = document.getElementById('smtp_port');

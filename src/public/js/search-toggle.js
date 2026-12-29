@@ -1,6 +1,8 @@
-// Folded search field, as on graph.php: a magnifier button first on the row
-// of buttons, which unfolds the field in its place. The cross and Escape
-// empty the field and fold it; so does leaving it empty.
+// Search field of a row of buttons, as on graph.php. On a phone it is folded:
+// a magnifier button first on the row unfolds it in its place, the cross and
+// Escape empty it and fold it, and so does leaving it empty. On desktop the
+// stylesheet keeps it open and hides the magnifier: the folded state set here
+// then shows nothing, and is right again if the window gets narrow.
 //
 // Markup: <button class="pz-search-toggle" aria-controls="ID"> followed by the
 // field's wrapper <div id="ID" class="pz-search-collapsible is-search-collapsed">
@@ -53,6 +55,8 @@
                 input.dispatchEvent(new Event('input', { bubbles: true }));
             }
             close(true);
+            // No magnifier to take the focus on desktop: Escape leaves the field
+            if (document.activeElement === input) input.blur();
         });
 
         // Run after the page's own handlers: a cross gives the focus back to

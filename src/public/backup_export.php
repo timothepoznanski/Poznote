@@ -382,7 +382,7 @@ function createBackup() {
             </div>
             <div id="localSelfBackupListStatus" class="s3-self-status" hidden></div>
         </div>
-        <script>
+        <script<?php echo poznoteScriptNonceAttribute(); ?>>
         document.addEventListener('DOMContentLoaded', function() {
             var i18n = {
                 running: <?php echo json_encode(t('backup_export.sections.local_backup.running', [], 'Saving the backup into the folder...')); ?>,
@@ -714,7 +714,7 @@ function createBackup() {
             </div>
             <div id="s3SelfBackupListStatus" class="s3-self-status" hidden></div>
         </div>
-        <script>
+        <script<?php echo poznoteScriptNonceAttribute(); ?>>
         document.addEventListener('DOMContentLoaded', function() {
             var i18n = {
                 running: <?php echo json_encode(t('backup_export.sections.s3_backup.running', [], 'Uploading the backup to the bucket...')); ?>,
@@ -1096,7 +1096,7 @@ function createBackup() {
         margin-bottom: 10px;
     }
     </style>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function() {
         // Chevron on each section header collapses the content below it.
         // State is per user (same storage wrapper as the settings page) and

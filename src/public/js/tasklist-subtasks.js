@@ -42,14 +42,28 @@ function renderSubtaskRows(task, noteId) {
     const deleteTitle = escapeAttribute(t('tasklist.delete_subtask', null, 'Delete subtask'));
 
     return getTaskSubtasks(task).map(subtask => `
-            <div class="task-subitem ${subtask.completed ? 'completed' : ''}" data-subtask-id="${subtask.id}">
-                <input type="checkbox" class="task-subitem-checkbox" ${subtask.completed ? 'checked' : ''} onchange="toggleSubtask(${task.id}, ${subtask.id}, ${noteId})">
-                <span class="task-subitem-text" onclick="editSubtask(${task.id}, ${subtask.id}, ${noteId})">${linkifyHtml(subtask.text)}</span>
-                <button type="button" class="task-subitem-delete" title="${deleteTitle}" onclick="deleteSubtask(${task.id}, ${subtask.id}, ${noteId})">
+            <div class="task-subitem ${subtask.completed ? 'completed' : ''}" data-subtask-id="${subtask.id}" data-task-note="${noteId}">
+                <input type="checkbox" class="task-subitem-checkbox" ${subtask.completed ? 'checked' : ''}>
+                <span class="task-subitem-text">${linkifyHtml(subtask.text)}</span>
+                <button type="button" class="task-subitem-delete" title="${deleteTitle}">
                     <i class="lucide lucide-x"></i>
                 </button>
             </div>`).join('');
 }
+
+// What the controls of a subtask do
+function handleSubtaskRow(type, selector, handler) {
+    window.poznoteHandle(type, '.task-subitem[data-task-note] > ' + selector, (event, element) => {
+        const row = element.closest('.task-subitem');
+        const task = row.closest('.task-item');
+        if (!task) return;
+        handler(Number(task.dataset.taskId), Number(row.dataset.subtaskId), Number(row.dataset.taskNote));
+    });
+}
+
+handleSubtaskRow('change', '.task-subitem-checkbox', (taskId, subtaskId, noteId) => toggleSubtask(taskId, subtaskId, noteId));
+handleSubtaskRow('click', '.task-subitem-text', (taskId, subtaskId, noteId) => editSubtask(taskId, subtaskId, noteId));
+handleSubtaskRow('click', '.task-subitem-delete', (taskId, subtaskId, noteId) => deleteSubtask(taskId, subtaskId, noteId));
 
 // Subtask block of a task row; nothing when the task has none
 function renderSubtasks(task, noteId) {

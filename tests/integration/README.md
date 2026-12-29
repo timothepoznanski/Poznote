@@ -56,16 +56,53 @@ Beyond the replay it checks:
   success, both have to object. An assertion that something did not happen
   passes just as happily once it has stopped working.
 
-## Why it is not in CI
+## The member of a shared workspace
 
-It needs a running instance, and CI has none. `tests/run.php` globs its own
-directory only, so nothing here is picked up by the unit suite.
+`shared-workspace.test.php` asks a second question: **can someone a workspace
+is shared with reach the rest of its owner's account?** It is the harder case.
+A stranger's requests run on the stranger's database; a member's run on the
+owner's, and only the checks in `auth.php` and the handlers' own filters keep
+them inside the workspace.
 
-Run it before a release, and after touching anything that decides who may see
-what: `auth.php`, the router in `src/public/api/v1/index.php`, or a
-controller's `WHERE` clause.
+The owner is seeded twice, in the shared workspace and in a private one, and
+the member sends every route and opens every page with the private
+identifiers, through the web session and through the API header. Nothing
+private may come back, and the private workspace must be the same at the end
+as at the start. A member with read-only access is then refused every write,
+in the shared workspace too.
+
+It reads the same `routeTable()`, so a new route is covered here as soon as it
+is classified.
+
+## Groups
+
+`run.php` runs six groups side by side, each on accounts of its own, and
+`run.php <group>` runs one: `replay`, `accounts`, `guards`, `member`,
+`member-pages`, `read-only`. All together they take two to three minutes.
+
+## In CI
+
+`.github/workflows/ci-isolation.yml` builds the image, starts an empty
+instance and runs the suite **once a day**, on the first push to `dev` that
+touches PHP or the container. While the day's run is red, every new push runs
+it again. What is pushed later on a green day waits for the next one, so
+before a release start it by hand: Actions > CI - Isolation > Run workflow.
+
+Run it locally after touching anything that decides who may see what:
+`auth.php`, the router in `src/public/api/v1/index.php`, or a controller's
+`WHERE` clause.
+
+## What it does not cover
+
+Stored scripts (XSS), requests forged from another site, password guessing,
+sign-in through an identity provider, and restricted share links. A green run
+says nothing about those.
 
 ## Adding a route
+
+A route needs three things: its line in `src/lib/api-routes.php`, which says who
+may call it (without one it answers 404), its handler in the router, and its
+entry here. `tests/api-routes.test.php` checks the first two on every push.
 
 `routeTable()` in `isolation.test.php` is checked against the router at run
 time. Add a route to the API without saying what isolation means for it and

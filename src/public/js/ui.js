@@ -314,13 +314,16 @@ function createInputModal() {
         '<input type="text" id="inputModalInput" placeholder="' + (window.t ? window.t('modals.input.placeholder', null, 'Enter text') : 'Enter text') + '" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">' +
         '</div>' +
         '<div class="modal-buttons">' +
-        '<button type="button" class="btn-cancel" onclick="closeInputModal()">Cancel</button>' +
-        '<button type="button" id="inputModalConfirmBtn" class="btn-primary" onclick="executeInputModalAction()">OK</button>' +
+        '<button type="button" class="btn-cancel" id="inputModalCancelBtn">Cancel</button>' +
+        '<button type="button" id="inputModalConfirmBtn" class="btn-primary">OK</button>' +
         '</div>' +
         '</div>' +
         '</div>';
 
     document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    document.getElementById('inputModalCancelBtn').addEventListener('click', closeInputModal);
+    document.getElementById('inputModalConfirmBtn').addEventListener('click', executeInputModalAction);
 
     // Add event listener for Enter key
     var input = document.getElementById('inputModalInput');

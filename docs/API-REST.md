@@ -2026,6 +2026,7 @@ Create a public share link for a note.
 | `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token (slug) |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
+| `allowed_users` | array | User IDs with access: only the owner and these accounts, signed in, open the share. Left out, a share already restricted stays so; an empty list opens it to anyone. Anything but a list of user ids is a `400` |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \
@@ -2054,7 +2055,7 @@ Update share settings on an existing share.
 | `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL token |
 | `access_mode` | string | Access mode. Tasklists: `read_only`, `check_only`, `full` (default `full`). Markdown notes: `read_only`, `edit` (default `read_only`; `edit` lets visitors modify the note text) |
-| `allowed_users` | array | User IDs with access |
+| `allowed_users` | array | User IDs with access (an empty list opens the share to anyone). Anything but a list of user ids is a `400` |
 | `disabled` | boolean | Keep the share and its settings but stop the public link from resolving. On a note that has no share of its own and is only reachable through a shared folder, this blocks that one note; the folder share and its other notes are untouched |
 | `password_exempt` | boolean | Open this note without the password of the shared folder it sits in. Only the password is waived: a folder share restricted to specific users still asks the visitor to log in, and the folder's own page keeps asking for the password. The exemption is dropped when the note is moved to another folder |
 
@@ -2084,7 +2085,7 @@ curl -X DELETE -u 'username:password' -H "X-User-ID: 1" \
 GET /shared
 ```
 
-Get list of all shared notes and folders. Does not require the `X-User-ID` header.
+Get list of all shared notes and folders. Does not require the `X-User-ID` header. Each item has a `tree_position`, its place in the notes tree of the sidebar: sort both lists on it to show the shares in the same order.
 
 **Query Parameters:**
 
@@ -2116,7 +2117,7 @@ curl -u 'username:password' \
 {
   "success": true,
   "items": [
-    { "_type": "shared_with_me_note", "note_id": 12, "heading": "Roadmap", "workspace": "Poznote", "owner_id": 1, "owner_name": "alice", "url": "http://YOUR_SERVER/abc123" }
+    { "_type": "shared_with_me_note", "note_id": 12, "heading": "Roadmap", "access_mode": "read_only", "workspace": "Poznote", "owner_id": 1, "owner_name": "alice", "url": "http://YOUR_SERVER/abc123" }
   ],
   "shared_workspaces": [
     { "workspace": "Ankh Labs", "owner_id": 1, "owner_name": "alice", "read_only": false }
@@ -2126,7 +2127,7 @@ curl -u 'username:password' \
 
 A shared workspace is opened with `X-User-ID` set to its `owner_id` and the `X-Poznote-Shared-Workspace` header, see [Workspaces Shared With You](#workspaces-shared-with-you). `read_only` is `true` when the owner lets this user read the workspace but not change it: every request that writes is then refused with a `403`.
 
-The notes and folders in `items` are public links the owner restricted to named users, you among them. Their content is read with the three endpoints below, by the link's `token`. They apply the checks of the shared page: the share exists and is not made inaccessible, you are one of its users, the note is not in the trash, not blocked from its folder share and not older than the owner's age filter. Anything else, an unknown token or a share restricted to other users, answers the same `404 Shared item not found`. Nothing is written through them.
+The notes and folders in `items` are public links the owner restricted to named users, you among them. `access_mode` says what the shared page allows: `read_only`, `edit`, or for a task list `check_only` or `full`. Their content is read with the three endpoints below, by the link's `token`. They apply the checks of the shared page: the share exists and is not made inaccessible, you are one of its users, the note is not in the trash, not blocked from its folder share and not older than the owner's age filter. Anything else, an unknown token or a share restricted to other users, answers the same `404 Shared item not found`. Nothing is written through them.
 
 ### Get a Note Shared With Me
 
@@ -2194,7 +2195,7 @@ One note of that folder or its subfolders, with the same response as [Get a Note
 GET /folders/{id}/share
 ```
 
-Check if a folder is shared.
+Check if a folder is shared. When it has no share of its own (`public: false`) but sits in a shared folder, `sharedViaFolder` names that folder (`folderId`, `folderName`) and gives the `url` of its page opened on this one; `null` otherwise.
 
 ```bash
 curl -u 'username:password' -H "X-User-ID: 1" \
@@ -2217,6 +2218,7 @@ Share a folder. All notes in the folder will also be shared.
 | `indexable` | integer | Allow indexing (`0` or `1`) |
 | `password` | string | Optional password protection. At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom URL slug |
+| `allowed_users` | array | User IDs with access: only the owner and these accounts, signed in, open the share. Left out, a share already restricted stays so; an empty list opens it to anyone. Anything but a list of user ids is a `400` |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \
@@ -2250,7 +2252,9 @@ PATCH /folders/{id}/share
 | `indexable` | integer | Allow indexing |
 | `password` | string | Password protection (empty to remove). At least 8 characters, otherwise `400` with `"error_code": "share_password_too_short"`. Sending back the password already stored is always accepted, so shares created before this rule keep their password |
 | `custom_token` | string | Custom token |
-| `allowed_users` | array | User IDs with access |
+| `allowed_users` | array | User IDs with access (an empty list opens the share to anyone). Anything but a list of user ids is a `400` |
+| `access_mode` | string | `read_only` or `edit`, for the notes reached through this folder |
+| `disabled` | boolean | Keep the share and its settings but stop the public link from resolving. On a folder that has no share of its own and is only reachable through the share of a folder above it, this leaves that one subfolder, with everything it contains, out of the share; the rest of the share is untouched. It is forgotten when the folder is moved to another parent |
 
 ```bash
 curl -X PATCH -u 'username:password' -H "X-User-ID: 1" \
@@ -4413,7 +4417,7 @@ curl -X DELETE \
 PATCH /public/notes/content
 ```
 
-Replace the text content of a publicly shared Markdown note. Only allowed when the share's `access_mode` is `edit`. The submitted content is sanitized server-side, and the write is subject to the owner's storage quota, the share password (if any) and the share's allowed users restriction (if any).
+Replace the text content of a publicly shared Markdown note. Only allowed when the share's `access_mode` is `edit`. The submitted content is sanitized server-side, and the write is subject to the owner's storage quota, the share password (if any) and the share's allowed users restriction (if any), those of the shared folder the note sits in included. A visitor cannot embed another note in the text (`403`), except a note of the folder share they came through; embeds already in the note are kept.
 
 **Query Parameters:**
 

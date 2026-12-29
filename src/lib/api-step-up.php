@@ -15,7 +15,8 @@
  *   tools, deleting or sharing a workspace, Git Sync credentials, instance
  *   settings, minting an app password). Those same operations through the
  *   API asked only for the session. They now ask for the settings unlock
- *   too, the one the pages ask for.
+ *   too, the one the pages ask for. The routes concerned carry
+ *   API_SETTINGS_UNLOCK in lib/api-routes.php.
  *
  * Neither applies to a request that brings its own credential (Basic, app
  * password, OIDC bearer, the MCP service token): a script or an app is not a
@@ -83,46 +84,6 @@ function poznoteIsCrossSiteRequest(array $server): bool
 function poznoteSettingsUnlockMissing(string $settingsPassword, bool $sessionOnly, bool $unlocked): bool
 {
     return $settingsPassword !== '' && $sessionOnly && !$unlocked;
-}
-
-/**
- * The API routes behind a page that asks for the settings password.
- *
- * @param string $method HTTP method.
- * @param string $path   Request path, with or without its /api/v1 prefix.
- */
-function poznoteApiRouteNeedsSettingsUnlock(string $method, string $path): bool
-{
-    $method = strtoupper($method);
-    $path = rtrim((string)preg_replace('#^.*?/api/v1(?=/|$)#', '', $path), '/');
-
-    // Backups: list, create, download, delete, upload, restore
-    // (Backup / Export and Restore / Import pages).
-    if ($path === '/backups' || strncmp($path, '/backups/', 9) === 0) {
-        return true;
-    }
-    // Admin tools (Settings > Admin Tools and the admin/ pages).
-    if ($path === '/admin' || strncmp($path, '/admin/', 7) === 0) {
-        return true;
-    }
-    // Who a workspace is shared with, and deleting a workspace for good
-    // (Settings > Workspaces).
-    if (preg_match('#^/workspaces/[^/]+/shares$#', $path)) {
-        return true;
-    }
-    if ($method === 'DELETE' && preg_match('#^/workspaces/[^/]+$#', $path)) {
-        return true;
-    }
-    // Git Sync credentials (the Git Sync page).
-    if ($method === 'PUT' && $path === '/git-sync/config') {
-        return true;
-    }
-    // A new app password is a credential of its own that outlives the
-    // session (Settings > My Account).
-    if ($method === 'POST' && $path === '/users/me/app-passwords') {
-        return true;
-    }
-    return false;
 }
 
 /** True when this request is carried by the session and settings are still locked. */

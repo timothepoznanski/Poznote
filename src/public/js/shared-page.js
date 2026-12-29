@@ -21,19 +21,22 @@
             txtRevokeModalTextViaFolder: body.getAttribute('data-txt-revoke-modal-text-via-folder') || 'This note is shared through a folder. You can make just this note inaccessible; the folder share and its other notes are not affected.',
             txtRevokeModalTextViaFolderDisabled: body.getAttribute('data-txt-revoke-modal-text-via-folder-disabled') || 'This note is currently inaccessible. You can make it accessible again through its folder share.',
             txtRevokeModalTextViaFolderParentDisabled: body.getAttribute('data-txt-revoke-modal-text-via-folder-parent-disabled') || 'This note is inaccessible because its folder share has been made inaccessible. Make the folder share accessible again to restore access.',
+            txtRevokeModalTextSubfolder: body.getAttribute('data-txt-revoke-modal-text-subfolder') || 'This folder is shared through a parent folder. You can make just this folder inaccessible, with everything it contains; the parent folder\'s share and the rest of its content are not affected.',
+            txtRevokeModalTextSubfolderDisabled: body.getAttribute('data-txt-revoke-modal-text-subfolder-disabled') || 'This folder is currently inaccessible, with everything it contains. You can make it accessible again through the parent folder\'s share.',
+            txtRevokeModalTextSubfolderParentDisabled: body.getAttribute('data-txt-revoke-modal-text-subfolder-parent-disabled') || 'This folder is inaccessible because the share of a parent folder has been made inaccessible. Make that share accessible again to restore access.',
             txtPasswordModalTitle: body.getAttribute('data-txt-password-modal-title') || 'Password',
             txtPasswordModalText: body.getAttribute('data-txt-password-modal-text') || 'This note is protected by the password of the shared folder it is in. You can make it open without a password: only this note is affected, the folder share and its other notes stay protected.',
             txtPasswordModalTextExempt: body.getAttribute('data-txt-password-modal-text-exempt') || 'This note opens without a password, although the shared folder it is in is protected by one. You can protect it again with that password.',
             txtPasswordRemove: body.getAttribute('data-txt-password-remove') || 'Remove the password for this note',
             txtPasswordRestore: body.getAttribute('data-txt-password-restore') || 'Ask for the password again',
             txtPasswordRestoreFolder: body.getAttribute('data-txt-password-restore-folder') || 'Ask for the folder’s password again',
-            txtPasswordInheritedHelp: body.getAttribute('data-txt-password-inherited-help') || 'Password of the shared folder. Click to make this note open without a password.',
+            txtPasswordInheritedHelp: body.getAttribute('data-txt-password-inherited-help') || 'The shared folder has a password. Click to make this note open without a password.',
             txtPasswordExemptHelp: body.getAttribute('data-txt-password-exempt-help') || 'This note opens without a password, although its shared folder is protected by one. Click to protect it again.',
-            txtPasswordOwnHelp: body.getAttribute('data-txt-password-own-help') || 'Password of this share. Click to remove it.',
-            txtPasswordParentFolderHelp: body.getAttribute('data-txt-password-parent-folder-help') || 'Password of the parent folder share.',
+            txtPasswordOwnHelp: body.getAttribute('data-txt-password-own-help') || 'This share has a password. Click to remove it.',
+            txtPasswordParentFolderHelp: body.getAttribute('data-txt-password-parent-folder-help') || 'The parent folder’s share has a password.',
             txtPasswordRemoveOwn: body.getAttribute('data-txt-password-remove-own') || 'Remove the password',
             txtPasswordOwnAndParentHelp: body.getAttribute('data-txt-password-own-and-parent-help') || 'Two passwords: this share link’s own, and a parent folder share’s. Click to remove either, or both.',
-            txtPasswordOwnFolderWaivedHelp: body.getAttribute('data-txt-password-own-folder-waived-help') || 'Password of this share. The shared folder’s password is waived for this note.',
+            txtPasswordOwnFolderWaivedHelp: body.getAttribute('data-txt-password-own-folder-waived-help') || 'This share has a password. The shared folder’s password is waived for this note.',
             txtPasswordModalTextOwnNoteWaived: body.getAttribute('data-txt-password-modal-text-own-note-waived') || 'The share link of this note is protected by a password of its own. The shared folder it is in has a password too, which this note is exempted from.',
             txtPasswordRemoveOwnLink: body.getAttribute('data-txt-password-remove-own-link') || 'Remove this link’s password',
             txtPasswordRemoveBoth: body.getAttribute('data-txt-password-remove-both') || 'Remove both passwords',
@@ -41,16 +44,22 @@
             txtPasswordModalTextOwnNote: body.getAttribute('data-txt-password-modal-text-own-note') || 'The share link of this note is protected by a password of its own. You can remove it: the link then opens without asking for anything.',
             txtPasswordModalTextOwnNoteFolder: body.getAttribute('data-txt-password-modal-text-own-note-folder') || 'This note asks for two passwords: the one of its own share link, and the one of the shared folder it is in. You can remove either one, or both; the folder’s password stays in place for its other notes.',
             txtPasswordModalTextOwnFolder: body.getAttribute('data-txt-password-modal-text-own-folder') || 'This folder share is protected by a password. You can remove it: the link, and the notes it holds, then open without asking for anything.',
-            txtShareDisabledBadge: body.getAttribute('data-txt-share-disabled-badge') || 'Inaccessible',
-            txtShareDisabledHelp: body.getAttribute('data-txt-share-disabled-help') || 'This share is inaccessible: the link no longer works until you make it accessible again.',
+            txtShareDisabledHelp: body.getAttribute('data-txt-share-disabled-help') || 'This share is inaccessible: the link no longer works. Click to make it accessible again.',
 
             txtNoteSharedThroughFolder: body.getAttribute('data-txt-note-shared-through-folder') || 'Note shared through a parent folder',
             txtFolderSharedThroughParent: body.getAttribute('data-txt-folder-shared-through-parent') || 'Folder shared through parent folder',
             txtNoFilterResults: body.getAttribute('data-txt-no-filter-results') || 'No items match your search.',
             txtTableName: body.getAttribute('data-txt-table-name') || 'Name',
+            txtTableAccess: body.getAttribute('data-txt-table-access') || 'Access',
+            txtAccessReadOnly: body.getAttribute('data-txt-access-read-only') || 'Read only',
+            txtAccessCheckOnly: body.getAttribute('data-txt-access-check-only') || 'Check or uncheck only',
+            txtAccessEdit: body.getAttribute('data-txt-access-edit') || 'Can edit',
+            txtAccessSwitchHelp: body.getAttribute('data-txt-access-switch-help') || '{{access}}. Click to switch to “{{next}}”.',
+            txtAccessSwitchFolderHelp: body.getAttribute('data-txt-access-switch-folder-help') || '{{access}}. Click to switch to “{{next}}”. This also changes all the notes and subfolders inside that have no share of their own.',
+            txtAccessParentFolderHelp: body.getAttribute('data-txt-access-parent-folder-help') || '{{access}}. Set by the share of the parent folder.',
             txtTableToken: body.getAttribute('data-txt-table-token') || 'Token',
 
-            txtTokenHelp: body.getAttribute('data-txt-token-help') || 'The token is the unique part you choose in the public link. For example, using project-2026 gives https://your-domain.example/project-2026 for a note, or https://your-domain.example/folder/project-2026 for a folder.',
+            txtTokenHelp: body.getAttribute('data-txt-token-help') || 'The custom link is the unique part you choose in the public URL. With project-2026, for example:\nNote:\nhttps://your-domain.example/project-2026\nFolder:\nhttps://your-domain.example/folder/project-2026',
             txtTableActions: body.getAttribute('data-txt-table-actions') || 'Actions',
 
             txtCancel: body.getAttribute('data-txt-cancel') || 'Cancel',
@@ -105,29 +114,6 @@
     var currentHierarchyBranchMeta = {};
     var currentCollapsibleFolderIds = [];
     var collapsedFolderIds = loadCollapsedFolderIds();
-    var SORT_STORAGE_KEY = 'poznote.shared.sort';
-    var SORT_MODES = ['name', 'updated', 'shared'];
-    var sortMode = loadSortMode();
-
-    function loadSortMode() {
-        try {
-            var stored = window.localStorage ? window.localStorage.getItem(SORT_STORAGE_KEY) : null;
-            return SORT_MODES.indexOf(stored) !== -1 ? stored : 'name';
-        } catch (error) {
-            return 'name';
-        }
-    }
-
-    function saveSortMode() {
-        try {
-            if (window.localStorage) {
-                window.localStorage.setItem(SORT_STORAGE_KEY, sortMode);
-            }
-        } catch (error) {
-            // Ignore storage failures and keep the UI functional.
-            console.debug('shared-page: saveSortMode() failed:', error);
-        }
-    }
 
     function loadCollapsedFolderIds() {
         try {
@@ -394,6 +380,16 @@
         updateDescendants(String(folderId));
     }
 
+    // Subfolders without a share of their own have the rights of this one
+    function propagateInheritedFolderAccessMode(folderId, accessMode) {
+        sharedFolders.forEach(function(folder) {
+            if (!folder.is_direct && String(folder.parent_id) === String(folderId)) {
+                folder.access_mode = accessMode;
+                propagateInheritedFolderAccessMode(folder.folder_id, accessMode);
+            }
+        });
+    }
+
     function propagateInheritedFolderPasswordState(folderId, hasPassword, passwordValue) {
         var childrenByParentId = {};
         var normalizedHasPassword = !!Number(hasPassword);
@@ -436,126 +432,72 @@
         });
     }
 
-    function getItemSortName(item) {
-        if (item._type === 'folder') {
-            return (item.folder_path || item.folder_name || '').toLowerCase();
-        }
-        return (item.heading || item.folder_name || config.txtUntitled).toLowerCase();
+    // Order of the sidebar's tree: the server gives each folder and note its
+    // place in it (tree_position). Shares received from other users are not in
+    // that tree, they come by name.
+    function compareTreePosition(a, b) {
+        return a.tree_position - b.tree_position;
     }
 
-    function getItemSortDate(item) {
-        if (sortMode === 'updated') {
-            return item.updated || '';
-        }
-        return item.shared_date || item.created || '';
+    function compareNames(a, b) {
+        var nameA = (a.heading || a.folder_name || config.txtUntitled).toLowerCase();
+        var nameB = (b.heading || b.folder_name || config.txtUntitled).toLowerCase();
+        return nameA.localeCompare(nameB);
     }
 
-    // Dates come newest first; an item without the date goes after the others,
-    // and ties fall back on the name.
-    function compareItems(a, b) {
-        if (sortMode !== 'name') {
-            var dateA = getItemSortDate(a);
-            var dateB = getItemSortDate(b);
-            if (dateA !== dateB) {
-                return dateA < dateB ? 1 : -1;
-            }
-        }
-        return getItemSortName(a).localeCompare(getItemSortName(b));
-    }
-
+    // Shares received from other users first, then the tree: an item goes under
+    // its folder when that folder is listed too, at the root otherwise.
     function buildAllViewSequence(items) {
-        var folders = [];
-        var notes = [];
-        var standaloneNotes = [];
-        var notesByFolderId = {};
-        var foldersByParentId = {};
-        var foldersById = {};
-        var orderedItems = [];
+        var received = [];
+        var treeItems = [];
+        var listedFolders = {};
+        var itemsByParent = {};
+        var roots = [];
 
         items.forEach(function(item) {
-            if (item && item._type === 'note') {
-                delete item._renderAsChildOfFolderId;
-                delete item._hierarchyDepth;
+            if (item._type !== 'note' && item._type !== 'folder') {
+                received.push(item);
+                return;
             }
-
-            if (item && item._type === 'folder') {
-                delete item._hierarchyDepth;
-            }
-
+            delete item._renderAsChildOfFolderId;
+            delete item._hierarchyDepth;
+            treeItems.push(item);
             if (item._type === 'folder') {
-                folders.push(item);
+                listedFolders[String(item.folder_id)] = true;
+            }
+        });
+
+        received.sort(compareNames);
+        treeItems.sort(compareTreePosition);
+
+        treeItems.forEach(function(item) {
+            var parentId = item._type === 'folder' ? item.parent_id : item.folder_id;
+            if (parentId == null || !listedFolders[String(parentId)]) {
+                roots.push(item);
                 return;
             }
+            (itemsByParent[String(parentId)] = itemsByParent[String(parentId)] || []).push(item);
+        });
 
-            if (item._type === 'note') {
-                notes.push(item);
-                return;
-            }
+        var orderedItems = received;
 
+        function appendBranch(item, depth) {
             orderedItems.push(item);
-        });
-
-        orderedItems.sort(compareItems);
-        folders.sort(compareItems);
-        notes.sort(compareItems);
-
-        notes.forEach(function(note) {
-            var folderId = note.folder_id != null ? String(note.folder_id) : '';
-            if (!folderId) {
-                standaloneNotes.push(note);
+            if (item._type === 'note') {
+                if (depth > 0) {
+                    item._renderAsChildOfFolderId = item.folder_id;
+                    item._hierarchyDepth = depth;
+                }
                 return;
             }
-
-            if (!notesByFolderId[folderId]) {
-                notesByFolderId[folderId] = [];
-            }
-            notesByFolderId[folderId].push(note);
-        });
-
-        folders.forEach(function(folder) {
-            var folderKey = String(folder.folder_id);
-            var parentKey = folder.parent_id != null ? String(folder.parent_id) : '';
-            foldersById[folderKey] = folder;
-            if (!foldersByParentId[parentKey]) {
-                foldersByParentId[parentKey] = [];
-            }
-            foldersByParentId[parentKey].push(folder);
-        });
-
-        function appendFolderBranch(folder, depth) {
-            var folderKey = String(folder.folder_id);
-            folder._hierarchyDepth = depth;
-            orderedItems.push(folder);
-
-            (notesByFolderId[folderKey] || []).forEach(function(note) {
-                note._renderAsChildOfFolderId = folder.folder_id;
-                note._hierarchyDepth = depth + 1;
-                orderedItems.push(note);
-            });
-            delete notesByFolderId[folderKey];
-
-            (foldersByParentId[folderKey] || []).forEach(function(childFolder) {
-                appendFolderBranch(childFolder, depth + 1);
+            item._hierarchyDepth = depth;
+            (itemsByParent[String(item.folder_id)] || []).forEach(function(child) {
+                appendBranch(child, depth + 1);
             });
         }
 
-        folders.forEach(function(folder) {
-            var parentKey = folder.parent_id != null ? String(folder.parent_id) : '';
-            if (!parentKey || !foldersById[parentKey]) {
-                appendFolderBranch(folder, 0);
-            }
-        });
-
-        Object.keys(notesByFolderId).forEach(function(folderKey) {
-            standaloneNotes = standaloneNotes.concat(notesByFolderId[folderKey]);
-        });
-
-        standaloneNotes.sort(compareItems);
-
-        standaloneNotes.forEach(function(note) {
-            delete note._renderAsChildOfFolderId;
-            delete note._hierarchyDepth;
-            orderedItems.push(note);
+        roots.forEach(function(item) {
+            appendBranch(item, 0);
         });
 
         return orderedItems;
@@ -659,7 +601,7 @@
         var params = new URLSearchParams();
         if (config.workspace) params.append('workspace', config.workspace);
 
-        fetch('api/v1/shared?' + params.toString())
+        return fetch('api/v1/shared?' + params.toString())
             .then(function(response) {
                 if (!response.ok) {
                     // Prefer the message the server sent over a bare status code.
@@ -712,6 +654,48 @@
     }
 
     // ========== Note API actions ==========
+
+    // The folder whose share a subfolder without one of its own is under
+    function getShareAboveFolder(folder) {
+        var current = folder;
+        for (var depth = 0; current && !current.is_direct && depth < 64; depth++) {
+            current = getSharedFolderShareById(current.parent_id);
+        }
+        return current && current.is_direct ? current : null;
+    }
+
+    // For a note or a subfolder shared through a folder above it
+    function showViaFolderModalForItem(item) {
+        var isFolder = item._type === 'folder';
+        var sharedFolder = isFolder ? getShareAboveFolder(item) : getSharedFolderShareById(item.shared_folder_id);
+        shareSettings.showViaFolderModal({
+            itemType: item._type,
+            folderName: sharedFolder ? sharedFolder.folder_name : (item.shared_folder_name || ''),
+            url: normalizePublicUrl(isFolder ? getFolderUrl(item) : item.url),
+            onEditFolderShare: sharedFolder ? function() { openEditModalForItem(sharedFolder); } : null,
+            onCreate: function() { createOwnShare(item._type, isFolder ? item.folder_id : item.note_id); }
+        });
+    }
+
+    // Then its settings, as when the link is created from the note
+    function createOwnShare(itemType, itemId) {
+        shareSettings.createShare(itemType, itemId)
+            .then(function() { return loadSharedNotes(); })
+            .then(function() {
+                openEditModalForItem(allItems.find(function(item) {
+                    return item._type === itemType && (itemType === 'folder'
+                        ? item.is_direct && String(item.folder_id) === String(itemId)
+                        : item.share_id && String(item.note_id) === String(itemId));
+                }));
+            })
+            .catch(function(error) { showShareToast(config.txtError + ': ' + error.message); });
+    }
+
+    // A subfolder has no page of its own under the share of a folder above
+    // it: that share's page opens on it (js/public_folder.js)
+    function getFolderUrl(folder) {
+        return folder.public_url + (folder.is_direct ? '' : '#folder-' + folder.folder_id);
+    }
 
     function revokeNoteShare(noteId) {
         shareSettings.deleteShare('note', noteId)
@@ -807,6 +791,7 @@
                 }
                 if (Object.prototype.hasOwnProperty.call(updates, 'access_mode') && updates.access_mode !== undefined) {
                     folder.access_mode = data.accessMode || updates.access_mode;
+                    propagateInheritedFolderAccessMode(folderId, folder.access_mode);
                 }
                 if (Object.prototype.hasOwnProperty.call(updates, 'password') && updates.password !== undefined) {
                     folder.password = data.hasPassword ? 1 : 0;
@@ -975,6 +960,11 @@
         headerName.textContent = config.txtTableName;
         header.appendChild(headerName);
 
+        var headerAccess = document.createElement('div');
+        headerAccess.className = 'shared-notes-header-cell shared-access-cell';
+        headerAccess.textContent = config.txtTableAccess;
+        header.appendChild(headerAccess);
+
         var headerUrl = document.createElement('div');
         headerUrl.className = 'shared-notes-header-cell shared-notes-header-token';
 
@@ -991,7 +981,7 @@
 
         var tokenHelpTooltip = document.createElement('span');
         tokenHelpTooltip.className = 'shared-header-help-tooltip';
-        tokenHelpTooltip.textContent = config.txtTokenHelp;
+        shareSettings.fillTokenHelp(tokenHelpTooltip, config.txtTokenHelp);
         tokenHelp.appendChild(tokenHelpTooltip);
 
         headerUrl.appendChild(tokenHelp);
@@ -1069,9 +1059,13 @@
         var list = document.querySelector('#sharedItemsContainer .shared-notes-list');
         if (!list) return;
 
+        // No padlock anywhere: its place would only push the rights aside
+        list.classList.toggle('has-no-password', !list.querySelector('.shared-password-icon'));
+
         if (window.innerWidth <= 800) {
             list.style.removeProperty('--shared-name-width');
             list.style.removeProperty('--shared-token-width');
+            list.style.removeProperty('--shared-access-width');
             list.style.removeProperty('--shared-actions-width');
             list.style.removeProperty('width');
             return;
@@ -1093,6 +1087,7 @@
         list.classList.add('shared-measure');
         var nameW = maxCellWidth('.shared-notes-header-note, .note-name-container');
         var tokenW = maxCellWidth('.shared-notes-header-token, .note-token-wrap');
+        var accessColW = maxCellWidth('.shared-access-cell');
         var actionsW = maxCellWidth('.shared-notes-header-actions, .note-actions');
         list.classList.remove('shared-measure');
 
@@ -1102,7 +1097,7 @@
         // The actions column hugs its content and never shrinks below it:
         // buttons cannot wrap or ellipsize. Name and link absorb the squeeze.
         var actionsColW = Math.max(actionsW + 2, 120);
-        var mins = [180, 160, actionsColW];
+        var mins = window.innerWidth <= 1100 ? [150, 80, actionsColW] : [180, 160, actionsColW];
         var widths = [
             Math.max(nameW + 2, mins[0]),
             Math.max(tokenW + 2, mins[1]),
@@ -1114,7 +1109,9 @@
         // includes the card's own padding: subtract it, the columns live in
         // the content box.
         var padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
-        var available = list.clientWidth - padX - gap * 2 - 12;
+        // The Access column never shrinks.
+        var fixed = accessColW + gap * 3 + 12;
+        var available = list.clientWidth - padX - fixed;
 
         // When the content widths do not fit, each column gives up part of its
         // slack above its minimum, proportionally to that slack. A few passes
@@ -1134,11 +1131,163 @@
 
         list.style.setProperty('--shared-name-width', widths[0] + 'px');
         list.style.setProperty('--shared-token-width', widths[1] + 'px');
+        list.style.setProperty('--shared-access-width', accessColW + 'px');
         list.style.setProperty('--shared-actions-width', widths[2] + 'px');
 
         // Shrink the list to the columns' total width so every column hugs
         // its content and the table stays centered (margin: 0 auto).
-        list.style.width = (widths[0] + widths[1] + widths[2] + gap * 2 + 12) + 'px';
+        list.style.width = (widths[0] + widths[1] + widths[2] + fixed) + 'px';
+    }
+
+    // The Access cell, between the name and the link: a place for the padlock
+    // then one for the right, both always there so each lines up down the list
+    function createAccessSlot(kind) {
+        var slot = document.createElement('span');
+        slot.className = 'shared-access-slot is-' + kind;
+        return slot;
+    }
+
+    function renderAccessCell(item, appendPadlock) {
+        var padlockSlot = createAccessSlot('password');
+        if (appendPadlock) appendPadlock(padlockSlot, item);
+
+        var cell = document.createElement('div');
+        cell.className = 'shared-access-cell';
+        cell.appendChild(padlockSlot);
+        cell.appendChild(renderAccessRight(item));
+        return cell;
+    }
+
+    // What the visitor of this row's link can do with it. A note without a
+    // link of its own has the rights of the folder share it is reached
+    // through, a task list taking 'full' where a note takes 'edit'
+    // (PublicController::folderAccessModeForNoteType()).
+    function getItemAccessMode(item) {
+        if (item._type === 'note' && !item.share_id && item.shared_via_folder) {
+            var sharedFolder = getSharedFolderShareById(item.shared_folder_id);
+            return sharedFolder && sharedFolder.access_mode === 'edit' ? 'edit' : 'read_only';
+        }
+        // Old rows may hold 'full' on a note, which the public page reads as
+        // read-only: only a task list has it
+        var isNote = item._type === 'note' || item._type === 'shared_with_me_note';
+        if (isNote && (item.type || item.note_type) !== 'tasklist') {
+            return item.access_mode === 'edit' ? 'edit' : 'read_only';
+        }
+        return item.access_mode || 'read_only';
+    }
+
+    var ACCESS_LOOKS = {
+        read_only: { icon: 'lucide-eye', label: config.txtAccessReadOnly },
+        check_only: { icon: 'lucide-list-checks', label: config.txtAccessCheckOnly },
+        edit: { icon: 'lucide-pencil', label: config.txtAccessEdit },
+        full: { icon: 'lucide-pencil', label: config.txtAccessEdit }
+    };
+
+    // The right a click on this row's icon gives, null when it cannot be
+    // changed from here: a share received from someone else, a row that
+    // follows its parent folder's share, a note type that is always read-only.
+    // "Check only", set in the share dialog, goes to read-only first, so a
+    // click never gives more than it says.
+    function getNextAccessMode(item, mode) {
+        var writable = null;
+        if (item._type === 'folder') {
+            writable = item.is_direct ? 'edit' : null;
+        } else if (item._type === 'note' && item.share_id) {
+            writable = { markdown: 'edit', tasklist: 'full' }[item.type] || null;
+        }
+        if (!writable) return null;
+        return mode === 'read_only' ? writable : 'read_only';
+    }
+
+    // Whether this row's link is closed to everyone for now. A note: its own
+    // share, or its own block when it is reached through a folder, is disabled,
+    // or that folder's share is. A folder: its share, or the one above it that
+    // it follows, is disabled, or the subfolder was left out of that one.
+    function isShareInaccessible(item) {
+        if (item._type === 'folder') {
+            return !!(item.disabled || item.share_blocked || item.share_blocked_above);
+        }
+        return !!item.disabled
+            || (!item.share_id && !!item.shared_via_folder && !!(item.shared_folder_disabled || item.shared_folder_blocked));
+    }
+
+    function followsParentFolderAccess(item) {
+        return (item._type === 'folder' && !item.is_direct)
+            || (item._type === 'note' && !item.share_id && !!item.shared_via_folder);
+    }
+
+    function switchItemAccess(item, nextMode, button) {
+        var isFolder = item._type === 'folder';
+        var id = isFolder ? item.folder_id : item.note_id;
+        button.disabled = true;
+        (isFolder ? updateFolderShareSettings : updateNoteShareSettings)(id, { access_mode: nextMode })
+            .then(function() {
+                // The list was drawn again: the keyboard stays on this row
+                var row = document.querySelector('.shared-item[data-' + (isFolder ? 'folder' : 'note') + '-id="' + id + '"]');
+                var redrawn = row && row.querySelector('.shared-access-toggle');
+                if (redrawn) redrawn.focus({ preventScroll: true });
+            })
+            .catch(function(error) {
+                button.disabled = false;
+                showShareToast(config.txtError + ': ' + error.message);
+            });
+    }
+
+    function createAccessToggle(icon, help, onClick) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'shared-access-toggle';
+        button.title = help;
+        button.setAttribute('aria-label', help);
+        button.appendChild(icon);
+        button.addEventListener('click', function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            onClick(button);
+        });
+        return button;
+    }
+
+    function renderAccessRight(item) {
+        var slot = createAccessSlot('right');
+        var mode = getItemAccessMode(item);
+        if (!ACCESS_LOOKS[mode]) mode = 'read_only';
+        var look = ACCESS_LOOKS[mode];
+
+        var icon = document.createElement('i');
+        icon.className = 'lucide ' + look.icon + ' shared-access-icon';
+
+        // Nobody can open it, so what a visitor could do says nothing. A click
+        // opens the window of the Revoke button, which makes it accessible
+        // again or says which share above it has to be.
+        if (isShareInaccessible(item)) {
+            icon.className = 'lucide lucide-eye-off shared-access-icon';
+            slot.appendChild(createAccessToggle(icon, config.txtShareDisabledHelp, function(button) {
+                var revokeBtn = button.closest('.shared-note-item').querySelector('.btn-revoke');
+                if (revokeBtn) revokeBtn.click();
+            }));
+            return slot;
+        }
+
+        var nextMode = getNextAccessMode(item, mode);
+        if (!nextMode) {
+            var label = followsParentFolderAccess(item)
+                ? config.txtAccessParentFolderHelp.replace('{{access}}', look.label)
+                : look.label;
+            icon.title = label;
+            icon.setAttribute('role', 'img');
+            icon.setAttribute('aria-label', label);
+            slot.appendChild(icon);
+            return slot;
+        }
+
+        var help = (item._type === 'folder' ? config.txtAccessSwitchFolderHelp : config.txtAccessSwitchHelp)
+            .replace('{{access}}', look.label)
+            .replace('{{next}}', ACCESS_LOOKS[nextMode].label);
+        slot.appendChild(createAccessToggle(icon, help, function(button) {
+            switchItemAccess(item, nextMode, button);
+        }));
+        return slot;
     }
 
     // The password in front of this note comes from the share of a folder it
@@ -1394,17 +1543,6 @@
         return !!sharedItem && (sharedItem._type === 'shared_with_me_note' || sharedItem._type === 'shared_with_me_folder');
     }
 
-    function appendDisabledIndicator(container) {
-        var disabledIcon = document.createElement('i');
-        disabledIcon.className = 'lucide lucide-eye-off shared-disabled-icon';
-        disabledIcon.style.marginLeft = '6px';
-        disabledIcon.style.fontSize = '14px';
-        disabledIcon.style.opacity = '1';
-        disabledIcon.title = config.txtShareDisabledHelp || config.txtShareDisabledBadge;
-        disabledIcon.setAttribute('aria-label', config.txtShareDisabledHelp || config.txtShareDisabledBadge);
-        container.appendChild(disabledIcon);
-    }
-
     function appendRestrictedIndicator(container) {
         var restrictedIcon = document.createElement('i');
         restrictedIcon.className = 'lucide lucide-shield shared-restricted-icon';
@@ -1451,23 +1589,18 @@
         }
         nameContainer.appendChild(noteLink);
 
-        appendNotePasswordIndicator(nameContainer, note);
-
         if (noteHasVisibleRestriction(note)) {
             appendRestrictedIndicator(nameContainer);
         }
 
-        // A note is flagged inaccessible when its own share (or its own
-        // per-note block, for notes reached through a folder) is disabled,
-        // or when the folder share it depends on is disabled as a whole.
-        var noteShareDisabled = !!note.disabled
-            || (!note.share_id && note.shared_via_folder && !!note.shared_folder_disabled);
+        var noteShareDisabled = isShareInaccessible(note);
         if (noteShareDisabled) {
-            appendDisabledIndicator(nameContainer);
             item.classList.add('is-share-disabled');
         }
 
         item.appendChild(nameContainer);
+
+        item.appendChild(renderAccessCell(note, appendNotePasswordIndicator));
 
         // A note reached through a folder share has no link of its own: the
         // link column names where it comes from instead of staying empty.
@@ -1506,16 +1639,16 @@
                 })(note);
                 actionsDiv.appendChild(editTokenBtn);
             } else {
-                // A note shared through a folder has no token of its own to
-                // edit: the button is shown greyed out to keep the action
-                // rows aligned, with a tooltip explaining why.
-                var editTokenBtnDisabled = document.createElement('button');
-                editTokenBtnDisabled.className = 'btn btn-sm btn-primary';
-                editTokenBtnDisabled.disabled = true;
-                editTokenBtnDisabled.innerHTML = '<i class="lucide lucide-pencil"></i>';
-                editTokenBtnDisabled.title = config.txtNoteSharedThroughFolder;
-                editTokenBtnDisabled.dataset.menuLabel = config.txtEditToken;
-                actionsDiv.appendChild(editTokenBtnDisabled);
+                // A note shared through a folder has no link of its own to
+                // edit: without a ground, the button opens the dialog the
+                // note itself opens (its folder's share, or a link of its own).
+                var editInheritedBtn = document.createElement('button');
+                editInheritedBtn.className = 'btn btn-sm btn-primary is-inherited';
+                editInheritedBtn.innerHTML = '<i class="lucide lucide-pencil"></i>';
+                editInheritedBtn.title = config.txtNoteSharedThroughFolder;
+                editInheritedBtn.dataset.menuLabel = config.txtEditToken;
+                editInheritedBtn.addEventListener('click', function() { showViaFolderModalForItem(note); });
+                actionsDiv.appendChild(editInheritedBtn);
             }
 
             var copyBtn = document.createElement('button');
@@ -1535,27 +1668,17 @@
             // The revoke action only ever targets THIS note: its own share,
             // or, for a note reached through a folder share, a per-note block
             // that leaves the folder share and its other notes untouched.
-            // The button's look follows the note's EFFECTIVE accessibility
-            // (own block or disabled folder share), like the name badge; the
-            // modal and its toggle still act on the note's own state only.
+            // The modal and its toggle act on the note's own state only.
             var revokeBtn = document.createElement('button');
-            if (noteShareDisabled) {
-                revokeBtn.className = 'btn btn-sm btn-share-disabled';
-                revokeBtn.innerHTML = '<i class="lucide lucide-eye-off"></i>';
-                revokeBtn.title = config.txtShareDisabledBadge;
-                // In the phone menu the entry names the action, not the state
-                revokeBtn.dataset.menuLabel = config.txtRevoke;
-            } else {
-                revokeBtn.className = 'btn btn-sm btn-danger';
-                revokeBtn.innerHTML = '<i class="lucide lucide-ban"></i>';
-                revokeBtn.title = config.txtRevoke;
-            }
+            revokeBtn.className = 'btn btn-sm btn-danger btn-revoke';
+            revokeBtn.innerHTML = '<i class="lucide lucide-ban"></i>';
+            revokeBtn.title = config.txtRevoke;
             (function(noteRef, isDisabled) {
                 revokeBtn.addEventListener('click', function() {
                     // Already inaccessible through its disabled folder share,
                     // with no block of its own: nothing at note level can
                     // change its accessibility, so the modal only explains.
-                    if (!noteRef.share_id && !isDisabled && noteRef.shared_folder_disabled) {
+                    if (!noteRef.share_id && !isDisabled && (noteRef.shared_folder_disabled || noteRef.shared_folder_blocked)) {
                         showRevokeShareModal({
                             isDisabled: true,
                             text: config.txtRevokeModalTextViaFolderParentDisabled,
@@ -1654,94 +1777,95 @@
         folderCount.textContent = String(folder.note_count);
         nameContainer.appendChild(folderCount);
 
-        appendFolderPasswordIndicator(nameContainer, folder);
-
         if (folderHasVisibleRestriction(folder)) {
             appendRestrictedIndicator(nameContainer);
         }
 
-        if (folder.disabled) {
-            appendDisabledIndicator(nameContainer);
+        var folderShareDisabled = isShareInaccessible(folder);
+        if (folderShareDisabled) {
             item.classList.add('is-share-disabled');
         }
 
         item.appendChild(nameContainer);
 
-        item.appendChild(renderTokenCell(folder.token, ''));
+        item.appendChild(renderAccessCell(folder, appendFolderPasswordIndicator));
+
+        // Like a note reached through a folder, a subfolder names where its
+        // link comes from
+        item.appendChild(renderTokenCell(folder.is_direct ? folder.token : '', folder.is_direct ? '' : config.txtFolderSharedThroughParent));
 
         var actionsDiv = document.createElement('div');
         actionsDiv.className = 'note-actions';
 
-        if (folder.is_direct) {
-            var openBtn = document.createElement('button');
-            openBtn.className = 'btn btn-sm btn-success';
-            openBtn.innerHTML = '<i class="lucide lucide-external-link"></i>';
-            openBtn.title = config.txtOpen;
-            (function(folderUrl) {
-                openBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    var normalizedUrl = applyProtocolToPublicUrl(normalizePublicUrl(folderUrl), getPreferredPublicUrlProtocol());
-                    window.open(normalizedUrl, '_blank', 'noopener');
-                });
-            })(folder.public_url);
-            actionsDiv.appendChild(openBtn);
+        var openBtn = document.createElement('button');
+        openBtn.className = 'btn btn-sm btn-success';
+        openBtn.innerHTML = '<i class="lucide lucide-external-link"></i>';
+        openBtn.title = config.txtOpen;
+        (function(folderUrl) {
+            openBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var normalizedUrl = applyProtocolToPublicUrl(normalizePublicUrl(folderUrl), getPreferredPublicUrlProtocol());
+                window.open(normalizedUrl, '_blank', 'noopener');
+            });
+        })(getFolderUrl(folder));
+        actionsDiv.appendChild(openBtn);
 
-            var editTokenBtn = document.createElement('button');
-            editTokenBtn.className = 'btn btn-sm btn-primary';
-            editTokenBtn.innerHTML = '<i class="lucide lucide-pencil"></i>';
-            editTokenBtn.title = config.txtEditToken;
-            (function(folderRef) {
-                editTokenBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    openEditModalForItem(folderRef);
-                });
-            })(folder);
-            actionsDiv.appendChild(editTokenBtn);
+        var editTokenBtn = document.createElement('button');
+        editTokenBtn.className = 'btn btn-sm btn-primary' + (folder.is_direct ? '' : ' is-inherited');
+        editTokenBtn.innerHTML = '<i class="lucide lucide-pencil"></i>';
+        editTokenBtn.title = folder.is_direct ? config.txtEditToken : config.txtFolderSharedThroughParent;
+        editTokenBtn.dataset.menuLabel = config.txtEditToken;
+        (function(folderRef) {
+            editTokenBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (folderRef.is_direct) openEditModalForItem(folderRef);
+                else showViaFolderModalForItem(folderRef);
+            });
+        })(folder);
+        actionsDiv.appendChild(editTokenBtn);
 
-            var copyBtn = document.createElement('button');
-            copyBtn.className = 'btn btn-sm btn-primary';
-            copyBtn.innerHTML = '<i class="lucide lucide-copy"></i>';
-            copyBtn.title = config.txtCopyUrl;
-            (function(folderUrl) {
-                copyBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    var normalizedUrl = applyProtocolToPublicUrl(normalizePublicUrl(folderUrl), getPreferredPublicUrlProtocol());
-                    copyItemUrl(normalizedUrl);
-                });
-            })(folder.public_url);
-            actionsDiv.appendChild(copyBtn);
-        }
+        var copyBtn = document.createElement('button');
+        copyBtn.className = 'btn btn-sm btn-primary';
+        copyBtn.innerHTML = '<i class="lucide lucide-copy"></i>';
+        copyBtn.title = config.txtCopyUrl;
+        (function(folderUrl) {
+            copyBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var normalizedUrl = applyProtocolToPublicUrl(normalizePublicUrl(folderUrl), getPreferredPublicUrlProtocol());
+                copyItemUrl(normalizedUrl);
+            });
+        })(getFolderUrl(folder));
+        actionsDiv.appendChild(copyBtn);
 
-        if (folder.is_direct) {
-            var revokeBtn = document.createElement('button');
-            if (folder.disabled) {
-                revokeBtn.className = 'btn btn-sm btn-share-disabled btn-revoke';
-                revokeBtn.innerHTML = '<i class="lucide lucide-eye-off"></i>';
-                revokeBtn.title = config.txtShareDisabledBadge;
-                // In the phone menu the entry names the action, not the state
-                revokeBtn.dataset.menuLabel = config.txtRevoke;
-            } else {
-                revokeBtn.className = 'btn btn-sm btn-danger btn-revoke';
-                revokeBtn.innerHTML = '<i class="lucide lucide-ban"></i>';
-                revokeBtn.title = config.txtRevoke;
-            }
-            (function(fId, isDisabled) {
-                revokeBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
+        // On a subfolder that follows the share above it, only ever about
+        // this subfolder, as on a note reached through a folder
+        var revokeBtn = document.createElement('button');
+        revokeBtn.className = 'btn btn-sm btn-danger btn-revoke';
+        revokeBtn.innerHTML = '<i class="lucide lucide-ban"></i>';
+        revokeBtn.title = config.txtRevoke;
+        (function(fId, isDisabled) {
+            revokeBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (!folder.is_direct) {
+                    var closedAbove = !folder.share_blocked && folderShareDisabled;
                     showRevokeShareModal({
-                        isDisabled: isDisabled,
-                        onDelete: function() { revokeFolderShare(fId); },
-                        onToggle: function(nextDisabled) { setFolderShareDisabled(fId, nextDisabled); }
+                        isDisabled: folderShareDisabled,
+                        text: closedAbove
+                            ? config.txtRevokeModalTextSubfolderParentDisabled
+                            : (folder.share_blocked ? config.txtRevokeModalTextSubfolderDisabled : config.txtRevokeModalTextSubfolder),
+                        onDelete: null,
+                        onToggle: closedAbove ? null : function(nextDisabled) { setFolderShareDisabled(fId, nextDisabled); }
                     });
+                    return;
+                }
+                showRevokeShareModal({
+                    isDisabled: isDisabled,
+                    onDelete: function() { revokeFolderShare(fId); },
+                    onToggle: function(nextDisabled) { setFolderShareDisabled(fId, nextDisabled); }
                 });
-            })(folder.folder_id, !!folder.disabled);
-            actionsDiv.appendChild(revokeBtn);
-        } else {
-            var viaParentText = document.createElement('span');
-            viaParentText.className = 'note-actions-placeholder';
-            viaParentText.textContent = config.txtFolderSharedThroughParent;
-            actionsDiv.appendChild(viaParentText);
-        }
+            });
+        })(folder.folder_id, !!folder.disabled);
+        actionsDiv.appendChild(revokeBtn);
 
         item.appendChild(actionsDiv);
         return item;
@@ -1789,6 +1913,8 @@
 
         item.appendChild(nameContainer);
 
+        item.appendChild(renderAccessCell(sharedItem));
+
         // Token cell — show the actual token (read-only)
         item.appendChild(renderTokenCell(sharedItem.token || '', ''));
 
@@ -1823,21 +1949,6 @@
                     collapseAllFolders();
                 }
                 blurAfterPointerActivation(toggleAllFoldersBtn, event);
-            });
-        }
-
-        var sortSelect = document.getElementById('sharedSortSelect');
-        if (sortSelect) {
-            sortSelect.value = sortMode;
-            // Shown as an icon button opening the sort choices, texts
-            // centred; the select keeps the choice and the labels
-            if (window.poznoteSelectMenu) {
-                window.poznoteSelectMenu.attach(sortSelect, { icon: 'lucide-arrow-up-down' });
-            }
-            sortSelect.addEventListener('change', function() {
-                sortMode = this.value;
-                saveSortMode();
-                renderItems();
             });
         }
 

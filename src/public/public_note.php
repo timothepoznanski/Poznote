@@ -31,14 +31,8 @@ foreach (poznoteAllowedIframeDomains() as $domain) {
     $frameSrcDomains .= " https://{$domain}";
 }
 
-// Per-request nonce so the page's own inline <script> blocks can run while
-// 'unsafe-inline' stays out of script-src (prevents injected inline scripts).
-// Issued through config.php so the snippets the output handler writes into the
-// head (theme list, custom fonts, extra stylesheet) carry the same nonce.
-$cspNonce = poznoteCspScriptNonce(true);
-
-// Set security headers for public notes
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{$cspNonce}' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src {$frameSrcDomains}; frame-ancestors 'self'; form-action 'self';");
+// Set security headers for public notes (scripts: lib/script-policy.php)
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src {$frameSrcDomains}; frame-ancestors 'self'; form-action 'self';");
 header("X-Content-Type-Options: nosniff");
 header("X-Frame-Options: SAMEORIGIN");
 
@@ -142,7 +136,7 @@ if (empty($token) && (empty($folderToken) || empty($noteIdParam))) {
             'badge' => '400',
             'title' => t_h('public.errors.token_or_folder_auth_missing', [], 'Token or folder authorization missing', $currentLang),
             'message' => t_h('public.errors.link_incomplete_message', [], 'This link is incomplete, so the shared content cannot be identified. Check the link you received, or ask the person who shared it for a new one.', $currentLang),
-            'hint' => t_h('public.token_help', [], 'The token is the unique part you choose in the public link. For example, using project-2026 gives https://your-domain.example/project-2026 for a note, or https://your-domain.example/folder/project-2026 for a folder.', $currentLang),
+            'hint' => t_h('public.token_help', [], "The custom link is the unique part you choose in the public URL. With project-2026, for example:\nNote:\nhttps://your-domain.example/project-2026\nFolder:\nhttps://your-domain.example/folder/project-2026", $currentLang),
             'actions' => [
                 [
                     'href' => '/index.php',
@@ -201,11 +195,9 @@ try {
             $noteEntry = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($noteEntry) {
-                // A per-note block (revoked from the shares page) makes just
-                // this note inaccessible through the folder share.
-                $stmtBlock = $con->prepare('SELECT 1 FROM shared_notes WHERE note_id = ? AND access_mode IS NULL AND COALESCE(disabled, 0) = 1');
-                $stmtBlock->execute([$noteEntry['id']]);
-                if ($stmtBlock->fetchColumn()) {
+                // Revoked from the Shares page, this note or a subfolder
+                // around it: inaccessible through the folder share.
+                if (poznoteNoteBlockedFromFolderShare($con, (int)$noteEntry['id'], (int)$rootFolderId)) {
                     renderPublicShareDisabledPage($currentLang);
                 }
 
@@ -229,17 +221,20 @@ try {
                             $allFoldersPool[$f['id']] = $f;
                         }
                         
-                        // Recursive check
-                        function isDescendantOf($targetId, $folderToSearch, $pool) {
+                        // Climb to the shared folder; a tree that loops
+                        // (a hand-made backup) must not climb for ever
+                        $isDescendantOf = static function ($targetId, $folderToSearch, $pool) {
+                            $seen = [];
                             $current = $pool[$folderToSearch] ?? null;
-                            while ($current && $current['parent_id'] !== null) {
+                            while ($current && $current['parent_id'] !== null && !isset($seen[$current['id']])) {
                                 if ((int)$current['parent_id'] === (int)$targetId) return true;
+                                $seen[$current['id']] = true;
                                 $current = $pool[$current['parent_id']] ?? null;
                             }
                             return false;
-                        }
+                        };
                         
-                        if (isDescendantOf($rootFolderId, $noteFolderId, $allFoldersPool)) {
+                        if ($isDescendantOf($rootFolderId, $noteFolderId, $allFoldersPool)) {
                             $isFolderShared = true;
                         }
                     }
@@ -351,29 +346,7 @@ try {
     $noteFolderData = $stmt->fetch(PDO::FETCH_ASSOC);
     $noteFolderId = $noteFolderData ? (int)$noteFolderData['folder_id'] : null;
 
-    $protectedFolderContext = null;
-    if ($noteFolderId !== null) {
-        $stmt = $con->prepare(
-            'WITH RECURSIVE folder_path(id, parent_id, depth) AS (
-                SELECT f.id, f.parent_id, 0
-                FROM folders f
-                WHERE f.id = ?
-                UNION ALL
-                SELECT parent.id, parent.parent_id, folder_path.depth + 1
-                FROM folders parent
-                INNER JOIN folder_path ON folder_path.parent_id = parent.id
-            )
-            SELECT sf.token, sf.password, sf.allowed_users, folder_path.depth
-            FROM folder_path
-            INNER JOIN shared_folders sf ON sf.folder_id = folder_path.id
-            WHERE (sf.password IS NOT NULL AND sf.password != "")
-               OR (sf.allowed_users IS NOT NULL AND sf.allowed_users != "")
-            ORDER BY folder_path.depth ASC
-            LIMIT 1'
-        );
-        $stmt->execute([$noteFolderId]);
-        $protectedFolderContext = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-    }
+    $protectedFolderContext = $noteFolderId !== null ? poznoteProtectedFolderAbove($con, $noteFolderId) : null;
 
     $folderAllowedUsersRaw = $protectedFolderContext['allowed_users'] ?? null;
     if (!$passedUserRestriction && !empty($folderAllowedUsersRaw)) {
@@ -424,8 +397,8 @@ try {
         // that folder's page also unlocks the note. This only widens the keys
         // that satisfy the requirement; the password typed here is still
         // checked against the protected folder's hash.
-        if ($isFolderShared && !empty($folderToken)) {
-            $folderAuth['acceptedKeys'] = ['public_folder_auth_' . $folderToken];
+        if ($isFolderShared && !empty($folderToken) && !empty($sharedFolder['password'])) {
+            $folderAuth['accepted'] = ['public_folder_auth_' . $folderToken => $sharedFolder['password']];
         }
         $requiredAuths[] = $folderAuth;
     }
@@ -434,9 +407,8 @@ try {
         poznoteStartSession();
 
         $isAuthSatisfied = function (array $authDef): bool {
-            $keys = array_merge([$authDef['sessionKey']], $authDef['acceptedKeys'] ?? []);
-            foreach ($keys as $key) {
-                if (!empty($_SESSION[$key])) {
+            foreach ([$authDef['sessionKey'] => $authDef['hash']] + ($authDef['accepted'] ?? []) as $key => $hash) {
+                if (poznoteShareIsUnlocked($key, $hash)) {
                     return true;
                 }
             }
@@ -468,7 +440,7 @@ try {
                     continue;
                 }
                 if (password_verify($submittedPassword, $authDef['hash'])) {
-                    $_SESSION[$authDef['sessionKey']] = true;
+                    poznoteRememberShareUnlock($authDef['sessionKey'], $authDef['hash']);
                     $matchedAny = true;
                     poznoteClearAttempts(poznoteShareUnlockRateLimitKeys([$authDef['hash']]));
                 }
@@ -510,7 +482,7 @@ try {
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <meta name="robots" content="noindex, nofollow">
                 <title><?php echo t_h('public.protection.title', [], 'Password Protected', $currentLang); ?></title>
-                <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" src="<?php echo htmlspecialchars($passwordThemeInitHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
+                <script src="<?php echo htmlspecialchars($passwordThemeInitHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"></script>
                 <link rel="stylesheet" href="<?php echo htmlspecialchars($passwordVariablesStylesheetHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
                 <link rel="stylesheet" href="<?php echo htmlspecialchars($passwordStylesheetHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
             </head>
@@ -775,11 +747,29 @@ $content = preg_replace_callback('#(src|href)=(["\']?)(/?api/v1/notes/\d+/attach
 if ($noteType === 'markdown' && strpos($content, 'note-embed') !== false) {
     $embedWorkspaceStmt = $con->prepare('SELECT workspace FROM entries WHERE id = ?');
     $embedWorkspaceStmt->execute([$note_id]);
+    $embedWorkspace = (string)($embedWorkspaceStmt->fetchColumn() ?: '');
+    // Which folders this visitor unlocked, and who they are: only a browser
+    // that has a session can tell
+    $shareOwnerId = (int)($activeUserId ?? 0);
+    poznoteResumeSession();
+    $embedViewerId = poznoteShareViewerUserId();
+    // In a workspace other accounts write in, one of them may have written
+    // the embed: it must not show them the owner's other workspaces
+    $embedWriters = array_diff(
+        getWorkspaceShareGranteesByWorkspace($shareOwnerId)[$embedWorkspace] ?? [],
+        getWorkspaceShareReadOnlyGranteesByWorkspace($shareOwnerId)[$embedWorkspace] ?? []
+    );
+    $embedOnlyWorkspace = $embedWriters !== [] ? $embedWorkspace : '';
     $content = poznotePublicRenderNoteEmbeds($con, $content, [
         'lang' => $currentLang,
         'host_note_id' => (int)$note_id,
-        'workspace' => (string)($embedWorkspaceStmt->fetchColumn() ?: ''),
+        'workspace' => $embedWorkspace,
         'folder_token' => $isFolderShared ? (string)$folderToken : '',
+        'folder_password' => $isFolderShared ? (string)($sharedFolder['password'] ?? '') : '',
+        'restriction_passed' => $isFolderShared && !empty($passedUserRestriction),
+        'owner_id' => $shareOwnerId,
+        'viewer_id' => $embedViewerId,
+        'only_workspace' => $embedOnlyWorkspace,
         'root_folder_id' => $isFolderShared && isset($rootFolderId) ? (int)$rootFolderId : 0,
         'age_cutoff' => getNoteAgeFilterCutoff(getNoteAgeFilterDays($con)),
         'base_url' => $baseUrl,
@@ -825,7 +815,7 @@ $content = sanitizePublicNoteHtml($content, $currentLang);
 // public add-task UI cannot be part of the note body it processes. Inject it
 // here instead: this markup is fully static, built by this page and never
 // derived from user content.
-$publicTaskAddFormHtml = '<form class="task-input-form" action="javascript:void(0);">'
+$publicTaskAddFormHtml = '<form class="task-input-form">'
     . '<input type="text" class="task-input %INPUT_CLASS%" placeholder="' . t_h('tasklist.input_placeholder', [], 'Add a task...') . '" autocomplete="off" enterkeyhint="go" />'
     . '</form>';
 
@@ -908,9 +898,9 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
     <meta name="robots" content="noindex, nofollow">
     <?php endif; ?>
     <title><?php echo htmlspecialchars($note['heading'] ?: t('untitled', [], 'Untitled', $currentLang)); ?></title>
-    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">window.ALLOWED_IFRAME_DOMAINS = <?php echo json_encode(poznoteAllowedIframeDomains()); ?>;</script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>window.ALLOWED_IFRAME_DOMAINS = <?php echo json_encode(poznoteAllowedIframeDomains()); ?>;</script>
     <?php // A visitor cannot change the setting, so they are told what happened without the administrator's half of it (js/embeds.js). ?>
-    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">window.POZNOTE_EMBED_BLOCKED = <?php echo json_encode([
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>window.POZNOTE_EMBED_BLOCKED = <?php echo json_encode([
         'title' => t('embeds.blocked.title', [], 'Embedded content blocked', $currentLang),
         'detail' => t('embeds.blocked.detail_public', [], 'This site does not allow embedded content from {{host}}.', $currentLang),
         'open' => t('attachments.page.open_in_new_tab', [], 'Open in new tab', $currentLang),
@@ -973,7 +963,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
             ]
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     ?></script>
-    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // Simple window.t for modal-alerts.js compatibility (used by window.confirm)
         (function() {
             try {
@@ -993,7 +983,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
         })();
     </script>
     <script src="<?php echo poznoteAsset('js/public-note-theme-init.js'); ?>"></script>
-    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         (function () {
             try {
                 var isDesktop = window.innerWidth > 800;
@@ -1019,7 +1009,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
     <script src="<?php echo poznoteAsset('js/syntax-highlight.js'); ?>"></script>
 </head>
 <body class="<?php echo htmlspecialchars($publicBodyClasses, ENT_QUOTES); ?>"<?php echo $publicBodyStyle !== '' ? ' style="' . htmlspecialchars($publicBodyStyle, ENT_QUOTES) . '"' : ''; ?> data-task-access-mode="<?php echo htmlspecialchars($taskAccessMode, ENT_QUOTES); ?>">
-    <script nonce="<?php echo htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // The visitor's own choice for the code blocks wins over the owner's
         // default, like the theme (js/copy-code-on-focus.js writes it)
         (function () {
@@ -1151,6 +1141,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 <script src="<?php echo poznoteAsset('js/math-renderer.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/outline-panel.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/mermaid-theme.js'); ?>"></script>
+<script src="<?php echo poznoteAsset('js/zoom-viewer.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/mermaid-zoom.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/table-sticky-header.js'); ?>"></script>
 <script src="<?php echo poznoteAsset('js/excalidraw-theme-colors.js'); ?>"></script>

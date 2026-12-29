@@ -5,8 +5,7 @@
     font-size: 13px;
 }
 
-/* Greyed-out action button (e.g. token edit on a note shared through a
-   folder): visible for row alignment, but inert. The icon is faded well past
+/* Greyed-out action button (the Offline page's, while it saves): inert. The icon is faded well past
    the muted text colour so the button cannot be mistaken for a live one; the
    translucent grey works on both light and dark backgrounds. */
 .note-actions .btn:disabled,

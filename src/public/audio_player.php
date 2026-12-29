@@ -116,7 +116,7 @@ $escape = static function ($value): string {
 <body>
 <?php echo $player; ?>
 <script src="<?php echo poznoteAsset('js/audio-player.js'); ?>"></script>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 // Two things a framed page cannot do on its own, both of them through the
 // parent, which is the same origin.
 (function () {

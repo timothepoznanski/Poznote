@@ -110,7 +110,7 @@ $description = preg_replace('/(?:Ctrl|Strg) \+ Alt \+ S/u', '<span class="revisi
     <script type="application/json" id="revisions-config"><?php
         echo json_encode($pageConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?: '{}';
     ?></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         window.POZNOTE_I18N = {
             lang: <?php echo json_encode($currentLang, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
             strings: { revisions: <?php echo json_encode($revisionsStrings ?: new stdClass(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?> }

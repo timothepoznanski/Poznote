@@ -154,8 +154,18 @@
         list.dataset.sortable = '1';
     }
 
+    // The help text shows on hover and keyboard focus by CSS alone; a click or a
+    // tap keeps it open until the next one, anywhere in the modal.
+    function setHelpOpen(isOpen) {
+        var help = document.getElementById('iconSidebarOrderHelpBtn');
+        if (!help) return;
+        help.classList.toggle('is-open', isOpen);
+        help.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
     function open() {
         if (!modal) return;
+        setHelpOpen(false);
         list.innerHTML = initialRows;
         resetRowColors();
         initSortable();
@@ -233,6 +243,8 @@
         if (cancel) cancel.addEventListener('click', close);
 
         modal.addEventListener('click', function (event) {
+            var help = event.target.closest('#iconSidebarOrderHelpBtn');
+            setHelpOpen(!!help && !help.classList.contains('is-open'));
             if (event.target === modal) close();
         });
         // The colour modal opens over this one and stops its own Escape in the

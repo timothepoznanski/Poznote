@@ -433,111 +433,19 @@ async function openPublicShareModal(noteId, sourceEl) {
  *                                 enables the "Open URL" button
  */
 function showSharedViaFolderModal(noteId, folderName, folderShare) {
-    const existing = document.getElementById('sharedViaFolderModal');
-    if (existing) existing.parentNode.removeChild(existing);
-
-    const modal = document.createElement('div');
-    modal.id = 'sharedViaFolderModal';
-    modal.className = 'modal share-modal';
-    modal.style.display = 'flex';
-
-    const content = document.createElement('div');
-    content.className = 'modal-content share-modal-content';
-
-    const h3 = document.createElement('h3');
-    h3.textContent = window.t
-        ? window.t('index.share_modal.shared_via_folder_title', null, 'Shared note')
-        : 'Shared note';
-    content.appendChild(h3);
-
-    const p = document.createElement('p');
-    if (folderName) {
-        p.textContent = window.t
-            ? window.t('index.share_modal.shared_via_folder_message', { folder: folderName }, 'This note is already shared because it is located in the shared folder "{{folder}}".')
-            : 'This note is already shared because it is located in the shared folder "' + folderName + '".';
-    } else {
-        p.textContent = window.t
-            ? window.t('index.share_modal.shared_via_folder_message_generic', null, 'This note is already shared because it is located in a shared folder.')
-            : 'This note is already shared because it is located in a shared folder.';
-    }
-    content.appendChild(p);
-
-    const question = document.createElement('p');
-    question.textContent = window.t
-        ? window.t('index.share_modal.shared_via_folder_create_question', null, 'Do you want to also create a share link specific to this note, in addition to the folder share?')
-        : 'Do you want to also create a share link specific to this note, in addition to the folder share?';
-    content.appendChild(question);
-
-    const buttonsDiv = document.createElement('div');
-    buttonsDiv.className = 'modal-buttons share-modal-buttons';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'btn-cancel';
-    cancelBtn.textContent = window.t ? window.t('common.cancel', null, 'Cancel') : 'Cancel';
-    cancelBtn.onclick = function () { closeModal('sharedViaFolderModal'); };
-    buttonsDiv.appendChild(cancelBtn);
-
-    if (folderShare && folderShare.url) {
-        const openUrlBtn = document.createElement('button');
-        openUrlBtn.type = 'button';
-        openUrlBtn.className = 'btn-success';
-        openUrlBtn.textContent = window.t ? window.t('public.actions.open_url', null, 'Open URL') : 'Open URL';
-        openUrlBtn.onclick = function () {
-            let url = folderShare.url;
-            if (typeof applyProtocolToPublicUrl === 'function' && typeof getPreferredPublicUrlProtocol === 'function') {
-                url = applyProtocolToPublicUrl(url, getPreferredPublicUrlProtocol());
-            }
-            window.open(url, '_blank', 'noopener');
-        };
-        buttonsDiv.appendChild(openUrlBtn);
-    }
-
-    // With the folder share known, its settings dialog replaces
-    // the plain "View shares" link, which would only add a fourth button.
-    if (folderShare && folderShare.folderId) {
-        const editFolderShareBtn = document.createElement('button');
-        editFolderShareBtn.type = 'button';
-        editFolderShareBtn.className = 'btn-view-shares';
-        editFolderShareBtn.textContent = window.t
-            ? window.t('index.share_modal.shared_via_folder_edit_folder_share', null, 'Edit folder share')
-            : 'Edit folder share';
-        editFolderShareBtn.onclick = function () {
-            closeModal('sharedViaFolderModal');
-            openPublicFolderShareModal(folderShare.folderId);
-        };
-        buttonsDiv.appendChild(editFolderShareBtn);
-    } else {
-        const viewSharesBtn = document.createElement('button');
-        viewSharesBtn.type = 'button';
-        viewSharesBtn.className = 'btn-view-shares';
-        viewSharesBtn.textContent = window.t
-            ? window.t('index.share_modal.shared_via_folder_view_shares', null, 'View shares')
-            : 'View shares';
-        viewSharesBtn.onclick = function () {
-            closeModal('sharedViaFolderModal');
+    window.PoznoteShareSettings.showViaFolderModal({
+        folderName: folderName,
+        url: (folderShare && folderShare.url) || '',
+        onEditFolderShare: folderShare && folderShare.folderId
+            ? function () { openPublicFolderShareModal(folderShare.folderId); }
+            : null,
+        onViewShares: function () {
             openSharedManagementPage({
                 workspace: (typeof getSelectedWorkspace === 'function' ? getSelectedWorkspace() : '') || ''
             });
-        };
-        buttonsDiv.appendChild(viewSharesBtn);
-    }
-
-    const createBtn = document.createElement('button');
-    createBtn.type = 'button';
-    // btn-primary: the green #shareModal .btn-create-share rule is scoped to
-    // that modal, so the blue accent style applies here
-    createBtn.className = 'btn-create-share btn-primary';
-    createBtn.textContent = window.t ? window.t('index.share_modal.create_url', null, 'Create URL') : 'Create URL';
-    createBtn.onclick = function () {
-        closeModal('sharedViaFolderModal');
-        createPublicShare(noteId);
-    };
-    buttonsDiv.appendChild(createBtn);
-
-    content.appendChild(buttonsDiv);
-    modal.appendChild(content);
-    document.body.appendChild(modal);
+        },
+        onCreate: function () { createPublicShare(noteId); }
+    });
 }
 
 /**
@@ -669,7 +577,7 @@ async function getPublicFolderShare(folderId) {
                 disabled: !!Number(data.disabled)
             };
         }
-        return { shared: false };
+        return { shared: false, sharedViaFolder: data.sharedViaFolder || null };
     } catch (error) {
         console.error('Failed to get folder share status:', error);
         return { shared: false };
@@ -728,6 +636,18 @@ async function openPublicFolderShareModal(folderId) {
             onSave: function (updates) {
                 return window.PoznoteShareSettings.patchFolderShare(folderId, updates);
             }
+        });
+        return;
+    }
+
+    // Shared through a folder above it: said first, as for a note
+    if (info.sharedViaFolder) {
+        window.PoznoteShareSettings.showViaFolderModal({
+            itemType: 'folder',
+            folderName: info.sharedViaFolder.folderName || '',
+            url: info.sharedViaFolder.url || '',
+            onEditFolderShare: function () { openPublicFolderShareModal(info.sharedViaFolder.folderId); },
+            onCreate: function () { createPublicFolderShare(folderId); }
         });
         return;
     }

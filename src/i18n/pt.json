@@ -2459,7 +2459,10 @@
       "shared_via_folder_message_generic": "Esta nota já está compartilhada porque está em uma pasta compartilhada.",
       "shared_via_folder_create_question": "Deseja também criar um link de compartilhamento específico para esta nota, além do compartilhamento da pasta?",
       "shared_via_folder_view_shares": "Ver compartilhamentos",
-      "shared_via_folder_edit_folder_share": "Editar o compartilhamento da pasta"
+      "shared_via_folder_edit_folder_share": "Editar o compartilhamento da pasta",
+      "folder_via_folder_title": "Pasta compartilhada",
+      "folder_via_folder_message": "Esta pasta já está compartilhada porque está dentro da pasta compartilhada \"{{folder}}\".",
+      "folder_via_folder_create_question": "Deseja também criar um link de compartilhamento específico para esta pasta, além do da pasta pai?"
     },
     "public_modal": {
       "title": "URL compartilhada",
@@ -2971,10 +2974,6 @@
   "public": {
     "filter_placeholder": "Filtrar por nome ou token...",
     "no_filter_results": "Nenhum item corresponde à sua pesquisa.",
-    "sort_label": "Ordenar partilhas",
-    "sort_name": "Ordenar por nome",
-    "sort_updated": "Ordenar por última edição",
-    "sort_shared": "Ordenar por data de partilha",
     "no_shares": "Nenhum compartilhamento ainda.",
     "no_shares_hint": "Compartilhar uma nota ou uma pasta cria um link que abre em qualquer navegador, sem conta no Poznote.",
     "no_shares_note": "Para compartilhar uma nota, abra-a e clique em {{icon}} na barra de ferramentas dela, ou escolha \"{{share}}\" no menu dela na barra lateral.",
@@ -2987,27 +2986,30 @@
     "restricted_badge": "Restrito",
     "restricted_help": "Quando restrito, apenas os utilizadores listados podem aceder a esta partilha após iniciar sessão.",
     "disabled_badge": "Inacessível",
-    "disabled_help": "Este compartilhamento está inacessível: o link deixa de funcionar até que você o torne acessível novamente.",
-    "password_inherited_help": "Senha da pasta compartilhada. Clique para que esta nota abra sem senha.",
+    "disabled_help": "Este compartilhamento está inacessível: o link não funciona mais. Clique para torná-lo acessível novamente.",
+    "password_inherited_help": "A pasta compartilhada tem uma senha. Clique para que esta nota abra sem senha.",
     "password_exempt_help": "Esta nota abre sem senha, mesmo que a pasta compartilhada dela seja protegida por uma. Clique para protegê-la novamente.",
-    "password_own_help": "Senha deste compartilhamento. Clique para removê-la.",
+    "access_switch_help": "{{access}}. Clique para mudar para “{{next}}”.",
+    "access_switch_folder_help": "{{access}}. Clique para mudar para “{{next}}”. Isso também muda todas as notas e subpastas dentro dela que não têm um compartilhamento próprio.",
+    "access_parent_folder_help": "{{access}}. Definido pelo compartilhamento da pasta pai.",
+    "password_own_help": "Este compartilhamento tem uma senha. Clique para removê-la.",
     "password_own_and_parent_help": "Duas senhas: a deste link de compartilhamento e a de uma pasta pai. Clique para remover uma, ou as duas.",
-    "password_own_folder_waived_help": "Senha deste compartilhamento. A da pasta compartilhada está dispensada para esta nota.",
-    "password_parent_folder_help": "Senha do compartilhamento da pasta pai.",
+    "password_own_folder_waived_help": "Este compartilhamento tem uma senha. A da pasta compartilhada está dispensada para esta nota.",
+    "password_parent_folder_help": "O compartilhamento da pasta pai tem uma senha.",
     "back_to_notes": "Voltar às notas",
     "revoke_modal": {
       "title": "Revogar compartilhamento",
-      "text": "Você pode excluir definitivamente este compartilhamento, ou mantê-lo e torná-lo inacessível até reativá-lo.",
-      "text_disabled": "Este compartilhamento está atualmente inacessível. Você pode torná-lo acessível novamente ou excluí-lo definitivamente.",
+      "text": "“{{disable}}” pausa o link, sem excluí-lo.\n“{{delete}}” exclui o link definitivamente.\nSua nota ou pasta nunca é excluída.",
+      "text_disabled": "O link não funciona no momento.\n“{{enable}}” reativa o link.\n“{{delete}}” exclui o link definitivamente.\nSua nota ou pasta nunca é excluída.",
       "text_via_folder": "Esta nota é compartilhada através de uma pasta. Você pode tornar inacessível apenas esta nota; o compartilhamento da pasta e suas outras notas não são afetados.",
       "text_via_folder_disabled": "Esta nota está atualmente inacessível. Você pode torná-la acessível novamente através do compartilhamento da pasta.",
       "text_via_folder_parent_disabled": "Esta nota está inacessível porque o compartilhamento da pasta foi tornado inacessível. Torne o compartilhamento da pasta acessível novamente para restaurar o acesso.",
+      "text_subfolder": "Esta pasta é compartilhada via uma pasta pai. Você pode tornar apenas esta pasta inacessível, com tudo o que ela contém; o compartilhamento da pasta pai e o restante do conteúdo não são afetados.",
+      "text_subfolder_disabled": "Esta pasta está inacessível no momento, com tudo o que ela contém. Você pode torná-la acessível novamente via o compartilhamento da pasta pai.",
+      "text_subfolder_parent_disabled": "Esta pasta está inacessível porque o compartilhamento de uma pasta pai foi tornado inacessível. Torne-o acessível novamente para restaurar o acesso.",
       "delete": "Revogar",
-      "delete_help": "Só o link público é eliminado, não o conteúdo: a sua nota ou pasta fica como está. O link deixa de funcionar definitivamente e as suas definições (token, palavra-passe, permissões) são perdidas. Partilhar novamente mais tarde cria um novo link.",
       "disable": "Tornar inacessível",
-      "disable_help": "O link público deixa de funcionar por agora. A sua nota ou pasta não é alterada, e o link mantém o endereço e as definições: pode torná-lo acessível novamente mais tarde.",
-      "enable": "Tornar acessível novamente",
-      "enable_help": "O link público volta a funcionar, no mesmo endereço e com as mesmas definições."
+      "enable": "Tornar acessível novamente"
     },
     "password_modal": {
       "title": "Senha",
@@ -3051,7 +3053,7 @@
     "via_folder": "Compartilhado via pasta",
     "note_shared_through_folder": "Nota compartilhada via uma pasta pai",
     "folder_shared_through_parent": "Pasta compartilhada via pasta pai",
-    "token_help": "O link personalizado é a parte única que você escolhe na URL pública. Por exemplo, usando projeto-2026, a URL de uma nota pode ficar https://seu-dominio.exemplo/projeto-2026 e a de uma pasta https://seu-dominio.exemplo/folder/projeto-2026.",
+    "token_help": "O link personalizado é a parte única que você escolhe na URL pública. Por exemplo, com projeto-2026:\nNota:\nhttps://seu-dominio.exemplo/projeto-2026\nPasta:\nhttps://seu-dominio.exemplo/folder/projeto-2026",
     "protection": {
       "title": "Protegido por senha",
       "note_heading": "Protegido por senha",
@@ -3081,6 +3083,7 @@
       "share_disabled_title": "Este compartilhamento está inacessível",
       "share_disabled_message": "O proprietário tornou este compartilhamento inacessível. Entre em contato com o proprietário ou com o administrador se precisar de acesso novamente.",
       "registry_admin_hint": "Você está conectado como administrador. Se o proprietário ainda vê este compartilhamento em sua conta, o registro de links compartilhados está dessincronizado: reconstrua o banco de dados principal em Configurações > Ferramentas de administração.",
+      "embed_not_allowed": "Um visitante não pode incorporar outra nota nesta. Remova a nota incorporada e salve novamente.",
       "password_too_short": "A palavra-passe deve ter pelo menos {{count}} caracteres."
     },
     "edit": {

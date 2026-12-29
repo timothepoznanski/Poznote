@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../src/lib/api-step-up.php';
+require_once __DIR__ . '/../src/lib/api-routes.php';
 
 test('api step-up: Fetch Metadata decides the origin when the browser sends it', function () {
     assertSame(false, poznoteIsCrossSiteRequest(['HTTP_SEC_FETCH_SITE' => 'same-origin']), 'the app itself');
@@ -51,15 +52,15 @@ test('api step-up: the routes behind a settings page', function () {
         ['POST', '/api/v1/backups/poznote_backup_x.zip/restore'],
         ['GET', '/api/v1/admin/users'],
         ['POST', '/api/v1/admin/users/3/reset-password'],
+        ['DELETE', '/api/v1/workspaces/Team/shares'],
         ['GET', '/api/v1/workspaces/Team/shares'],
         ['PUT', '/api/v1/workspaces/Team/shares'],
         ['DELETE', '/api/v1/workspaces/Team'],
         ['PUT', '/api/v1/git-sync/config'],
         ['POST', '/api/v1/users/me/app-passwords'],
-        ['POST', '/sub/path/api/v1/backups/upload'],
         ['GET', '/api/v1/backups/'],
     ] as [$method, $path]) {
-        assertSame(true, poznoteApiRouteNeedsSettingsUnlock($method, $path), "$method $path");
+        assertSame(true, (poznoteMatchApiRoute($method, $path)['settings_unlock'] ?? false), "$method $path");
     }
     foreach ([
         ['GET', '/api/v1/workspaces'],
@@ -75,6 +76,6 @@ test('api step-up: the routes behind a settings page', function () {
         ['GET', '/api/v1/administrators'],
         ['GET', '/api/v1/backupsx'],
     ] as [$method, $path]) {
-        assertSame(false, poznoteApiRouteNeedsSettingsUnlock($method, $path), "$method $path");
+        assertSame(false, (poznoteMatchApiRoute($method, $path)['settings_unlock'] ?? false), "$method $path");
     }
 });

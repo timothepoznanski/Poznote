@@ -26,11 +26,10 @@ foreach (poznoteAllowedIframeDomains() as $domain) {
 
 // Set security headers to mitigate XSS attacks
 // Content-Security-Policy: Restrict where scripts can be loaded from
-// Note: 'unsafe-inline' is still needed by inline scripts and styles of the page, but we sanitize all user input
-// to prevent XSS. In the future, consider using nonces for inline scripts.
+// (lib/script-policy.php). 'unsafe-inline' is for styles only.
 // img-src blob: shows a pasted image from the file while it uploads
 // (js/attachments.js); only this page's own scripts can mint a blob: URL.
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src {$frameSrcDomains}; frame-ancestors 'self'; form-action 'self';");
+header("Content-Security-Policy: default-src 'self'; " . poznoteScriptSrc() . "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src {$frameSrcDomains}; frame-ancestors 'self'; form-action 'self';");
 
 // X-XSS-Protection: explicitly disabled — the legacy browser filter is deprecated
 // and could itself introduce vulnerabilities; the CSP above handles XSS mitigation
@@ -434,7 +433,7 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
     <link rel="manifest" href="<?php echo htmlspecialchars(poznoteManifestHref('pwa/manifest.webmanifest?v=' . $v), ENT_QUOTES); ?>" crossorigin="use-credentials">
     <?php poznoteRenderBrandIcons('', $v); ?>
     <script src="js/theme-init.js?v=<?php echo $v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     // Text sizes this browser keeps (note, tree, code blocks; the Font size
     // card of Settings, js/font-size-settings.js), set before the first
     // paint: applied by that script once the bundles ran, the note and the
@@ -461,7 +460,7 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
     </script>
     <script src="js/session-guard.js?v=<?php echo $v; ?>"></script>
     <?php if ($workspaceResolvedInternally !== null): ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // The workspace was resolved server-side without a redirect; reflect
         // it in the URL for scripts that read it from location.search.
         (function () {
@@ -480,7 +479,7 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
         })();
     </script>
     <?php endif; ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         (function () {
             try {
                 var isDesktop = window.innerWidth > 800;
@@ -530,7 +529,7 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
     </script>
     <?php if ($res_right && $note === ''): ?>
     <style>html.landing-note-pending #right_col > * { visibility: hidden; }</style>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // The URL named no note, so the pane holds the last opened one (issue
         // #1630). A stored tab state with no tab means every tab was closed:
         // js/tabs.js empties the pane again once the deferred bundle runs, and
@@ -556,9 +555,9 @@ if ($center_note_content_enabled && $width_value !== '1' && $width_value !== 'tr
     </script>
     <?php endif; ?>
     <script src="pwa/pwa.js?v=<?php echo $v; ?>" defer></script>
-    <script>window.ALLOWED_IFRAME_DOMAINS = <?php echo json_encode(poznoteAllowedIframeDomains()); ?>;</script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>window.ALLOWED_IFRAME_DOMAINS = <?php echo json_encode(poznoteAllowedIframeDomains()); ?>;</script>
     <?php // What a reader sees in place of an embed this instance refuses (js/embeds.js). ?>
-    <script>window.POZNOTE_EMBED_BLOCKED = <?php echo json_encode([
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>window.POZNOTE_EMBED_BLOCKED = <?php echo json_encode([
         'title' => t('embeds.blocked.title', [], 'Embedded content blocked'),
         'detail' => t('embeds.blocked.detail_admin', [], 'This instance does not allow embedded content from {{host}}. An administrator can allow it again in Settings, Admin Tools, Embeds.'),
         'open' => t('attachments.page.open_in_new_tab', [], 'Open in new tab'),
@@ -781,7 +780,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
 ?>
 
 <body<?php echo $body_classes ? ' class="' . htmlspecialchars($body_classes, ENT_QUOTES) . '"' : ''; ?><?php echo $body_inline_style ? ' style="' . htmlspecialchars($body_inline_style, ENT_QUOTES) . '"' : ''; ?> data-workspace="<?php echo htmlspecialchars($workspace_filter, ENT_QUOTES); ?>" data-code-collapsed-lines="<?php echo (int)$code_block_collapsed_lines; ?>" data-code-block-pins="<?php echo htmlspecialchars($code_block_pins, ENT_QUOTES); ?>" data-code-block-pins-editable="<?php echo $code_block_pins_editable ? '1' : '0'; ?>" data-markdown-default-mode="<?php echo htmlspecialchars($markdown_default_view_mode, ENT_QUOTES); ?>" data-markdown-new-note-mode="<?php echo htmlspecialchars($markdown_new_note_view_mode, ENT_QUOTES); ?>" data-markdown-live-editing="<?php echo $markdown_live_editing ? '1' : '0'; ?>" data-markdown-live-syntax="<?php echo $markdown_live_show_syntax ? '1' : '0'; ?>" data-markdown-view-cycle="<?php echo htmlspecialchars($markdown_view_cycle, ENT_QUOTES); ?>" data-spellcheck="<?php echo $spellcheck_notes ? '1' : '0'; ?>" data-spellcheck-lang="<?php echo htmlspecialchars(getUserLanguage(), ENT_QUOTES); ?>" data-autocapitalize="<?php echo $note_autocapitalize ? 'sentences' : 'off'; ?>"<?php echo $whats_new_preview ? ' data-whats-new="preview" data-whats-new-since="' . htmlspecialchars($whats_new_preview_since, ENT_QUOTES) . '"' : ($whats_new_pending ? ' data-whats-new="1"' : ''); ?>>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     // Notes column hidden by its chevron: the class goes on <body> before the
     // column paints, otherwise it paints open and then slides shut (its width
     // has a transition). js/resize-column.js owns the state afterwards.
@@ -798,7 +797,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
           // <head>: the style it appends there must come after every
           // stylesheet of <head>, whose !important sizes it overrides. ?>
     <script src="<?php echo htmlspecialchars(poznoteAsset('js/index-icon-scale-settings.js'), ENT_QUOTES); ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function () {
         try {
             if (!window.sessionStorage || sessionStorage.getItem('poznote_create_page_loading') !== '1') {
@@ -1353,7 +1352,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
         ];
     ?>
     <?php if (!$isRightColFragment): ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     (function () {
         try {
             var cfg = <?php echo json_encode($tabsPrerenderConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
@@ -1533,7 +1532,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
 <!-- Application modules served as one concatenated deferred bundle (see
      index_js.php). Inline scripts below (DEFAULT_NOTE_TITLES, calendar
      translations) execute during parsing, i.e. before the deferred bundle. -->
-<script>window.DEFAULT_NOTE_TITLES = <?php echo getDefaultNoteTitlesJson(); ?>;</script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>window.DEFAULT_NOTE_TITLES = <?php echo getDefaultNoteTitlesJson(); ?>;</script>
 <?php
 // Who can be mentioned with "@" in this workspace (js/mention-autocomplete.js,
 // discussion #1621): its other members, none when it is shared with nobody.
@@ -1549,14 +1548,14 @@ if (!empty($workspace_filter)) {
     }
 }
 ?>
-<script>window.PoznoteMentionMembers = <?php echo json_encode($mention_members, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;</script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>window.PoznoteMentionMembers = <?php echo json_encode($mention_members, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;</script>
 <!-- Tag colors, so note tags can show the same dot as the tags list -->
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 window.TAG_COLORS = <?php echo json_encode(getTagColorsMap(), JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT); ?>;
 window.NOTE_COLOR_PALETTE = <?php echo json_encode(getNoteColorPalette(), JSON_UNESCAPED_UNICODE); ?>;
 </script>
 <!-- Calendar translations -->
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 window.calendarTranslations = {
     months: [
         <?php echo json_encode(t('calendar.months.january')); ?>,
@@ -1625,7 +1624,7 @@ window.NOTIFICATIONS_TXT = {
 
 
 <?php if ($showGitSync && $currentWorkspaceSynced && $gitSync->isAutoPullEnabled()): ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 document.addEventListener('DOMContentLoaded', function() {
     const runAutoPull = function() {
         // Prevent double execution if fallback fires

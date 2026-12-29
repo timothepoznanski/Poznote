@@ -2054,8 +2054,9 @@
         svg.appendChild(viewport);
 
 
-        // Search: a button unfolds the field in its place. The cross and
-        // Escape empty the field and fold it; so does leaving it empty.
+        // Search: on a phone a button unfolds the field in its place, the
+        // cross and Escape empty it and fold it, and so does leaving it empty.
+        // On desktop the stylesheet keeps the field open, without the button.
         var searchInput = document.getElementById('graphSearchInput');
         var searchBtn = document.getElementById('graphSearchBtn');
         if (searchInput && searchBtn) {
@@ -2082,7 +2083,10 @@
                 applySearch();
             });
             searchInput.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') { closeSearch(true); }
+                if (e.key !== 'Escape') { return; }
+                closeSearch(true);
+                // No button to take the focus on desktop: Escape leaves the field
+                if (document.activeElement === searchInput) { searchInput.blur(); }
             });
             searchInput.addEventListener('blur', function () {
                 if (searchInput.value === '') { closeSearch(false); }
@@ -2093,6 +2097,7 @@
                 var open = !searchWrapper.classList.contains('initially-hidden');
                 if (open && searchInput.value === '' && !searchWrapper.contains(e.target)) {
                     closeSearch(false);
+                    if (document.activeElement === searchInput) { searchInput.blur(); }
                 }
             });
             if (searchClear) {

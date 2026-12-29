@@ -1980,7 +1980,10 @@
       "shared_via_folder_message_generic": "Aquesta nota ja es comparteix perquè és en una carpeta compartida.",
       "shared_via_folder_create_question": "Voleu crear també un enllaç de compartició específic per a aquesta nota, a més de la compartició de la carpeta?",
       "shared_via_folder_view_shares": "Mostra les comparticions",
-      "shared_via_folder_edit_folder_share": "Edita la compartició de la carpeta"
+      "shared_via_folder_edit_folder_share": "Edita la compartició de la carpeta",
+      "folder_via_folder_title": "Carpeta compartida",
+      "folder_via_folder_message": "Aquesta carpeta ja està compartida perquè es troba a la carpeta compartida «{{folder}}».",
+      "folder_via_folder_create_question": "Voleu crear també un enllaç per compartir específic d’aquesta carpeta, a més del de la carpeta pare?"
     },
     "public_modal": {
       "title": "URL compartit",
@@ -2604,10 +2607,6 @@
   "public": {
     "filter_placeholder": "Filtra pel nom o l'enllaç...",
     "no_filter_results": "Cap element no coincideix amb la cerca.",
-    "sort_label": "Ordena els elements compartits",
-    "sort_name": "Ordena per nom",
-    "sort_updated": "Ordena per última edició",
-    "sort_shared": "Ordena per data de compartició",
     "no_shares": "Encara no hi ha cap compartició.",
     "no_shares_hint": "Compartir una nota o una carpeta li dona un enllaç que s'obre en qualsevol navegador, sense cap compte de Poznote.",
     "no_shares_note": "Per compartir una nota, obriu-la i feu clic a {{icon}} a la seva barra d'eines, o trieu «{{share}}» al seu menú de la barra lateral.",
@@ -2620,27 +2619,30 @@
     "restricted_badge": "Restringit",
     "restricted_help": "Quan està restringit, només els usuaris de la llista poden accedir a aquesta compartició després d'iniciar la sessió.",
     "disabled_badge": "Inaccessible",
-    "disabled_help": "Aquesta compartició és inaccessible: l'enllaç no funcionarà fins que la torneu a fer accessible.",
-    "password_inherited_help": "Contrasenya de la carpeta compartida. Feu clic perquè aquesta nota s’obri sense contrasenya.",
+    "disabled_help": "Aquesta compartició és inaccessible: l'enllaç ja no funciona. Feu clic per tornar-la a fer accessible.",
+    "password_inherited_help": "La carpeta compartida té una contrasenya. Feu clic perquè aquesta nota s’obri sense contrasenya.",
     "password_exempt_help": "Aquesta nota s’obre sense contrasenya, tot i que la seva carpeta compartida està protegida per una. Feu clic per tornar-la a protegir.",
-    "password_own_help": "Contrasenya d’aquesta compartició. Feu clic per suprimir-la.",
+    "access_switch_help": "{{access}}. Feu clic per canviar a «{{next}}».",
+    "access_switch_folder_help": "{{access}}. Feu clic per canviar a «{{next}}». Això també canvia totes les notes i subcarpetes que conté i que no tenen una compartició pròpia.",
+    "access_parent_folder_help": "{{access}}. Ho defineix la compartició de la carpeta pare.",
+    "password_own_help": "Aquesta compartició té una contrasenya. Feu clic per suprimir-la.",
     "password_own_and_parent_help": "Dues contrasenyes: la d’aquest enllaç compartit i la d’una carpeta pare. Feu clic per suprimir-ne una, o totes dues.",
-    "password_own_folder_waived_help": "Contrasenya d’aquesta compartició. La de la carpeta compartida està aixecada per a aquesta nota.",
-    "password_parent_folder_help": "Contrasenya de la compartició de la carpeta pare.",
+    "password_own_folder_waived_help": "Aquesta compartició té una contrasenya. La de la carpeta compartida està aixecada per a aquesta nota.",
+    "password_parent_folder_help": "La compartició de la carpeta pare té una contrasenya.",
     "back_to_notes": "Torna a les notes",
     "revoke_modal": {
       "title": "Revocació de la compartició",
-      "text": "Podeu suprimir permanentment aquesta compartició, o bé conservar-la i fer-la inaccessible fins que la torneu a activar.",
-      "text_disabled": "Aquesta compartició és inaccessible actualment. La podeu tornar a fer accessible o suprimir-la permanentment.",
+      "text": "«{{disable}}» posa l'enllaç en pausa, sense suprimir-lo.\n«{{delete}}» suprimeix l'enllaç definitivament.\nLa vostra nota o carpeta no se suprimeix mai.",
+      "text_disabled": "L'enllaç no funciona de moment.\n«{{enable}}» el reactiva.\n«{{delete}}» suprimeix l'enllaç definitivament.\nLa vostra nota o carpeta no se suprimeix mai.",
       "text_via_folder": "Aquesta nota es comparteix a través d'una carpeta. Podeu fer inaccessible només aquesta nota; la compartició de la carpeta i les altres notes no es veuen afectades.",
       "text_via_folder_disabled": "Aquesta nota és inaccessible actualment. La podeu tornar a fer accessible a través de la compartició de la carpeta.",
       "text_via_folder_parent_disabled": "Aquesta nota és inaccessible perquè la compartició de la carpeta s'ha fet inaccessible. Torneu a fer accessible la compartició de la carpeta per restablir-ne l'accés.",
+      "text_subfolder": "Aquesta carpeta es comparteix mitjançant una carpeta pare. Podeu fer inaccessible només aquesta carpeta, amb tot el que conté; la compartició de la carpeta pare i la resta del seu contingut no es veuen afectats.",
+      "text_subfolder_disabled": "Aquesta carpeta és inaccessible actualment, amb tot el que conté. Podeu tornar-la a fer accessible mitjançant la compartició de la carpeta pare.",
+      "text_subfolder_parent_disabled": "Aquesta carpeta és inaccessible perquè la compartició d’una carpeta pare s’ha fet inaccessible. Torneu a fer-la accessible per restaurar l’accés.",
       "delete": "Revoca",
-      "delete_help": "Només s'elimina l'enllaç públic, no el contingut: la vostra nota o carpeta es queda tal com és. L'enllaç deixa de funcionar definitivament i se'n perd la configuració (token, contrasenya, permisos). Tornar a compartir més endavant crea un enllaç nou.",
       "disable": "Fes-la inaccessible",
-      "disable_help": "L'enllaç públic deixa de funcionar de moment. La vostra nota o carpeta no es toca, i l'enllaç conserva la seva adreça i configuració: podreu tornar-lo accessible més endavant.",
-      "enable": "Torna-la a fer accessible",
-      "enable_help": "L'enllaç públic torna a funcionar, a la mateixa adreça i amb la mateixa configuració."
+      "enable": "Torna-la a fer accessible"
     },
     "password_modal": {
       "title": "Contrasenya",
@@ -2684,7 +2686,7 @@
     "via_folder": "Compartida a través d'una carpeta",
     "note_shared_through_folder": "Nota compartida a través d'una carpeta pare",
     "folder_shared_through_parent": "Carpeta compartida a través de la carpeta pare",
-    "token_help": "L'enllaç personalitzat és la part única que trieu a l'URL públic. Per exemple, amb projecte-2026 s'obté https://el-vostre-domini.example/projecte-2026 per a una nota o https://el-vostre-domini.example/folder/projecte-2026 per a una carpeta.",
+    "token_help": "L'enllaç personalitzat és la part única que trieu a l'URL públic. Per exemple, amb projecte-2026:\nNota:\nhttps://el-vostre-domini.example/projecte-2026\nCarpeta:\nhttps://el-vostre-domini.example/folder/projecte-2026",
     "protection": {
       "title": "Protegit amb contrasenya",
       "note_heading": "Protegida amb contrasenya",
@@ -2714,6 +2716,7 @@
       "share_disabled_title": "Aquesta compartició és inaccessible",
       "share_disabled_message": "El propietari ha fet inaccessible aquesta compartició. Poseu-vos en contacte amb el propietari o l'administrador si hi necessiteu tornar a accedir.",
       "registry_admin_hint": "Heu iniciat la sessió com a administrador. Si el propietari encara té aquesta compartició al seu compte, el registre d'enllaços compartits està desincronitzat: torneu a generar la base de dades principal des de Paràmetres > Eines d'administració.",
+      "embed_not_allowed": "Un visitant no pot incrustar una altra nota en aquesta. Traieu la nota incrustada i torneu a desar.",
       "password_too_short": "La contrasenya ha de tenir almenys {{count}} caràcters."
     },
     "edit": {

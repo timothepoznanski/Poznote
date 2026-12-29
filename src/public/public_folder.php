@@ -13,6 +13,7 @@ require_once __DIR__ . '/../markdown_parser.php';
 require_once __DIR__ . '/../public_helpers.php';
 require_once __DIR__ . '/../lib/note-sort.php';
 require_once __DIR__ . '/../lib/login-throttle.php';
+require_once __DIR__ . '/../share_passwords.php';
 
 $currentLang = getUserLanguage();
 
@@ -57,7 +58,7 @@ if (empty($token)) {
 }
 
 try {
-    $stmt = $con->prepare('SELECT folder_id, created, theme, indexable, password, allowed_users, COALESCE(disabled, 0) AS disabled FROM shared_folders WHERE token = ?');
+    $stmt = $con->prepare('SELECT folder_id, created, theme, indexable, password, allowed_users, access_mode, COALESCE(disabled, 0) AS disabled FROM shared_folders WHERE token = ?');
     $stmt->execute([$token]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -91,6 +92,7 @@ try {
     $folder_id = $row['folder_id'];
     $indexable = isset($row['indexable']) ? (int)$row['indexable'] : 0;
     $storedPassword = $row['password'];
+    $folderAccessMode = ($row['access_mode'] ?? '') === 'edit' ? 'edit' : 'read_only';
 
     // ============================================================================
     // USER RESTRICTION CHECK
@@ -110,7 +112,7 @@ try {
                 renderPublicShareUnlockBlockedPage($currentLang);
             }
             if (password_verify($submittedPassword, $storedPassword)) {
-                $_SESSION[$sessionKey] = true;
+                poznoteRememberShareUnlock($sessionKey, $storedPassword);
                 poznoteClearAttempts($unlockKeys);
                 redirectPublicPostToGet('public_folder.php?token=' . rawurlencode($token));
             } else {
@@ -119,7 +121,7 @@ try {
             }
         }
         
-        if (!isset($_SESSION[$sessionKey]) || $_SESSION[$sessionKey] !== true) {
+        if (!poznoteShareIsUnlocked($sessionKey, $storedPassword)) {
             $stylesheetHref = getVersionedPublicAppAssetHref('css/public_folder.css');
             $variablesStylesheetHref = getVersionedPublicAppAssetHref('css/tokens.css');
             $themeInitHref = getVersionedPublicAppAssetHref('js/theme-init.js');
@@ -202,16 +204,22 @@ try {
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $allFoldersPool[$row['id']] = $row;
     }
+    // Subfolders the owner left out of this share, with all they hold
+    foreach (poznoteFoldersBlockedFromShare($con, (int)$folder_id) as $blockedFolderId) {
+        unset($allFoldersPool[$blockedFolderId]);
+    }
     $allFoldersPool = poznoteFoldersWithLatestUpdate($con, $allFoldersPool, $publicSortMode);
 
-    // Function to get all descendant IDs for a given folder
-    function getDescendantIds($parentId, $foldersPool) {
+    // Function to get all descendant IDs for a given folder. $seen keeps a
+    // tree that loops (a hand-made backup) from being walked for ever.
+    function getDescendantIds($parentId, $foldersPool, array $seen = []) {
         $ids = [];
+        $seen[(int)$parentId] = true;
         foreach ($foldersPool as $fid => $f) {
-            if ($f['parent_id'] !== null && (int)$f['parent_id'] === (int)$parentId) {
+            if ($f['parent_id'] !== null && (int)$f['parent_id'] === (int)$parentId && !isset($seen[(int)$fid])) {
                 $id = (int)$fid;
                 $ids[] = $id;
-                $ids = array_merge($ids, getDescendantIds($id, $foldersPool));
+                $ids = array_merge($ids, getDescendantIds($id, $foldersPool, $seen));
             }
         }
         return array_values(array_unique($ids));
@@ -286,7 +294,7 @@ try {
         SELECT e.id, e.heading, e.created, e.updated, e.type, e.folder_id, e.display_order,
                COALESCE(NULLIF(e.icon, ''), lo.icon) AS icon,
                CASE WHEN NULLIF(e.icon, '') IS NULL THEN lo.icon_color ELSE e.icon_color END AS icon_color,
-               sn.token
+               sn.token, sn.password, sn.allowed_users, sn.access_mode
         FROM entries e
         LEFT JOIN entries lo ON lo.id = e.linked_note_id
         LEFT JOIN shared_notes sn ON e.id = sn.note_id AND sn.access_mode IS NOT NULL AND COALESCE(sn.disabled, 0) = 0
@@ -295,6 +303,35 @@ try {
     ");
     $stmt->execute($notesQueryParams);
     $allNotes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // A subfolder shared with a password of its own, or for named users, asks
+    // for it before anything it holds is named: until this visitor passes, one
+    // line leading to that share stands for its notes.
+    poznoteResumeSession();
+    $folderVisitor = [
+        'owner_id' => $activeUserId ?? null,
+        'viewer_id' => poznoteShareViewerUserId(),
+        'restriction_passed' => $passedUserRestriction,
+        'folder_token' => $token,
+        'folder_password' => (string)$storedPassword,
+    ];
+    $closedFolders = [];
+    foreach ($allSubfolderIds as $subfolderId) {
+        $protected = poznoteProtectedFolderAbove($con, $subfolderId);
+        if ($protected === null || !in_array((int)$protected['folder_id'], $allSubfolderIds, true)) {
+            continue;
+        }
+        $gate = poznoteShareFolderGate($protected, $folderVisitor);
+        if ($gate !== 'ok') {
+            $closedFolders[$subfolderId] = $protected + ['gate' => $gate];
+        }
+    }
+    $allNotes = poznotePublicFolderHideClosedNotes($allNotes, $closedFolders, static function (int $noteId) use ($con): bool {
+        return poznoteNoteIsFolderPasswordExempt($con, $noteId);
+    }, [
+        'password' => t('public.protection.folder_heading', [], 'Password Protected Folder', $currentLang),
+        'login' => t('public.login_required_title', [], 'Login Required', $currentLang),
+    ]);
 
     $sharedNotes = [];
     $notesByFolder = [];
@@ -416,10 +453,10 @@ $noteBaseUrl = '';
                 <i class="lucide lucide-chevron-<?php echo $hasFoldableFolders ? 'down' : 'up'; ?>"></i>
             </button>
         <?php endif; ?>
-        <button id="viewToggle" class="view-toggle public-folder-header-btn" onclick="toggleView()" title="<?php echo t_h('public_folder.view_kanban', [], 'View as Kanban'); ?>">
+        <button id="viewToggle" class="view-toggle public-folder-header-btn" title="<?php echo t_h('public_folder.view_kanban', [], 'View as Kanban'); ?>">
             <i class="lucide lucide-columns-2" id="viewIcon"></i>
         </button>
-        <button class="theme-toggle public-folder-header-btn" onclick="toggleTheme()">
+        <button class="theme-toggle public-folder-header-btn">
             <i class="lucide lucide-moon" id="themeIcon"></i>
         </button>
     </div>
@@ -492,11 +529,13 @@ $noteBaseUrl = '';
                     </div>
                     <div class="kanban-col-cards">
                         <?php foreach ($kanbanData[$folder_id] as $note): 
-                            $noteUrl = !empty($note['token']) ? ($noteBaseUrl . '/' . $note['token'] . '?folder_token=' . $token) : ($noteBaseUrl . '/public_note.php?id=' . $note['id'] . '&folder_token=' . $token);
+                            $noteUrl = $note['closed_url'] ?? poznotePublicFolderNoteUrl($note, $token, $folderAccessMode, $noteBaseUrl);
                         ?>
                             <a href="<?php echo htmlspecialchars($noteUrl); ?>" class="kanban-public-card" target="_blank" rel="noopener">
-                                <span class="kanban-card-title"><?php echo htmlspecialchars($note['heading'] ?: 'Untitled'); ?></span>
+                                <span class="kanban-card-title"><?php if (isset($note['closed_url'])): ?><i class="lucide lucide-lock"></i> <?php endif; ?><?php echo htmlspecialchars($note['heading'] ?: 'Untitled'); ?></span>
+                                <?php if (!isset($note['closed_url'])): ?>
                                 <span class="kanban-card-meta"><?php echo date('Y-m-d', strtotime($note['created'])); ?></span>
+                                <?php endif; ?>
                             </a>
                         <?php endforeach; ?>
                     </div>
@@ -513,11 +552,13 @@ $noteBaseUrl = '';
                         </div>
                         <div class="kanban-col-cards">
                             <?php foreach ($kanbanData[$sf['id']] as $note): 
-                                $noteUrl = !empty($note['token']) ? ($noteBaseUrl . '/' . $note['token'] . '?folder_token=' . $token) : ($noteBaseUrl . '/public_note.php?id=' . $note['id'] . '&folder_token=' . $token);
+                                $noteUrl = $note['closed_url'] ?? poznotePublicFolderNoteUrl($note, $token, $folderAccessMode, $noteBaseUrl);
                             ?>
                                 <a href="<?php echo htmlspecialchars($noteUrl); ?>" class="kanban-public-card" target="_blank" rel="noopener">
-                                    <span class="kanban-card-title"><?php echo htmlspecialchars($note['heading'] ?: 'Untitled'); ?></span>
+                                    <span class="kanban-card-title"><?php if (isset($note['closed_url'])): ?><i class="lucide lucide-lock"></i> <?php endif; ?><?php echo htmlspecialchars($note['heading'] ?: 'Untitled'); ?></span>
+                                    <?php if (!isset($note['closed_url'])): ?>
                                     <span class="kanban-card-meta"><?php echo date('Y-m-d', strtotime($note['created'])); ?></span>
+                                    <?php endif; ?>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -546,7 +587,7 @@ $noteBaseUrl = '';
             $noteTitleLower = strtolower($noteTitleLower);
         }
 
-        $noteUrl = !empty($note['token']) ? ($noteBaseUrl . '/' . $note['token'] . '?folder_token=' . $folderToken) : ($noteBaseUrl . '/public_note.php?id=' . $note['id'] . '&folder_token=' . $folderToken);
+        $noteUrl = $note['closed_url'] ?? poznotePublicFolderNoteUrl($note, $folderToken, $GLOBALS['folderAccessMode'], $noteBaseUrl);
 
         $showNoteIcons = getSetting('show_note_icons', '1') === '1';
         $noteIconRaw = ($showNoteIcons && !empty($note['icon'])) ? convertFontAwesomeToLucide($note['icon']) : null;
@@ -562,7 +603,9 @@ $noteBaseUrl = '';
         ?>
         <li class="public-note-item" data-title="<?php echo htmlspecialchars($noteTitleLower, ENT_QUOTES, 'UTF-8'); ?>">
             <a class="public-note-link" href="<?php echo htmlspecialchars($noteUrl); ?>" target="_blank" rel="noopener">
-                <?php if ($noteIsEmoji): ?>
+                <?php if (isset($note['closed_url'])): ?>
+                    <i class="lucide lucide-lock"></i>
+                <?php elseif ($noteIsEmoji): ?>
                     <span class="note-icon-emoji"><?php echo htmlspecialchars($noteIconRaw); ?></span>
                 <?php elseif ($noteIconClasses): ?>
                     <i class="<?php echo htmlspecialchars($noteIconClasses); ?>"<?php echo $noteIconStyle . $noteIconColorAttr; ?>></i>

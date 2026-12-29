@@ -2459,7 +2459,10 @@
       "shared_via_folder_message_generic": "Diese Notiz ist bereits geteilt, weil sie sich in einem geteilten Ordner befindet.",
       "shared_via_folder_create_question": "Möchten Sie zusätzlich zur Ordnerfreigabe auch einen eigenen Freigabelink für diese Notiz erstellen?",
       "shared_via_folder_view_shares": "Freigaben anzeigen",
-      "shared_via_folder_edit_folder_share": "Ordnerfreigabe bearbeiten"
+      "shared_via_folder_edit_folder_share": "Ordnerfreigabe bearbeiten",
+      "folder_via_folder_title": "Geteilter Ordner",
+      "folder_via_folder_message": "Dieser Ordner ist bereits geteilt, weil er sich im geteilten Ordner „{{folder}}“ befindet.",
+      "folder_via_folder_create_question": "Möchten Sie zusätzlich zur Freigabe des übergeordneten Ordners auch einen eigenen Freigabelink für diesen Ordner erstellen?"
     },
     "public_modal": {
       "title": "Geteilte URL",
@@ -2971,10 +2974,6 @@
   "public": {
     "filter_placeholder": "Nach Name oder Token filtern...",
     "no_filter_results": "Keine Einträge entsprechen Ihrer Suche.",
-    "sort_label": "Freigaben sortieren",
-    "sort_name": "Nach Name sortieren",
-    "sort_updated": "Nach letzter Änderung sortieren",
-    "sort_shared": "Nach Freigabedatum sortieren",
     "no_shares": "Noch keine Freigaben.",
     "no_shares_hint": "Beim Teilen erhält eine Notiz oder ein Ordner einen Link, der sich in jedem Browser ohne Poznote-Konto öffnen lässt.",
     "no_shares_note": "Um eine Notiz zu teilen, öffnen Sie sie und klicken Sie auf {{icon}} in ihrer Symbolleiste, oder wählen Sie „{{share}}“ in ihrem Menü in der Seitenleiste.",
@@ -2987,27 +2986,30 @@
     "restricted_badge": "Eingeschränkt",
     "restricted_help": "Bei eingeschränktem Zugang können nur die aufgeführten Benutzer nach dem Anmelden auf diesen Share zugreifen.",
     "disabled_badge": "Unzugänglich",
-    "disabled_help": "Diese Freigabe ist unzugänglich: Der Link funktioniert nicht mehr, bis Sie sie wieder zugänglich machen.",
-    "password_inherited_help": "Passwort der Ordnerfreigabe. Klicken, damit sich diese Notiz ohne Passwort öffnet.",
+    "disabled_help": "Diese Freigabe ist unzugänglich: Der Link funktioniert nicht mehr. Klicken, um sie wieder zugänglich zu machen.",
+    "password_inherited_help": "Der geteilte Ordner hat ein Passwort. Klicken, damit sich diese Notiz ohne Passwort öffnet.",
     "password_exempt_help": "Diese Notiz öffnet sich ohne Passwort, obwohl ihr geteilter Ordner durch eines geschützt ist. Klicken, um sie wieder zu schützen.",
-    "password_own_help": "Passwort dieser Freigabe. Klicken, um es zu entfernen.",
+    "access_switch_help": "{{access}}. Klicken, um zu „{{next}}“ zu wechseln.",
+    "access_switch_folder_help": "{{access}}. Klicken, um zu „{{next}}“ zu wechseln. Das ändert auch alle enthaltenen Notizen und Unterordner, die keine eigene Freigabe haben.",
+    "access_parent_folder_help": "{{access}}. Durch die Freigabe des übergeordneten Ordners festgelegt.",
+    "password_own_help": "Diese Freigabe hat ein Passwort. Klicken, um es zu entfernen.",
     "password_own_and_parent_help": "Zwei Passwörter: das dieses Freigabelinks und das einer übergeordneten Ordnerfreigabe. Klicken, um eines von beiden oder beide zu entfernen.",
-    "password_own_folder_waived_help": "Passwort dieser Freigabe. Das Passwort des geteilten Ordners ist für diese Notiz aufgehoben.",
-    "password_parent_folder_help": "Passwort der Freigabe des übergeordneten Ordners.",
+    "password_own_folder_waived_help": "Diese Freigabe hat ein Passwort. Das Passwort des geteilten Ordners ist für diese Notiz aufgehoben.",
+    "password_parent_folder_help": "Die Freigabe des übergeordneten Ordners hat ein Passwort.",
     "back_to_notes": "Zurück zu den Notizen",
     "revoke_modal": {
       "title": "Freigabe widerrufen",
-      "text": "Sie können diese Freigabe endgültig löschen oder sie behalten und unzugänglich machen, bis Sie sie wieder aktivieren.",
-      "text_disabled": "Diese Freigabe ist derzeit unzugänglich. Sie können sie wieder zugänglich machen oder endgültig löschen.",
+      "text": "„{{disable}}“ pausiert den Link, ohne ihn zu löschen.\n„{{delete}}“ löscht den Link endgültig.\nIhre Notiz oder Ihr Ordner wird nie gelöscht.",
+      "text_disabled": "Der Link funktioniert derzeit nicht.\n„{{enable}}“ aktiviert ihn wieder.\n„{{delete}}“ löscht den Link endgültig.\nIhre Notiz oder Ihr Ordner wird nie gelöscht.",
       "text_via_folder": "Diese Notiz wird über einen Ordner geteilt. Sie können nur diese Notiz unzugänglich machen; die Ordnerfreigabe und ihre anderen Notizen sind nicht betroffen.",
       "text_via_folder_disabled": "Diese Notiz ist derzeit unzugänglich. Sie können sie über die Ordnerfreigabe wieder zugänglich machen.",
       "text_via_folder_parent_disabled": "Diese Notiz ist unzugänglich, weil die Ordnerfreigabe unzugänglich gemacht wurde. Machen Sie die Ordnerfreigabe wieder zugänglich, um den Zugriff wiederherzustellen.",
+      "text_subfolder": "Dieser Ordner ist über einen übergeordneten Ordner geteilt. Sie können nur diesen Ordner mit seinem gesamten Inhalt unzugänglich machen; die Freigabe des übergeordneten Ordners und dessen übriger Inhalt sind nicht betroffen.",
+      "text_subfolder_disabled": "Dieser Ordner ist derzeit mit seinem gesamten Inhalt unzugänglich. Sie können ihn über die Freigabe des übergeordneten Ordners wieder zugänglich machen.",
+      "text_subfolder_parent_disabled": "Dieser Ordner ist unzugänglich, weil die Freigabe eines übergeordneten Ordners unzugänglich gemacht wurde. Machen Sie diese Freigabe wieder zugänglich, um den Zugriff wiederherzustellen.",
       "delete": "Widerrufen",
-      "delete_help": "Nur der öffentliche Link wird gelöscht, nicht der Inhalt: Ihre Notiz oder Ihr Ordner bleibt, wie er ist. Der Link funktioniert endgültig nicht mehr und seine Einstellungen (Token, Passwort, Berechtigungen) gehen verloren. Eine spätere neue Freigabe erstellt einen neuen Link.",
       "disable": "Unzugänglich machen",
-      "disable_help": "Der öffentliche Link funktioniert vorerst nicht mehr. Ihre Notiz oder Ihr Ordner bleibt unverändert, und der Link behält seine Adresse und Einstellungen, sodass Sie ihn später wieder zugänglich machen können.",
-      "enable": "Wieder zugänglich machen",
-      "enable_help": "Der öffentliche Link funktioniert wieder, unter derselben Adresse und mit denselben Einstellungen."
+      "enable": "Wieder zugänglich machen"
     },
     "password_modal": {
       "title": "Passwort",
@@ -3051,7 +3053,7 @@
     "via_folder": "Über Ordner geteilt",
     "note_shared_through_folder": "Notiz über einen übergeordneten Ordner geteilt",
     "folder_shared_through_parent": "Ordner über übergeordneten Ordner geteilt",
-    "token_help": "Der benutzerdefinierte Link ist der eindeutige Teil, den Sie in der öffentlichen URL wählen. Wenn Sie zum Beispiel projekt-2026 verwenden, wird daraus für eine Notiz https://ihre-domain.beispiel/projekt-2026 und für einen Ordner https://ihre-domain.beispiel/folder/projekt-2026.",
+    "token_help": "Der benutzerdefinierte Link ist der eindeutige Teil, den Sie in der öffentlichen URL wählen. Zum Beispiel mit projekt-2026:\nNotiz:\nhttps://ihre-domain.beispiel/projekt-2026\nOrdner:\nhttps://ihre-domain.beispiel/folder/projekt-2026",
     "protection": {
       "title": "Passwortgeschützt",
       "note_heading": "Passwortgeschützt",
@@ -3081,6 +3083,7 @@
       "share_disabled_title": "Diese Freigabe ist unzugänglich",
       "share_disabled_message": "Der Besitzer hat diese Freigabe unzugänglich gemacht. Wenden Sie sich an den Besitzer oder den Administrator, wenn Sie wieder Zugriff benötigen.",
       "registry_admin_hint": "Sie sind als Administrator angemeldet. Wenn der Besitzer diese Freigabe in seinem Konto noch sieht, ist das Verzeichnis der Freigabelinks nicht mehr synchron: Bauen Sie die Hauptdatenbank unter Einstellungen > Admin-Werkzeuge neu auf.",
+      "embed_not_allowed": "Besucher können keine andere Notiz in diese einbetten. Entfernen Sie die eingebettete Notiz und speichern Sie erneut.",
       "password_too_short": "Das Passwort muss mindestens {{count}} Zeichen lang sein."
     },
     "edit": {

@@ -8,6 +8,22 @@
  */
 
 /**
+ * Count the quotas of this account for the rest of the request, whoever is
+ * signed in. A public share writes in its owner's account: the visitor may be
+ * nobody, or somebody signed in to an account of their own.
+ */
+function poznoteUseQuotasOfUser(int $userId): void {
+    global $poznoteQuotaForcedUserId;
+    $poznoteQuotaForcedUserId = $userId > 0 ? $userId : null;
+}
+
+/** The account whose quotas count in this request, 0 for none. */
+function poznoteQuotaUserId(): int {
+    global $poznoteQuotaForcedUserId, $activeUserId;
+    return (int)($poznoteQuotaForcedUserId ?? $_SESSION['user_id'] ?? $activeUserId ?? 0);
+}
+
+/**
  * Per-user quota limits: the administrator's global settings, overridden by
  * the active user's per-user values when set (admin storage-stats page).
  * 0 means no limit.
@@ -20,7 +36,6 @@ function poznoteGetUserQuotaLimits(): array {
         return $limits;
     }
 
-    global $activeUserId;
     $limits = ['max_notes' => 0, 'max_storage_bytes' => 0, 'max_storage_s3_bytes' => 0, 'max_backups_s3_bytes' => 0];
     try {
         require_once __DIR__ . '/../users/db_master.php';
@@ -31,7 +46,7 @@ function poznoteGetUserQuotaLimits(): array {
             $limits['max_backups_s3_bytes'] = max(0, (int) getGlobalSetting('user_max_backups_s3_mb', '0')) * 1024 * 1024;
         }
 
-        $userId = (int) ($_SESSION['user_id'] ?? $activeUserId ?? 0);
+        $userId = poznoteQuotaUserId();
         if ($userId > 0 && function_exists('getUserQuotaOverrides')) {
             $overrides = getUserQuotaOverrides($userId);
             if ($overrides['max_notes'] !== null) {
@@ -87,6 +102,12 @@ function poznoteS3BackupConfigured(): bool {
  * not the service token, which would exempt every chat app.
  */
 function poznoteUserQuotasApply(): bool {
+    global $poznoteQuotaForcedUserId;
+    if (isset($poznoteQuotaForcedUserId)) {
+        require_once __DIR__ . '/../users/db_master.php';
+        $owner = getUserProfileById((int)$poznoteQuotaForcedUserId);
+        return empty($owner['is_admin']);
+    }
     if (function_exists('isRequestActorAdmin')) {
         return !isRequestActorAdmin();
     }
@@ -99,7 +120,7 @@ function poznoteUserQuotasApply(): bool {
  * Cached per request; pass $addBytes to keep the cache accurate after a write.
  */
 function poznoteGetActiveUserStorageUsageBytes(int $addBytes = 0): int {
-    global $poznoteQuotaUsageCache, $activeUserId;
+    global $poznoteQuotaUsageCache;
 
     if (isset($poznoteQuotaUsageCache)) {
         $poznoteQuotaUsageCache += max(0, $addBytes);
@@ -107,7 +128,7 @@ function poznoteGetActiveUserStorageUsageBytes(int $addBytes = 0): int {
     }
 
     $poznoteQuotaUsageCache = 0;
-    $userId = (int) ($_SESSION['user_id'] ?? $activeUserId ?? 0);
+    $userId = poznoteQuotaUserId();
     if ($userId <= 0) {
         return $poznoteQuotaUsageCache;
     }
@@ -190,10 +211,9 @@ function poznoteGetActiveUserS3UsageBytes(int $addBytes = 0): int {
  * refused action many times in a row. Must never break the caller.
  */
 function poznoteNotifyQuotaReached(string $event, array $quota): void {
-    global $activeUserId;
     static $sentThisRequest = [];
 
-    $userId = (int) ($_SESSION['user_id'] ?? $activeUserId ?? 0);
+    $userId = poznoteQuotaUserId();
     if ($userId <= 0 || isset($sentThisRequest[$event])) {
         return;
     }

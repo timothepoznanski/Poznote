@@ -152,6 +152,7 @@ function poznoteExecuteBackupSqlFile($dbPath, $sqlFile) {
 
     if ($executed['success']) {
         poznoteBackupSqlEnforceIntegerKeys($dbPath);
+        poznoteBackupSqlBreakFolderLoops($dbPath);
     }
 
     return $executed;
@@ -224,6 +225,63 @@ function poznoteBackupSqlEnforceIntegerKeys($dbPath) {
     }
 
     return $changed;
+}
+
+/**
+ * Take folders that contain each other out of one another. The app never
+ * makes such a loop, a dump written by hand can, and whatever climbs from a
+ * folder to its parents (a public page, for one) would then climb for ever.
+ *
+ * @param string $dbPath Path of the SQLite database that was just restored
+ * @return int Number of folders moved to the root of their workspace
+ */
+function poznoteBackupSqlBreakFolderLoops($dbPath) {
+    try {
+        $con = new PDO('sqlite:' . $dbPath);
+        $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $con->exec('PRAGMA busy_timeout = 5000');
+        $columns = array_column($con->query('PRAGMA table_info("folders")')->fetchAll(PDO::FETCH_ASSOC), 'name');
+        if (!in_array('parent_id', $columns, true)) {
+            return 0;
+        }
+        $parents = array_map('intval', $con->query('SELECT id, parent_id FROM folders WHERE parent_id IS NOT NULL')->fetchAll(PDO::FETCH_KEY_PAIR));
+        $loops = poznoteFolderLoops($parents);
+        $detach = $con->prepare('UPDATE folders SET parent_id = NULL WHERE id = ?');
+        foreach ($loops as $id) {
+            $detach->execute([$id]);
+        }
+        return count($loops);
+    } catch (Throwable $e) {
+        // Readers stop on a loop by themselves: this is a second line of
+        // defence, like the pass above.
+        error_log('backup_sql_restore: poznoteBackupSqlBreakFolderLoops() failed: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * One folder of each loop: detaching it is enough to open the loop.
+ *
+ * @param array<int,int> $parents folder id => parent id
+ * @return int[]
+ */
+function poznoteFolderLoops(array $parents) {
+    $loops = [];
+    $done = [];
+    foreach (array_keys($parents) as $start) {
+        $path = [];
+        $current = $start;
+        while (isset($parents[$current]) && !isset($done[$current])) {
+            $done[$current] = true;
+            $path[$current] = true;
+            $current = $parents[$current];
+        }
+        // Back on the way walked just now, not on an earlier one
+        if (isset($path[$current])) {
+            $loops[] = $current;
+        }
+    }
+    return $loops;
 }
 
 /**

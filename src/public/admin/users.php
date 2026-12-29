@@ -838,7 +838,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
     <?php poznoteRenderBrandIcons('../'); ?>
     <script src="../js/theme-manager.js?v=<?php echo $v; ?>"></script>
 
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     /**
      * Helper function to submit a form via POST
      * @param {Object} formData - Key-value pairs for form fields
@@ -1211,7 +1211,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                     <a href="?export=csv<?php echo $usersSearch !== '' ? ('&q=' . urlencode($usersSearch)) : ''; ?>" class="btn btn-primary btn-margin-right">
                         <i class="lucide lucide-download" style="margin-right: 5px;"></i><?php echo t_h('multiuser.admin.export_csv', [], 'Export CSV'); ?>
                     </a>
-                    <button class="btn btn-primary" onclick="openCreateModal()">
+                    <button class="btn btn-primary" id="openCreateModalBtn">
                         <i class="lucide lucide-plus" style="margin-right: 5px;"></i> <?php echo t_h('multiuser.admin.create_user', [], 'Create Profile'); ?>
                     </button>
                 </div>
@@ -1312,13 +1312,13 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                                     <?php if ($user['active']): ?>
                                         <span class="badge badge-active clickable-badge"
                                               title="<?php echo t_h('multiuser.admin.click_to_deactivate', [], 'Click to deactivate'); ?>"
-                                              onclick="toggleUserStatus(<?php echo $user['id']; ?>, 'active', 0, false, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>)">
+                                              data-user-action="status" data-args="<?php echo htmlspecialchars(json_encode([(int)$user['id'], 'active', 0, false, $user['username']]), ENT_QUOTES); ?>">
                                             <?php echo t_h('multiuser.admin.active', [], 'Active'); ?>
                                         </span>
                                     <?php else: ?>
                                         <span class="badge badge-inactive clickable-badge"
                                               title="<?php echo t_h('multiuser.admin.click_to_activate', [], 'Click to activate'); ?>"
-                                              onclick="toggleUserStatus(<?php echo $user['id']; ?>, 'active', 1, false, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>)">
+                                              data-user-action="status" data-args="<?php echo htmlspecialchars(json_encode([(int)$user['id'], 'active', 1, false, $user['username']]), ENT_QUOTES); ?>">
                                             <?php echo t_h('multiuser.admin.inactive', [], 'Inactive'); ?>
                                         </span>
                                     <?php endif; ?>
@@ -1347,7 +1347,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                                         ENT_QUOTES,
                                         'UTF-8'
                                     ); ?>"
-                                    onchange="this.checked ? toggleUserStatus(<?php echo (int)$user['id']; ?>, 'is_admin', 1, false, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>) : toggleUserStatus(<?php echo (int)$user['id']; ?>, 'is_admin', 0); if(!this.checked) { /* unchecking is direct */ } else { this.checked = false; }">
+                                    data-admin-toggle="<?php echo (int)$user['id']; ?>" data-username="<?php echo htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8'); ?>">
                             </td>
                             <?php
                                 $userFirstName = trim((string)($user['first_name'] ?? ''));
@@ -1430,12 +1430,12 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                                     </button>
                                     <div class="user-actions-menu" role="menu">
                                         <button type="button" class="user-actions-item" role="menuitem"
-                                            onclick="openAccessModal(<?php echo (int)$user['id']; ?>, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>, <?php echo htmlspecialchars(json_encode($accessIds), ENT_QUOTES); ?>)">
+                                            data-user-action="access" data-args="<?php echo htmlspecialchars(json_encode([(int)$user['id'], $user['username'], $accessIds]), ENT_QUOTES); ?>">
                                             <i class="lucide-users"></i><span><?php echo t_h('multiuser.admin.account_access.manage', [], 'Manage note access'); ?></span>
                                         </button>
 
                                         <button type="button" class="user-actions-item" role="menuitem"
-                                            onclick="renameUser(<?php echo (int)$user['id']; ?>, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>, <?php echo htmlspecialchars(json_encode($user['email'] ?? ''), ENT_QUOTES); ?>, <?php echo htmlspecialchars(json_encode($user['oidc_subject'] ?? ''), ENT_QUOTES); ?>, <?php echo htmlspecialchars(json_encode($user['first_name'] ?? ''), ENT_QUOTES); ?>, <?php echo htmlspecialchars(json_encode($user['last_name'] ?? ''), ENT_QUOTES); ?>)">
+                                            data-user-action="rename" data-args="<?php echo htmlspecialchars(json_encode([(int)$user['id'], $user['username'], $user['email'] ?? '', $user['oidc_subject'] ?? '', $user['first_name'] ?? '', $user['last_name'] ?? '']), ENT_QUOTES); ?>">
                                             <i class="lucide-pencil"></i><span><?php echo t_h('multiuser.admin.edit_user', [], 'Edit User'); ?></span>
                                         </button>
 
@@ -1447,7 +1447,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 
                                         <?php if ($user['id'] !== 1 && $user['id'] !== $currentAuthUserId): ?>
                                             <button type="button" class="user-actions-item is-danger" role="menuitem"
-                                                onclick="openDeleteModal(<?php echo (int)$user['id']; ?>, <?php echo htmlspecialchars(json_encode($user['username']), ENT_QUOTES); ?>)">
+                                                data-user-action="delete" data-args="<?php echo htmlspecialchars(json_encode([(int)$user['id'], $user['username']]), ENT_QUOTES); ?>">
                                                 <i class="lucide-trash-2"></i><span><?php echo t_h('common.delete', [], 'Delete'); ?></span>
                                             </button>
                                         <?php else: ?>
@@ -1494,7 +1494,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                     <input type="hidden" name="q" value="<?php echo htmlspecialchars($usersSearch, ENT_QUOTES, 'UTF-8'); ?>">
                 <?php endif; ?>
                 <label for="users-per-page"><?php echo t_h('multiuser.admin.pager.per_page', [], 'Per page'); ?></label>
-                <select id="users-per-page" name="per_page" onchange="this.form.submit()">
+                <select id="users-per-page" name="per_page" data-submit-on-change>
                     <?php foreach ($usersPageSizeOptions as $sizeOption): ?>
                         <option value="<?php echo $sizeOption; ?>"<?php echo $sizeOption === $usersPageSize ? ' selected' : ''; ?>>
                             <?php echo htmlspecialchars(usersPageSizeLabel($sizeOption), ENT_QUOTES, 'UTF-8'); ?>
@@ -1527,7 +1527,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('createModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="createModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
                     <button type="submit" class="btn btn-primary"><?php echo t_h('common.create', [], 'Create'); ?></button>
                 </div>
             </form>
@@ -1541,26 +1541,26 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
             <div class="form-group profile-modal-fields">
                 <input type="hidden" id="rename_user_id">
                 <label class="profile-modal-label"><?php echo t_h('multiuser.admin.username', [], 'Username'); ?>&nbsp;:</label>
-                <input type="text" id="rename_username" placeholder="<?php echo t_h('multiuser.admin.username', [], 'Username'); ?>" oninput="updateRenameModalTitle(this.value)" onkeydown="if(event.key==='Enter') submitRename()">
+                <input type="text" id="rename_username" placeholder="<?php echo t_h('multiuser.admin.username', [], 'Username'); ?>">
 
                 <label class="profile-modal-label"><?php echo t_h('multiuser.admin.first_name', [], 'First name'); ?>&nbsp;:</label>
-                <input type="text" id="rename_first_name" maxlength="100" placeholder="<?php echo t_h('multiuser.admin.first_name', [], 'First name'); ?>" onkeydown="if(event.key==='Enter') submitRename()">
+                <input type="text" id="rename_first_name" maxlength="100" placeholder="<?php echo t_h('multiuser.admin.first_name', [], 'First name'); ?>">
 
                 <label class="profile-modal-label"><?php echo t_h('multiuser.admin.last_name', [], 'Last name'); ?>&nbsp;:</label>
-                <input type="text" id="rename_last_name" maxlength="100" placeholder="<?php echo t_h('multiuser.admin.last_name', [], 'Last name'); ?>" onkeydown="if(event.key==='Enter') submitRename()">
+                <input type="text" id="rename_last_name" maxlength="100" placeholder="<?php echo t_h('multiuser.admin.last_name', [], 'Last name'); ?>">
 
                 <label class="profile-modal-label"><?php echo t_h('multiuser.admin.email', [], 'Email'); ?>&nbsp;:</label>
-                <input type="email" id="rename_email" placeholder="<?php echo t_h('multiuser.admin.email', [], 'Email'); ?>" onkeydown="if(event.key==='Enter') submitRename()">
+                <input type="email" id="rename_email" placeholder="<?php echo t_h('multiuser.admin.email', [], 'Email'); ?>">
 
                 <label class="profile-modal-label"><?php echo t_h('multiuser.admin.oidc_subject', [], 'OIDC Subject (UUID)'); ?>&nbsp;:</label>
                 <small class="profile-modal-help">
                     <?php echo t_h('multiuser.admin.oidc_subject_help', [], 'Optional: UUID from your OIDC provider (LLDAP, Authelia, etc.)'); ?>
                 </small>
-                <input type="text" id="rename_oidc_subject" placeholder="<?php echo t_h('multiuser.admin.oidc_subject_placeholder', [], 'e.g., 510ec799-02f8-42e0-...');?>" onkeydown="if(event.key==='Enter') submitRename()">
+                <input type="text" id="rename_oidc_subject" placeholder="<?php echo t_h('multiuser.admin.oidc_subject_placeholder', [], 'e.g., 510ec799-02f8-42e0-...');?>">
             </div>
             <div class="form-actions">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('renameModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
-                <button type="button" class="btn btn-primary" onclick="submitRename()"><?php echo t_h('common.save', [], 'Save'); ?></button>
+                <button type="button" class="btn btn-secondary" data-close-modal="renameModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                <button type="button" class="btn btn-primary" id="rename_save_btn"><?php echo t_h('common.save', [], 'Save'); ?></button>
             </div>
         </div>
     </div>
@@ -1595,7 +1595,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('accessModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="accessModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
                     <button type="submit" class="btn btn-primary"><?php echo t_h('common.save', [], 'Save'); ?></button>
                 </div>
             </form>
@@ -1634,7 +1634,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('deleteModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                    <button type="button" class="btn btn-secondary" data-close-modal="deleteModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
                     <button type="submit" class="btn btn-danger" id="delete_submit_btn" disabled><?php echo t_h('common.delete', [], 'Delete'); ?></button>
                 </div>
             </form>
@@ -1660,8 +1660,8 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 
             <div class="form-actions">
                 <input type="hidden" id="admin_confirm_user_id">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('adminConfirmModal'); location.reload();"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
-                <button type="button" class="btn btn-primary" onclick="confirmAdminPromotion()"><?php echo t_h('multiuser.admin.confirm_admin.confirm_button', [], 'Confirm admin promotion'); ?></button>
+                <button type="button" class="btn btn-secondary" id="admin_confirm_cancel"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                <button type="button" class="btn btn-primary" id="admin_confirm_submit"><?php echo t_h('multiuser.admin.confirm_admin.confirm_button', [], 'Confirm admin promotion'); ?></button>
             </div>
         </div>
     </div>
@@ -1675,8 +1675,8 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
             <div class="form-actions">
                 <input type="hidden" id="status_confirm_user_id">
                 <input type="hidden" id="status_confirm_value">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('statusConfirmModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
-                <button type="button" class="btn btn-danger" id="status_confirm_button" onclick="confirmStatusChange()"></button>
+                <button type="button" class="btn btn-secondary" data-close-modal="statusConfirmModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                <button type="button" class="btn btn-danger" id="status_confirm_button"></button>
             </div>
         </div>
     </div>
@@ -1699,7 +1699,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                  someone who lost their device and their recovery codes. -->
             <div class="password-two-factor-row" id="pw_two_factor_row" style="display: none;">
                 <span class="password-two-factor-text"><?php echo t_h('multiuser.admin.two_factor.enabled_detail', [], 'Two-factor authentication is on for this user.'); ?></span>
-                <button type="button" class="btn btn-secondary" id="pw_two_factor_reset_btn" onclick="resetUserTwoFactor()"><?php echo t_h('multiuser.admin.two_factor.reset', [], 'Turn off two-factor'); ?></button>
+                <button type="button" class="btn btn-secondary" id="pw_two_factor_reset_btn"><?php echo t_h('multiuser.admin.two_factor.reset', [], 'Turn off two-factor'); ?></button>
             </div>
 
             <!-- Typed twice, like the user's own change-password modal: an
@@ -1717,9 +1717,9 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
                  its own row above them (css/users.css), so its long label never
                  squeezes the two buttons that end the dialog. -->
             <div class="form-actions password-modal-actions">
-                <button type="button" class="btn btn-secondary" id="pw_reset_btn" onclick="resetPasswordToDefault()"><?php echo t_h('multiuser.admin.password_management.reset_to_default', [], 'Reset to default'); ?></button>
-                <button type="button" class="btn btn-secondary" id="pw_cancel_btn" onclick="closeModal('passwordModal')"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
-                <button type="button" class="btn btn-primary" id="pw_save_btn" onclick="setNewPassword()"><?php echo t_h('common.save', [], 'Save'); ?></button>
+                <button type="button" class="btn btn-secondary" id="pw_reset_btn"><?php echo t_h('multiuser.admin.password_management.reset_to_default', [], 'Reset to default'); ?></button>
+                <button type="button" class="btn btn-secondary" id="pw_cancel_btn" data-close-modal="passwordModal"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+                <button type="button" class="btn btn-primary" id="pw_save_btn"><?php echo t_h('common.save', [], 'Save'); ?></button>
             </div>
         </div>
     </div>
@@ -1727,7 +1727,7 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
     <!-- ========================================
          JAVASCRIPT - Modal & Form Handlers
          ======================================== -->
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         // === Modal Management ===
 
         /**
@@ -2027,6 +2027,63 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
         }
 
         // === Event Listeners ===
+
+        function onClick(id, handler) {
+            const element = document.getElementById(id);
+            if (element) element.addEventListener('click', () => handler());
+        }
+
+        onClick('openCreateModalBtn', openCreateModal);
+        onClick('rename_save_btn', submitRename);
+        onClick('admin_confirm_submit', confirmAdminPromotion);
+        onClick('admin_confirm_cancel', () => {
+            closeModal('adminConfirmModal');
+            location.reload();
+        });
+        onClick('status_confirm_button', confirmStatusChange);
+        onClick('pw_two_factor_reset_btn', resetUserTwoFactor);
+        onClick('pw_reset_btn', resetPasswordToDefault);
+        onClick('pw_save_btn', setNewPassword);
+
+        document.querySelectorAll('[data-close-modal]').forEach(button => {
+            button.addEventListener('click', () => closeModal(button.dataset.closeModal));
+        });
+
+        // The actions of a row, each with the arguments of its function
+        const userActions = {
+            status: toggleUserStatus,
+            access: openAccessModal,
+            rename: renameUser,
+            delete: openDeleteModal
+        };
+        document.querySelectorAll('[data-user-action]').forEach(button => {
+            button.addEventListener('click', () => {
+                userActions[button.dataset.userAction](...JSON.parse(button.dataset.args));
+            });
+        });
+
+        // Granting asks first, so the box stays unchecked until it is confirmed;
+        // removing is direct
+        document.querySelectorAll('[data-admin-toggle]').forEach(box => {
+            box.addEventListener('change', () => {
+                const userId = Number(box.dataset.adminToggle);
+                if (box.checked) {
+                    toggleUserStatus(userId, 'is_admin', 1, false, box.dataset.username);
+                    box.checked = false;
+                } else {
+                    toggleUserStatus(userId, 'is_admin', 0);
+                }
+            });
+        });
+
+        document.getElementById('rename_username').addEventListener('input', function () {
+            updateRenameModalTitle(this.value);
+        });
+        document.querySelectorAll('#renameModal input:not([type="hidden"])').forEach(input => {
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') submitRename();
+            });
+        });
 
         // Close modal when clicking outside. A text selection that starts inside
         // the dialog and ends on the backdrop also fires a click on the backdrop,

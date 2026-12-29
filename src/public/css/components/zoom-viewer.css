@@ -1,0 +1,159 @@
+/* Full-screen viewer with zoom and pan (js/zoom-viewer.js): an enlarged
+   Mermaid diagram (#1551) or an opened image (#1916). A diagram's colours are
+   mixed into --pz-bg, so the viewer keeps that ground. */
+html.zoom-viewer-open {
+    overflow: hidden;
+}
+
+.zoom-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10040;
+    background-color: var(--pz-bg);
+    color: var(--pz-text);
+}
+
+.zoom-viewer-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.zoom-viewer-stage.is-panning {
+    cursor: grabbing;
+}
+
+.zoom-viewer-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.zoom-viewer-canvas > svg,
+.zoom-viewer-canvas > img {
+    display: block;
+    max-width: none;
+    max-height: none;
+}
+
+/* Until its size is known, and when it cannot be shown */
+.zoom-viewer.is-loading .zoom-viewer-canvas,
+.zoom-viewer.is-failed .zoom-viewer-canvas {
+    visibility: hidden;
+}
+
+/* Shows only when the image takes a moment to arrive */
+.zoom-viewer.is-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border: 3px solid var(--pz-border);
+    border-top-color: var(--pz-accent-text);
+    border-radius: var(--pz-radius-circle);
+    opacity: 0;
+    pointer-events: none;
+    animation: zoom-viewer-spin 0.8s linear infinite, zoom-viewer-appear 0s linear 0.25s forwards;
+}
+
+@keyframes zoom-viewer-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes zoom-viewer-appear {
+    to { opacity: 1; }
+}
+
+.zoom-viewer-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: var(--pz-text-muted);
+    font-size: 15px;
+    text-align: center;
+}
+
+.zoom-viewer-toolbar {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background-color: var(--pz-surface);
+    border: 1px solid var(--pz-border);
+    border-radius: var(--pz-radius);
+    box-shadow: 0 4px 16px rgba(var(--pz-shadow-rgb), 0.12);
+}
+
+.zoom-viewer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: var(--pz-radius-sm);
+    color: var(--pz-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.zoom-viewer-btn:hover:not(:disabled) {
+    background-color: var(--pz-surface-hover);
+    color: var(--pz-text-strong);
+}
+
+.zoom-viewer-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.zoom-viewer-btn:focus-visible {
+    outline: 2px solid var(--pz-accent-text);
+    outline-offset: -2px;
+}
+
+.zoom-viewer-btn[hidden] {
+    display: none;
+}
+
+.zoom-viewer-btn .lucide {
+    font-size: 16px;
+}
+
+.zoom-viewer-level {
+    min-width: 52px;
+    font-variant-numeric: tabular-nums;
+}
+
+.zoom-viewer-close {
+    margin-left: 4px;
+}
+
+/* A finger needs more room than a mouse */
+@media (hover: none) and (pointer: coarse) {
+    .zoom-viewer-btn {
+        min-width: 40px;
+        height: 40px;
+    }
+
+    .zoom-viewer-btn .lucide {
+        font-size: 18px;
+    }
+}

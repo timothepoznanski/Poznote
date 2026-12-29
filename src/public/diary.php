@@ -186,7 +186,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 </head>
 <body class="<?php echo htmlspecialchars($bodyClasses, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $bodyStyle !== '' ? ' style="' . htmlspecialchars($bodyStyle, ENT_QUOTES, 'UTF-8') . '"' : ''; ?>
       data-workspace="<?php echo htmlspecialchars($pageWorkspace, ENT_QUOTES, 'UTF-8'); ?>">
-	<script>
+	<script<?php echo poznoteScriptNonceAttribute(); ?>>
 	// Journal mode and the dates panel's state before the first paint, so the
 	// page does not render the board's layout and then jump (js/diary-page.js
 	// takes over on DOMContentLoaded).
@@ -315,7 +315,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 			<p class="note-color-modal-subtitle" id="noteColorModalNoteTitle"></p>
 			<div class="note-color-grid" id="noteColorGrid" role="radiogroup"></div>
 			<div class="modal-buttons">
-				<button type="button" class="note-color-manage-btn" onclick="window.location.href='settings.php?open=note-colors#note-color-palette-card'" title="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>" aria-label="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>"><i class="lucide lucide-palette"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?></span></button>
+				<button type="button" class="note-color-manage-btn" data-go-to="settings.php?open=note-colors#note-color-palette-card" title="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>" aria-label="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>"><i class="lucide lucide-palette"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?></span></button>
 				<button type="button" class="btn-danger" id="noteColorClearBtn" title="<?php echo t_h('note_color.remove', [], 'Remove color'); ?>" aria-label="<?php echo t_h('note_color.remove', [], 'Remove color'); ?>"><i class="lucide lucide-eraser"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.remove', [], 'Remove color'); ?></span></button>
 				<button type="button" class="btn-cancel" data-action="close-note-color-modal"><?php echo t_h('common.cancel'); ?></button>
 				<button type="button" class="btn-primary" id="noteColorApplyBtn"><?php echo t_h('common.apply', [], 'Apply'); ?></button>
@@ -323,7 +323,7 @@ if (poznoteMarkdownColoredEnabled($markdownColoredTheme)) {
 		</div>
 	</div>
 
-	<script>
+	<script<?php echo poznoteScriptNonceAttribute(); ?>>
 	window.calendarTranslations = {
 		months: <?php echo json_encode(array_map(static function ($m) {
 			return t('calendar.months.' . $m);

@@ -54,7 +54,7 @@ $swaggerAsset = static function (string $file): string {
     <div id="swagger-ui"></div>
     <script src="<?php echo $swaggerAsset('swagger-ui/swagger-ui-bundle.js'); ?>"></script>
     <script src="<?php echo $swaggerAsset('swagger-ui/swagger-ui-standalone-preset.js'); ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
         window.onload = function() {
             SwaggerUIBundle({
                 url: "<?php echo $swaggerAsset('openapi.yaml'); ?>",

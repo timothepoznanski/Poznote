@@ -98,17 +98,23 @@ jobs:
 
       # Covers the pure functions in src/lib. It needs no database, no session
       # and no config, which is only true because those modules were split out
-      # of functions.php, so it runs in the same bare image as the lint step.
+      # of functions.php, so it runs in the same bare image as the lint step,
+      # plus the zip extension: without it, the tests that write real archives
+      # fail or check nothing.
       # See tests/bootstrap.php for why there is no PHPUnit here.
       #
-      # The cross-account isolation suite lives in tests/integration and is NOT
-      # run here: it needs a live instance to create accounts on. Run it by
-      # hand against the dev container before a release, and after touching
-      # auth.php, the API router or a controller's WHERE clause. See
-      # tests/integration/README.md.
+      # The isolation suite lives in tests/integration and is NOT run here: it
+      # needs a live instance to create accounts on. ci-isolation.yml runs it
+      # once a day. See tests/integration/README.md.
       - name: Unit tests
         run: |
-          docker run --rm -v "$PWD":/app -w /app "$PHP_IMAGE" \
+          docker build -q -t php-with-zip - <<EOF
+          FROM $PHP_IMAGE
+          RUN apt-get update -qq \\
+              && apt-get install -y -qq --no-install-recommends libzip-dev \\
+              && docker-php-ext-install zip
+          EOF
+          docker run --rm -v "$PWD":/app -w /app php-with-zip \
             php tests/run.php
 
       # Brace balance, the one-carrier rule, and the colour ratchet. The

@@ -50,8 +50,25 @@ body.graph-page {
     min-width: 180px;
 }
 
-/* The search field stays folded behind its button, which it replaces while
-   it is open; its cross (css/home/search.css) empties and folds it again */
+/* On a phone the search field stays folded behind its button, which it
+   replaces while it is open; its cross (css/home/search.css) empties and
+   folds it again. On desktop it is always open, without the button, as on the
+   other pages (css/components/search-toggle.css). */
+@media (min-width: 801px) {
+    .graph-toolbar #graphSearchBtn {
+        display: none;
+    }
+
+    /* .initially-hidden is !important on this page */
+    .graph-toolbar .graph-search-wrapper.initially-hidden {
+        display: block !important;
+    }
+
+    /* Nothing to empty, and the field does not fold here */
+    .graph-toolbar .graph-search-wrapper:has(input:placeholder-shown) .home-search-clear {
+        display: none;
+    }
+}
 
 .graph-search-wrapper .home-search-clear {
     display: flex;
@@ -60,7 +77,9 @@ body.graph-page {
 .graph-search-input {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 36px 8px 12px;
+    /* As tall as the buttons of its row */
+    height: var(--pz-toolbar-btn-height);
+    padding: 0 36px 0 12px;
     border: 1px solid var(--pz-border-strong);
     border-radius: var(--pz-radius);
     font-size: 14px;

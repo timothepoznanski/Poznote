@@ -191,7 +191,7 @@ function handleImageMenuAction(action, img, e) {
     if (!action) return;
 
     if (action === 'view-large') {
-        viewImageLarge(img.src);
+        viewImageLarge(img.src, img.alt);
     } else if (action === 'copy-image') {
         copyImageToClipboard(img);
     } else if (action === 'download') {
@@ -233,6 +233,8 @@ function getMenuImageFromTarget(target) {
     // Same for the preview an attachment card shows in the note: it takes the
     // attachment menu, with its "Preview size" slider, like the tiles above
     if (img.closest('figure.note-attachment-preview')) return null;
+    // An image already open in the viewer (js/image-viewer.js)
+    if (img.closest('.zoom-viewer')) return null;
     return img;
 }
 
@@ -391,9 +393,13 @@ function showImageMenu(event, img) {
 }
 
 /**
- * View image in large modal
+ * Open an image: over the page on touch screens and in the installed app,
+ * where a new tab would leave no way back (js/image-viewer.js, #1916), in a
+ * new tab elsewhere.
  */
-function viewImageLarge(imageSrc) {
+function viewImageLarge(imageSrc, name) {
+    if (typeof window.poznoteOpenImageViewer === 'function' && window.poznoteOpenImageViewer(imageSrc, name)) return;
+
     if (imageSrc.startsWith('data:image/')) {
         // Handle base64 data URLs by creating a blob
         const mimeType = imageSrc.split(';')[0].split(':')[1];

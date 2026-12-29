@@ -63,17 +63,6 @@ while ($speedDialRow = $speedDialStmt->fetch(PDO::FETCH_ASSOC)) {
 	}
 }
 
-// Folders shared publicly: the actions menu shows the matching share variant
-$sharedFolderIds = [];
-try {
-	$sharedStmt = $con->query('SELECT folder_id FROM shared_folders');
-	while ($sharedRow = $sharedStmt->fetch(PDO::FETCH_ASSOC)) {
-		$sharedFolderIds[(int)$sharedRow['folder_id']] = true;
-	}
-} catch (Exception $e) {
-	$sharedFolderIds = [];
-}
-
 /**
  * The notes of a folder and its subfolders, as in the sidebar: what the actions
  * on the folder act on.
@@ -279,16 +268,16 @@ function folderListActions() {
  * @param array $folder Folder row enriched with a 'children' array
  * @param int $depth Nesting depth, drives the row indentation
  * @param string $workspace Current workspace
- * @param array $sharedFolderIds Map of publicly shared folder ids
  */
-function renderFolderListRow($folderId, $folder, $depth, $workspace, $sharedFolderIds) {
+function renderFolderListRow($folderId, $folder, $depth, $workspace) {
 	$folder_id = htmlspecialchars((string)$folder['id'], ENT_QUOTES);
 	$folder_name = htmlspecialchars($folder['name'], ENT_QUOTES);
 	$folder_icon_raw = !empty($folder['icon']) ? $folder['icon'] : null;
 	$folder_icon = $folder_icon_raw ? htmlspecialchars(convertFontAwesomeToLucide($folder_icon_raw), ENT_QUOTES) : 'lucide-folder';
 	$icon_color = htmlspecialchars(poznoteIconColorCss($folder['icon_color'] ?? ''), ENT_QUOTES);
 	$note_count = (int)$folder['note_count'];
-	$is_shared = isset($sharedFolderIds[(int)$folder['id']]) ? '1' : '0';
+	// By a link of its own, or through a folder above it
+	$is_shared = getSharedAncestorFolderName($folder['id']) !== null ? '1' : '0';
 	$is_favorite = !empty($folder['favorite']) ? '1' : '0';
 	$is_offline = !empty($folder['offline_kept']) ? '1' : '0';
 
@@ -363,7 +352,7 @@ function renderFolderListRow($folderId, $folder, $depth, $workspace, $sharedFold
 
 	if ($has_children) {
 		foreach ($folder['children'] as $childId => $childFolder) {
-			renderFolderListRow($childId, $childFolder, $depth + 1, $workspace, $sharedFolderIds);
+			renderFolderListRow($childId, $childFolder, $depth + 1, $workspace);
 		}
 	}
 }
@@ -747,7 +736,7 @@ $currentLang = getUserLanguage();
 				echo '</div>';
 			} else {
 				foreach($folderTree as $rootId => $rootFolder) {
-					renderFolderListRow($rootId, $rootFolder, 0, $workspace, $sharedFolderIds);
+					renderFolderListRow($rootId, $rootFolder, 0, $workspace);
 				}
 			}
 			?>

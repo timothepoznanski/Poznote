@@ -170,13 +170,22 @@ final class Fixtures
         $reminderId = '';
         $reminders = $api->get('/reminders');
         foreach ($reminders->json['notifications'] ?? [] as $row) {
-            if (isset($row['id'])) {
+            // Of this note: an account seeded twice has two reminders
+            if (isset($row['id']) && (string)($row['note_id'] ?? '') === $noteId) {
                 $reminderId = (string)$row['id'];
                 break;
             }
         }
 
+        // A browser signed in to the account, so DELETE /users/me/sessions/{id}
+        // has a real target.
+        $browser = new BrowserSession($this->baseUrl);
+        $browser->signIn($account->username, $account->password);
+        $sessions = $this->expect($api->get('/users/me/sessions'), [200], 'list sessions');
+
         return [
+            'session' => (string)($sessions->json['sessions'][0]['id'] ?? ''),
+            'note_title' => 'note-' . $marker,
             'marker' => $marker,
             'user' => (string)$account->id,
             'username' => $account->username,

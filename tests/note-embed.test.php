@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/src/markdown_parser.php';
-lib('i18n', 'note-embed');
+lib('i18n', 'note-embed', 'note-paths', 'search-text');
 
 // Embedded notes (discussion 1853): a marker line written by the slash menu
 // (the note by its id) or the Obsidian form ![[Title#Section]] becomes the
@@ -76,11 +76,13 @@ test('what lets the page take the content for its own is dropped', function () {
 });
 
 function noteEmbedTestDb(): PDO {
-    $con = new PDO('sqlite::memory:');
+    $con = new Pdo\Sqlite('sqlite::memory:');
+    $con->createFunction('remove_accents', fn($text) => poznoteFoldAccents((string)$text), 1);
     $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $con->exec('CREATE TABLE folders (id INTEGER PRIMARY KEY, name TEXT, workspace TEXT, parent_id INTEGER)');
     $con->exec('CREATE TABLE entries (id INTEGER PRIMARY KEY, heading TEXT, entry TEXT, type TEXT, folder_id INTEGER, workspace TEXT, linked_note_id INTEGER, trash INTEGER DEFAULT 0, updated TEXT)');
-    $con->exec('CREATE TABLE shared_notes (id INTEGER PRIMARY KEY, note_id INTEGER, token TEXT, password TEXT, allowed_users TEXT, access_mode TEXT, disabled INTEGER DEFAULT 0)');
+    $con->exec('CREATE TABLE shared_notes (id INTEGER PRIMARY KEY, note_id INTEGER, token TEXT, password TEXT, allowed_users TEXT, access_mode TEXT, disabled INTEGER DEFAULT 0, password_exempt INTEGER DEFAULT 0)');
+    $con->exec('CREATE TABLE shared_folders (id INTEGER PRIMARY KEY, folder_id INTEGER, token TEXT, password TEXT, allowed_users TEXT)');
     $con->exec("INSERT INTO folders VALUES (1, 'Shared', 'Poznote', NULL), (2, 'Sub', 'Poznote', 1), (3, 'Private', 'Poznote', NULL)");
     $con->exec("INSERT INTO entries (id, heading, entry, type, folder_id, workspace, updated) VALUES
         (10, 'Host', 'host', 'markdown', 1, 'Poznote', '2026-12-01'),
@@ -106,6 +108,46 @@ test('a note is shown only when the visitor could open it through a share', func
     assertSame(null, poznotePublicNoteEmbedAccess($con, 14, []), 'its own share asks for a password');
     assertSame(null, poznotePublicNoteEmbedAccess($con, 11, []), 'no folder share on this page');
     assertSame(null, poznotePublicNoteEmbedAccess($con, 11, $folder + ['age_cutoff' => '2026-12-02']), 'older than the folder share shows');
+});
+
+test('an embedded note keeps the protection of the folder it sits in', function () {
+    $_SESSION = [];
+    $con = noteEmbedTestDb();
+    $folder = ['folder_token' => 'f-token', 'root_folder_id' => 1];
+    $con->exec("INSERT INTO shared_folders (folder_id, token, password) VALUES (2, 'sub-token', 'sub-hash'), (3, 'private-token', 'private-hash')");
+    assertSame(null, poznotePublicNoteEmbedAccess($con, 11, $folder), 'a subfolder with a password, through the folder above');
+    assertSame(null, poznotePublicNoteEmbedAccess($con, 13, []), 'an open link of its own, in a folder with a password');
+    poznoteRememberShareUnlock('public_folder_auth_sub-token', 'sub-hash');
+    assertSame(['folder_token' => 'f-token'], poznotePublicNoteEmbedAccess($con, 11, $folder), 'once the visitor typed it');
+    $_SESSION = [];
+});
+
+test('a page kept to its workspace shows no note of another one', function () {
+    $con = noteEmbedTestDb();
+    $con->exec("UPDATE entries SET workspace = 'Other' WHERE id = 13");
+    assertSame(null, poznotePublicNoteEmbedAccess($con, 13, ['only_workspace' => 'Poznote']));
+    assertSame(['token' => 'open-token'], poznotePublicNoteEmbedAccess($con, 13, ['only_workspace' => 'Other']));
+});
+
+test('a visitor who may edit a note cannot read others by embedding them', function () {
+    $con = noteEmbedTestDb();
+    $marker = fn (int $id, string $section = ''): string => '<div class="note-embed" data-note-embed="' . $id . '"' . ($section !== '' ? ' data-section="' . $section . '"' : '') . '><a class="note-embed-link" href="index.php?note=' . $id . '">x</a></div>';
+    $refused = fn (string $before, string $after, array $context = []): bool => poznoteVisitorEmbedsRefused($con, $before, $after, $context + ['workspace' => 'Poznote']);
+
+    assertSame(true, $refused('hello', "hello\n\n" . $marker(13)), 'a note with an open link the visitor was not given');
+    assertSame(true, $refused('hello', "hello\n\n" . $marker(12)), 'a private note');
+    assertSame(true, $refused('hello', "hello\n\n![[Own open share]]"), 'the Obsidian form');
+    assertSame(false, $refused('hello', 'hello world'), 'ordinary text');
+    assertSame(false, $refused('hello', "```\n" . $marker(13) . "\n```"), 'shown as code, it embeds nothing');
+
+    $owners = "intro\n\n" . $marker(13, 'part');
+    assertSame(false, $refused($owners, "new intro\n\n" . $marker(13, 'part') . "\n\nend"), 'what the owner embedded stays');
+    assertSame(true, $refused($owners, "intro\n\n" . $marker(13)), 'one section does not open the whole note');
+    assertSame(true, $refused("```\n" . $marker(13) . "\n```", $marker(13)), 'taken out of a code block');
+
+    $folder = ['folder_token' => 'f-token', 'root_folder_id' => 1];
+    assertSame(false, $refused('hello', $marker(11), $folder), 'a note of the folder the visitor came through');
+    assertSame(true, $refused('hello', $marker(13), $folder), 'a note outside of it');
 });
 
 test('the public page fills what it may show and names nothing else', function () {

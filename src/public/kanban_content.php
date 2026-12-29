@@ -837,7 +837,7 @@ try {
         <p style="margin-bottom: 20px; color: var(--text-tertiary, #94a3b8); max-width: 400px;">
             <?php echo htmlspecialchars($e->getMessage()); ?>
         </p>
-        <button type="button" class="btn btn-primary" onclick="window.closeKanbanView ? window.closeKanbanView() : window.location.reload();">
+        <button type="button" class="btn btn-primary" data-kanban-error-back>
             <i class="lucide lucide-arrow-left"></i> <?php echo t_h('common.back_to_notes', [], 'Notes'); ?>
         </button>
     </div>

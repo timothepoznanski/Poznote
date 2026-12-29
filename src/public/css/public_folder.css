@@ -340,6 +340,14 @@ html[data-theme='dark'] .status-card-action.secondary {
     transition: max-width 0.3s ease;
 }
 
+/* The title starts below the row pinned to the corner, whose search field is
+   always open on desktop and reaches over it */
+@media (min-width: 801px) {
+    .public-folder-body {
+        padding-top: 72px;
+    }
+}
+
 body.view-kanban .public-folder-body {
     max-width: 1400px;
 }

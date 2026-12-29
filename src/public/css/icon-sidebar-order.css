@@ -6,18 +6,12 @@
    Neutral translucent greys throughout, so the rows read correctly in both
    themes without dark-mode overrides. */
 
-.icon-sidebar-order-description {
-    margin: 0 0 16px 0;
-    color: var(--pz-text-muted);
-    font-size: 0.9em;
-}
-
 /* Cap the modal and let the list be the only part that scrolls, so the Save /
    Cancel row stays reachable however many entries the rail has. */
 #iconSidebarOrderModal .modal-content {
-    /* Wide enough for Reset / Cancel / Save on one row in every language
-       (German needs ~500px of button row, the standard 420px leaves 364px). */
-    --modal-max-width: 560px;
+    /* Wide enough for Help / Reset / Cancel / Save on one row in every
+       language (the standard 420px leaves 364px of button row). */
+    --modal-max-width: 620px;
     display: flex;
     flex-direction: column;
     max-height: 85vh;
@@ -35,25 +29,92 @@
 #iconSidebarOrderModal .modal-buttons {
     margin-top: 18px;
     flex-wrap: nowrap;
+    /* What the help text is placed on */
+    position: relative;
 }
 
 #iconSidebarOrderModal .modal-buttons button {
     white-space: nowrap;
 }
 
+/* How the modal works, behind a "?" at the far left of the buttons: shown over
+   the list on hover or keyboard focus, and by a click or a tap (.is-open, set
+   by js/icon-sidebar-order.js). !important: css/modals/responsive.css forces
+   the padding of every modal button. */
+#iconSidebarOrderModal .modal-buttons .icon-sidebar-order-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 44px;
+    margin-right: auto;
+    padding: 0 !important;
+}
+
+#iconSidebarOrderModal .icon-sidebar-order-help .lucide {
+    width: 18px;
+    height: 18px;
+    color: inherit;
+    background-color: currentColor;
+    filter: none;
+    transform: none;
+}
+
+.icon-sidebar-order-help-text {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    width: max-content;
+    max-width: min(420px, 100%);
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--pz-highlight-rgb), 0.15);
+    border-radius: var(--pz-radius-lg);
+    background: var(--pz-tooltip-bg);
+    color: var(--pz-tooltip-text);
+    box-shadow: 0 4px 12px rgba(var(--pz-shadow-rgb), 0.25);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 5;
+}
+
+.icon-sidebar-order-help:hover + .icon-sidebar-order-help-text,
+.icon-sidebar-order-help:focus-visible + .icon-sidebar-order-help-text,
+.icon-sidebar-order-help.is-open + .icon-sidebar-order-help-text {
+    opacity: 1;
+    visibility: visible;
+}
+
 /* Three labels do not fit side by side on a phone: one button per line, as
    css/modals/responsive.css does on the pages that load it. The others (the
-   dashboard, the speed dial, the diary...) only have this rule. */
+   dashboard, the speed dial, the diary...) only have this rule. The "?" keeps
+   the left of the first line, next to Reset. */
 @media (max-width: 800px) {
     #iconSidebarOrderModal .modal-buttons {
-        flex-direction: column;
-        align-items: stretch;
+        display: grid !important;
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 10px !important;
     }
 
     #iconSidebarOrderModal .modal-buttons button {
-        flex: none;
+        grid-column: 1 / -1;
         min-height: 44px;
+        margin: 0 !important;
         white-space: normal;
+    }
+
+    #iconSidebarOrderModal .modal-buttons .icon-sidebar-order-help {
+        grid-column: 1;
+        display: flex !important;
+    }
+
+    #iconSidebarOrderModal .modal-buttons #resetIconSidebarOrderBtn {
+        grid-column: 2;
     }
 }
 

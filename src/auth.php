@@ -1190,75 +1190,48 @@ function enforceSharedWorkspaceScopeAccess(): void {
         return;
     }
 
-    $scriptName = (string)($_SERVER['SCRIPT_NAME'] ?? '');
-    $baseName = basename($scriptName);
+    $scriptName = '/' . ltrim((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/');
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $isRead = in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 
-    // Leaving the scope, or reading another account the login may open, is
-    // not an action on the owner's workspace.
-    if (in_array($baseName, ['switch_account.php', 'open_shared.php', 'account_tree.php', 'logout.php'], true)) {
-        return;
-    }
-
-    $restrictedPages = [
-        'notes_manager.php', 'settings.php', 'workspaces.php', 'shared.php', 'trash.php', 'offline_notes.php',
-        'backup_export.php', 'restore_import.php', 'git_sync.php',
-        'user-webhooks.php', 'storage-stats-user.php', 'ai_settings_user.php', 'stt_settings_user.php',
-        'ai_settings.php', 's3_settings.php', 's3_backup_settings.php', 'local_backup_settings.php', 'stt_settings.php',
-    ];
-    $restrictedScripts = [
-        'api_export_attachments.php', 'api_backup_job.php', 'api_restore_upload.php',
-        'api_s3_backup.php', 'api_local_backup.php', 'api_s3_storage.php', 'api_upload_css.php',
-    ];
-    // Pages that edit as they go, with no way of showing what they hold
-    // without it: the notes they show open from the workspace's notes list.
-    if ($scope['read_only']) {
-        $restrictedPages = array_merge($restrictedPages, [
-            'dashboard.php', 'tasks.php', 'diary.php', 'speed_dial.php', 'list_folders.php', 'revisions.php',
-            'create.php', 'excalidraw_editor.php', 'share-target.php',
-        ]);
-    }
-    $isAdminPath = strpos($scriptName, '/admin/') !== false;
-    if (in_array($baseName, $restrictedScripts, true)) {
-        denyAccountAccessResponse('This action is not available in a workspace shared with you', 403);
-    }
-    if ($isAdminPath || in_array($baseName, $restrictedPages, true)) {
-        header('Location: ' . ($isAdminPath ? '../' : '') . 'index.php?workspace=' . rawurlencode($scope['workspace']));
-        exit;
-    }
-
-    if ($scope['read_only']) {
-        enforceSharedWorkspaceReadOnly($scriptName);
+    if ($scriptName === '/api/v1/index.php') {
+        // A route of the REST API: its line in lib/api-routes.php says. The
+        // router matched it before authenticating anyone; without one, refuse.
+        require_once __DIR__ . '/lib/api-routes.php';
+        $member = poznoteCurrentApiRoute()['member'] ?? MEMBER_NO;
+        if ($member === MEMBER_NO) {
+            denyAccountAccessResponse('This endpoint is not available in a shared workspace', 403);
+        }
+        if ($scope['read_only'] && $member !== MEMBER_READS) {
+            denyAccountAccessResponse('This workspace is shared with you in read-only mode', 403);
+        }
+    } else {
+        // Any other script: lib/shared-workspace-pages.php says
+        require_once __DIR__ . '/lib/shared-workspace-pages.php';
+        $access = poznoteSharedWorkspacePageAccess($scriptName);
+        if ($access === PAGE_OUTSIDE) {
+            return;
+        }
+        if ($access === PAGE_CLOSED || ($access === PAGE_EDITORS && $scope['read_only'])) {
+            if (strpos(basename($scriptName), 'api_') === 0 || strpos($scriptName, '/api/') === 0) {
+                denyAccountAccessResponse('This action is not available in a workspace shared with you', 403);
+            }
+            header('Location: ' . (strpos($scriptName, '/admin/') !== false ? '../' : '') . 'index.php?workspace=' . rawurlencode($scope['workspace']));
+            exit;
+        }
+        // db_connect.php also opens the owner's database with query_only, for
+        // what a GET would write.
+        if ($scope['read_only'] && !$isRead && $access !== PAGE_OPEN_FORMS) {
+            denyAccountAccessResponse('This workspace is shared with you in read-only mode', 403);
+        }
     }
 
     enforceSharedWorkspaceScopeOnRequest($scope);
 }
 
 /**
- * A read-only share refuses every request that is not a read, whatever a new
- * endpoint turns out to be. What is let through changes nothing in the
- * workspace: the search of index.php and the exports post a form, the person
- * dealing with a mention or a push subscription writes to their own account,
- * and "opened" and "seen" are no-ops for a borrowed account. db_connect.php
- * also opens the owner's database with query_only, for what a GET would write.
- */
-function enforceSharedWorkspaceReadOnly(string $scriptName): void {
-    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-    if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
-        return;
-    }
-    // By full name: the API's front controller is an index.php too
-    if (in_array(ltrim($scriptName, '/'), ['index.php', 'api_export_note.php', 'api_download_note.php'], true)) {
-        return;
-    }
-    $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-    if (preg_match('#/api/v1/(mentions/\d+/\d+/handled|notes/\d+/opened|system/whats-new/seen|users/me/push/subscriptions|users/me/activity)/?$#', $path)) {
-        return;
-    }
-    denyAccountAccessResponse('This workspace is shared with you in read-only mode', 403);
-}
-
-/**
- * Keep a scoped request inside its workspace. The workspace parameter is
+ * Keep a scoped request inside its workspace, once
+ * enforceSharedWorkspaceScopeAccess() let the route or the page through. The workspace parameter is
  * forced to the shared one on the query string and form body (a stale link
  * lands in the right place), a JSON body naming another workspace is
  * refused, and every note or folder id the request carries, in the URL of
@@ -1273,25 +1246,9 @@ function enforceSharedWorkspaceReadOnly(string $scriptName): void {
 function enforceSharedWorkspaceScopeOnRequest(array $scope): void {
     $workspaceName = $scope['workspace'];
 
-    // Requests that manage workspaces or the owner's account are not for a
-    // scoped session. Settings stay readable, as for any borrowed account
-    // (SettingsController), since the interface reads display preferences.
-    // On the path alone, as the router reads it: in the raw URI, "#x" after a
-    // route would hide it from the patterns below.
+    // The path alone, as the router reads it: never the raw URI, where "#x"
+    // or a query string could pass for a part of it.
     $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-    $isRead = in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
-    if (preg_match('#/api/v1/(workspaces|settings)(/|$)#', $path) && !$isRead) {
-        denyAccountAccessResponse('This workspace is shared with you: its settings belong to its owner', 403);
-    }
-    if (preg_match('#/api/v1/(shared|backups|git-sync|github-sync|admin|trash)(/|$)#', $path)) {
-        denyAccountAccessResponse('This endpoint is not available in a shared workspace', 403);
-    }
-    // Publishing a note or a folder on the public web is the owner's call, and
-    // the page that manages those links is theirs too.
-    if (preg_match('#/api/v1/(notes|folders)/\d+/share(/|$)#', $path)) {
-        denyAccountAccessResponse('Public links are managed by the workspace owner', 403);
-    }
 
     // The controllers decode the body as JSON without looking at the
     // Content-Type header, so neither does this check.

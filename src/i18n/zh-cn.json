@@ -2459,7 +2459,10 @@
       "shared_via_folder_message_generic": "这条笔记已经被共享，因为它位于一个共享文件夹中。",
       "shared_via_folder_create_question": "除了通过共享文件夹共享之外，是否还要为这条笔记单独创建一个共享链接？",
       "shared_via_folder_view_shares": "查看共享",
-      "shared_via_folder_edit_folder_share": "编辑文件夹共享"
+      "shared_via_folder_edit_folder_share": "编辑文件夹共享",
+      "folder_via_folder_title": "共享文件夹",
+      "folder_via_folder_message": "此文件夹位于共享文件夹“{{folder}}”中，因此已被共享。",
+      "folder_via_folder_create_question": "除了父文件夹的分享之外，是否还要为此文件夹创建专属的分享链接？"
     },
     "public_modal": {
       "title": "已共享 URL",
@@ -2968,10 +2971,6 @@
   "public": {
     "filter_placeholder": "按名称或 Token 过滤...",
     "no_filter_results": "没有与您的搜索匹配的项目。",
-    "sort_label": "排序共享项",
-    "sort_name": "按名称排序",
-    "sort_updated": "按最后编辑时间排序",
-    "sort_shared": "按共享日期排序",
     "no_shares": "暂无共享。",
     "no_shares_hint": "共享笔记或文件夹会生成一个链接，无需 Poznote 账户即可在任何浏览器中打开。",
     "no_shares_note": "要共享笔记，请打开笔记并点击其工具栏中的 {{icon}}，或在侧边栏的笔记菜单中选择“{{share}}”。",
@@ -2984,27 +2983,30 @@
     "restricted_badge": "已限制",
     "restricted_help": "限制后，只有列出的用户登录后才能访问此共享链接。",
     "disabled_badge": "不可访问",
-    "disabled_help": "此分享不可访问：在您使其恢复可访问之前，链接将无法使用。",
-    "password_inherited_help": "共享文件夹的密码。点击可让此笔记无需密码即可打开。",
+    "disabled_help": "此分享不可访问，链接无法使用。点击可恢复访问。",
+    "password_inherited_help": "共享文件夹设有密码。点击可让此笔记无需密码即可打开。",
     "password_exempt_help": "此笔记无需密码即可打开，尽管其共享文件夹受密码保护。点击可重新保护它。",
-    "password_own_help": "此分享的密码。点击可移除。",
+    "access_switch_help": "{{access}}。点击可切换为“{{next}}”。",
+    "access_switch_folder_help": "{{access}}。点击可切换为“{{next}}”。其中所有没有单独分享的笔记和子文件夹也会随之更改。",
+    "access_parent_folder_help": "{{access}}。由父文件夹的分享设置。",
+    "password_own_help": "此分享设有密码。点击可移除。",
     "password_own_and_parent_help": "两个密码：此分享链接的密码，以及父文件夹分享的密码。点击可移除其中一个或两个。",
-    "password_own_folder_waived_help": "此分享的密码。共享文件夹的密码已对此笔记解除。",
-    "password_parent_folder_help": "父文件夹分享的密码。",
+    "password_own_folder_waived_help": "此分享设有密码。共享文件夹的密码已对此笔记解除。",
+    "password_parent_folder_help": "父文件夹的分享设有密码。",
     "back_to_notes": "返回笔记",
     "revoke_modal": {
       "title": "撤销分享",
-      "text": "您可以永久删除此分享，或保留它并将其设为不可访问，直到您重新启用。",
-      "text_disabled": "此分享当前不可访问。您可以使其恢复可访问，或将其永久删除。",
+      "text": "“{{disable}}”会暂停链接，但不会删除它。\n“{{delete}}”会永久删除链接。\n您的笔记或文件夹不会被删除。",
+      "text_disabled": "链接目前无法使用。\n“{{enable}}”会重新启用链接。\n“{{delete}}”会永久删除链接。\n您的笔记或文件夹不会被删除。",
       "text_via_folder": "此笔记通过文件夹分享。您可以仅将此笔记设为不可访问；文件夹分享及其其他笔记不受影响。",
       "text_via_folder_disabled": "此笔记当前不可访问。您可以通过其文件夹分享使其恢复可访问。",
       "text_via_folder_parent_disabled": "此笔记不可访问，因为其文件夹分享已被设为不可访问。请重新使文件夹分享可访问以恢复访问。",
+      "text_subfolder": "此文件夹通过父文件夹共享。您可以仅让此文件夹及其全部内容无法访问；父文件夹的分享及其余内容不受影响。",
+      "text_subfolder_disabled": "此文件夹及其全部内容当前无法访问。您可以通过父文件夹的分享使其重新可访问。",
+      "text_subfolder_parent_disabled": "由于父文件夹的分享已被设为无法访问，此文件夹无法访问。请重新开放该分享以恢复访问。",
       "delete": "撤销",
-      "delete_help": "只删除公开链接，不删除内容：笔记或文件夹保持原样。链接永久失效，其设置（令牌、密码、权限）将丢失。之后再次共享会创建新的链接。",
       "disable": "设为不可访问",
-      "disable_help": "公开链接暂时失效。笔记或文件夹不受任何影响，链接保留其地址和设置，之后可以重新设为可访问。",
-      "enable": "恢复可访问",
-      "enable_help": "公开链接将重新生效，地址和设置保持不变。"
+      "enable": "恢复可访问"
     },
     "password_modal": {
       "title": "密码",
@@ -3048,7 +3050,7 @@
     "via_folder": "通过文件夹共享",
     "note_shared_through_folder": "笔记通过父文件夹共享",
     "folder_shared_through_parent": "文件夹通过父文件夹共享",
-    "token_help": "自定义链接是你在公开 URL 中选择的唯一部分。例如，使用 project-2026 时，笔记链接可以是 https://your-domain.example/project-2026，文件夹链接可以是 https://your-domain.example/folder/project-2026。",
+    "token_help": "自定义链接是你在公开 URL 中选择的唯一部分。例如，使用 project-2026 时：\n笔记：\nhttps://your-domain.example/project-2026\n文件夹：\nhttps://your-domain.example/folder/project-2026",
     "protection": {
       "title": "受密码保护",
       "note_heading": "受密码保护",
@@ -3078,6 +3080,7 @@
       "share_disabled_title": "此分享不可访问",
       "share_disabled_message": "所有者已将此分享设为不可访问。如果您需要再次访问，请联系所有者或管理员。",
       "registry_admin_hint": "您当前以管理员身份登录。如果所有者的账户中仍然存在此分享，说明共享链接登记表已不同步：请在“设置 > 管理工具”中重建主数据库。",
+      "embed_not_allowed": "访客不能在此笔记中嵌入其他笔记。请移除嵌入的笔记，然后重新保存。",
       "password_too_short": "密码至少需要 {{count}} 个字符。"
     },
     "edit": {

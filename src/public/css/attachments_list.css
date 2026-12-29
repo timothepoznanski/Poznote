@@ -50,11 +50,13 @@ body.attachments-page {
 }
 
 /* Filter Bar */
+/* Wider than the list: the always open search field, the buttons and the two
+   checkboxes share it, and wrap when they do not fit */
 .attachments-filter-bar {
-    max-width: 900px;
+    max-width: 1200px;
     margin: 0 auto 10px auto;
     display: flex;
-    flex-direction: row;
+    flex-flow: row wrap;
     justify-content: center;
     align-items: center;
     gap: 12px;

@@ -856,7 +856,7 @@ function activityExportUrl(string $action, string $search): string {
                 </div>
             </div>
 
-            <select name="action_filter" class="activity-select" onchange="this.form.submit()">
+            <select name="action_filter" class="activity-select" data-submit-on-change>
                 <option value=""><?php echo t_h('activity_log.filters.all_actions', [], 'All actions'); ?></option>
                 <?php foreach (activityLogActions() as $act): ?>
                     <option value="<?php echo htmlspecialchars($act, ENT_QUOTES); ?>" <?php echo $filterAction === $act ? 'selected' : ''; ?>>
@@ -957,7 +957,7 @@ function activityExportUrl(string $action, string $search): string {
                         <input type="hidden" name="q" value="<?php echo htmlspecialchars($filterSearch, ENT_QUOTES, 'UTF-8'); ?>">
                     <?php endif; ?>
                     <label for="activity-per-page"><?php echo t_h('activity_log.pager.per_page', [], 'Per page'); ?></label>
-                    <select id="activity-per-page" name="per_page" onchange="this.form.submit()">
+                    <select id="activity-per-page" name="per_page" data-submit-on-change>
                         <?php foreach (ACTIVITY_LOG_PAGE_SIZES as $sizeOption): ?>
                             <option value="<?php echo $sizeOption; ?>"<?php echo $sizeOption === $pageSize ? ' selected' : ''; ?>>
                                 <?php echo htmlspecialchars(activityPageSizeLabel($sizeOption), ENT_QUOTES, 'UTF-8'); ?>
@@ -1019,7 +1019,7 @@ function activityExportUrl(string $action, string $search): string {
     </div>
 </div>
 
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 /* Cap the scroll wrapper to the viewport so its horizontal scrollbar never
    ends up below the fold; rows scroll vertically inside instead, under the
    sticky headers. Mirrors sizeUsersTableScroll() in admin/users.php.

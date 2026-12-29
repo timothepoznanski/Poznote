@@ -689,7 +689,7 @@ function generatePrintHtml($content, $note, $referenceResolver = null) {
     <script src="js/syntax-highlight.js?v=' . $v . '"></script>
     <script src="js/math-renderer.js?v=' . $v . '"></script>
     <script src="js/mermaid-theme.js?v=' . $v . '"></script>
-    <script>
+    <script' . poznoteScriptNonceAttribute() . '>
         (function () {
             var v = "' . $v . '";
             var entry = document.querySelector(".noteentry");
@@ -1478,7 +1478,7 @@ function generateStyledHtml($content, $title, $noteType, $tags, $attachments = [
     <div class="note-content">
         ' . $cleanContent . '
     </div>
-    <script>
+    <script' . poznoteScriptNonceAttribute() . '>
         // A folded callout would print as its title alone: open them all for
         // the print, then fold back the ones that were closed.
         (function () {
@@ -1515,8 +1515,15 @@ function exportAsHtml($htmlContent, $title, $disposition = 'attachment') {
     // Unbuffered: the file must reach the browser as the exporter built it,
     // and a large note must not be copied into memory a second time.
     poznoteEndOutputBuffers();
-    echo $htmlContent;
+    echo $disposition === 'inline' ? $htmlContent : exportedFileHtml($htmlContent);
     exit;
+}
+
+/**
+ * A page saved as a file: no policy goes with it, so its scripts carry no nonce.
+ */
+function exportedFileHtml(string $html): string {
+    return str_replace(poznoteScriptNonceAttribute(), '', $html);
 }
 
 /**
@@ -1609,7 +1616,7 @@ function exportAsHtmlZip($htmlContent, $note, $con) {
 
     // Add HTML file to ZIP
     $htmlFilename = sanitizeDownloadFilename($title) . '.html';
-    $zip->addFromString($htmlFilename, $htmlContent);
+    $zip->addFromString($htmlFilename, exportedFileHtml($htmlContent));
 
     $zip->close();
 

@@ -3560,6 +3560,12 @@ paths:
                   type: string
                   enum: [read_only, check_only, full]
                   description: Access mode (tasklist notes only)
+                allowed_users:
+                  type: array
+                  nullable: true
+                  items:
+                    type: integer
+                  description: User IDs with access. Left out, an existing restriction is kept; an empty list opens the share to anyone
       responses:
         '200':
           description: Share link created
@@ -3618,7 +3624,9 @@ paths:
     get:
       tags: [Share]
       summary: List all shared notes and folders
-      description: Does not require the X-User-ID header
+      description: >
+        Does not require the X-User-ID header. Each item has a tree_position,
+        its place in the notes tree of the sidebar.
       parameters:
         - name: workspace
           in: query
@@ -3656,6 +3664,10 @@ paths:
                         _type:
                           type: string
                           enum: [shared_with_me_note, shared_with_me_folder]
+                        access_mode:
+                          type: string
+                          enum: [read_only, check_only, full, edit]
+                          description: What the shared page allows
                         owner_id:
                           type: integer
                         owner_name:
@@ -3825,6 +3837,17 @@ paths:
                     type: integer
                   hasPassword:
                     type: boolean
+                  sharedViaFolder:
+                    type: object
+                    nullable: true
+                    description: The shared folder above this one, when it has no share of its own
+                    properties:
+                      folderId:
+                        type: integer
+                      folderName:
+                        type: string
+                      url:
+                        type: string
     post:
       tags: [Share]
       summary: Create or renew folder share link
@@ -3850,6 +3873,12 @@ paths:
                   type: integer
                 password:
                   type: string
+                allowed_users:
+                  type: array
+                  nullable: true
+                  items:
+                    type: integer
+                  description: User IDs with access. Left out, an existing restriction is kept; an empty list opens the share to anyone
       responses:
         '201':
           description: Folder share link created
@@ -3881,6 +3910,15 @@ paths:
                   items:
                     type: integer
                   description: User IDs with access
+                access_mode:
+                  type: string
+                  enum: [read_only, edit]
+                disabled:
+                  type: boolean
+                  description: >-
+                    Keep the share but stop its link from resolving. On a folder
+                    reached only through the share of a folder above it, leaves
+                    that subfolder and everything it contains out of the share
       responses:
         '200':
           description: Folder share settings updated

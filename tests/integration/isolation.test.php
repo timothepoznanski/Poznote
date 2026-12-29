@@ -74,6 +74,12 @@ function routeTable(): array
         'PUT /notes/locked' => [SCOPED, 'body' => ['locked' => 0]],
         'PUT /notes/{id}/content-width' => [OWNED, 'body' => ['content_width' => 60]],
         'PUT /notes/{id}/title-style' => [OWNED, 'body' => ['title_color' => '#2563eb', 'title_size' => 30]],
+        'PUT /notes/title-style' => [SCOPED, 'body' => ['title_size' => 30]],
+        'PUT /notes/{id}/offline' => [OWNED, 'body' => ['offline' => true]],
+        // To a username nobody has: a plain account gets the same answer
+        // whether the recipient exists or not, and a real recipient would
+        // receive a copy of the owner's data and look like a leak.
+        'POST /notes/{id}/transfer' => [OWNED, 'body' => ['username' => 'nobody-by-that-name', 'mode' => 'copy']],
         'POST /notes/{id}/favorite' => [OWNED, 'body' => ['favorite' => 1]],
         'POST /notes/{id}/opened' => [OWNED],
         'POST /notes/{id}/archive' => [OWNED, 'body' => ['archived' => 1]],
@@ -87,17 +93,22 @@ function routeTable(): array
         'POST /notes/{id}/lock/release' => [OWNED, 'body' => ['editor_session_id' => 'stranger-session']],
         'POST /notes/reorder' => [OWNED, 'body' => ['note_id' => '{note}',
             'target_note_id' => '{other_note}', 'position' => 'before', 'workspace' => '{workspace}']],
-        'GET /notes/resolve' => [OWNED, 'query' => ['reference' => '{marker}']],
+        // A title resolves only when it matches in full (#1614)
+        'GET /notes/resolve' => [OWNED, 'query' => ['reference' => '{note_title}']],
         // A's ids asked from B's account: B's database has no such notes, the
         // answer must name none of A's titles
         'GET /notes/tab-check' => [SCOPED, 'query' => ['notes' => '{note}', 'folders' => '{folder}']],
         'GET /notes/search' => [SCOPED, 'query' => ['q' => '{marker}']],
         'GET /notes/search/ids' => [SCOPED, 'query' => ['q' => '{marker}']],
         'POST /notes/favorites/clear' => [SCOPED, 'query' => ['workspace' => '{workspace}']],
+        'POST /notes/favorites/tags' => [SCOPED, 'body' => ['tags' => ['hijacked'], 'workspace' => '{workspace}']],
+        'DELETE /notes/favorites/tags' => [SCOPED, 'body' => ['tags' => ['hijacked'], 'workspace' => '{workspace}']],
         'GET /notes/with-attachments' => [SCOPED],
         'GET /notes/templates' => [SCOPED],
         'GET /changes' => [SCOPED],
         'GET /offline/list' => [SCOPED],
+        'GET /offline/manifest' => [SCOPED],
+        'GET /offline/notes' => [SCOPED, 'query' => ['ids' => '{note}']],
         'GET /graph' => [SCOPED],
         'POST /convert-html' => [SCOPED, 'body' => ['content' => '# heading']],
 
@@ -171,6 +182,9 @@ function routeTable(): array
         'POST /folders/{id}/empty' => [OWNED, 'body' => []],
         'POST /folders/{id}/move' => [OWNED, 'body' => ['parent_id' => null]],
         'POST /folders/{id}/tags' => [OWNED, 'body' => ['tags' => ['hijacked']]],
+        'DELETE /folders/{id}/tags' => [OWNED, 'body' => ['tags' => ['hijacked']]],
+        'PUT /folders/{id}/offline' => [OWNED, 'body' => ['offline' => true]],
+        'POST /folders/{id}/transfer' => [OWNED, 'body' => ['username' => 'nobody-by-that-name', 'mode' => 'copy']],
         'PUT /folders/{id}/icon' => [OWNED, 'body' => ['icon' => 'star']],
         'PUT /folders/{id}/color' => [OWNED, 'body' => ['color' => 'red']],
         'PUT /folders/{id}/pinned' => [OWNED, 'body' => ['pinned' => 1]],
@@ -235,6 +249,14 @@ function routeTable(): array
         'GET /users/me/app-passwords' => [SCOPED],
         'POST /users/me/app-passwords' => [SCOPED, 'body' => ['label' => 'replay probe']],
         'DELETE /users/me/app-passwords/{id}' => [OWNED, 'target' => ['id' => 'app_password']],
+        'GET /users/me/sessions' => [SCOPED],
+        'DELETE /users/me/sessions' => [SCOPED],
+        'DELETE /users/me/sessions/{id}' => [OWNED, 'target' => ['id' => 'session']],
+        'POST /users/me/activity' => [SCOPED, 'body' => []],
+        'GET /users/me/connected-apps' => [SCOPED],
+        'DELETE /users/me/connected-apps/{id}' => [EXCLUDED,
+            'reason' => 'a grant only exists once a chat app went through the OAuth consent page of an MCP server; '
+                . 'revokeOAuthGrantForUser() deletes on id AND user_id'],
         'GET /users/me/push' => [SCOPED],
         'POST /users/me/push/subscriptions' => [EXCLUDED,
             'reason' => 'acts on the caller only; the endpoint is a secret of the device, not an identifier of the owner'],
@@ -264,6 +286,8 @@ function routeTable(): array
         'GET /system/whats-new' => [SCOPED],
         'POST /system/whats-new/seen' => [SCOPED],
         'GET /system/i18n' => [SCOPED],
+        'POST /system/conversion-notice/seen' => [SCOPED],
+        'GET /system/pre-7-backup' => [SCOPED],
 
         // --- Git sync ----------------------------------------------------
         // status and progress are leak checks: they must not surface another
@@ -273,6 +297,7 @@ function routeTable(): array
         'GET /github-sync/status' => [SCOPED],
         'GET /git-sync/progress' => [SCOPED],
         'PUT /git-sync/config' => [EXCLUDED, 'reason' => 'writes B\'s own sync credentials; no identifier to replay'],
+        'POST /git-sync/file' => [EXCLUDED, 'reason' => 'contacts an external git host; no identifier to replay'],
         'POST /git-sync/test' => [EXCLUDED, 'reason' => 'contacts an external git remote'],
         'POST /git-sync/push' => [EXCLUDED, 'reason' => 'contacts an external git remote'],
         'POST /git-sync/pull' => [EXCLUDED, 'reason' => 'contacts an external git remote'],
@@ -282,6 +307,13 @@ function routeTable(): array
 
         // --- Admin -------------------------------------------------------
         'GET /admin/stats' => [ADMIN],
+        'GET /admin/statistics' => [ADMIN],
+        'GET /admin/statistics/token' => [ADMIN],
+        'POST /admin/statistics/token' => [ADMIN, 'body' => []],
+        'DELETE /admin/statistics/token' => [ADMIN],
+        'PUT /admin/statistics/public' => [ADMIN, 'body' => ['enabled' => true]],
+        'GET /admin/pre7-conversion' => [ADMIN],
+        'DELETE /admin/pre7-conversion' => [ADMIN, 'query' => ['user_id' => '{user}']],
         'GET /admin/users' => [ADMIN],
         'POST /admin/users' => [ADMIN, 'body' => ['username' => 'privilege-escalation-probe']],
         'GET /admin/users/{id}' => [ADMIN, 'target' => ['id' => 'user']],
@@ -1028,8 +1060,8 @@ function checkDetectors(IsolationContext $ctx): void
     });
 }
 
-/** Runs the whole matrix. Called by run.php once the accounts exist. */
-function runIsolationTests(IsolationContext $ctx): void
+/** Every owned route, by the stranger and then by the owner. */
+function runReplayTests(IsolationContext $ctx): void
 {
     $table = routeTable();
 
@@ -1083,10 +1115,12 @@ function runIsolationTests(IsolationContext $ctx): void
     foreach ($owned as $route => $entry) {
         checkOwned($route, $replays[$route], $controls[$route], $replays[$route]['fixtures']);
     }
+}
 
-    $ctx->reseed();
-
-    foreach ($table as $route => $entry) {
+/** What the stranger gets as itself, as an administrator it is not, and as the owner it is not. */
+function runAccountTests(IsolationContext $ctx): void
+{
+    foreach (routeTable() as $route => $entry) {
         switch ($entry[0]) {
             case ADMIN:
                 checkAdmin($ctx, $route, $entry);
@@ -1100,7 +1134,11 @@ function runIsolationTests(IsolationContext $ctx): void
                 break;
         }
     }
+}
 
+/** Tokens, file names, app passwords and odd paths: what a replay of the route table does not try. */
+function runGuardTests(IsolationContext $ctx): void
+{
     checkShareTokens($ctx);
     checkWorkspaceScoping($ctx);
     checkPathTraversal($ctx);

@@ -252,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             <h4><?php echo tp_h('git_sync.debug.title'); ?>:</h4>
             <pre id="debug-output"><?php echo htmlspecialchars(implode("\n", $result['debug'])); ?></pre>
         </div>
-        <script>
+        <script<?php echo poznoteScriptNonceAttribute(); ?>>
         const debugLines = <?php echo json_encode($result['debug'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         const debugContent = debugLines.join("\n");
         const debugChangesContent = debugLines.filter(function(line) {
@@ -428,7 +428,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     
                     <div class="form-check">
                         <label class="switch">
-                            <input type="checkbox" name="auto_push" onchange="this.form.submit()" <?php echo ($configStatus['autoPush'] ?? false) ? 'checked' : ''; ?>>
+                            <input type="checkbox" name="auto_push" data-submit-on-change <?php echo ($configStatus['autoPush'] ?? false) ? 'checked' : ''; ?>>
                             <span class="slider round"></span>
                         </label>
                         <div class="check-label">
@@ -439,7 +439,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     
                     <div class="form-check">
                         <label class="switch">
-                            <input type="checkbox" name="auto_pull" onchange="this.form.submit()" <?php echo ($configStatus['autoPull'] ?? false) ? 'checked' : ''; ?>>
+                            <input type="checkbox" name="auto_pull" data-submit-on-change <?php echo ($configStatus['autoPull'] ?? false) ? 'checked' : ''; ?>>
                             <span class="slider round"></span>
                         </label>
                         <div class="check-label">
@@ -519,7 +519,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/modal-alerts.js?v=<?php echo $cache_v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     document.addEventListener('DOMContentLoaded', function() {
         // Toggle API base URL field based on provider selection
         const providerSelect = document.getElementById('git_provider');

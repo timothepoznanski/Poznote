@@ -405,7 +405,7 @@ function poznoteBuildToolbarIconColorRules(array $colors) {
  */
 function poznoteRenderToolbarIconColorsBootstrap() {
     $colors = poznoteGetToolbarIconColors();
-    echo '<script>window.__POZNOTE_TOOLBAR_ICON_COLORS__ = ' . json_encode((object)$colors, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) . ';</script>' . "\n";
+    echo '<script' . poznoteScriptNonceAttribute() . '>window.__POZNOTE_TOOLBAR_ICON_COLORS__ = ' . json_encode((object)$colors, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) . ';</script>' . "\n";
     echo '<style id="toolbar-icon-colors-styles">' . htmlspecialchars(poznoteBuildToolbarIconColorRules($colors), ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</style>' . "\n";
 }
 
@@ -727,7 +727,7 @@ function poznoteRenderUiCustomizationBootstrap() {
         $encodedGlobalHiddenKeys = '[]';
     }
 
-    echo '<script>window.__POZNOTE_HIDDEN_UI_ELEMENTS__ = ' . $encodedHiddenKeys . ';window.__POZNOTE_GLOBAL_HIDDEN_UI_ELEMENTS__ = ' . $encodedGlobalHiddenKeys . ';</script>' . "\n";
+    echo '<script' . poznoteScriptNonceAttribute() . '>window.__POZNOTE_HIDDEN_UI_ELEMENTS__ = ' . $encodedHiddenKeys . ';window.__POZNOTE_GLOBAL_HIDDEN_UI_ELEMENTS__ = ' . $encodedGlobalHiddenKeys . ';</script>' . "\n";
 
     $rules = poznoteBuildUiCustomizationRules($hiddenKeys);
     if ($rules !== '') {

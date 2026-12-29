@@ -79,15 +79,15 @@ function displayAttachments(attachments) {
         html += '<small>' + fileSize + ' - ' + uploadDate + '</small>';
         html += '</div>';
         html += '<div class="attachment-actions">';
-        html += '<button onclick="downloadAttachment(\'' + attachment.id + '\')" title="' + titleView + '">';
+        html += '<button data-attachment-do="view" title="' + titleView + '">';
         html += '<i class="lucide lucide-eye"></i>';
         html += '</button>';
         if (canTranscribe && isAudioAttachment(attachment)) {
-            html += '<button onclick="transcribeAttachmentFromList(\'' + attachment.id + '\')" title="' + titleTranscribe + '">';
+            html += '<button data-attachment-do="transcribe" title="' + titleTranscribe + '">';
             html += '<i class="lucide lucide-mic"></i>';
             html += '</button>';
         }
-        html += '<button onclick="deleteAttachment(\'' + attachment.id + '\')" title="' + titleDelete + '" class="delete-btn">';
+        html += '<button data-attachment-do="delete" title="' + titleDelete + '" class="delete-btn">';
         html += '<i class="lucide lucide-trash-2"></i>';
         html += '</button>';
         html += '</div>';
@@ -117,6 +117,19 @@ function isAudioAttachment(attachment) {
  * dictation one (js/speech-to-text.js), which is also where the text is
  * reviewed before it goes into the note.
  */
+// The buttons of that list, and the paperclip of a note's row
+window.poznoteHandle('click', '.attachment-item [data-attachment-do]', function (event, button) {
+    var attachmentId = button.closest('.attachment-item').getAttribute('data-attachment-id');
+    switch (button.getAttribute('data-attachment-do')) {
+        case 'view': downloadAttachment(attachmentId); break;
+        case 'transcribe': transcribeAttachmentFromList(attachmentId); break;
+        case 'delete': deleteAttachment(attachmentId); break;
+    }
+});
+window.poznoteHandle('click', '[data-attachments-of]', function (event, button) {
+    showAttachmentDialog(button.getAttribute('data-attachments-of'));
+});
+
 function transcribeAttachmentFromList(attachmentId, noteId) {
     var noteIdToUse = noteId || currentNoteIdForAttachments;
     if (!noteIdToUse) {
@@ -419,7 +432,7 @@ function updateAttachmentCountInMenu(noteId) {
 
                         // Build the HTML content
                         var openAttachmentsLabel = tr('attachments.actions.open_attachments', {}, 'Open attachments');
-                        var attachmentsHtml = '<button type="button" class="icon-attachment-btn" title="' + openAttachmentsLabel + '" onclick="showAttachmentDialog(\'' + noteId + '\')" aria-label="' + openAttachmentsLabel + '"><span class="lucide lucide-paperclip icon_attachment"></span></button>';
+                        var attachmentsHtml = '<button type="button" class="icon-attachment-btn" title="' + openAttachmentsLabel + '" data-attachments-of="' + noteId + '" aria-label="' + openAttachmentsLabel + '"><span class="lucide lucide-paperclip icon_attachment"></span></button>';
                         attachmentsHtml += '<span class="note-attachments-list">';
 
                         var attachmentLinks = [];

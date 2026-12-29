@@ -383,7 +383,7 @@ $effective = poznoteResolveAiChatConfig($con, (int)(getAuthenticatedUserId() ?? 
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
     <script src="<?php echo poznoteAsset('js/ai-saved-prompts-form.js'); ?>"></script>
     <?php if ($userKeysAllowed): ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     window.poznoteAiSettingsScope = 'user';
     window.poznoteAiSettingsI18n = {
         testing: <?php echo json_encode(t('ai_settings.testing', [], 'Testing connection...')); ?>,

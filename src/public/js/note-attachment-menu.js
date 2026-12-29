@@ -254,6 +254,9 @@
     function openAttachment(target) {
         if (typeof window.poznoteOpenAttachmentInDrawioViewer === 'function' &&
             window.poznoteOpenAttachmentInDrawioViewer(target.noteId, target.attachmentId, target.filename)) return;
+        // An image, on a touch screen or in the installed app (js/image-viewer.js)
+        if (typeof window.poznoteOpenAttachmentInImageViewer === 'function' &&
+            window.poznoteOpenAttachmentInImageViewer(target.noteId, target.attachmentId, target.filename)) return;
         window.open(attachmentUrl(target, false), '_blank', 'noopener');
     }
 

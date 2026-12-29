@@ -35,10 +35,69 @@ function poznoteRestoreReportProgress(string $stage, ?int $done = null, ?int $to
 }
 
 /**
+ * Why this backup cannot be restored in the active account, or null: too big
+ * for the server's disk, or for the account's quotas (administrators have
+ * none). Nothing is unpacked yet.
+ */
+function poznoteBackupArchiveRefusal(ZipArchive $zip, string $extractDir, bool $enforceQuotas): ?string {
+    $sizes = poznoteZipSizes($zip);
+
+    $free = @disk_free_space($extractDir);
+    if (is_float($free) && $sizes['total'] > $free * 0.95) {
+        return 'This backup unpacks to ' . (int)ceil($sizes['total'] / 1048576) . ' MB, more than the free disk space of the server. Nothing was restored.';
+    }
+
+    if (!$enforceQuotas || !poznoteUserQuotasApply()) {
+        return null;
+    }
+    $limits = poznoteGetUserQuotaLimits();
+    $attachments = $sizes['dirs']['attachments'] ?? 0;
+    $local = ($sizes['dirs']['database'] ?? 0) + ($sizes['dirs']['entries'] ?? 0);
+    $remote = 0;
+    if (poznoteAttachmentsAreRemote()) {
+        $remote = $attachments;
+    } else {
+        $local += $attachments;
+    }
+    foreach ([
+        [$local, $limits['max_storage_bytes'], 'poznoteGetActiveUserStorageUsageBytes'],
+        [$remote, $limits['max_storage_s3_bytes'], 'poznoteGetActiveUserS3UsageBytes'],
+    ] as [$size, $quota, $usage]) {
+        if ($quota > 0 && $size > $quota && !poznoteBackupFitsQuota($size, $quota, $usage())) {
+            return t('api.errors.storage_quota_reached', ['max' => (int)round($quota / 1048576)],
+                'Storage limit reached: this instance allows at most {{max}} MB of storage for this user.');
+        }
+    }
+
+    // One file per note in the archive
+    $notes = $sizes['files']['entries'] ?? 0;
+    if ($limits['max_notes'] > 0 && $notes > $limits['max_notes']) {
+        $current = 0;
+        try {
+            $countCon = new PDO('sqlite:' . poznoteGetActiveDatabasePath());
+            $countCon->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $current = (int)$countCon->query('SELECT COUNT(*) FROM entries')->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('backup-restore: could not count the notes: ' . $e->getMessage());
+        }
+        if (!poznoteBackupFitsQuota($notes, $limits['max_notes'], $current)) {
+            return t('api.errors.note_quota_reached', ['max' => $limits['max_notes']],
+                'Note limit reached: this instance allows at most {{max}} notes for this user (trash included).');
+        }
+    }
+    return null;
+}
+
+/**
  * Restore a complete backup from ZIP file
  * Handles database, notes, and attachments restoration
+ *
+ * @param bool $enforceQuotas false for an archive only the server can have
+ *        written (its backup folder, the backup bucket): it holds what the
+ *        account already had, and a disaster is no time to refuse it
  */
-function restoreCompleteBackup($uploadedFile, $isLocalFile = false) {
+function restoreCompleteBackup($uploadedFile, $isLocalFile = false, bool $enforceQuotas = true) {
+    require_once __DIR__ . '/zip-limits.php';
     // Check file type
     if (!preg_match('/\.zip$/i', $uploadedFile['name'])) {
         return ['success' => false, 'error' => 'File type not allowed. Use a .zip file'];
@@ -103,16 +162,23 @@ function restoreCompleteBackup($uploadedFile, $isLocalFile = false) {
         }
         
         poznoteRestoreReportProgress('extracting');
+        $refusal = poznoteBackupArchiveRefusal($zip, $tempExtractDir, $enforceQuotas);
+        if ($refusal !== null) {
+            $zip->close();
+            unlink($tempFile);
+            deleteDirectory($tempExtractDir);
+            return ['success' => false, 'error' => $refusal];
+        }
         // A failed extraction (a full disk mid-way is the realistic case)
         // must not fall through to the wipe-and-restore below with only some
         // of the files on disk: the SQL dump is validated and executed, then
         // notes/attachments whose files never extracted would be silently
         // missing. Refuse before touching any existing data.
-        if (!$zip->extractTo($tempExtractDir)) {
+        if (!poznoteZipExtract($zip, $tempExtractDir)) {
             $zip->close();
             unlink($tempFile);
             deleteDirectory($tempExtractDir);
-            return ['success' => false, 'error' => 'Cannot extract the ZIP file (the server may be out of disk space). Nothing was restored.'];
+            return ['success' => false, 'error' => 'Cannot extract the ZIP file: it is damaged, or the server is out of disk space. Nothing was restored.'];
         }
         $zip->close();
         unlink($tempFile);

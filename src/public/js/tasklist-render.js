@@ -59,12 +59,12 @@ function renderTasks(tasks, noteId) {
         const dueAt = normalizeTaskDueAt(task.dueAt);
         const dueBellHtml = task.dueReminder ? '<i class="lucide lucide-bell"></i>' : '';
         const dueChipHtml = dueAt
-            ? `<button type="button" class="task-due-chip${(!task.completed && isTaskDueOverdue(dueAt)) ? ' overdue' : ''}" title="${dueTitle}" onclick="openTaskDueDatePicker(${task.id}, ${task.noteId || 'null'}, event)">
+            ? `<button type="button" class="task-due-chip${(!task.completed && isTaskDueOverdue(dueAt)) ? ' overdue' : ''}" title="${dueTitle}">
                 <i class="lucide lucide-calendar-alt"></i><span>${formatTaskDueDate(dueAt)}</span>${dueBellHtml}
             </button>`
             : '';
         const dueBtnHtml = (!dueAt && !task.completed)
-            ? `<button class="task-due-btn" title="${dueTitle}" onclick="openTaskDueDatePicker(${task.id}, ${task.noteId || 'null'}, event)">
+            ? `<button class="task-due-btn" title="${dueTitle}">
                 <i class="lucide lucide-calendar-alt"></i>
             </button>`
             : '';
@@ -74,10 +74,10 @@ function renderTasks(tasks, noteId) {
         if (task.completed) {
             // Completed tasks: show delete and drag buttons
             buttonsHtml = `
-            <button class="task-delete-btn" title="${deleteTitle}" onclick="deleteTask(${task.id}, ${task.noteId || 'null'})">
+            <button class="task-delete-btn" title="${deleteTitle}">
                 <i class="lucide lucide-trash-2"></i>
             </button>
-            <button class="task-move-btn" title="${moveTitle}" onclick="openMoveTaskModal(${task.id}, ${task.noteId || 'null'})">
+            <button class="task-move-btn" title="${moveTitle}">
                 <i class="lucide-arrow-right"></i>
             </button>
             <div class="task-drag-handle" title="${dragTitle}">
@@ -87,20 +87,20 @@ function renderTasks(tasks, noteId) {
             // Incomplete tasks: individual buttons on desktop, collapsed into a
             // three-dot menu on mobile (visibility handled in tasks.css)
             buttonsHtml = `
-            <button class="task-subtask-btn" title="${subtaskTitle}" onclick="openSubtaskInput(${task.id}, ${task.noteId || 'null'}, event)">
+            <button class="task-subtask-btn" title="${subtaskTitle}">
                 <i class="lucide lucide-corner-down-right"></i>
             </button>
             ${dueBtnHtml}
-            <button class="${priorityBtnClass}" title="${priorityTitle}" aria-haspopup="menu" onclick="openTaskPriorityMenu(${task.id}, ${task.noteId || 'null'}, event)">
+            <button class="${priorityBtnClass}" title="${priorityTitle}" aria-haspopup="menu">
                 <i class="lucide lucide-flag"></i>
             </button>
-            <button class="task-move-btn" title="${moveTitle}" onclick="openMoveTaskModal(${task.id}, ${task.noteId || 'null'})">
+            <button class="task-move-btn" title="${moveTitle}">
                 <i class="lucide-arrow-right"></i>
             </button>
-            <button class="task-delete-btn" title="${deleteTitle}" onclick="deleteTask(${task.id}, ${task.noteId || 'null'})">
+            <button class="task-delete-btn" title="${deleteTitle}">
                 <i class="lucide lucide-trash-2"></i>
             </button>
-            <button class="task-menu-btn" title="${menuTitle}" onclick="openTaskActionsMenu(${task.id}, ${task.noteId || 'null'}, event)">
+            <button class="task-menu-btn" title="${menuTitle}">
                 <i class="lucide lucide-more-vertical"></i>
             </button>
             <div class="task-drag-handle" title="${dragTitle}">
@@ -112,9 +112,9 @@ function renderTasks(tasks, noteId) {
         const subtasksHtml = renderSubtasks(task, task.noteId || noteId);
 
         return `
-        <div class="task-item ${task.completed ? 'completed' : ''}${priorityRowClass} ${dueAt ? 'has-due' : ''} ${subtasksHtml ? 'has-subtasks' : ''}" data-task-id="${task.id}"${priority ? ` data-priority="${priority}"` : ''} draggable="false">
-            <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id}, ${task.noteId || 'null'})">
-            <span class="task-text" onclick="editTask(${task.id}, ${task.noteId || 'null'})">${linkifyHtml(task.text)}</span>
+        <div class="task-item ${task.completed ? 'completed' : ''}${priorityRowClass} ${dueAt ? 'has-due' : ''} ${subtasksHtml ? 'has-subtasks' : ''}" data-task-id="${task.id}" data-task-note="${task.noteId || ''}"${priority ? ` data-priority="${priority}"` : ''} draggable="false">
+            <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''}>
+            <span class="task-text">${linkifyHtml(task.text)}</span>
             ${dueChipHtml}
             <div class="task-row-actions">${buttonsHtml}</div>
             ${subtasksHtml}
@@ -122,6 +122,29 @@ function renderTasks(tasks, noteId) {
         `;
     }).join('');
 }
+
+// What the controls of a row do. Each one acts on the task of its row.
+function taskRowNumber(value) {
+    return value === undefined || value === '' ? null : Number(value);
+}
+
+function handleTaskRow(type, selector, handler) {
+    window.poznoteHandle(type, '.task-item[data-task-note] > ' + selector + ', '
+        + '.task-item[data-task-note] > .task-row-actions > ' + selector, (event, element) => {
+        const row = element.closest('.task-item');
+        handler(Number(row.dataset.taskId), taskRowNumber(row.dataset.taskNote), event);
+    });
+}
+
+handleTaskRow('change', '.task-checkbox', (taskId, noteId) => toggleTask(taskId, noteId));
+handleTaskRow('click', '.task-text', (taskId, noteId) => editTask(taskId, noteId));
+handleTaskRow('click', '.task-due-chip', (taskId, noteId, event) => openTaskDueDatePicker(taskId, noteId, event));
+handleTaskRow('click', '.task-due-btn', (taskId, noteId, event) => openTaskDueDatePicker(taskId, noteId, event));
+handleTaskRow('click', '.task-priority-btn', (taskId, noteId, event) => openTaskPriorityMenu(taskId, noteId, event));
+handleTaskRow('click', '.task-subtask-btn', (taskId, noteId, event) => openSubtaskInput(taskId, noteId, event));
+handleTaskRow('click', '.task-menu-btn', (taskId, noteId, event) => openTaskActionsMenu(taskId, noteId, event));
+handleTaskRow('click', '.task-move-btn', (taskId, noteId) => openMoveTaskModal(taskId, noteId));
+handleTaskRow('click', '.task-delete-btn', (taskId, noteId) => deleteTask(taskId, noteId));
 
 // --- The empty row to type the next task in (Google Keep style) ---
 //
@@ -148,7 +171,7 @@ function renderTaskAddRow(noteId) {
     const placeholder = escapeAttribute(taskAddRowPlaceholder());
     return `<div class="task-input-container task-add-row" id="task-add-row-${noteId}">
                 <i class="lucide lucide-plus task-add-row-icon" aria-hidden="true"></i>
-                <form class="task-input-form" id="task-input-form-${noteId}" action="javascript:void(0);">
+                <form class="task-input-form" id="task-input-form-${noteId}">
                     <textarea class="task-input" id="task-input-${noteId}" rows="1"
                         placeholder="${placeholder}" aria-label="${placeholder}" maxlength="4000"
                         autocomplete="off" autocapitalize="${taskTextAutocapitalize()}" enterkeyhint="go"></textarea>

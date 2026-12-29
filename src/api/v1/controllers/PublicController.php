@@ -7,6 +7,8 @@
 
 require_once __DIR__ . '/../../../users/db_master.php';
 require_once __DIR__ . '/../../../share_passwords.php';
+require_once __DIR__ . '/../../../markdown_parser.php';
+require_once __DIR__ . '/../../../lib/note-embed.php';
 
 class PublicController {
     private PDO $con;
@@ -123,7 +125,8 @@ class PublicController {
             return;
         }
 
-        $this->saveNote($noteId, $type, $updatedContent);
+        // Ticking a box is never refused for a byte over the quota
+        if (!$this->saveNote($sharedNote, $type, $updatedContent, isset($input['text']))) return;
         $this->sendSuccess(['success' => true]);
     }
 
@@ -180,7 +183,7 @@ class PublicController {
             return;
         }
 
-        $this->saveNote($noteId, $type, $updatedContent);
+        if (!$this->saveNote($sharedNote, $type, $updatedContent)) return;
         $this->sendSuccess(['success' => true]);
     }
 
@@ -215,7 +218,7 @@ class PublicController {
             if (!$this->currentRequestMayWriteNote($noteId, $this->getEditorSessionId(null), 'tasklist')) {
                 return;
             }
-            $this->saveNote($noteId, 'tasklist', $updatedContent);
+            if (!$this->saveNote($sharedNote, 'tasklist', $updatedContent)) return;
             $this->sendSuccess(['success' => true]);
         } else {
             $this->sendError(400, 'Invalid task index');
@@ -276,18 +279,7 @@ class PublicController {
             $content = poznoteIncomingHtmlToMarkdown($this->con, $noteId, $content);
         }
 
-        $filename = getEntryFilename($noteId, $type);
-        // Only the growth of the note file counts against the storage quota,
-        // matching NotesController::update().
-        $existingEntryBytes = is_file($filename) ? (int)filesize($filename) : 0;
-        $quotaError = poznoteCheckStorageQuota(strlen($content) - $existingEntryBytes);
-        if ($quotaError !== null) {
-            $this->sendError(403, $quotaError);
-            return;
-        }
-
-
-        $this->saveNote($noteId, $type, $content);
+        if (!$this->saveNote($sharedNote, $type, $content)) return;
         $this->sendSuccess(['success' => true]);
     }
 
@@ -465,12 +457,17 @@ class PublicController {
      * Sends the error response and returns null when any check fails.
      */
     private function resolveSharedNoteFromRequest(): ?array {
-        $token = $_GET['token'] ?? null;
-        if ($token) {
+        // The quotas that count are those of the account the note belongs to,
+        // whoever the visitor is
+        poznoteUseQuotasOfUser((int)($GLOBALS['activeUserId'] ?? 0));
+
+        // Text only: "?token[]=x" arrives as an array
+        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+        if ($token !== '') {
             return $this->validateTokenAndGetNote($token);
         }
 
-        $folderToken = $_GET['folder_token'] ?? null;
+        $folderToken = is_string($_GET['folder_token'] ?? null) ? $_GET['folder_token'] : '';
         $noteId = isset($_GET['note_id']) ? (int)$_GET['note_id'] : 0;
         if ($folderToken && $noteId > 0) {
             return $this->validateFolderTokenAndGetNote($folderToken, $noteId);
@@ -492,8 +489,8 @@ class PublicController {
         // Mirror public_note.php: when the share is restricted to specific
         // users, that authentication replaces the folder password barrier.
         $allowedUsersRaw = $sharedFolder['allowed_users'] ?? null;
-        $allowedUserIds = is_array($allowedUsersRaw) ? $allowedUsersRaw : json_decode((string)$allowedUsersRaw, true);
-        if (is_array($allowedUserIds) && !empty($allowedUserIds)) {
+        $restricted = poznoteShareAllowedUserIds($allowedUsersRaw) !== [];
+        if ($restricted) {
             if (!$this->passesUserRestriction($allowedUsersRaw)) {
                 return null;
             }
@@ -502,7 +499,7 @@ class PublicController {
             // note (the padlock on the Shares page); the note still has to
             // live in the shared folder, which the check below enforces.
             $sessionKey = 'public_folder_auth_' . $folderToken;
-            if (empty($_SESSION[$sessionKey])) {
+            if (!poznoteShareIsUnlocked($sessionKey, $sharedFolder['password'])) {
                 $this->sendError(401, 'Authentication required');
                 return null;
             }
@@ -512,25 +509,32 @@ class PublicController {
         $stmt = $this->con->prepare(
             'WITH RECURSIVE folder_tree(id) AS (
                 SELECT id FROM folders WHERE id = ?
-                UNION ALL
+                UNION
                 SELECT child.id FROM folders child
                 INNER JOIN folder_tree parent_tree ON child.parent_id = parent_tree.id
             )
-            SELECT e.id, e.type, e.linked_note_id FROM entries e
+            SELECT e.id, e.type, e.linked_note_id, e.updated FROM entries e
             WHERE e.id = ? AND e.trash = 0 AND e.folder_id IN (SELECT id FROM folder_tree)'
         );
         $stmt->execute([(int)$sharedFolder['folder_id'], $noteId]);
         $noteEntry = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$noteEntry) {
+        // Notes older than the owner's age filter are not on the folder's page
+        require_once dirname(__DIR__, 3) . '/note_loader.php';
+        $ageCutoff = getNoteAgeFilterCutoff(getNoteAgeFilterDays($this->con));
+        if (!$noteEntry || ($ageCutoff !== null && (string)$noteEntry['updated'] < $ageCutoff)) {
             $this->sendError(404, 'Shared note not found');
             return null;
         }
 
-        // A per-note block makes just this note inaccessible through the
+        // A subfolder shared with a password or for named users keeps asking
+        // for it when it is reached through the folder above it
+        if (!$this->passesProtectedFolder((int)$noteEntry['id'], $restricted, $folderToken, (string)($sharedFolder['password'] ?? ''))) {
+            return null;
+        }
+
+        // The owner left this note, or a subfolder around it, out of the
         // folder share.
-        $stmtBlk = $this->con->prepare('SELECT 1 FROM shared_notes WHERE note_id = ? AND access_mode IS NULL AND COALESCE(disabled, 0) = 1');
-        $stmtBlk->execute([(int)$noteEntry['id']]);
-        if ($stmtBlk->fetchColumn()) {
+        if (poznoteNoteBlockedFromFolderShare($this->con, (int)$noteEntry['id'], (int)$sharedFolder['folder_id'])) {
             $this->sendError(403, 'Share disabled');
             return null;
         }
@@ -557,7 +561,36 @@ class PublicController {
             'password' => null,
             'access_mode' => $this->folderAccessModeForNoteType($sharedFolder['access_mode'] ?? 'read_only', $resolvedType),
             'allowed_users' => $allowedUsersRaw,
+            'folder_token' => $folderToken,
+            'folder_password' => (string)($sharedFolder['password'] ?? ''),
+            'root_folder_id' => (int)$sharedFolder['folder_id'],
+            'restriction_passed' => $restricted,
         ];
+    }
+
+    /**
+     * The rule of the note's page (public_note.php): a note in a folder
+     * shared with a password, or for named users, asks for it whatever link
+     * leads to the note.
+     */
+    private function passesProtectedFolder(int $noteId, bool $restrictionPassed, string $folderToken = '', string $folderPassword = ''): bool {
+        $gate = poznoteShareFolderGate(poznoteProtectedFolderOfNote($this->con, $noteId), [
+            'owner_id' => $GLOBALS['activeUserId'] ?? null,
+            'viewer_id' => poznoteShareViewerUserId(),
+            'restriction_passed' => $restrictionPassed,
+            'password_waived' => poznoteNoteIsFolderPasswordExempt($this->con, $noteId),
+            'folder_token' => $folderToken,
+            'folder_password' => $folderPassword,
+        ]);
+        if ($gate === 'ok') {
+            return true;
+        }
+        if ($gate === 'denied') {
+            $this->sendError(403, 'You do not have permission to access this shared note');
+        } else {
+            $this->sendError(401, $gate === 'login' ? 'Login required to access this shared note' : 'Authentication required');
+        }
+        return false;
     }
 
     private function folderAccessModeForNoteType($folderAccessMode, string $noteType): string {
@@ -583,10 +616,14 @@ class PublicController {
         }
         if (!empty($sharedNote['password'])) {
             $sessionKey = 'public_note_auth_' . $token;
-            if (!isset($_SESSION[$sessionKey]) || $_SESSION[$sessionKey] !== true) {
+            if (!poznoteShareIsUnlocked($sessionKey, $sharedNote['password'])) {
                 $this->sendError(401, 'Authentication required');
                 return null;
             }
+        }
+        $restricted = poznoteShareAllowedUserIds($sharedNote['allowed_users'] ?? null) !== [];
+        if (!$this->passesProtectedFolder((int)$sharedNote['note_id'], $restricted)) {
+            return null;
         }
         $sharedNote['access_mode'] = $this->normalizeAccessMode($sharedNote['access_mode'] ?? 'full');
         return $sharedNote;
@@ -605,8 +642,8 @@ class PublicController {
         if (empty($allowedUsersRaw)) {
             return true;
         }
-        $allowedUserIds = is_array($allowedUsersRaw) ? $allowedUsersRaw : json_decode($allowedUsersRaw, true);
-        if (!is_array($allowedUserIds) || empty($allowedUserIds)) {
+        $allowedUserIds = poznoteShareAllowedUserIds($allowedUsersRaw);
+        if ($allowedUserIds === []) {
             return true;
         }
 
@@ -621,7 +658,7 @@ class PublicController {
             return true;
         }
 
-        if (!in_array((int)$currentUserId, array_map('intval', $allowedUserIds), true)) {
+        if (!in_array((int)$currentUserId, $allowedUserIds, true)) {
             $this->sendError(403, 'You do not have permission to access this shared note');
             return false;
         }
@@ -706,14 +743,38 @@ class PublicController {
 
     /**
      * Single write path for every public (token) edit. The server-side
-     * sanitization is applied HERE, not in the callers, so that a new public
-     * endpoint cannot forget it (GHSA-vv49-2463-g2gj).
+     * sanitization, the storage quota and the rule on embedded notes are
+     * applied HERE, not in the callers, so that a new public endpoint cannot
+     * forget them (GHSA-vv49-2463-g2gj).
+     *
+     * @return bool false once the error response is sent, nothing written
      */
-    private function saveNote(int $noteId, string $type, string $content): void {
+    private function saveNote(array $sharedNote, string $type, string $content, bool $checkQuota = true): bool {
+        $noteId = (int)$sharedNote['note_id'];
         if ($type === 'markdown') {
             $content = (string)sanitizeMarkdownContent($content);
         } elseif ($type !== 'tasklist') {
             $content = (string)sanitizeHtml($content);
+        }
+
+        $filename = getEntryFilename($noteId, $type);
+        if ($checkQuota) {
+            // Only the growth of the note file counts against the storage
+            // quota, matching NotesController::update()
+            $existingBytes = is_file($filename) ? (int)filesize($filename) : 0;
+            $quotaError = poznoteCheckStorageQuota(strlen($content) - $existingBytes);
+            if ($quotaError !== null) {
+                $this->sendError(403, $quotaError);
+                return false;
+            }
+        }
+
+        // The page shows an embedded note to anyone who opens it: a visitor
+        // who writes one in would read notes nobody gave them the link of
+        if ($type === 'markdown'
+            && poznoteVisitorEmbedsRefused($this->con, $this->getNoteContent($noteId, $type), $content, $this->embedContext($sharedNote))) {
+            $this->sendError(403, t('public.errors.embed_not_allowed', [], 'A visitor cannot embed another note in this one. Remove the embedded note, then save again.'));
+            return false;
         }
 
         // Automatic snapshot of the content this write replaces, at most one
@@ -728,7 +789,6 @@ class PublicController {
         // A visitor of the share wrote this, which the Information dialog of
         // the note reports (lib/write-source.php)
         require_once dirname(__DIR__, 3) . '/lib/write-source.php';
-        $filename = getEntryFilename($noteId, $type);
         $this->con->beginTransaction();
         try {
             $stmt = $this->con->prepare('UPDATE entries SET entry = ?, updated = datetime("now"), updated_source = ? WHERE id = ?');
@@ -745,6 +805,24 @@ class PublicController {
             }
             throw $e;
         }
+        return true;
+    }
+
+    /** How the visitor reached the note, as lib/note-embed.php reads it. */
+    private function embedContext(array $sharedNote): array {
+        $stmt = $this->con->prepare('SELECT workspace FROM entries WHERE id = ?');
+        $stmt->execute([(int)$sharedNote['note_id']]);
+        require_once dirname(__DIR__, 3) . '/note_loader.php';
+        return [
+            'workspace' => (string)($stmt->fetchColumn() ?: ''),
+            'folder_token' => (string)($sharedNote['folder_token'] ?? ''),
+            'folder_password' => (string)($sharedNote['folder_password'] ?? ''),
+            'root_folder_id' => (int)($sharedNote['root_folder_id'] ?? 0),
+            'restriction_passed' => !empty($sharedNote['restriction_passed']),
+            'owner_id' => $GLOBALS['activeUserId'] ?? null,
+            'viewer_id' => poznoteShareViewerUserId(),
+            'age_cutoff' => getNoteAgeFilterCutoff(getNoteAgeFilterDays($this->con)),
+        ];
     }
     
     private function sendSuccess(array $data): void {

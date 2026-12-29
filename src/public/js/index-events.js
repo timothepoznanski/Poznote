@@ -1174,6 +1174,12 @@
                     e.preventDefault();
                     break;
                 }
+                // Same for an image, on a touch screen or in the installed app
+                if (typeof window.poznoteOpenAttachmentInImageViewer === 'function' &&
+                    window.poznoteOpenAttachmentInImageViewer(noteId, attachmentId, target.textContent)) {
+                    e.preventDefault();
+                    break;
+                }
                 if (typeof downloadAttachment === 'function') {
                     downloadAttachment(attachmentId, noteId);
                 }

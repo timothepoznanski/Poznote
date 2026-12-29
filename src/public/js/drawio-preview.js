@@ -440,12 +440,17 @@
         if (ref && !ref.download && !nameOnPage(ref)) rememberNoteAttachments(ref.noteId);
     }, true);
 
-    /** True when the link was a draw.io attachment and the viewer took it. */
+    /**
+     * True when the link was an attachment a viewer took: a draw.io diagram,
+     * or an image where images open over the page (js/image-viewer.js).
+     */
     window.poznoteFollowAttachmentLink = function (href, label) {
         var ref = parseAttachmentHref(href);
         if (!ref || ref.download) return false;
         var name = knownNames[ref.noteId + ':' + ref.attachmentId] || nameOnPage(ref) || String(label || '');
-        return window.poznoteOpenAttachmentInDrawioViewer(ref.noteId, ref.attachmentId, name);
+        if (window.poznoteOpenAttachmentInDrawioViewer(ref.noteId, ref.attachmentId, name)) return true;
+        return typeof window.poznoteOpenAttachmentInImageViewer === 'function' &&
+            window.poznoteOpenAttachmentInImageViewer(ref.noteId, ref.attachmentId, name);
     };
 
     window.poznoteOpenAttachmentInDrawioViewer = function (noteId, attachmentId, filename) {

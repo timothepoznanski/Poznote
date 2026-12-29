@@ -148,7 +148,7 @@ $search_combined_value = ($search_in_notes_value === '1' && $search_in_tags_valu
                         }
                     ?> value="<?php echo htmlspecialchars(($search ?: $tags_search) ?? '', ENT_QUOTES); ?>" />
                     <?php if ($search_scope_from_default && $searchAccountName === ''): ?>
-                    <script>
+                    <script<?php echo poznoteScriptNonceAttribute(); ?>>
                     // Scope stored by this browser (js/unified-search.js, which takes over
                     // later and reaches the same result): applied to the two scope icons and
                     // the placeholder before they paint, rather than changed under the eye.
@@ -363,7 +363,7 @@ if ($showAccountRows):
  * the note actions menu.
  *
  * Pre-loads shared_notes on first call so the tree costs one query instead of
- * one per note, mirroring the shared-folders cache in generateFolderActions().
+ * one per note, as getSharedAncestorFolderName() does for folders.
  */
 function isNoteShared($noteId) {
     global $con;
@@ -382,58 +382,6 @@ function isNoteShared($noteId) {
     }
 
     return isset($sharedNotesCache[(int)$noteId]);
-}
-
-/**
- * Name of the nearest shared folder among a folder and its ancestors, or null
- * when none is shared. A note in there is publicly reachable through the
- * folder link, so its menu shows the "Is shared" variant like the toolbar
- * button (note_display.php runs the same lookup for the opened note).
- *
- * Loads the folder tree and shared_folders once, like isNoteShared().
- */
-function getSharedAncestorFolderName($folderId) {
-    global $con;
-    static $folders = null;
-    static $sharedFolderIds = null;
-
-    if ($folders === null) {
-        $folders = [];
-        $sharedFolderIds = [];
-        try {
-            $stmt = $con->query('SELECT id, parent_id, name FROM folders');
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                $folders[(int)$row['id']] = [
-                    'parent_id' => $row['parent_id'] !== null ? (int)$row['parent_id'] : null,
-                    'name' => (string)$row['name'],
-                ];
-            }
-            $stmt = $con->query('SELECT folder_id FROM shared_folders');
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                $sharedFolderIds[(int)$row['folder_id']] = true;
-            }
-        } catch (Exception $e) {
-            $folders = [];
-            $sharedFolderIds = [];
-        }
-    }
-
-    if (empty($sharedFolderIds)) {
-        return null;
-    }
-
-    // $seen guards against a parent_id cycle in a damaged database
-    $seen = [];
-    $currentId = (int)$folderId;
-    while ($currentId > 0 && isset($folders[$currentId]) && !isset($seen[$currentId])) {
-        if (isset($sharedFolderIds[$currentId])) {
-            return $folders[$currentId]['name'];
-        }
-        $seen[$currentId] = true;
-        $currentId = (int)($folders[$currentId]['parent_id'] ?? 0);
-    }
-
-    return null;
 }
 
 function renderNoteListItem($row1, $noteClass, $isSelected, $link, $folderId, $folderName) {
@@ -945,7 +893,13 @@ foreach($regularFolders as $folderId => $folderData) {
 
 // Display uncategorized notes (notes without folder) at the END if NOT sorting by date (i.e., alphabetical sort)
 if (isset($uncategorized_notes) && !empty($uncategorized_notes) && empty($folder_filter) && !$displayUncategorizedFirst) {
-    foreach ($uncategorized_notes as $row1) {
+    // Same comparator as the notes inside a folder ("Note 9" before "Note 10")
+    $sortedUncategorized = $uncategorized_notes;
+    usort($sortedUncategorized, function($a, $b) use ($note_list_sort_type) {
+        return poznoteCompareNotes($note_list_sort_type, $a, $b);
+    });
+
+    foreach ($sortedUncategorized as $row1) {
         $isSelected = ((isset($note) && $row1["id"] == $note) || ($selected_linked_note_id > 0 && $selected_linked_note_id == $row1["id"])) ? 'selected-note' : '';
         
         // Generate note link
@@ -973,7 +927,7 @@ $renderOtherAccounts($otherAccountProfiles);
 // (updateToggleAllFoldersButton()). Not in a fragment reloaded by fetch,
 // where inline scripts do not run and the JS does it as before.
 ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 (function () {
     try {
         var left = document.getElementById('left_col');
@@ -1039,7 +993,7 @@ $renderOtherAccounts($otherAccountProfiles);
 // was closed, and nothing is marked then.
 if (!empty($landing_note_id) && empty($is_search_mode)):
 ?>
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 (function () {
     var id = '<?php echo (int)$landing_note_id; ?>';
     if (window.innerWidth > 800) {

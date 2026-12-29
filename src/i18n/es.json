@@ -2459,7 +2459,10 @@
       "shared_via_folder_message_generic": "Esta nota ya está compartida porque se encuentra en una carpeta compartida.",
       "shared_via_folder_create_question": "¿Desea crear también un enlace para compartir específico de esta nota, además del uso compartido de la carpeta?",
       "shared_via_folder_view_shares": "Ver compartidos",
-      "shared_via_folder_edit_folder_share": "Editar el compartido de la carpeta"
+      "shared_via_folder_edit_folder_share": "Editar el compartido de la carpeta",
+      "folder_via_folder_title": "Carpeta compartida",
+      "folder_via_folder_message": "Esta carpeta ya está compartida porque se encuentra en la carpeta compartida «{{folder}}».",
+      "folder_via_folder_create_question": "¿Desea crear también un enlace para compartir específico de esta carpeta, además del de la carpeta padre?"
     },
     "public_modal": {
       "title": "URL compartida",
@@ -2971,10 +2974,6 @@
   "public": {
     "filter_placeholder": "Filtrar por nombre o token...",
     "no_filter_results": "Ningún elemento coincide con su búsqueda.",
-    "sort_label": "Ordenar los elementos compartidos",
-    "sort_name": "Ordenar por nombre",
-    "sort_updated": "Ordenar por última edición",
-    "sort_shared": "Ordenar por fecha de uso compartido",
     "no_shares": "Sin compartidos aún.",
     "no_shares_hint": "Compartir una nota o una carpeta le da un enlace que se abre en cualquier navegador, sin cuenta de Poznote.",
     "no_shares_note": "Para compartir una nota, ábrala y haga clic en {{icon}} en su barra de herramientas, o elija «{{share}}» en su menú de la barra lateral.",
@@ -2987,27 +2986,30 @@
     "restricted_badge": "Restringido",
     "restricted_help": "Cuando está restringido, solo los usuarios listados pueden acceder a este enlace tras iniciar sesión.",
     "disabled_badge": "Inaccesible",
-    "disabled_help": "Este recurso compartido está inaccesible: el enlace deja de funcionar hasta que vuelva a hacerlo accesible.",
-    "password_inherited_help": "Contraseña de la carpeta compartida. Haga clic para que esta nota se abra sin contraseña.",
+    "disabled_help": "Este recurso compartido está inaccesible: el enlace ya no funciona. Haga clic para hacerlo accesible de nuevo.",
+    "password_inherited_help": "La carpeta compartida tiene una contraseña. Haga clic para que esta nota se abra sin contraseña.",
     "password_exempt_help": "Esta nota se abre sin contraseña, aunque su carpeta compartida está protegida por una. Haga clic para volver a protegerla.",
-    "password_own_help": "Contraseña de este recurso compartido. Haga clic para quitarla.",
+    "access_switch_help": "{{access}}. Haga clic para cambiar a «{{next}}».",
+    "access_switch_folder_help": "{{access}}. Haga clic para cambiar a «{{next}}». Esto también cambia todas las notas y subcarpetas que contiene y que no tienen su propio recurso compartido.",
+    "access_parent_folder_help": "{{access}}. Lo define el recurso compartido de la carpeta padre.",
+    "password_own_help": "Este recurso compartido tiene una contraseña. Haga clic para quitarla.",
     "password_own_and_parent_help": "Dos contraseñas: la de este enlace compartido y la de una carpeta padre. Haga clic para quitar una, o las dos.",
-    "password_own_folder_waived_help": "Contraseña de este recurso compartido. La de la carpeta compartida está levantada para esta nota.",
-    "password_parent_folder_help": "Contraseña del recurso compartido de la carpeta padre.",
+    "password_own_folder_waived_help": "Este recurso compartido tiene una contraseña. La de la carpeta compartida está levantada para esta nota.",
+    "password_parent_folder_help": "El recurso compartido de la carpeta padre tiene una contraseña.",
     "back_to_notes": "Volver a las notas",
     "revoke_modal": {
       "title": "Revocar el uso compartido",
-      "text": "Puede eliminar definitivamente este recurso compartido, o conservarlo y hacerlo inaccesible hasta que lo vuelva a activar.",
-      "text_disabled": "Este recurso compartido está actualmente inaccesible. Puede volver a hacerlo accesible o eliminarlo definitivamente.",
+      "text": "«{{disable}}» pone el enlace en pausa, sin eliminarlo.\n«{{delete}}» elimina el enlace definitivamente.\nSu nota o carpeta nunca se elimina.",
+      "text_disabled": "El enlace no funciona por el momento.\n«{{enable}}» lo reactiva.\n«{{delete}}» elimina el enlace definitivamente.\nSu nota o carpeta nunca se elimina.",
       "text_via_folder": "Esta nota se comparte a través de una carpeta. Puede hacer inaccesible solo esta nota; el recurso compartido de la carpeta y sus otras notas no se ven afectados.",
       "text_via_folder_disabled": "Esta nota está actualmente inaccesible. Puede volver a hacerla accesible a través del recurso compartido de su carpeta.",
       "text_via_folder_parent_disabled": "Esta nota está inaccesible porque el recurso compartido de su carpeta se ha hecho inaccesible. Vuelva a hacer accesible el recurso compartido de la carpeta para restaurar el acceso.",
+      "text_subfolder": "Esta carpeta se comparte mediante una carpeta padre. Puede hacer inaccesible solo esta carpeta, con todo lo que contiene; el recurso compartido de la carpeta padre y el resto de su contenido no se ven afectados.",
+      "text_subfolder_disabled": "Esta carpeta es inaccesible actualmente, con todo lo que contiene. Puede volver a hacerla accesible mediante el recurso compartido de la carpeta padre.",
+      "text_subfolder_parent_disabled": "Esta carpeta es inaccesible porque el recurso compartido de una carpeta padre se ha hecho inaccesible. Vuelva a hacerlo accesible para restaurar el acceso.",
       "delete": "Revocar",
-      "delete_help": "Solo se elimina el enlace público, no el contenido: su nota o carpeta se queda como está. El enlace deja de funcionar definitivamente y se pierden sus ajustes (token, contraseña, permisos). Compartir de nuevo más tarde crea un enlace nuevo.",
       "disable": "Hacer inaccesible",
-      "disable_help": "El enlace público deja de funcionar por ahora. Su nota o carpeta no se toca, y el enlace conserva su dirección y sus ajustes: podrá volver a hacerlo accesible más tarde.",
-      "enable": "Hacer accesible de nuevo",
-      "enable_help": "El enlace público vuelve a funcionar, en la misma dirección y con los mismos ajustes."
+      "enable": "Hacer accesible de nuevo"
     },
     "password_modal": {
       "title": "Contraseña",
@@ -3051,7 +3053,7 @@
     "via_folder": "Compartido mediante carpeta",
     "note_shared_through_folder": "Nota compartida mediante una carpeta padre",
     "folder_shared_through_parent": "Carpeta compartida mediante carpeta padre",
-    "token_help": "El enlace personalizado es la parte única que eliges en la URL pública. Por ejemplo, si usas proyecto-2026, la URL de una nota puede ser https://tu-dominio.ejemplo/proyecto-2026 y la de una carpeta https://tu-dominio.ejemplo/folder/proyecto-2026.",
+    "token_help": "El enlace personalizado es la parte única que eliges en la URL pública. Por ejemplo, con proyecto-2026:\nNota:\nhttps://tu-dominio.ejemplo/proyecto-2026\nCarpeta:\nhttps://tu-dominio.ejemplo/folder/proyecto-2026",
     "protection": {
       "title": "Protegido con contraseña",
       "note_heading": "Protegido con contraseña",
@@ -3081,6 +3083,7 @@
       "share_disabled_title": "Este recurso compartido está inaccesible",
       "share_disabled_message": "El propietario ha hecho inaccesible este recurso compartido. Contacta con el propietario o con el administrador si necesitas acceder de nuevo.",
       "registry_admin_hint": "Has iniciado sesión como administrador. Si el propietario sigue viendo este recurso compartido en su cuenta, el registro de enlaces compartidos está desincronizado: reconstruye la base de datos principal desde Configuración > Herramientas de administración.",
+      "embed_not_allowed": "Un visitante no puede insertar otra nota en esta. Quite la nota insertada y vuelva a guardar.",
       "password_too_short": "La contraseña debe tener al menos {{count}} caracteres."
     },
     "edit": {

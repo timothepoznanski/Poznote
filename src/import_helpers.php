@@ -956,6 +956,47 @@ function resolveImportedPoznoteAttachmentId($attachmentReference, array $attachm
     return $reference;
 }
 
+/**
+ * Path of the working copy of an imported archive, removed at the end of the
+ * request whatever happens to the import.
+ */
+function poznoteImportTempFile(string $kind): string {
+    require_once __DIR__ . '/lib/zip-limits.php';
+    $path = '/tmp/poznote_' . $kind . '_import_' . uniqid() . '.zip';
+    register_shutdown_function(static function () use ($path): void {
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    });
+    return $path;
+}
+
+/**
+ * Quota check of an archive of notes named after their id, before anything
+ * is written: a note already there only counts for what it grows by.
+ */
+function poznoteNotesZipQuotaError(PDO $con, ZipArchive $zip, string $entriesPath): ?string {
+    $bytes = 0;
+    $newNotes = 0;
+    $exists = $con->prepare('SELECT 1 FROM entries WHERE id = ?');
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $stat = $zip->statIndex($i);
+        if ($stat === false || !preg_match('/^(\d+)\.(html|md)$/i', basename($stat['name']), $match)) {
+            continue;
+        }
+        $bytes += max(0, (int)$stat['size']);
+        $exists->execute([(int)$match[1]]);
+        if ($exists->fetchColumn() === false) {
+            $newNotes++;
+        }
+        foreach (['.md', '.html'] as $extension) {
+            $current = $entriesPath . '/' . (int)$match[1] . $extension;
+            $bytes -= is_file($current) ? (int)filesize($current) : 0;
+        }
+    }
+    return ($newNotes > 0 ? poznoteCheckNoteQuota($con, $newNotes) : null) ?? poznoteCheckStorageQuota($bytes);
+}
+
 function importNotesZip($uploadedFile) {
     global $con;
     
@@ -964,7 +1005,7 @@ function importNotesZip($uploadedFile) {
         return ['success' => false, 'error' => t('restore_import.errors.file_type_zip_only')];
     }
     
-    $tempFile = '/tmp/poznote_notes_import_' . uniqid() . '.zip';
+    $tempFile = poznoteImportTempFile('notes');
     
     // Move uploaded file
     if (!move_uploaded_file($uploadedFile['tmp_name'], $tempFile)) {
@@ -1003,6 +1044,13 @@ function importNotesZip($uploadedFile) {
         ];
     }
     
+    $quotaError = poznoteNotesZipQuotaError($con, $zip, $entriesPath);
+    if ($quotaError !== null) {
+        $zip->close();
+        unlink($tempFile);
+        return ['success' => false, 'error' => $quotaError];
+    }
+
     $importedCount = 0;
     $updatedCount = 0;
     $errors = [];
@@ -1031,7 +1079,7 @@ function importNotesZip($uploadedFile) {
         }
         
         // Extract file content
-        $content = $zip->getFromIndex($i);
+        $content = poznoteZipReadEntry($zip, $i, 5);
         if ($content === false) {
             $errors[] = t('restore_import.errors.failed_extract_content', ['file' => $baseFilename]);
             continue;
@@ -1187,7 +1235,7 @@ function importAttachmentsZip($uploadedFile) {
         return ['success' => false, 'error' => t('restore_import.errors.file_type_zip_only')];
     }
     
-    $tempFile = '/tmp/poznote_attachments_import_' . uniqid() . '.zip';
+    $tempFile = poznoteImportTempFile('attachments');
     
     // Move uploaded file
     if (!move_uploaded_file($uploadedFile['tmp_name'], $tempFile)) {
@@ -1256,8 +1304,12 @@ function importAttachmentsZip($uploadedFile) {
         }
 
         // Extract file content
-        $content = $zip->getFromIndex($i);
+        $content = poznoteZipReadEntry($zip, $i);
         if ($content === false) {
+            $skippedCount++;
+            $reason = t('restore_import.individual_notes.errors.cannot_read_file');
+            $skippedFiles[] = ['source_path' => $filename, 'target_filename' => basename($filename), 'reason' => $reason];
+            $errors[] = $filename . ': ' . $reason;
             continue;
         }
 
@@ -1693,7 +1745,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         return ['success' => false, 'error' => t('restore_import.errors.file_type_zip_only')];
     }
 
-    $tempFile = '/tmp/poznote_individual_notes_import_' . uniqid() . '.zip';
+    $tempFile = poznoteImportTempFile('individual_notes');
 
     if ($isLocalFile) {
         // Archive already on the server (assembled by the background import
@@ -1797,6 +1849,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
     $importedPdfs = []; // Every stored PDF, in archive order
     $importedDocuments = []; // Maps original filename (lowercase) to stored PDF info
     $usedAttachmentFiles = []; // Stored filenames that ended up attached to a note
+    $unreadFiles = []; // Files of the archive that could not be read, reported at the end
     $storedAttachmentFiles = []; // Every file this pass stored; those no note took are removed at the end
 
     // Enforce the storage quota over the whole attachments pass BEFORE storing
@@ -1885,8 +1938,9 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         }
 
         // Extract image content
-        $imageContent = $zip->getFromIndex($i);
+        $imageContent = poznoteZipReadEntry($zip, $i);
         if ($imageContent === false) {
+            $unreadFiles[] = basename($fileName) . ': ' . t('restore_import.individual_notes.errors.cannot_read_file');
             continue;
         }
 
@@ -2008,8 +2062,8 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
     }
     
     $importedCount = 0;
-    $errorCount = 0;
-    $errors = [];
+    $errorCount = count($unreadFiles);
+    $errors = $unreadFiles;
     
     // Use shared helper wrapped in closure for local use. Paths of the
     // archive are created inside the folder chosen for the import.
@@ -2114,7 +2168,7 @@ function importIndividualNotesZip($uploadedFile, $workspace = null, $folder = nu
         poznoteRestoreReportProgress('notes', $processedNotes, $validFileCount);
 
         // Extract file content
-        $content = $zip->getFromIndex($i);
+        $content = poznoteZipReadEntry($zip, $i, 5);
         if ($content === false) {
             $errorCount++;
             $errors[] = basename($fileName) . ': ' . t('restore_import.individual_notes.errors.cannot_read_file');

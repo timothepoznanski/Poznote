@@ -155,7 +155,7 @@ $cache_v = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 		</div>
 	</div>
 
-	<script>
+	<script<?php echo poznoteScriptNonceAttribute(); ?>>
 	window.calendarTranslations = {
 		months: <?php echo json_encode(array_map(static function ($m) {
 			return t('calendar.months.' . $m);

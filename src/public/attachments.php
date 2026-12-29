@@ -276,6 +276,8 @@ if (!$note) {
         echo json_encode($drawioStrings, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     ?></script>
     <script src="<?php echo poznoteAsset('js/drawio-preview.js'); ?>"></script>
+    <?php // Before attachments-page.js: its images open in this viewer on touch screens and in the installed app (#1916) ?>
+    <?php require_once __DIR__ . '/../lib/zoom-viewer.php'; echo poznoteRenderImageViewerScripts(); ?>
     <script src="js/attachments-page.js?v=<?php echo $v; ?>"></script>
     <script src="<?php echo poznoteAsset('js/inserted-images-toggle.js'); ?>"></script>
     

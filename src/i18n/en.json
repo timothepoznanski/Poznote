@@ -1980,7 +1980,10 @@
       "shared_via_folder_message_generic": "This note is already shared because it is located in a shared folder.",
       "shared_via_folder_create_question": "Do you want to also create a share link specific to this note, in addition to the folder share?",
       "shared_via_folder_view_shares": "View shares",
-      "shared_via_folder_edit_folder_share": "Edit folder share"
+      "shared_via_folder_edit_folder_share": "Edit folder share",
+      "folder_via_folder_title": "Shared folder",
+      "folder_via_folder_message": "This folder is already shared because it is located in the shared folder \"{{folder}}\".",
+      "folder_via_folder_create_question": "Do you want to also create a share link specific to this folder, in addition to the parent folder's share?"
     },
     "public_modal": {
       "title": "Shared URL",
@@ -2604,10 +2607,6 @@
   "public": {
     "filter_placeholder": "Filter by name or link...",
     "no_filter_results": "No items match your search.",
-    "sort_label": "Sort shares",
-    "sort_name": "Sort by name",
-    "sort_updated": "Sort by last edit",
-    "sort_shared": "Sort by share date",
     "no_shares": "No shares yet.",
     "no_shares_hint": "Sharing gives a note or a folder a link that opens in any browser, without a Poznote account.",
     "no_shares_note": "To share a note, open it and click {{icon}} in its toolbar, or choose \"{{share}}\" in its menu in the sidebar.",
@@ -2620,27 +2619,30 @@
     "restricted_badge": "Restricted",
     "restricted_help": "When restricted, only the listed users can access this share after logging in.",
     "disabled_badge": "Inaccessible",
-    "disabled_help": "This share is inaccessible: the link no longer works until you make it accessible again.",
-    "password_inherited_help": "Password of the shared folder. Click to make this note open without a password.",
+    "disabled_help": "This share is inaccessible: the link no longer works. Click to make it accessible again.",
+    "password_inherited_help": "The shared folder has a password. Click to make this note open without a password.",
     "password_exempt_help": "This note opens without a password, although its shared folder is protected by one. Click to protect it again.",
-    "password_own_help": "Password of this share. Click to remove it.",
+    "access_switch_help": "{{access}}. Click to switch to “{{next}}”.",
+    "access_switch_folder_help": "{{access}}. Click to switch to “{{next}}”. This also changes all the notes and subfolders inside that have no share of their own.",
+    "access_parent_folder_help": "{{access}}. Set by the share of the parent folder.",
+    "password_own_help": "This share has a password. Click to remove it.",
     "password_own_and_parent_help": "Two passwords: this share link’s own, and a parent folder share’s. Click to remove either, or both.",
-    "password_own_folder_waived_help": "Password of this share. The shared folder’s password is waived for this note.",
-    "password_parent_folder_help": "Password of the parent folder share.",
+    "password_own_folder_waived_help": "This share has a password. The shared folder’s password is waived for this note.",
+    "password_parent_folder_help": "The parent folder’s share has a password.",
     "back_to_notes": "Back to notes",
     "revoke_modal": {
       "title": "Revoke share",
-      "text": "You can permanently delete this share, or keep it and make it inaccessible until you enable it again.",
-      "text_disabled": "This share is currently inaccessible. You can make it accessible again, or permanently delete it.",
+      "text": "“{{disable}}” pauses the link, without deleting it.\n“{{delete}}” deletes the link for good.\nYour note or folder is never deleted.",
+      "text_disabled": "The link does not work at the moment.\n“{{enable}}” turns it back on.\n“{{delete}}” deletes the link for good.\nYour note or folder is never deleted.",
       "text_via_folder": "This note is shared through a folder. You can make just this note inaccessible; the folder share and its other notes are not affected.",
       "text_via_folder_disabled": "This note is currently inaccessible. You can make it accessible again through its folder share.",
       "text_via_folder_parent_disabled": "This note is inaccessible because its folder share has been made inaccessible. Make the folder share accessible again to restore access.",
+      "text_subfolder": "This folder is shared through a parent folder. You can make just this folder inaccessible, with everything it contains; the parent folder's share and the rest of its content are not affected.",
+      "text_subfolder_disabled": "This folder is currently inaccessible, with everything it contains. You can make it accessible again through the parent folder's share.",
+      "text_subfolder_parent_disabled": "This folder is inaccessible because the share of a parent folder has been made inaccessible. Make that share accessible again to restore access.",
       "delete": "Revoke",
-      "delete_help": "Only the public link is deleted, not the content: your note or folder stays as it is. The link stops working for good and its settings (token, password, permissions) are lost. Sharing again later creates a new link.",
       "disable": "Make inaccessible",
-      "disable_help": "The public link stops working for now. Your note or folder is not touched, and the link keeps its address and settings, so you can make it accessible again later.",
-      "enable": "Make accessible again",
-      "enable_help": "The public link works again, at the same address and with the same settings."
+      "enable": "Make accessible again"
     },
     "password_modal": {
       "title": "Password",
@@ -2684,7 +2686,7 @@
     "via_folder": "Shared via folder",
     "note_shared_through_folder": "Note shared through a parent folder",
     "folder_shared_through_parent": "Folder shared through parent folder",
-    "token_help": "The custom link is the unique part you choose in the public URL. For example, using project-2026 gives https://your-domain.example/project-2026 for a note, or https://your-domain.example/folder/project-2026 for a folder.",
+    "token_help": "The custom link is the unique part you choose in the public URL. With project-2026, for example:\nNote:\nhttps://your-domain.example/project-2026\nFolder:\nhttps://your-domain.example/folder/project-2026",
     "protection": {
       "title": "Password Protected",
       "note_heading": "Password Protected",
@@ -2714,6 +2716,7 @@
       "share_disabled_title": "This share is inaccessible",
       "share_disabled_message": "The owner has made this share inaccessible. Contact the owner or the administrator if you need access again.",
       "registry_admin_hint": "You are signed in as an administrator. If the owner still lists this share in their account, the shared links registry is out of sync: rebuild the master database from Settings > Admin Tools.",
+      "embed_not_allowed": "A visitor cannot embed another note in this one. Remove the embedded note, then save again.",
       "password_too_short": "The password must be at least {{count}} characters."
     },
     "edit": {

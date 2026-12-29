@@ -570,8 +570,16 @@
         container.innerHTML = html;
     }
 
+    // The full-screen viewer, on touch screens and in the installed app only
+    // (js/image-viewer.js, #1916)
+    function openInImageViewer(imageUrl, fileName) {
+        return typeof window.poznoteOpenImageViewer === 'function' && window.poznoteOpenImageViewer(imageUrl, fileName);
+    }
+
     // Preview image in modal
     function previewImage(imageUrl, fileName) {
+        if (openInImageViewer(imageUrl, fileName)) return;
+
         var modal = document.createElement('div');
         modal.className = 'image-preview-modal';
         modal.innerHTML = '<div class="image-preview-content">' +
@@ -879,7 +887,8 @@
                         fileName,
                         buildAttachmentUrl(attachmentId, true)
                     );
-                } else {
+                } else if (!attachment || !isImageAttachment(attachment) ||
+                    !openInImageViewer(buildAttachmentUrl(attachmentId, false), fileName)) {
                     viewAttachment(attachmentId);
                 }
                 break;

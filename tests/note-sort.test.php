@@ -181,3 +181,56 @@ test('Favorites has its own order, by name unless set, and no Custom', function 
     assertSame('heading_asc', poznoteNormalizeFavoritesSort(''));
     assertSame('heading_asc', poznoteNormalizeFavoritesSort(null));
 });
+
+/** The tree the two tests below read: A holds a subfolder and notes, B is empty of folders. */
+function treePositionNames(string $mode, bool $notesBeforeFolders): array
+{
+    $folders = [
+        ['id' => 1, 'parent_id' => null, 'name' => 'A', 'created' => '2026-01-01', 'display_order' => 2],
+        ['id' => 2, 'parent_id' => null, 'name' => 'B', 'created' => '2026-01-03', 'display_order' => 1],
+        ['id' => 3, 'parent_id' => 1, 'name' => 'A/sub', 'created' => '2026-01-02', 'display_order' => 1],
+    ];
+    $notes = [
+        ['id' => 10, 'folder_id' => 1, 'heading' => 'Note 10', 'created' => '2026-02-01', 'updated' => '2026-03-01', 'display_order' => 2],
+        ['id' => 11, 'folder_id' => 1, 'heading' => 'Note 9', 'created' => '2026-02-02', 'updated' => '2026-02-20', 'display_order' => 1],
+        ['id' => 12, 'folder_id' => 3, 'heading' => 'In sub', 'created' => '2026-02-01', 'updated' => '2026-02-01', 'display_order' => 0],
+        ['id' => 13, 'folder_id' => null, 'heading' => 'Root', 'created' => '2026-02-01', 'updated' => '2026-02-01', 'display_order' => 0],
+        // Its folder is not among the rows: at the root
+        ['id' => 14, 'folder_id' => 99, 'heading' => 'Stray', 'created' => '2026-01-01', 'updated' => '2026-01-01', 'display_order' => 0],
+    ];
+    $positions = poznoteTreePositions($folders, $notes, $mode, $notesBeforeFolders);
+    $names = [];
+    foreach ($folders as $folder) {
+        $names[$positions['folders'][$folder['id']]] = $folder['name'];
+    }
+    foreach ($notes as $note) {
+        $names[$positions['notes'][$note['id']]] = $note['heading'];
+    }
+    ksort($names);
+    return array_values($names);
+}
+
+test('tree positions read the tree from top to bottom', function () {
+    assertSame(['A', 'A/sub', 'In sub', 'Note 9', 'Note 10', 'B', 'Root', 'Stray'], treePositionNames('heading_asc', false));
+    assertSame(['B', 'A', 'A/sub', 'In sub', 'Note 10', 'Note 9', 'Root', 'Stray'], treePositionNames('updated_desc', false));
+    assertSame(['Root', 'Stray', 'B', 'A', 'Note 10', 'Note 9', 'A/sub', 'In sub'], treePositionNames('updated_desc', true));
+    assertSame(['Root', 'Stray', 'B', 'A', 'Note 9', 'Note 10', 'A/sub', 'In sub'], treePositionNames('manual', true));
+});
+
+test('folders whose parents loop still get a position', function () {
+    $positions = poznoteTreePositions([
+        ['id' => 1, 'parent_id' => 2, 'name' => 'A'],
+        ['id' => 2, 'parent_id' => 1, 'name' => 'B'],
+        ['id' => 3, 'parent_id' => null, 'name' => 'C'],
+    ], [['id' => 10, 'folder_id' => 2, 'heading' => 'N']], 'heading_asc', false);
+    assertSame([3 => 0, 1 => 1, 2 => 2], $positions['folders']);
+    assertSame([10 => 3], $positions['notes']);
+});
+
+test('notes come before the subfolders only when set so, and never by name', function () {
+    assertSame(false, poznoteTreeNotesBeforeFolders('updated_desc', '1'));
+    assertSame(false, poznoteTreeNotesBeforeFolders('updated_desc', null));
+    assertSame(true, poznoteTreeNotesBeforeFolders('updated_desc', '0'));
+    assertSame(true, poznoteTreeNotesBeforeFolders('manual', 'false'));
+    assertSame(false, poznoteTreeNotesBeforeFolders('heading_asc', '0'));
+});

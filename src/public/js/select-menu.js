@@ -11,10 +11,9 @@
  *
  * The button's tooltip is the chosen option, and it is marked active
  * (`is-active`) whenever that option is not the first one, which is the
- * default of the two lists using this: "All reasons" on the Offline page,
- * "Sort by name" on the Shares page. Options a page hides or disables are
- * left out of the menu, and `initially-hidden` on the <select> hides the
- * button too (poznoteSelectMenu.sync()).
+ * default of the list using this ("All reasons" on the Offline page). Options
+ * a page hides or disables are left out of the menu, and `initially-hidden`
+ * on the <select> hides the button too (poznoteSelectMenu.sync()).
  */
 (function () {
     'use strict';

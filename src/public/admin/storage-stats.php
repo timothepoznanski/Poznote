@@ -751,7 +751,7 @@ foreach ($stats as $r) {
         font-size: 13px;
     }
     </style>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     /**
      * Filter the stats table against the search input value.
      *
@@ -901,7 +901,7 @@ foreach ($stats as $r) {
                   // and the stored preference would win. ?>
             <input type="hidden" name="hide_inactive" value="0">
             <label class="admin-hide-inactive">
-                <input type="checkbox" name="hide_inactive" value="1" onchange="this.form.submit()" <?php echo $storageHideInactive ? 'checked' : ''; ?>>
+                <input type="checkbox" name="hide_inactive" value="1" data-submit-on-change <?php echo $storageHideInactive ? 'checked' : ''; ?>>
                 <span><?php echo t_h('admin_tools.storage_stats.hide_inactive', [], 'Hide disabled accounts'); ?></span>
             </label>
         </form>
@@ -1046,7 +1046,7 @@ foreach ($stats as $r) {
                     <input type="hidden" name="q" value="<?php echo htmlspecialchars($storageSearch, ENT_QUOTES, 'UTF-8'); ?>">
                 <?php endif; ?>
                 <label for="storage-per-page"><?php echo t_h('admin_tools.storage_stats.pager.per_page', [], 'Per page'); ?></label>
-                <select id="storage-per-page" name="per_page" onchange="this.form.submit()">
+                <select id="storage-per-page" name="per_page" data-submit-on-change>
                     <?php foreach ($storagePageSizeOptions as $sizeOption): ?>
                         <option value="<?php echo $sizeOption; ?>"<?php echo $sizeOption === $storagePageSize ? ' selected' : ''; ?>>
                             <?php echo htmlspecialchars(storagePageSizeLabel($sizeOption), ENT_QUOTES, 'UTF-8'); ?>
@@ -1087,8 +1087,8 @@ foreach ($stats as $r) {
         </div>
         <?php endif; ?>
         <div class="form-actions">
-            <button type="button" class="btn btn-secondary" onclick="closeQuotaModal()"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
-            <button type="button" class="btn btn-primary" onclick="saveQuota()"><?php echo t_h('common.save', [], 'Save'); ?></button>
+            <button type="button" class="btn btn-secondary" id="quotaCancelBtn"><?php echo t_h('common.cancel', [], 'Cancel'); ?></button>
+            <button type="button" class="btn btn-primary" id="quotaSaveBtn"><?php echo t_h('common.save', [], 'Save'); ?></button>
         </div>
     </div>
 </div>
@@ -1099,12 +1099,12 @@ foreach ($stats as $r) {
         <h2 class="modal-title"><?php echo t_h('modals.user_quotas.title', [], 'User quotas'); ?>&nbsp;: <span id="quota_admin_user"></span></h2>
         <p class="quota-modal-description"><?php echo t_h('admin_tools.storage_stats.quota_admin_exempt_message', [], 'Quotas do not apply to administrator accounts: their notes and storage are unlimited.'); ?></p>
         <div class="form-actions">
-            <button type="button" class="btn btn-primary" onclick="closeQuotaAdminModal()"><?php echo t_h('common.close', [], 'Close'); ?></button>
+            <button type="button" class="btn btn-primary" id="quotaAdminCloseBtn"><?php echo t_h('common.close', [], 'Close'); ?></button>
         </div>
     </div>
 </div>
 
-<script>
+<script<?php echo poznoteScriptNonceAttribute(); ?>>
 function openQuotaAdminModal(btn) {
     document.getElementById('quota_admin_user').textContent = btn.dataset.username || '';
     document.getElementById('quotaAdminModal').classList.add('active');
@@ -1194,6 +1194,10 @@ document.addEventListener('DOMContentLoaded', function () {
             openQuotaModal(btn);
         });
     });
+
+    document.getElementById('quotaCancelBtn').addEventListener('click', closeQuotaModal);
+    document.getElementById('quotaSaveBtn').addEventListener('click', saveQuota);
+    document.getElementById('quotaAdminCloseBtn').addEventListener('click', closeQuotaAdminModal);
 });
 </script>
     <script src="../<?php echo poznoteAsset('js/icon-sidebar-toggle.js'); ?>"></script>

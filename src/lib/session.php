@@ -256,6 +256,17 @@ function poznoteShareViewerUserId(): ?int {
     return $id;
 }
 
+/**
+ * Open the session of a visitor whose browser already has one, to know who
+ * they are and which shares they unlocked. A public page that needs neither
+ * for the rest opens none for the others.
+ */
+function poznoteResumeSession(): void {
+    if (session_status() !== PHP_SESSION_ACTIVE && !headers_sent() && !empty($_COOKIE[poznoteSessionName()])) {
+        poznoteStartSession();
+    }
+}
+
 /** File that holds a session, in the directory PHP is currently using. */
 function poznoteSessionFilePath(string $sessionId): string {
     $savePath = (string)session_save_path();

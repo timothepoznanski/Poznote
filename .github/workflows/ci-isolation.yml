@@ -1,0 +1,122 @@
+name: CI - Isolation
+
+# Can one account reach another account's data, or a member of a shared
+# workspace the rest of its owner's account? tests/integration replays every
+# API route and opens every page to find out, against an instance built here.
+#
+# It takes a few minutes, so it runs once a day and not on every push: the
+# first push to dev that touches the files below. "Once" means one success. As
+# long as the day's run is red, each new push runs it again, until it is green.
+#
+# What is pushed later the same day waits for the next day's first push. To
+# check it sooner, before a release for instance: Actions > CI - Isolation >
+# Run workflow, which always runs the suite.
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - '**.php'
+      - 'Dockerfile'
+      - 'docker/**'
+      - '.github/workflows/ci-isolation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A push that arrives during the day's run waits for it, then finds it done
+concurrency:
+  group: ci-isolation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  already-done:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.today.outputs.run }}
+    steps:
+      # A run that was skipped counts as a success too, which is harmless: it
+      # was only skipped because a real one had already succeeded that day.
+      - name: Has it already succeeded today?
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Europe/Paris
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Started by hand: running."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          midnight="$(date +%Y-%m-%dT00:00:00%:z)"
+          # No answer means no proof that it ran: run it
+          if ! done_today="$(gh api -X GET \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci-isolation.yml/runs" \
+            -f branch="$GITHUB_REF_NAME" -f status=success -f created=">=$midnight" \
+            --jq .total_count)"; then
+            done_today=0
+          fi
+
+          if [ "$done_today" -gt 0 ]; then
+            echo "Already green since $midnight: nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No green run since $midnight: running."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  isolation:
+    needs: already-done
+    if: needs.already-done.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Same cache scope as publish-docker.yml: the layers of the last release
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: poznote:isolation
+          cache-from: type=gha,scope=poznote-linux-amd64
+
+      - name: Start an empty instance
+        run: |
+          docker run -d --name poznote-isolation \
+            -e SQLITE_DATABASE=/var/www/html/data/database/poznote.db \
+            -p 127.0.0.1:8081:80 poznote:isolation
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8081/api/health >/dev/null 2>&1; then
+              echo "✅ instance ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "❌ the instance did not become healthy" >&2
+          docker logs poznote-isolation >&2
+          exit 1
+
+      # The default administrator of a new instance, reachable from this
+      # runner only and gone with it.
+      - name: Isolation suite
+        run: |
+          docker run --rm --network host -v "$PWD":/app:ro -w /app \
+            -e POZNOTE_TEST_URL=http://127.0.0.1:8081 \
+            -e POZNOTE_TEST_USER=admin_change_me \
+            -e POZNOTE_TEST_PASSWORD=admin \
+            --entrypoint php poznote:isolation tests/integration/run.php
+
+      - name: Server log
+        if: failure()
+        run: docker exec poznote-isolation tail -n 80 /var/log/php_errors.log || true

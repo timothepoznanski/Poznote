@@ -12,6 +12,11 @@
  *   age filter), the rules public_note.php applies to the note itself; or
  * - the note has its own public share, with no password and no restriction
  *   to named users, since the visitor proved nothing for that one.
+ * Either way the note must not sit in a folder that asks this visitor for a
+ * password or a name they have not given (lib/share-access.php).
+ * A visitor who may edit a shared note cannot embed other notes in it, or the
+ * page would read them out one id after the other
+ * (poznoteVisitorEmbedsRefused(), applied when the edit is saved).
  * Anything else becomes a neutral notice that names nothing: the title of a
  * note that is not shared is not shown either.
  *
@@ -19,6 +24,8 @@
  * down. What would let the page's scripts take the embedded content for the
  * note's own (data-line, ids, editable checkboxes) is dropped.
  */
+
+require_once __DIR__ . '/../share_passwords.php';
 
 if (!defined('POZNOTE_NOTE_EMBED_MAX_DEPTH')) {
     define('POZNOTE_NOTE_EMBED_MAX_DEPTH', 3);
@@ -55,28 +62,47 @@ function poznoteNoteEmbedTarget(string $block): array {
  * How the visitor of this public page may read note $noteId, or null when
  * they may not: ['folder_token' => ...] or ['token' => ...].
  *
- * $context: 'folder_token' and 'root_folder_id' when the page was reached
- * through a folder share.
+ * $context: 'folder_token', 'folder_password' (its stored hash),
+ * 'root_folder_id' and 'restriction_passed' when the page was reached through
+ * a folder share; 'owner_id' and 'viewer_id', the account of the notes and
+ * the person signed in; 'only_workspace', the workspace the page may not
+ * show a note from outside of, if any.
  */
 function poznotePublicNoteEmbedAccess(PDO $con, int $noteId, array $context): ?array {
-    $stmt = $con->prepare('SELECT id, folder_id, updated FROM entries WHERE id = ? AND trash = 0');
+    $stmt = $con->prepare('SELECT id, folder_id, workspace, updated FROM entries WHERE id = ? AND trash = 0');
     $stmt->execute([$noteId]);
     $entry = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$entry) {
         return null;
     }
 
+    $protected = poznoteProtectedFolderAbove($con, (int)$entry['folder_id']);
+    $visitor = array_intersect_key($context, ['owner_id' => 1, 'viewer_id' => 1])
+        + ['password_waived' => $protected !== null && poznoteNoteIsFolderPasswordExempt($con, $noteId)];
+
     $folderToken = (string)($context['folder_token'] ?? '');
     $rootFolderId = (int)($context['root_folder_id'] ?? 0);
     if ($folderToken !== '' && $rootFolderId > 0 && $entry['folder_id'] !== null
         && poznoteFolderIsWithin($con, (int)$entry['folder_id'], $rootFolderId)) {
-        $blocked = $con->prepare('SELECT 1 FROM shared_notes WHERE note_id = ? AND access_mode IS NULL AND COALESCE(disabled, 0) = 1');
-        $blocked->execute([$noteId]);
+        $blocked = poznoteNoteBlockedFromFolderShare($con, $noteId, $rootFolderId);
         $cutoff = $context['age_cutoff'] ?? null;
         $tooOld = $cutoff !== null && (string)$entry['updated'] < (string)$cutoff;
-        if (!$blocked->fetchColumn() && !$tooOld) {
+        $gate = poznoteShareFolderGate($protected, $visitor + [
+            'restriction_passed' => !empty($context['restriction_passed']),
+            'folder_token' => $folderToken,
+            'folder_password' => (string)($context['folder_password'] ?? ''),
+        ]);
+        if (!$blocked && !$tooOld && $gate === 'ok') {
             return ['folder_token' => $folderToken];
         }
+    }
+
+    $onlyWorkspace = (string)($context['only_workspace'] ?? '');
+    if ($onlyWorkspace !== '' && (string)$entry['workspace'] !== $onlyWorkspace) {
+        return null;
+    }
+    if (poznoteShareFolderGate($protected, $visitor) !== 'ok') {
+        return null;
     }
 
     $shares = $con->prepare('SELECT token, password, allowed_users FROM shared_notes WHERE note_id = ? AND access_mode IS NOT NULL AND COALESCE(disabled, 0) = 0');
@@ -85,15 +111,62 @@ function poznotePublicNoteEmbedAccess(PDO $con, int $noteId, array $context): ?a
         if ((string)($share['token'] ?? '') === '' || !empty($share['password'])) {
             continue;
         }
-        $allowed = $share['allowed_users'] ?? null;
-        $allowedIds = is_string($allowed) && $allowed !== '' ? json_decode($allowed, true) : $allowed;
-        if (is_array($allowedIds) && $allowedIds !== []) {
+        if (poznoteShareAllowedUserIds($share['allowed_users'] ?? null) !== []) {
             continue;
         }
         return ['token' => (string)$share['token']];
     }
 
     return null;
+}
+
+/** The note an embed block names, by its id or by its path; null when none. */
+function poznoteNoteEmbedTargetId(PDO $con, array $target, string $workspace): ?int {
+    if ($target['id'] !== null || $target['path'] === '' || !function_exists('poznoteResolveNotePath')) {
+        return $target['id'];
+    }
+    $outcome = poznoteResolveNotePath($con, $target['path'], $workspace !== '' ? $workspace : null);
+    if (($outcome['status'] ?? '') !== 'ok' && $workspace !== '') {
+        $outcome = poznoteResolveNotePath($con, $target['path'], null);
+    }
+    return ($outcome['status'] ?? '') === 'ok' ? (int)$outcome['note']['id'] : null;
+}
+
+/** Every embed a Markdown text shows: "what it names#section" => target. */
+function poznoteNoteEmbedTargetsIn(string $markdown): array {
+    if (stripos($markdown, 'note-embed') === false && strpos($markdown, '![[') === false) {
+        return [];
+    }
+    $targets = [];
+    if (preg_match_all(POZNOTE_NOTE_EMBED_BLOCK, parseMarkdown($markdown), $blocks)) {
+        foreach ($blocks[0] as $block) {
+            $target = poznoteNoteEmbedTarget($block);
+            $targets[($target['id'] ?? $target['path']) . '#' . $target['section']] = $target;
+        }
+    }
+    return $targets;
+}
+
+/**
+ * Whether the text a visitor of a public share saves embeds a note they may
+ * not. What the note already embedded stays allowed, section for section.
+ * Something new is allowed only when the folder share they came through shows
+ * that note to them anyway: a note's own public link stays a secret between
+ * its owner and the people it was sent to.
+ */
+function poznoteVisitorEmbedsRefused(PDO $con, string $before, string $after, array $context): bool {
+    $added = poznoteNoteEmbedTargetsIn($after);
+    if ($added !== []) {
+        $added = array_diff_key($added, poznoteNoteEmbedTargetsIn($before));
+    }
+    foreach ($added as $target) {
+        $noteId = poznoteNoteEmbedTargetId($con, $target, (string)($context['workspace'] ?? ''));
+        $access = $noteId !== null ? poznotePublicNoteEmbedAccess($con, $noteId, $context) : null;
+        if (!isset($access['folder_token'])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** Whether folder $folderId is $rootId or one of its descendants. */
@@ -321,8 +394,8 @@ function poznoteNoteEmbedNotice(string $text): string {
  * - 'lang': the page's language
  * - 'host_note_id': the note the page shows
  * - 'workspace': its workspace (a path is looked up there first)
- * - 'folder_token', 'root_folder_id', 'age_cutoff': the folder share the page
- *   was reached through, if any
+ * - 'folder_token', 'root_folder_id', 'age_cutoff'... : the folder share the
+ *   page was reached through, if any (poznotePublicNoteEmbedAccess())
  * - 'base_url': the root the page's addresses start from
  * - 'attachment_cards': the owner's "Attachment links as cards" setting
  */
@@ -337,17 +410,7 @@ function poznotePublicRenderNoteEmbeds(PDO $con, string $html, array $context, i
         $unavailable = t('note_embed.public_unavailable', [], 'Embedded content that is not available on this page', $lang);
         $target = poznoteNoteEmbedTarget($match[0]);
 
-        $noteId = $target['id'];
-        if ($noteId === null && $target['path'] !== '' && function_exists('poznoteResolveNotePath')) {
-            $workspace = (string)($context['workspace'] ?? '');
-            $outcome = poznoteResolveNotePath($con, $target['path'], $workspace !== '' ? $workspace : null);
-            if (($outcome['status'] ?? '') !== 'ok' && $workspace !== '') {
-                $outcome = poznoteResolveNotePath($con, $target['path'], null);
-            }
-            if (($outcome['status'] ?? '') === 'ok') {
-                $noteId = (int)$outcome['note']['id'];
-            }
-        }
+        $noteId = poznoteNoteEmbedTargetId($con, $target, (string)($context['workspace'] ?? ''));
         if ($noteId === null || $depth > POZNOTE_NOTE_EMBED_MAX_DEPTH || in_array($noteId, $chain, true)) {
             return poznoteNoteEmbedNotice($unavailable);
         }

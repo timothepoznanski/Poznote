@@ -111,12 +111,12 @@ $currentLang = getUserLanguage();
     <script src="<?php echo poznoteAsset('js/utils-kanban.js'); ?>"></script>
     <script src="<?php echo poznoteAsset('js/linked-note-selector.js'); ?>"></script>
     <script src="js/modals-events.js?v=<?php echo $cache_v; ?>"></script>
-    <script>window.DEFAULT_NOTE_TITLES = <?php echo getDefaultNoteTitlesJson(); ?>;</script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>window.DEFAULT_NOTE_TITLES = <?php echo getDefaultNoteTitlesJson(); ?>;</script>
     <script src="<?php echo poznoteAsset('js/notes.js'); ?>"></script>
     <script src="js/folder-hierarchy.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/ui-customization.js?v=<?php echo $cache_v; ?>"></script>
 
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     document.addEventListener('DOMContentLoaded', function() {
         const cards = document.querySelectorAll('.home-card[data-create-type]');
         

@@ -491,7 +491,7 @@ $cache_v = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 	<?php poznoteRenderUiCustomizationBootstrap(); ?>
 	<?php if ($aiChatEnabled): ?>
 	<link type="text/css" rel="stylesheet" href="<?php echo poznoteAsset('css/ai-chat.css'); ?>"/>
-	<script>
+	<script<?php echo poznoteScriptNonceAttribute(); ?>>
 		// Docked AI chat panel: restore its open state and width before the
 		// first paint so the board does not render full width and then jump
 		// (same keys as index.php, the panel is one and the same across pages).
@@ -655,7 +655,7 @@ $cache_v = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 				<div class="modal-buttons">
 					<?php // workspaces.php is refused on an account that is not one's own ?>
 					<?php if ((!function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser())): ?>
-					<button type="button" class="dashboard-scope-manage-btn" onclick="window.location.href='settings.php#section=settings-workspaces-section-grid'" title="<?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?>" aria-label="<?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?>"><i class="lucide lucide-layers"></i> <span class="dashboard-scope-manage-label"><?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?></span></button>
+					<button type="button" class="dashboard-scope-manage-btn" data-go-to="settings.php#section=settings-workspaces-section-grid" title="<?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?>" aria-label="<?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?>"><i class="lucide lucide-layers"></i> <span class="dashboard-scope-manage-label"><?php echo t_h('dashboard.scope.manage_workspaces', [], 'Manage workspaces'); ?></span></button>
 					<?php endif; ?>
 					<button type="button" class="btn-cancel" data-action="close-workspace-switcher-modal"><?php echo t_h('common.close'); ?></button>
 					<button type="button" class="btn-primary" id="dashboardScopeApplyBtn" disabled><?php echo t_h('common.apply', [], 'Apply'); ?></button>
@@ -669,7 +669,7 @@ $cache_v = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 				<p class="note-color-modal-subtitle" id="noteColorModalNoteTitle"></p>
 				<div class="note-color-grid" id="noteColorGrid"></div>
 				<div class="modal-buttons">
-					<button type="button" class="note-color-manage-btn" onclick="window.location.href='settings.php?open=note-colors#note-color-palette-card'" title="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>" aria-label="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>"><i class="lucide lucide-palette"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?></span></button>
+					<button type="button" class="note-color-manage-btn" data-go-to="settings.php?open=note-colors#note-color-palette-card" title="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>" aria-label="<?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?>"><i class="lucide lucide-palette"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.manage_button', [], 'Manage colors'); ?></span></button>
 					<button type="button" class="btn-danger" id="noteColorClearBtn" title="<?php echo t_h('note_color.remove', [], 'Remove color'); ?>" aria-label="<?php echo t_h('note_color.remove', [], 'Remove color'); ?>"><i class="lucide lucide-eraser"></i> <span class="note-color-btn-label"><?php echo t_h('note_color.remove', [], 'Remove color'); ?></span></button>
 					<button type="button" class="btn-cancel" data-action="close-note-color-modal"><?php echo t_h('common.cancel'); ?></button>
 					<button type="button" class="btn-primary" id="noteColorApplyBtn"><?php echo t_h('common.apply', [], 'Apply'); ?></button>
@@ -695,7 +695,7 @@ $cache_v = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
 			</div>
 		</div>
 
-		<script>
+		<script<?php echo poznoteScriptNonceAttribute(); ?>>
 		window.NOTE_COLOR_PALETTE = <?php echo json_encode(getNoteColorPalette(), JSON_UNESCAPED_UNICODE); ?>;
 		window.TAG_COLORS = <?php echo json_encode(getTagColorsMap(), JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT); ?>;
 		window.NOTE_COLOR_TXT = {

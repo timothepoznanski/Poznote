@@ -49,6 +49,7 @@ function poznoteGetIndexCssGroups(): array {
             'css/components/attachment-card.css',
             'css/components/note-embed.css',
             'css/components/drawio-viewer.css',
+            'css/components/zoom-viewer.css',
             'css/utilities.css',
             'css/layout.css',
             'css/icon-sidebar.css',

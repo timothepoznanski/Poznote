@@ -253,3 +253,28 @@ test('a database without the usual tables is not a problem for the key check', f
         assertSame('x', $con->query('SELECT a FROM other')->fetchColumn());
     });
 });
+
+test('folders inside each other are taken apart when a backup is restored', function () {
+    assertSame([], poznoteFolderLoops([2 => 1, 3 => 2, 4 => 2]), 'an ordinary tree');
+    assertSame([5], poznoteFolderLoops([5 => 5]), 'its own parent');
+    assertSame(1, count(poznoteFolderLoops([1 => 2, 2 => 1])));
+    assertSame(1, count(poznoteFolderLoops([7 => 1, 1 => 2, 2 => 3, 3 => 1, 8 => 7])), 'one loop, with folders hanging from it');
+    assertSame(2, count(poznoteFolderLoops([1 => 2, 2 => 1, 3 => 4, 4 => 3])));
+
+    $db = tempnam(sys_get_temp_dir(), 'poznote-test-db-');
+    @unlink($db);
+    $sql = 'CREATE TABLE "folders" ("id" INTEGER PRIMARY KEY, "name" TEXT, "parent_id" INTEGER);'
+        . "INSERT INTO folders VALUES (1, 'A', 3);INSERT INTO folders VALUES (2, 'B', 1);INSERT INTO folders VALUES (3, 'C', 2);INSERT INTO folders VALUES (4, 'D', 3);";
+    try {
+        withTempFile($sql, function ($path) use ($db) {
+            assertSame(true, poznoteExecuteBackupSqlFile($db, $path)['success']);
+        });
+        $con = new PDO('sqlite:' . $db);
+        $parents = array_filter($con->query('SELECT id, parent_id FROM folders')->fetchAll(PDO::FETCH_KEY_PAIR), fn ($parent) => $parent !== null);
+        assertSame([], poznoteFolderLoops(array_map('intval', $parents)));
+        assertSame(3, count($parents), 'only one folder was moved');
+        assertSame(3, (int)$parents[4], 'the others stay where they were');
+    } finally {
+        @unlink($db);
+    }
+});

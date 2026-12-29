@@ -6,11 +6,10 @@
  * an entry point someone can hit directly. There is no front controller and no
  * middleware: each file is responsible for calling its own gate. Today all of
  * them do, but nothing enforces it, and the default behaviour when a gate is
- * missing is the dangerous one. db_connect.php, on an unauthenticated request
- * that is not a public link, falls back to opening user 1's database (see the
- * "not authenticated and not a public link" branch in src/db_connect.php). A new
- * page that forgets its gate therefore does not break in an obvious way: it
- * quietly serves user 1's notes.
+ * missing is the dangerous one: a page that forgets its gate answers anyone.
+ * db_connect.php gives a request without an account an empty database
+ * (lib/no-account-database.php), so such a page would have no notes to show,
+ * but nothing says the page only reads the database.
  *
  * This test closes that class of bug. It walks src/public/, and requires each
  * file to either call one of the gate functions declared in src/auth.php, or to

@@ -1509,7 +1509,7 @@ class FoldersController {
             foreach ($allAffectedFolderIds as $fid) {
                 if ($fid === $folderId) {
                     // Main folder: update parent_id, workspace and clear manual sibling order
-                    $uStmt = $this->db->prepare('UPDATE folders SET parent_id = ?, workspace = ?, display_order = 0 WHERE id = ?');
+                    $uStmt = $this->db->prepare('UPDATE folders SET parent_id = ?, workspace = ?, display_order = 0, share_blocked = 0 WHERE id = ?');
                     $uStmt->execute([$targetParentId, $targetWorkspace, $fid]);
                 } else {
                     // Subfolder: only update workspace
@@ -1650,13 +1650,14 @@ class FoldersController {
         try {
             $this->db->beginTransaction();
 
-            $updateDragged = $this->db->prepare('UPDATE folders SET parent_id = ?, workspace = ?, display_order = ? WHERE id = ?');
+            // Under another parent, the folder follows that parent's share again
+            $updateDragged = $this->db->prepare('UPDATE folders SET share_blocked = CASE WHEN parent_id IS ? THEN share_blocked ELSE 0 END, parent_id = ?, workspace = ?, display_order = ? WHERE id = ?');
             $updateOrder = $this->db->prepare('UPDATE folders SET display_order = ? WHERE id = ?');
 
             foreach ($orderedIds as $index => $id) {
                 $displayOrder = $index + 1;
                 if ($id === $folderId) {
-                    $updateDragged->execute([$targetParentId, $targetWorkspace, $displayOrder, $folderId]);
+                    $updateDragged->execute([$targetParentId, $targetParentId, $targetWorkspace, $displayOrder, $folderId]);
                 } else {
                     $updateOrder->execute([$displayOrder, $id]);
                 }
@@ -3091,7 +3092,7 @@ class FoldersController {
             $branchIds = $this->getAllFolderIds($sourceId, $sourceWorkspace);
             foreach ($branchIds as $fid) {
                 if ($fid === $sourceId) {
-                    $uStmt = $this->db->prepare('UPDATE folders SET parent_id = ?, workspace = ?, display_order = 0 WHERE id = ?');
+                    $uStmt = $this->db->prepare('UPDATE folders SET parent_id = ?, workspace = ?, display_order = 0, share_blocked = 0 WHERE id = ?');
                     $uStmt->execute([$archiveParentId, $archiveWorkspace, $fid]);
                 } else {
                     $uStmt = $this->db->prepare('UPDATE folders SET workspace = ? WHERE id = ?');

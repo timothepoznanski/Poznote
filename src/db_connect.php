@@ -18,8 +18,9 @@ require_once __DIR__ . '/lib/schema-version.php';
 // The routes on which a share token chooses the account below
 require_once __DIR__ . '/lib/share-token-routing.php';
 
-// Determine database path based on authenticated user
-$dbPath = SQLITE_DATABASE; // Default path (fallback)
+// Determine database path based on authenticated user. There is no default:
+// without an account, no account's database is opened (see below).
+$dbPath = null;
 $activeUserId = null;
 
 // Public share API requests always act on the share owner's data. The visitor
@@ -57,12 +58,12 @@ if (!$forcePublicTokenRouting && isset($_SESSION['user_id']) && $_SESSION['user_
     // Also check pretty URLs (tokens are usually alphanumeric/hex), but only for
     // public entry points that accept URI tokens. Other unauthenticated pages
     // (login.php, index.php, ...) would otherwise trigger a useless
-    // shared_links lookup on every request.
+    // shared_links lookup on every request. The API takes its token from the
+    // query string only.
     $publicTokenScripts = ['public_note.php', 'public_folder.php'];
     $scriptBasename = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
-    $isApiRequest = strpos((string)($_SERVER['REQUEST_URI'] ?? ''), '/api/v1/') !== false;
     if (!$publicToken && !empty($_SERVER['REQUEST_URI'])
-        && (in_array($scriptBasename, $publicTokenScripts, true) || $isApiRequest)) {
+        && in_array($scriptBasename, $publicTokenScripts, true)) {
         $uriPath = (string)(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '');
         $parts = explode('/', trim($uriPath, '/'));
         $lastPart = end($parts);
@@ -89,21 +90,21 @@ if (!$forcePublicTokenRouting && isset($_SESSION['user_id']) && $_SESSION['user_
         } catch (Exception $e) {
             error_log("Public routing failed: " . $e->getMessage());
         }
-    } else {
-        // Not authenticated and not a public link
-        // If master.db exists (migration done), default to user 1's database
-        // This ensures migrated data is accessible before first login
-        $dataDir = __DIR__ . '/data';
-        $masterDbPath = $dataDir . '/master.db';
-        $user1DbPath = $dataDir . '/users/1/database/poznote.db';
-        
-        if (file_exists($masterDbPath) && file_exists($user1DbPath)) {
-            $activeUserId = 1;
-            require_once __DIR__ . '/users/UserDataManager.php';
-            $userDataManager = new UserDataManager($activeUserId);
-            $dbPath = $userDataManager->getUserDatabasePath();
-        }
     }
+}
+
+// Nobody's request: neither signed in nor a share link that exists. It gets an
+// empty database in memory, never an account's (lib/no-account-database.php).
+if ($dbPath === null) {
+    if (PHP_SAPI === 'cli') {
+        throw new RuntimeException('db_connect.php needs an account: set $_SESSION[\'user_id\'] first');
+    }
+    require_once __DIR__ . '/lib/no-account-database.php';
+    require_once __DIR__ . '/lib/i18n.php';
+    $con = poznoteOpenNoAccountDatabase(
+        poznoteDetectBrowserLanguage((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), poznoteSupportedLanguages()) ?: 'en'
+    );
+    return;
 }
 
 // SQLite connection
@@ -445,6 +446,12 @@ try {
             // the browser's localStorage only.
             if (!in_array('tree_open', $existingColumns)) {
                 $con->exec("ALTER TABLE folders ADD COLUMN tree_open INTEGER DEFAULT NULL");
+            }
+            // 1 when the owner left this subfolder out of the share of a
+            // folder above it (lib/share-access.php), as the marker row of
+            // shared_notes does for one note.
+            if (!in_array('share_blocked', $existingColumns)) {
+                $con->exec("ALTER TABLE folders ADD COLUMN share_blocked INTEGER DEFAULT 0");
             }
             if (!in_array('kanban_enabled', $existingColumns)) {
                 $con->exec("ALTER TABLE folders ADD COLUMN kanban_enabled INTEGER DEFAULT 0");

@@ -248,7 +248,7 @@ function isDrawioAttachment(attachment) {
 
 function attachmentFileUrl(noteId, attachmentId) {
     const workspace = getPageWorkspace();
-    return `/api/v1/notes/${noteId}/attachments/${attachmentId}` +
+    return `/api/v1/notes/${noteId}/attachments/${encodeURIComponent(attachmentId)}` +
         (workspace ? `?workspace=${encodeURIComponent(workspace)}` : '');
 }
 
@@ -468,8 +468,8 @@ function renderRows() {
                     media = `<i class="lucide lucide-${kind.icon} attachments-grid-icon attachments-grid-icon-${kind.kind}" aria-hidden="true"></i>`;
                 }
                 return `<div class="attachments-grid-item">
-                    <a href="#" class="attachment-file-link attachments-grid-media" data-attachment-id="${att.id}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}" tabindex="-1" aria-hidden="true">${media}</a>
-                    <a href="#" class="attachment-file-link attachments-grid-name" data-attachment-id="${att.id}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}">${escapeHtml(att.filename)}</a>
+                    <a href="#" class="attachment-file-link attachments-grid-media" data-attachment-id="${escapeHtml(att.id)}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}" tabindex="-1" aria-hidden="true">${media}</a>
+                    <a href="#" class="attachment-file-link attachments-grid-name" data-attachment-id="${escapeHtml(att.id)}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}">${escapeHtml(att.filename)}</a>
                 </div>`;
             }).join('');
             return `<div class="attachment-row">
@@ -491,7 +491,7 @@ function renderRows() {
             return `<div class="attachment-file-item">
                 <i class="lucide lucide-paperclip"></i>
                 <div class="attachment-file-content">
-                    <a href="#" class="attachment-file-link" data-attachment-id="${att.id}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}">${escapeHtml(att.filename)}</a>
+                    <a href="#" class="attachment-file-link" data-attachment-id="${escapeHtml(att.id)}" data-note-id="${row.noteId}" title="${escapeHtml(att.filename)}">${escapeHtml(att.filename)}</a>
                     ${preview}
                 </div>
             </div>`;
@@ -582,14 +582,24 @@ function handleAttachmentClick(e) {
             window.poznoteOpenDrawioViewer(attachmentFileUrl(noteId, attachmentId))) {
             return;
         }
+        // An image opens over the page on touch screens and in the installed
+        // app (js/image-viewer.js, #1916)
+        const row = allRows.find(r => String(r.noteId) === String(noteId));
+        const attachment = row && row.attachments.find(a => String(a.id) === String(attachmentId));
+        if (attachment && isImageAttachment(attachment) && typeof window.poznoteOpenImageViewer === 'function' &&
+            window.poznoteOpenImageViewer(attachmentFileUrl(noteId, attachmentId), attachment.filename)) {
+            return;
+        }
         downloadAttachment(attachmentId, noteId);
     }
 }
 
+// The result is also written between quotes in attributes (title="..."), so
+// the quotes are escaped too: innerHTML alone leaves them as they are.
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
 function escapeRegExp(text) {

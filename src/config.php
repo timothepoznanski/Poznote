@@ -8,6 +8,13 @@ require_once __DIR__ . '/lib/color-palette.php';
 require_once __DIR__ . '/lib/search-toggle.php';
 require_once __DIR__ . '/lib/workspace-accent.php';
 
+// Which scripts a page lets run. Registered here because every page loads this
+// file: the policy is not something a page has to think of.
+require_once __DIR__ . '/lib/script-policy.php';
+if (PHP_SAPI !== 'cli') {
+    header_register_callback('poznoteSendDefaultScriptPolicy');
+}
+
 // _env(): read an environment variable safely, or the file <KEY>_FILE names
 require_once __DIR__ . '/lib/env.php';
 
@@ -432,39 +439,6 @@ function poznoteGetCustomCssHref() {
     }
 
     return $prefix . '/css/' . $filename . '?v=' . rawurlencode($version);
-}
-
-/**
- * The nonce the current page's Content-Security-Policy accepts for its own
- * inline <script> blocks, or an empty string when the page did not issue one.
- *
- * Only the public pages serve a script-src without 'unsafe-inline', so only
- * they call this with $issue. The nonce has to live here because the three
- * snippets below are written into the head by the output handler, long after
- * the page sent its header: without it they were blocked on a shared note
- * ("Executing inline script violates ... 'nonce-...'"), so the theme list,
- * the custom fonts and the extra stylesheet never reached a visitor.
- */
-function poznoteCspScriptNonce(bool $issue = false): string {
-    static $nonce = '';
-
-    if ($nonce === '' && $issue) {
-        $nonce = base64_encode(random_bytes(16));
-    }
-
-    return $nonce;
-}
-
-/**
- * The nonce as a ready-to-print attribute, empty on a page without one.
- */
-function poznoteScriptNonceAttribute(): string {
-    $nonce = poznoteCspScriptNonce();
-    if ($nonce === '') {
-        return '';
-    }
-
-    return ' nonce="' . htmlspecialchars($nonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 }
 
 /**

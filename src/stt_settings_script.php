@@ -12,7 +12,7 @@
  * @var string $cache_v
  */
 ?>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     window.poznoteSttSettingsScope = <?php echo json_encode($sttSettingsScope); ?>;
     window.poznoteSttSettingsI18n = {
         testing: <?php echo json_encode(t('ai_settings.testing', [], 'Testing connection...')); ?>,

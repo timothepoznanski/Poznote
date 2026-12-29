@@ -323,7 +323,7 @@ $s3Enabled = $s3Config['enabled'] === '1';
 
     <script src="js/theme-manager.js?v=<?php echo $cache_v; ?>"></script>
     <script src="js/modal-alerts.js?v=<?php echo $cache_v; ?>"></script>
-    <script>
+    <script<?php echo poznoteScriptNonceAttribute(); ?>>
     document.addEventListener('DOMContentLoaded', function() {
         var i18n = {
             testing: <?php echo json_encode(t('s3_settings.testing', [], 'Testing connection...')); ?>,

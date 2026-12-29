@@ -2459,7 +2459,10 @@
       "shared_via_folder_message_generic": "Cette note est déjà partagée car elle se trouve dans un dossier partagé.",
       "shared_via_folder_create_question": "Souhaitez-vous également créer un lien de partage spécifique à cette note, en plus du partage via le dossier ?",
       "shared_via_folder_view_shares": "Voir les partages",
-      "shared_via_folder_edit_folder_share": "Modifier le partage du dossier"
+      "shared_via_folder_edit_folder_share": "Modifier le partage du dossier",
+      "folder_via_folder_title": "Dossier partagé",
+      "folder_via_folder_message": "Ce dossier est déjà partagé car il se trouve dans le dossier partagé « {{folder}} ».",
+      "folder_via_folder_create_question": "Souhaitez-vous également créer un lien de partage spécifique à ce dossier, en plus du partage du dossier parent ?"
     },
     "public_modal": {
       "title": "URL partagée",
@@ -2971,10 +2974,6 @@
   "public": {
     "filter_placeholder": "Filtrer par nom ou token...",
     "no_filter_results": "Aucun élément ne correspond à votre recherche.",
-    "sort_label": "Trier les partages",
-    "sort_name": "Trier par nom",
-    "sort_updated": "Trier par dernière modification",
-    "sort_shared": "Trier par date de partage",
     "no_shares": "Aucun partage pour le moment.",
     "no_shares_hint": "Partager une note ou un dossier lui donne un lien qui s'ouvre dans n'importe quel navigateur, sans compte Poznote.",
     "no_shares_note": "Pour partager une note, ouvrez-la et cliquez sur {{icon}} dans sa barre d'outils, ou choisissez « {{share}} » dans son menu dans la barre latérale.",
@@ -2987,27 +2986,30 @@
     "restricted_badge": "Restreint",
     "restricted_help": "Quand le partage est restreint, seuls les utilisateurs listés peuvent y accéder après s'être connectés.",
     "disabled_badge": "Inaccessible",
-    "disabled_help": "Ce partage est inaccessible : le lien ne fonctionne plus tant que vous ne le rendez pas à nouveau accessible.",
-    "password_inherited_help": "Mot de passe du dossier partagé. Cliquez pour rendre cette note accessible sans mot de passe.",
+    "disabled_help": "Ce partage est inaccessible : le lien ne fonctionne plus. Cliquez pour le rendre à nouveau accessible.",
+    "password_inherited_help": "Le dossier partagé a un mot de passe. Cliquez pour rendre cette note accessible sans mot de passe.",
     "password_exempt_help": "Cette note est accessible sans mot de passe, alors que son dossier partagé est protégé. Cliquez pour la protéger de nouveau.",
-    "password_own_help": "Mot de passe de ce partage. Cliquez pour le supprimer.",
+    "access_switch_help": "{{access}}. Cliquez pour passer à « {{next}} ».",
+    "access_switch_folder_help": "{{access}}. Cliquez pour passer à « {{next}} ». Cela change aussi toutes les notes et tous les sous-dossiers de ce dossier qui n’ont pas leur propre partage.",
+    "access_parent_folder_help": "{{access}}. Réglé par le partage du dossier parent.",
+    "password_own_help": "Ce partage a un mot de passe. Cliquez pour le supprimer.",
     "password_own_and_parent_help": "Deux mots de passe : celui de ce lien de partage et celui d’un dossier parent. Cliquez pour en supprimer un, ou les deux.",
-    "password_own_folder_waived_help": "Mot de passe de ce partage. Celui du dossier partagé est levé pour cette note.",
-    "password_parent_folder_help": "Mot de passe du partage du dossier parent.",
+    "password_own_folder_waived_help": "Ce partage a un mot de passe. Celui du dossier partagé est levé pour cette note.",
+    "password_parent_folder_help": "Le partage du dossier parent a un mot de passe.",
     "back_to_notes": "Retour aux notes",
     "revoke_modal": {
       "title": "Révoquer le partage",
-      "text": "Vous pouvez supprimer définitivement ce partage, ou le conserver et le rendre inaccessible jusqu'à sa réactivation.",
-      "text_disabled": "Ce partage est actuellement inaccessible. Vous pouvez le rendre à nouveau accessible, ou le supprimer définitivement.",
+      "text": "« {{disable}} » met le lien en pause, sans le supprimer.\n« {{delete}} » supprime le lien définitivement.\nVotre note ou votre dossier n'est jamais supprimé.",
+      "text_disabled": "Le lien ne fonctionne pas pour le moment.\n« {{enable}} » le réactive.\n« {{delete}} » supprime le lien définitivement.\nVotre note ou votre dossier n'est jamais supprimé.",
       "text_via_folder": "Cette note est partagée via un dossier. Vous pouvez rendre uniquement cette note inaccessible ; le partage du dossier et ses autres notes ne sont pas affectés.",
       "text_via_folder_disabled": "Cette note est actuellement inaccessible. Vous pouvez la rendre à nouveau accessible via le partage de son dossier.",
       "text_via_folder_parent_disabled": "Cette note est inaccessible car le partage de son dossier a été rendu inaccessible. Rendez le partage du dossier à nouveau accessible pour restaurer l'accès.",
+      "text_subfolder": "Ce dossier est partagé via un dossier parent. Vous pouvez rendre uniquement ce dossier inaccessible, avec tout ce qu’il contient ; le partage du dossier parent et le reste de son contenu ne sont pas affectés.",
+      "text_subfolder_disabled": "Ce dossier est actuellement inaccessible, avec tout ce qu’il contient. Vous pouvez le rendre à nouveau accessible via le partage du dossier parent.",
+      "text_subfolder_parent_disabled": "Ce dossier est inaccessible car le partage d’un dossier parent a été rendu inaccessible. Rendez ce partage à nouveau accessible pour restaurer l’accès.",
       "delete": "Révoquer",
-      "delete_help": "Seul le lien public est supprimé, pas le contenu : votre note ou votre dossier reste tel quel. Le lien cesse définitivement de fonctionner et ses réglages (jeton, mot de passe, permissions) sont perdus. Partager à nouveau plus tard crée un nouveau lien.",
       "disable": "Rendre inaccessible",
-      "disable_help": "Le lien public cesse de fonctionner pour l'instant. Votre note ou votre dossier n'est pas touché, et le lien garde son adresse et ses réglages : vous pourrez le rendre à nouveau accessible plus tard.",
-      "enable": "Rendre à nouveau accessible",
-      "enable_help": "Le lien public fonctionne à nouveau, à la même adresse et avec les mêmes réglages."
+      "enable": "Rendre à nouveau accessible"
     },
     "password_modal": {
       "title": "Mot de passe",
@@ -3051,7 +3053,7 @@
     "via_folder": "Partagé via le dossier",
     "note_shared_through_folder": "Note partagée via un dossier parent",
     "folder_shared_through_parent": "Dossier partagé via le dossier parent",
-    "token_help": "Le lien personnalisé est la partie unique que vous choisissez dans l'URL publique. Par exemple, avec projet-2026, l'URL d'une note peut devenir https://votre-domaine.exemple/projet-2026, et celle d'un dossier https://votre-domaine.exemple/folder/projet-2026.",
+    "token_help": "Le lien personnalisé est la partie unique que vous choisissez dans l'URL publique. Par exemple, avec projet-2026 :\nNote :\nhttps://votre-domaine.exemple/projet-2026\nDossier :\nhttps://votre-domaine.exemple/folder/projet-2026",
     "protection": {
       "title": "Protégé par mot de passe",
       "note_heading": "Protégé par mot de passe",
@@ -3081,6 +3083,7 @@
       "share_disabled_title": "Ce partage est inaccessible",
       "share_disabled_message": "Le propriétaire a rendu ce partage inaccessible. Contactez le propriétaire ou l'administrateur si vous avez de nouveau besoin d'y accéder.",
       "registry_admin_hint": "Vous êtes connecté en tant qu'administrateur. Si le propriétaire voit toujours ce partage dans son compte, le registre des liens partagés est désynchronisé : reconstruisez la base master depuis Paramètres > Outils d'administration.",
+      "embed_not_allowed": "Un visiteur ne peut pas intégrer une autre note dans celle-ci. Retirez la note intégrée, puis enregistrez à nouveau.",
       "password_too_short": "Le mot de passe doit contenir au moins {{count}} caractères."
     },
     "edit": {

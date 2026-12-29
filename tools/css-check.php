@@ -423,10 +423,15 @@ function markupStripPhpComments(string $body): string
     return $out;
 }
 
-/** Drops the line-leading JS comments of the <script> parts of an HTML chunk. */
+/**
+ * Drops the line-leading JS comments of the <script> parts of an HTML chunk.
+ *
+ * The tag may be cut by the PHP that prints its nonce: the chunk then ends
+ * inside it.
+ */
 function markupStripInlineScriptComments(string $html, bool &$inScript): string
 {
-    $parts = preg_split('/(<script\b[^>]*>|<\/script\s*>)/i', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+    $parts = preg_split('/(<script\b[^>]*(?:>|\z)|<\/script\s*>)/i', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
     $out = '';
     foreach ($parts as $part) {
         if (preg_match('/^<script\b/i', $part)) {

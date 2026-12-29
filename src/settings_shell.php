@@ -215,7 +215,7 @@ function poznoteRenderSettingsSidebar(array $opts = []): void
                 <?php endforeach; endif; ?>
             </nav>
             <?php if (!$isPage): ?>
-            <script>
+            <script<?php echo poznoteScriptNonceAttribute(); ?>>
             // Sections that have nothing to show on settings.php (every card
             // hidden through Element visibility) are left out of its list;
             // js/settings-page.js records which, so this copy matches. The
@@ -328,7 +328,7 @@ function poznoteSettingsShellOpen(array $opts): void
                     <i class="lucide lucide-chevron-right settings-subpage-separator" aria-hidden="true"></i>
                     <span class="settings-subpage-name"><?php echo htmlspecialchars((string)($opts['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
                 </h2>
-                <script>
+                <script<?php echo poznoteScriptNonceAttribute(); ?>>
                 // Back to where the page was opened from: js/settings-page.js
                 // notes the section on display when it follows a card (Pinned,
                 // or the filter results), which may not be the page's own.
