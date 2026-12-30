@@ -1106,7 +1106,7 @@ $pzNoteInfoRows = [
 
 <!-- Colored markdown modal -->
 <?php $modalsMdcResetLabel = t_h('modals.markdown_colored.reset_element', [], 'Use the theme color'); ?>
-<div id="markdownColoredModal" class="modal">
+<div id="markdownColoredModal" class="modal modal-fit-window">
     <div class="modal-content">
         <h3><?php echo t_h('modals.markdown_colored.title', [], 'Colored markdown'); ?></h3>
         <div class="modal-body">
@@ -1181,7 +1181,7 @@ $pzNoteInfoRows = [
 </div>
 
 <!-- Snapshots settings modal -->
-<div id="snapshotsSettingsModal" class="modal">
+<div id="snapshotsSettingsModal" class="modal modal-fit-window">
     <div class="modal-content">
         <h3><?php echo t_h('modals.snapshots.title', [], 'Revisions'); ?></h3>
         <div class="modal-body">
@@ -1206,7 +1206,7 @@ $pzNoteInfoRows = [
 </div>
 
 <!-- Offline notes settings modal (settings-page.js) -->
-<div id="offlineNotesModal" class="modal">
+<div id="offlineNotesModal" class="modal modal-fit-window">
     <div class="modal-content">
         <h3><?php echo t_h('offline.settings.card', [], 'Offline notes'); ?></h3>
         <div class="modal-body">
@@ -1248,7 +1248,7 @@ $pzNoteInfoRows = [
 </div>
 
 <!-- Date and time format modal -->
-<div id="dateTimeFormatModal" class="modal">
+<div id="dateTimeFormatModal" class="modal modal-fit-window">
     <div class="modal-content">
         <h3><?php echo t_h('modals.date_time_format.title', [], 'Date & time format'); ?></h3>
         <div class="modal-body">
@@ -1260,7 +1260,7 @@ $pzNoteInfoRows = [
                 <label><input type="radio" name="dateTimeFormat" value="mdy_hia"> <?php echo t_h('modals.date_time_format.options.mdy_hia', [], 'MM/DD/YYYY hh:mm AM/PM'); ?></label>
                 <label><input type="radio" name="dateTimeFormat" value="long"> <?php echo t_h('modals.date_time_format.options.long', [], 'Saturday, September 12, 2026 14:05'); ?></label>
                 <label><input type="radio" name="dateTimeFormat" value="custom"> <?php echo t_h('modals.date_time_format.options.custom', [], 'Custom'); ?></label>
-                <input type="text" id="dateTimeFormatCustomInput" maxlength="80" placeholder="<?php echo t_h('modals.date_time_format.custom_placeholder', [], 'YYYY-MM-DD HH:mm:ss'); ?>" style="width: 100%; box-sizing: border-box; margin: 4px 0 0 24px;">
+                <input type="text" id="dateTimeFormatCustomInput" maxlength="80" placeholder="<?php echo t_h('modals.date_time_format.custom_placeholder', [], 'YYYY-MM-DD HH:mm:ss'); ?>" style="width: calc(100% - 24px); box-sizing: border-box; margin: 4px 0 0 24px;">
                 <div class="date-format-tokens-wrap" style="margin: 4px 0 0 24px;">
                     <small style="display: block; color: #6b7280;"><?php echo t_h('modals.date_time_format.tokens_title', [], 'Tokens:'); ?></small>
                     <?php echo renderDateFormatTokenLegend('date_time_format'); ?>
@@ -1275,7 +1275,7 @@ $pzNoteInfoRows = [
 </div>
 
 <!-- Diary entry date format modal -->
-<div id="diaryDateFormatModal" class="modal">
+<div id="diaryDateFormatModal" class="modal modal-fit-window">
     <div class="modal-content">
         <h3><?php echo t_h('modals.diary_date_format.title', [], 'Diary entry date format'); ?></h3>
         <div class="modal-body">
@@ -1288,7 +1288,7 @@ $pzNoteInfoRows = [
                 <label><input type="radio" name="diaryDateFormat" value="ymd_slash"> <?php echo t_h('modals.diary_date_format.options.ymd_slash', [], 'YYYY/MM/DD'); ?></label>
                 <label><input type="radio" name="diaryDateFormat" value="long"> <?php echo t_h('modals.diary_date_format.options.long', [], 'Saturday, September 12, 2026'); ?></label>
                 <label><input type="radio" name="diaryDateFormat" value="custom"> <?php echo t_h('modals.diary_date_format.options.custom', [], 'Custom'); ?></label>
-                <input type="text" id="diaryDateFormatCustomInput" maxlength="80" placeholder="<?php echo t_h('modals.diary_date_format.custom_placeholder', [], 'DD MMMM YYYY'); ?>" style="width: 100%; box-sizing: border-box; margin: 4px 0 0 24px;">
+                <input type="text" id="diaryDateFormatCustomInput" maxlength="80" placeholder="<?php echo t_h('modals.diary_date_format.custom_placeholder', [], 'DD MMMM YYYY'); ?>" style="width: calc(100% - 24px); box-sizing: border-box; margin: 4px 0 0 24px;">
                 <div class="date-format-tokens-wrap" style="margin: 4px 0 0 24px;">
                     <small style="display: block; color: #6b7280;"><?php echo t_h('modals.diary_date_format.tokens_title', [], 'Tokens:'); ?></small>
                     <?php echo renderDateFormatTokenLegend('diary_date_format'); ?>
