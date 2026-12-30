@@ -763,6 +763,32 @@ $v = rawurlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
             .table-responsive {
                 overflow: auto;
             }
+            /* 10px of air between the table and its scrollbars. A padding on the
+               wrapper scrolls away with the table, so the air is part of the
+               bars themselves: a transparent border on the side of the table. */
+            .admin-container .table-responsive::-webkit-scrollbar {
+                width: 20px;
+                height: 20px;
+            }
+            .admin-container .table-responsive::-webkit-scrollbar-track,
+            .admin-container .table-responsive::-webkit-scrollbar-corner {
+                background: transparent;
+            }
+            .admin-container .table-responsive::-webkit-scrollbar-thumb {
+                background-color: var(--pz-scrollbar);
+                background-clip: padding-box;
+                border: 0 solid transparent;
+                border-radius: 0;
+            }
+            .admin-container .table-responsive::-webkit-scrollbar-thumb:vertical {
+                border-left-width: 10px;
+            }
+            .admin-container .table-responsive::-webkit-scrollbar-thumb:horizontal {
+                border-top-width: 10px;
+            }
+            .admin-container .table-responsive::-webkit-scrollbar-thumb:hover {
+                background-color: var(--pz-scrollbar-hover);
+            }
             /* Collapsed borders make Chromium paint row content over the
                sticky header; separate borders render identically here (the
                row separators are td border-bottoms). */
