@@ -170,6 +170,7 @@ body:not(.dark-mode) #changePasswordModal .change-password-description {
 }
 
 #appPasswordsModal .app-passwords-create {
+    --app-passwords-row-height: 38px;
     display: flex;
     gap: 8px;
     align-items: center;
@@ -184,6 +185,11 @@ body:not(.dark-mode) #changePasswordModal .change-password-description {
 #appPasswordsModal .app-passwords-create input[type="text"],
 #appPasswordsModal .app-passwords-create select {
     margin: 0;
+    height: var(--app-passwords-row-height);
+    box-sizing: border-box;
+    /* modals/responsive.css sets 12px !important on every modal field. */
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 #appPasswordsModal .app-passwords-create input[type="text"] {
@@ -196,12 +202,12 @@ body:not(.dark-mode) #changePasswordModal .change-password-description {
     flex: 0 1 auto;
 }
 
-/* Vertical padding matched to the fields (8px + 1px border) so the three
-   controls in the row read as one line. The button must not shrink: the
-   input is the flexible one. */
+/* Same height as the fields, so the three controls in the row read as one
+   line. The button must not shrink: the input is the flexible one. */
 #appPasswordsModal .app-passwords-create .btn {
     flex: 0 0 auto;
-    padding: 9px 16px;
+    height: var(--app-passwords-row-height);
+    padding: 0 16px;
 }
 
 #appPasswordsModal .app-passwords-error,
