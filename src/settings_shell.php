@@ -282,6 +282,8 @@ function poznoteRenderSettingsSidebar(array $opts = []): void
  *   workspace  workspace to keep in the links (defaults to the current filter)
  *   wide       true for the pages built around a wide table: the frame then
  *              takes the whole window instead of the settings.php width
+ *   roomy      true for a page whose short table is a little too wide for the
+ *              settings.php width: the frame grows just enough for it
  *   panel      true to set the page's content in a panel, the way a section
  *              shows its rows. Off by default: the pages are made of framed
  *              blocks already (sections, cards, tables), and a frame around
@@ -315,7 +317,7 @@ function poznoteSettingsShellOpen(array $opts): void
         $backFixed = false;
     }
     ?>
-    <div class="settings-shell settings-subpage<?php echo !empty($opts['wide']) ? ' settings-shell-wide' : ''; ?>">
+    <div class="settings-shell settings-subpage<?php echo !empty($opts['wide']) ? ' settings-shell-wide' : (!empty($opts['roomy']) ? ' settings-shell-roomy' : ''); ?>">
         <?php poznoteRenderSettingsTitle(); ?>
         <div class="settings-layout">
             <?php poznoteRenderSettingsSidebar(['basePath' => $basePath, 'workspace' => $workspace, 'active' => $section]); ?>

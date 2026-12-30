@@ -1394,6 +1394,12 @@ html[data-theme='dark'] .settings-scope-option.is-active {
         max-width: none;
     }
 
+    /* Pages with a short table that needs a little more than the rows of
+       settings.php (the archives of Backup / Export) */
+    .settings-shell.settings-subpage.settings-shell-roomy {
+        max-width: 1140px;
+    }
+
     /* One section shows at a time: the collapse-all button stays
        mobile-only */
     .settings-with-nav .settings-collapse-all {
