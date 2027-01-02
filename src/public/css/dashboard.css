@@ -186,6 +186,8 @@ body.dashboard-page {
 /* ---------- Unified card grid ---------- */
 
 .dashboard-grid-container {
+    /* The drop bar of a dragged card is placed from here */
+    position: relative;
     display: grid;
     /* --dash-col-min is the card width (set per view-size-* variant) and
        --dash-col-max the column count, the number that fits
@@ -209,6 +211,15 @@ body.dashboard-page {
     grid-auto-rows: 132px;
     gap: var(--dash-col-gap, 14px);
     margin: 14px auto 0;
+}
+
+/* Cards that keep the column they were dropped in (applyCardColumns in
+   js/dashboard-page.js gives each its grid-column). "dense" stacks them: each
+   goes to the first free place of its column. auto-fill, because auto-fit would
+   close a column with no card in it. */
+.dashboard-grid-container.dash-columns {
+    grid-template-columns: repeat(auto-fill, minmax(0, var(--dash-col-min, 190px)));
+    grid-auto-flow: row dense;
 }
 
 /* When pinned notes are shown in their own section, #dashboardGrid becomes a
@@ -1257,53 +1268,27 @@ html[data-theme='dark'] body.dashboard-page .modal-buttons button.dashboard-scop
 /* ---------- Card drag-and-drop (manual board order) ----------
    Note cards can be dragged among their siblings (initCardReorder in
    js/dashboard-page.js); the position goes to entries.dashboard_order. The
-   card being dragged fades, and the drop target shows an accent bar on the
-   edge the card will land on: left or right in the grid, top or bottom in
-   the list layout. The bar is a pseudo-element inside the card, which already
-   clips its overflow and is positioned, so it needs no extra wrapper. */
+   card being dragged fades, and an accent bar shows where it will land, in the
+   middle of the gap above or below a card, in the grid as in the list. The bar
+   is an element of its own in the card's grid, placed by
+   showCardDropIndicator(), since a card clips whatever leaves its box. */
 .dash-note-card.is-dragging {
     opacity: 0.45;
     transform: none;
     box-shadow: none;
 }
 
-.dash-note-card.drop-before::after,
-.dash-note-card.drop-after::after {
-    content: '';
+.dash-drop-bar {
     position: absolute;
-    top: 10px;
-    bottom: 10px;
-    width: 3px;
-    border-radius: var(--pz-radius-sm);
+    border-radius: var(--pz-radius-pill);
     background: var(--pz-accent);
     z-index: 3;
     pointer-events: none;
 }
 
-.dash-note-card.drop-before::after {
-    left: 0;
-}
-
-.dash-note-card.drop-after::after {
-    right: 0;
-}
-
-.view-layout-list .dash-note-card.drop-before::after,
-.view-layout-list .dash-note-card.drop-after::after {
-    top: auto;
-    bottom: auto;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    height: 3px;
-}
-
-.view-layout-list .dash-note-card.drop-before::after {
-    top: 0;
-}
-
-.view-layout-list .dash-note-card.drop-after::after {
-    bottom: 0;
+/* Over the copy that follows the finger, which is often right on it */
+.dash-card-ghost ~ .dash-drop-bar {
+    z-index: 1001;
 }
 
 /* ---------- Touch: selected card and dragged card ----------

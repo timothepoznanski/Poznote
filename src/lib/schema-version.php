@@ -12,7 +12,8 @@
  * Bump it whenever the bootstrap of db_connect.php gains something an existing
  * database has to receive (a column, an index, a migration).
  *
- * 61: folders.share_blocked (a subfolder left out of the share of a folder
+ * 62: entries.dashboard_column (the column a card was dropped in on the
+ * dashboard); 61: folders.share_blocked (a subfolder left out of the share of a folder
  * above it); 60: note_previews (the dashboard's card previews, lib/card-previews.php);
  * 59: panel:speed-dial-icon-ground hidden by default (seeded once,
  * poznoteGetDefaultHiddenUiKeys()); 58: entries.speed_dial_column (the
@@ -25,7 +26,7 @@
  * share password); 52: folders.title_color (#1729); 51: the speed dial's rail
  * entry shown again; 50: entries.speed_dial_order
  */
-const POZNOTE_SCHEMA_VERSION = 61;
+const POZNOTE_SCHEMA_VERSION = 62;
 
 /**
  * Make the next request replay the bootstrap on a database that was just

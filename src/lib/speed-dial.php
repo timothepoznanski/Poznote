@@ -4,6 +4,8 @@
  * it, shared by the page and by the reorder route of the API.
  */
 
+require_once __DIR__ . '/board-columns.php';
+
 const POZNOTE_SPEED_DIAL_TAG = 'speed-dial';
 const POZNOTE_SPEED_DIAL_TILE_MIN = 60;
 const POZNOTE_SPEED_DIAL_TILE_MAX = 260;
@@ -249,16 +251,7 @@ function poznoteSpeedDialNormalizeLabelColors(array $value): array {
  * @return array<int, int>|null
  */
 function poznoteSpeedDialNormalizeColumns($value): ?array {
-    if (!is_array($value) || count($value) > 2000) return null;
-    $columns = [];
-    foreach ($value as $noteId => $column) {
-        if (!ctype_digit((string)$noteId) || (int)$noteId <= 0) return null;
-        if (!is_int($column) && !(is_string($column) && ctype_digit($column))) return null;
-        $column = (int)$column;
-        if ($column < 1 || $column > POZNOTE_SPEED_DIAL_MAX_COLUMNS) return null;
-        $columns[(int)$noteId] = $column;
-    }
-    return $columns;
+    return poznoteNormalizeBoardColumns($value, POZNOTE_SPEED_DIAL_MAX_COLUMNS);
 }
 
 /**
