@@ -9,7 +9,7 @@
  * open. Prints the answers as JSON.
  */
 
-$data = $argv[1];
+$data = (string)($_SERVER['argv'][1] ?? '');
 $_ENV['SQLITE_DATABASE'] = $data . '/database/poznote.db';
 $_ENV['POZNOTE_MASTER_DATABASE'] = $data . '/master.db';
 putenv('SQLITE_DATABASE=' . $_ENV['SQLITE_DATABASE']);
