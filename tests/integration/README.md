@@ -68,7 +68,8 @@ The owner is seeded twice, in the shared workspace and in a private one, and
 the member sends every route and opens every page with the private
 identifiers, through the web session and through the API header. Nothing
 private may come back, and the private workspace must be the same at the end
-as at the start. A member with read-only access is then refused every write,
+as at the start. Inside the shared workspace, a member who may edit deletes but
+never erases: notes end in the owner's trash, revisions stay. A member with read-only access is then refused every write,
 in the shared workspace too.
 
 It reads the same `routeTable()`, so a new route is covered here as soon as it

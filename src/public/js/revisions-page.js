@@ -1095,7 +1095,8 @@
         });
     });
 
-    els.deleteBtn.addEventListener('click', function () {
+    // Absent in a shared workspace: only the owner deletes a revision
+    if (els.deleteBtn) els.deleteBtn.addEventListener('click', function () {
         var key = state.selectedKey;
         if (!key) return;
         var index = findIndex(key);

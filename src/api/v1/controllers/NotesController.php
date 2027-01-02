@@ -2288,7 +2288,8 @@ class NotesController {
      * Delete a note (soft delete by default)
      * 
      * Query params:
-     *   - permanent: If true, permanently delete the note
+     *   - permanent: If true, permanently delete the note. From a member of a
+     *     shared workspace it goes to the trash, which is the owner's to empty
      *   - workspace: Optional workspace filter
      */
     public function delete(string $id): void {
@@ -2330,6 +2331,17 @@ class NotesController {
                     $this->getEditorSessionId()
                 );
                 return;
+            }
+
+            // Erasing for good belongs to the owner, as the trash routes do: a
+            // member's permanent delete goes to the trash (undoing a paste asks
+            // for one), and a note already there is out of their reach.
+            if ($permanent && isSharedWorkspaceScopeActive()) {
+                if ($note['trash'] == 1) {
+                    $this->sendError(403, 'Only the owner of a shared workspace can delete a note from the trash');
+                    return;
+                }
+                $permanent = false;
             }
 
             if ($permanent) {

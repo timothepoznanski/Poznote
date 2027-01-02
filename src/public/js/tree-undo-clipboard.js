@@ -45,7 +45,8 @@
  * the restore_snapshot that DELETE /api/v1/folders/{id} returned back to
  * POST /api/v1/folders/restore, which rebuilds the subtree and untrashes the
  * notes. Copies are undone by permanently deleting the copy, not by trashing
- * it, so an undone paste leaves nothing behind in the trash.
+ * it, so an undone paste leaves nothing behind in the trash (in a shared
+ * workspace the server trashes it all the same: only the owner erases).
  *
  * The existing flows call record() once their request succeeded (see
  * js/events-drag-drop.js, the js/utils-*.js set, js/notes.js,

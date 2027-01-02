@@ -106,7 +106,8 @@ function poznoteApiRoutes(): array
         'POST /notes/{id}/snapshot' => [API_ACCOUNT, MEMBER_EDITS],
         'GET /notes/{id}/snapshots' => [API_ACCOUNT, MEMBER_READS],
         'GET /notes/{id}/snapshot' => [API_ACCOUNT, MEMBER_READS],
-        'DELETE /notes/{id}/snapshot' => [API_ACCOUNT, MEMBER_EDITS],
+        // The history is what the owner gets a note back from
+        'DELETE /notes/{id}/snapshot' => [API_ACCOUNT, MEMBER_NO],
         'POST /notes/{id}/snapshot/restore' => [API_ACCOUNT, MEMBER_EDITS],
         'GET /notes/{id}/reminder' => [API_ACCOUNT, MEMBER_READS],
         'POST /notes/{id}/reminder' => [API_ACCOUNT, MEMBER_EDITS],

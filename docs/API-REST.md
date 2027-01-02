@@ -135,6 +135,7 @@ The request then runs exactly as the web interface does when you open that works
 
 - Every list is limited to that workspace (a `workspace` parameter is replaced by it), and a note, folder or attachment of another workspace of the owner answers `403`. A body that names another workspace is refused, so nothing can be moved out of it.
 - Notes, folders, tags, tasks and attachments work as usual. What belongs to the owner's account is refused with `403`: trash, settings changes, workspace management, public share links, backups, Git sync and admin routes.
+- Only the owner can erase a note for good. `DELETE /notes/{id}?permanent=true` moves the note to the trash instead (the answer says `"action": "moved_to_trash"`), and answers `403` for a note already in the trash. Deleting a snapshot is refused with `403`.
 - When the owner shared the workspace for reading only, every request that writes answers `403`.
 - The share is checked again on every request: once the owner stops sharing the workspace, the next request answers `403 This workspace is not shared with you`. That answer is the same whether the owner, the workspace or the share does not exist.
 
@@ -606,7 +607,7 @@ Move a note to trash (soft delete by default).
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `permanent` | boolean | If `true`, permanently delete (bypass trash) |
+| `permanent` | boolean | If `true`, permanently delete (bypass trash). In a [workspace shared with you](#workspaces-shared-with-you), the note goes to the trash all the same |
 
 Move to trash:
 ```bash
@@ -1452,7 +1453,7 @@ curl -X POST -u 'username:password' -H "X-User-ID: 1" \
 DELETE /notes/{id}/snapshot
 ```
 
-Delete one snapshot, manual or automatic. Attachments and images that only this snapshot still kept are deleted with it.
+Delete one snapshot, manual or automatic. Attachments and images that only this snapshot still kept are deleted with it. Only the owner can do it: a member of a shared workspace gets `403`.
 
 **Query Parameters:**
 
