@@ -174,7 +174,7 @@ if (!$note) {
     // Speech to text, resolved as on the notes page: a mic button on audio
     // attachments (js/attachments-page.js) only when this profile can use it.
     require_once __DIR__ . '/../stt_config.php';
-    $attachmentsSttAvailable = poznoteResolveSttConfig($con, (int)(getAuthenticatedUserId() ?? 0))['available'];
+    $attachmentsSttAvailable = poznoteResolveSttConfig((int)(getAuthenticatedUserId() ?? 0))['available'];
     ?>
     <script type="application/json" id="poznote-config"><?php
         echo json_encode([

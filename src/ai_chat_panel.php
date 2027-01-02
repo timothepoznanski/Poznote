@@ -34,13 +34,13 @@ $aiPanelReadOnly = $aiPanelWorkspaces !== [];
 // Servers whose external tools the chat may call for this user (discussion
 // #1611). The globe button of the input bar only exists when there are some.
 $aiPanelExternalServers = implode(', ', array_column(
-    poznoteAiMcpServersForChat($con, (int)(getAuthenticatedUserId() ?? 0)),
+    poznoteAiMcpServersForChat((int)(getAuthenticatedUserId() ?? 0)),
     'name'
 ));
 
 // Prompts the user saved in ai_settings_user.php (discussion #1678), offered
 // by the lightning button of the input bar and sent in one click
-$aiPanelSavedPrompts = poznoteAiSavedPrompts($con);
+$aiPanelSavedPrompts = poznoteAiSavedPrompts();
 ?>
     <!-- AI CHAT PANEL -->
     <div id="ai-chat-panel">

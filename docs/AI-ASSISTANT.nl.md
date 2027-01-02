@@ -70,7 +70,7 @@ De configuratie geldt voor de hele instantie, maar toegang wordt per profiel geg
 
 ### Persoonlijke API-sleutels
 
-Op dezelfde pagina staat de optie **Persoonlijke API-sleutels toestaan**. Als die is ingeschakeld, krijgt elke gebruiker een kaart **Mijn AI-assistent** in zijn eigen instellingen, om de chat naar zijn eigen server, provider en API-sleutel te laten wijzen in plaats van die van de instantie.
+Op dezelfde pagina staat de optie **Persoonlijke API-sleutels toestaan**. Als die is ingeschakeld, krijgt elke gebruiker een kaart **Mijn AI-assistent** in zijn eigen instellingen, om de chat naar zijn eigen server, provider en API-sleutel te laten wijzen in plaats van die van de instantie. Je eigen configuratie gaat met je mee: in een werkruimte die iemand met je heeft gedeeld, gebruikt de chat jouw provider, externe tools, instructies en opgeslagen prompts, nooit die van de eigenaar van de werkruimte.
 
 ## Een model kiezen
 

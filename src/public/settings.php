@@ -1087,7 +1087,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                     <?php
                     require_once __DIR__ . '/../ai_config.php';
                     $aiUserKeysAllowedCard = poznoteAiUserKeysAllowed();
-                    $aiUserConfigCard = poznoteAiUserConfig($con);
+                    $aiUserConfigCard = poznoteAiUserConfig();
                     $aiUserHasConfigCard = $aiUserConfigCard['url'] !== '' && $aiUserConfigCard['model'] !== '';
                     $aiUserActiveCard = $aiUserKeysAllowedCard && poznoteAiConfigUsable($aiUserConfigCard);
                     ?>
@@ -1116,7 +1116,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                     <?php
                     require_once __DIR__ . '/../stt_config.php';
                     $sttUserKeysAllowedCard = poznoteSttUserKeysAllowed();
-                    $sttUserConfigCard = poznoteSttUserConfig($con);
+                    $sttUserConfigCard = poznoteSttUserConfig();
                     $sttUserHasConfigCard = $sttUserConfigCard['url'] !== '' && $sttUserConfigCard['model'] !== '';
                     $sttUserActiveCard = $sttUserKeysAllowedCard && poznoteSttConfigUsable($sttUserConfigCard);
                     ?>

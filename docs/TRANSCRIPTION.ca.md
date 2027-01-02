@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Servidors personals
 
-L'administrador pot marcar **Permet servidors de transcripció personals**. Aleshores cada usuari té una targeta **El meu servidor de transcripció** als seus paràmetres, amb els mateixos camps de servidor, URL, clau, model i llengua. Quan un usuari l'activa, el seu àudio va al seu servidor en lloc del de la instància, tant si és a la llista d'usuaris permesos com si no.
+L'administrador pot marcar **Permet servidors de transcripció personals**. Aleshores cada usuari té una targeta **El meu servidor de transcripció** als seus paràmetres, amb els mateixos camps de servidor, URL, clau, model i llengua. Quan un usuari l'activa, el seu àudio va al seu servidor en lloc del de la instància, tant si és a la llista d'usuaris permesos com si no. Aquest servidor segueix el seu usuari: en un espai de treball que algú ha compartit amb vós, es fa servir el vostre servidor, mai el del propietari de l'espai de treball.
 
 La durada màxima de l'enregistrament continua sent un paràmetre de l'administrador.
 

@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Personal servers
 
-The administrator can tick **Allow personal transcription servers**. Every user then gets a **My transcription server** card in their own settings, with the same server, URL, key, model and language fields. When a user enables it, their audio goes to their server instead of the instance one, whether or not they are in the allowed-users list.
+The administrator can tick **Allow personal transcription servers**. Every user then gets a **My transcription server** card in their own settings, with the same server, URL, key, model and language fields. When a user enables it, their audio goes to their server instead of the instance one, whether or not they are in the allowed-users list. This server follows its user: in a workspace someone shared with you, your own server is used, never the one of the workspace's owner.
 
 The maximum recording length stays the administrator's setting.
 

@@ -118,7 +118,7 @@ function sttTranscribeFile(array $config, string $path, string $filename, string
     ]);
     // A personal server may only be a public host unless its account is an
     // admin's (GHSA-mr2c-9992-59wx); the instance one is an admin's choice.
-    $restricted = ($config['source'] ?? '') === 'user' && poznoteOutboundRestrictedForUser((int)(getCurrentUserId() ?? 0));
+    $restricted = ($config['source'] ?? '') === 'user' && poznoteOutboundRestrictedForUser(poznotePersonalSettingsUserId());
     $blocked = poznoteOutboundPrepareCurl($ch, $url, $restricted);
     if ($blocked !== '') {
         return ['ok' => false, 'error' => $blocked];
@@ -149,9 +149,10 @@ function sttTranscribeFile(array $config, string $path, string $filename, string
 
 // Either the instance configuration (master.db, managed by an admin and
 // granted per user) or the user's own server when the admin allows personal
-// ones. See poznoteResolveSttConfig() in stt_config.php.
+// ones. Always that of the person signed in, in a shared workspace too. See
+// poznoteResolveSttConfig() in stt_config.php.
 $sttUserId = (int)(getAuthenticatedUserId() ?? 0);
-$sttConfig = poznoteResolveSttConfig($con, $sttUserId);
+$sttConfig = poznoteResolveSttConfig($sttUserId);
 
 if ($action === 'test') {
     // Probing arbitrary URLs from the server is reserved for admins, plus
@@ -174,9 +175,8 @@ if ($action === 'test') {
     if ($testKey === '') {
         $testScope = (string)($_POST['scope'] ?? '');
         if ($testScope === 'user' && poznoteSttUserKeysAllowed()) {
-            $userConfig = poznoteSttUserConfig($con);
-            $ownsConfig = !function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser();
-            $testKey = ($ownsConfig || aiUpstreamSameServer($testUrl, (string)$userConfig['url'])) ? (string)$userConfig['api_key'] : '';
+            $userConfig = poznoteSttUserConfig();
+            $testKey = (!isApiServiceTokenRequest() || aiUpstreamSameServer($testUrl, (string)$userConfig['url'])) ? (string)$userConfig['api_key'] : '';
         } elseif ($testScope === 'instance' && isCurrentUserAdmin()) {
             $testKey = poznoteSttInstanceConfig()['api_key'];
         } else {

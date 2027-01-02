@@ -18,7 +18,7 @@ try {
     require_once __DIR__ . '/../users/db_master.php';
     require_once __DIR__ . '/../ai_config.php';
     if (isset($con)) {
-        $aiChatConfig = poznoteResolveAiChatConfig($con, (int)(getAuthenticatedUserId() ?? 0));
+        $aiChatConfig = poznoteResolveAiChatConfig((int)(getAuthenticatedUserId() ?? 0));
         $aiChatEnabled = !empty($aiChatConfig['available']);
     }
 } catch (Throwable $e) {

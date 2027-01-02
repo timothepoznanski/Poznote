@@ -70,7 +70,7 @@ La configuración se aplica a toda la instancia, pero el acceso se concede perfi
 
 ### Claves de API personales
 
-La misma página ofrece la opción **Permitir claves API personales**. Cuando está activada, cada usuario tiene una tarjeta **Mi asistente de IA** en su propia configuración, para dirigir el chat a su propio servidor, proveedor y clave de API en lugar de los configurados para la instancia.
+La misma página ofrece la opción **Permitir claves API personales**. Cuando está activada, cada usuario tiene una tarjeta **Mi asistente de IA** en su propia configuración, para dirigir el chat a su propio servidor, proveedor y clave de API en lugar de los configurados para la instancia. Tu propia configuración te acompaña: en un espacio de trabajo que alguien ha compartido contigo, el chat usa tu proveedor, tus herramientas externas, tus instrucciones y tus prompts guardados, nunca los del propietario del espacio de trabajo.
 
 ## Elegir un modelo
 

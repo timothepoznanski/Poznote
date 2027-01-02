@@ -70,7 +70,7 @@ A configuração vale para a instância inteira, mas o acesso é concedido perfi
 
 ### Chaves de API pessoais
 
-A mesma página oferece a opção **Permitir chaves de API pessoais**. Quando ela está ativada, cada usuário ganha um cartão **O meu assistente de IA** nas próprias configurações, para apontar o chat para o próprio servidor, provedor e chave de API em vez dos configurados para a instância.
+A mesma página oferece a opção **Permitir chaves de API pessoais**. Quando ela está ativada, cada usuário ganha um cartão **O meu assistente de IA** nas próprias configurações, para apontar o chat para o próprio servidor, provedor e chave de API em vez dos configurados para a instância. A sua configuração acompanha você: em um espaço de trabalho que alguém compartilhou com você, o chat usa o seu provedor, as suas ferramentas externas, as suas instruções e os seus prompts guardados, nunca os do proprietário do espaço de trabalho.
 
 ## Escolher um modelo
 

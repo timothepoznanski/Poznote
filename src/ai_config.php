@@ -17,6 +17,7 @@ require_once __DIR__ . '/users/db_master.php';
 require_once __DIR__ . '/lib/app-secret.php';
 require_once __DIR__ . '/lib/ai-upstream.php';
 require_once __DIR__ . '/lib/ai-mcp.php';
+require_once __DIR__ . '/lib/personal-settings.php';
 
 /** Providers offered by both settings pages. */
 function poznoteAiProviders(): array {
@@ -206,10 +207,11 @@ function poznoteAiUserSettingKeys(): array {
 }
 
 /**
- * Personal configuration read from the user's own database.
+ * Personal configuration of the person signed in, whatever account is open.
  * The API key and the custom headers come back decrypted.
  */
-function poznoteAiUserConfig(?PDO $con): array {
+function poznoteAiUserConfig(): array {
+    $con = poznotePersonalSettingsDb();
     $config = ['enabled' => false, 'provider' => '', 'url' => '', 'model' => '', 'api_key' => '', 'reasoning_effort' => 'auto', 'headers' => []];
     if (!$con) {
         return $config;
@@ -277,10 +279,11 @@ const POZNOTE_AI_CUSTOM_INSTRUCTIONS_MAX = 4000;
 
 /**
  * Custom instructions the user wants sent to the model with every request
- * (discussion #1613), read from the user's own database. They apply to
+ * (discussion #1613), those of the person signed in. They apply to
  * whichever configuration answers, the instance one or the personal one.
  */
-function poznoteAiCustomInstructions(?PDO $con): string {
+function poznoteAiCustomInstructions(): string {
+    $con = poznotePersonalSettingsDb();
     if (!$con) {
         return '';
     }
@@ -351,12 +354,13 @@ function poznoteAiNormalizeSavedPrompts(array $prompts): array {
 
 /**
  * Prompts the user saved to send to the assistant in one click from the chat
- * (discussion #1678), read from the user's own database. Unlike the custom
+ * (discussion #1678), those of the person signed in. Unlike the custom
  * instructions, they are only sent when picked.
  *
  * @return list<array{title: string, prompt: string}>
  */
-function poznoteAiSavedPrompts(?PDO $con): array {
+function poznoteAiSavedPrompts(): array {
+    $con = poznotePersonalSettingsDb();
     if (!$con) {
         return [];
     }
@@ -413,8 +417,9 @@ function poznoteSaveAiMcpInstanceServers(array $servers): bool {
     return setGlobalSetting('ai_chat_mcp_servers', poznoteAiEncryptSecret(aiMcpEncodeServers($servers)));
 }
 
-function poznoteAiMcpUserServers(?PDO $con): array {
-    return aiMcpDecodeServers(poznoteAiDecryptSecret(poznoteAiUserSetting($con, 'ai_user_mcp_servers')));
+/** The servers the person signed in connected for themselves. */
+function poznoteAiMcpUserServers(): array {
+    return aiMcpDecodeServers(poznoteAiDecryptSecret(poznoteAiUserSetting('ai_user_mcp_servers')));
 }
 
 function poznoteSaveAiMcpUserServers(?PDO $con, array $servers): bool {
@@ -425,7 +430,7 @@ function poznoteSaveAiMcpUserServers(?PDO $con, array $servers): bool {
  * The servers whose tools a chat request of this user may call: the enabled
  * ones the user has a right to, the instance ones first.
  */
-function poznoteAiMcpServersForChat(?PDO $con, ?int $userId): array {
+function poznoteAiMcpServersForChat(?int $userId): array {
     if (!poznoteAiMcpEnabled()) {
         return [];
     }
@@ -433,8 +438,8 @@ function poznoteAiMcpServersForChat(?PDO $con, ?int $userId): array {
     if (poznoteAiMcpUserServersAllowed()) {
         // A user's own servers reach public hosts only, unless the account
         // is an admin's (GHSA-mr2c-9992-59wx)
-        $restricted = poznoteOutboundRestrictedForUser(function_exists('getCurrentUserId') ? (int)(getCurrentUserId() ?? 0) : 0);
-        foreach (poznoteAiMcpUserServers($con) as $server) {
+        $restricted = poznoteOutboundRestrictedForUser(poznotePersonalSettingsUserId());
+        foreach (poznoteAiMcpUserServers() as $server) {
             $servers[] = array_merge($server, ['restricted' => $restricted]);
         }
     }
@@ -452,8 +457,8 @@ function poznoteAiMcpServersForChat(?PDO $con, ?int $userId): array {
  * whoever kept the assistant from doing that must not get it back from a tool
  * added after they made that choice.
  */
-function poznoteAiDisabledTools(?PDO $con): array {
-    $names = json_decode(poznoteAiUserSetting($con, 'ai_user_disabled_tools'), true);
+function poznoteAiDisabledTools(): array {
+    $names = json_decode(poznoteAiUserSetting('ai_user_disabled_tools'), true);
     $names = is_array($names) ? array_values(array_filter($names, 'is_string')) : [];
     if (in_array('update_note_content', $names, true) && !in_array('replace_in_note', $names, true)) {
         $names[] = 'replace_in_note';
@@ -465,8 +470,9 @@ function poznoteSaveAiDisabledTools(?PDO $con, array $names): bool {
     return poznoteSaveAiUserSetting($con, 'ai_user_disabled_tools', (string)json_encode(array_values($names)));
 }
 
-/** One value of the user's own settings table, '' when it is not set. */
-function poznoteAiUserSetting(?PDO $con, string $key): string {
+/** One value of the signed-in person's own settings table, '' when it is not set. */
+function poznoteAiUserSetting(string $key): string {
+    $con = poznotePersonalSettingsDb();
     if (!$con) {
         return '';
     }
@@ -499,14 +505,15 @@ function poznoteAiConfigUsable(array $config): bool {
 }
 
 /**
- * The configuration the AI chat must actually use for this user.
+ * The configuration the AI chat must actually use for this user, the person
+ * signed in.
  * Returns ['available' => bool, 'source' => 'user'|'instance'|'', 'url', 'model', 'api_key', 'reasoning_effort', 'headers'].
  */
-function poznoteResolveAiChatConfig(?PDO $con, ?int $userId): array {
+function poznoteResolveAiChatConfig(?int $userId): array {
     $none = ['available' => false, 'source' => '', 'url' => '', 'model' => '', 'api_key' => '', 'reasoning_effort' => 'auto', 'headers' => []];
 
     if (poznoteAiUserKeysAllowed()) {
-        $userConfig = poznoteAiUserConfig($con);
+        $userConfig = poznoteAiUserConfig();
         if (poznoteAiConfigUsable($userConfig)) {
             return [
                 'available' => true,
