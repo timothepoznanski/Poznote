@@ -59,10 +59,12 @@ html[data-theme='dark'] .kanban-card {
     box-shadow: 0 1px 3px rgba(var(--pz-shadow-rgb), 0.4);
 }
 
-html[data-theme='dark'] .kanban-card:hover {
-    border-color: var(--pz-surface-strong);
-    background: var(--pz-surface);
-    box-shadow: 0 4px 6px -1px rgba(var(--pz-shadow-rgb), 0.5);
+@media (hover: hover) {
+    html[data-theme='dark'] .kanban-card:hover {
+        border-color: var(--pz-surface-strong);
+        background: var(--pz-surface);
+        box-shadow: 0 4px 6px -1px rgba(var(--pz-shadow-rgb), 0.5);
+    }
 }
 
 /* Card tint, dark theme: the hue mixed into the dark surface, like the
@@ -73,8 +75,10 @@ html[data-theme='dark'] .kanban-card.has-note-color:not(.kanban-card-completed):
     border-color: color-mix(in srgb, var(--note-color) 55%, var(--pz-surface));
 }
 
-html[data-theme='dark'] .kanban-card.has-note-color:not(.kanban-card-completed):hover {
-    border-color: color-mix(in srgb, var(--note-color) 75%, var(--pz-surface));
+@media (hover: hover) {
+    html[data-theme='dark'] .kanban-card.has-note-color:not(.kanban-card-completed):hover {
+        border-color: color-mix(in srgb, var(--note-color) 75%, var(--pz-surface));
+    }
 }
 
 html[data-theme='dark'] .kanban-card-meta {
