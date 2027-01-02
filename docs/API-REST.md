@@ -1054,6 +1054,8 @@ Move a note before or after another note (drag-and-drop order). The note lands i
 
 With `"scope": "dashboard"` the request reorders the note's card on the dashboard instead: the rank is written to the note's `dashboard_order` (a column of its own, the sidebar's `display_order` is untouched), the target must be in the same folder, and neither the tree's sort mode nor the note's `updated` date change. The dashboard shows pinned cards first, then placed cards in saved order, with cards that were never placed ahead of them by newest update.
 
+On the dashboard each card keeps the column it was dropped in. Sent with `columns` (note id to column, from 1 to 40) and `visible_order` (array of note ids, in reading order), the request needs no target note: it writes the `dashboard_column` of every note in `columns` and ranks them in that order, the notes it leaves out following in the saved order. `note_id` must be in both, and ids outside its folder are ignored.
+
 With `"scope": "kanban"` the request reorders the note's card inside its Kanban column, the same way: the rank is written to the note's `kanban_order`, the target must be in the same folder, and nothing else changes. The board follows that order under its Custom sort, with cards that were never placed ahead of the others by newest update. An optional `visible_order` (array of note ids) gives the order the cards of the column were displayed in when the board was sorted another way, by date or by tag: the drop is then made in that order, and the notes it leaves out follow in the saved order. Moving a note to another folder clears its `kanban_order`.
 
 With `"scope": "speed_dial"` the request reorders the note's tile on the speed dial, the same way: the rank is written to the note's `speed_dial_order` and nothing else changes. Both notes must carry the `speed-dial` tag, in any folder of the workspace.
@@ -1063,11 +1065,12 @@ With `"scope": "speed_dial"` the request reorders the note's tile on the speed d
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `note_id` | integer | Yes | Note to move |
-| `target_note_id` | integer | Yes | Note used as anchor (same workspace) |
-| `position` | string | Yes | `before` or `after` the target note |
+| `target_note_id` | integer | Yes, without `columns` | Note used as anchor (same workspace) |
+| `position` | string | Yes, without `columns` | `before` or `after` the target note |
 | `workspace` | string | No | Workspace check (must match target note) |
 | `scope` | string | No | `sidebar` (default), `dashboard`, `kanban` or `speed_dial`, see above |
-| `visible_order` | array | No | With `kanban` only: note ids of the column in the order displayed, see above |
+| `visible_order` | array | No | With `kanban`: note ids of the column in the order displayed. With `dashboard` and `columns`: note ids in reading order, see above |
+| `columns` | object | No | With `dashboard`: note id to column of the board, see above |
 
 ```bash
 curl -X POST -u 'username:password' -H "X-User-ID: 1" \

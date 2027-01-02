@@ -90,6 +90,8 @@ function dashboardBuildNoteData(array $note, string $pageWorkspace, PoznoteCardP
         'color'       => $noteColor,
         'colorHex'    => $noteColorHex,
         'pinned'      => !empty($note['pinned']),
+        // Column the card was dropped in, 0 when it was never placed
+        'column'      => max(0, (int)($note['dashboard_column'] ?? 0)),
         'globalOrder' => (int)($note['globalOrder'] ?? 0),
     ];
 }
@@ -323,7 +325,7 @@ function dashboardBuildWorkspaceBoard(PDO $con, string $pageWorkspace, bool $fav
     }
     unset($fd);
 
-    $query = "SELECT id, heading, type, tags, folder_id, folder, updated, icon, icon_color, color, pinned, dashboard_order FROM entries WHERE trash = 0";
+    $query = "SELECT id, heading, type, tags, folder_id, folder, updated, icon, icon_color, color, pinned, dashboard_order, dashboard_column FROM entries WHERE trash = 0";
     $params = [];
     if ($favoritesOnly) {
         // A favorite note qualifies on its own; a note also qualifies when it

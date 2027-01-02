@@ -534,6 +534,7 @@
         }
         grid.classList.toggle('dash-grid-sectioned', sectioned);
         grid.innerHTML = html;
+        applyCardColumns();
         syncCardSelection();
     }
 
@@ -976,6 +977,93 @@
         (node.folders || []).forEach(resortLevel);
     }
 
+    // --- Columns of the grid ---
+    //
+    // A card keeps the column it was dropped in (note.column, saved in
+    // entries.dashboard_column): only its own column and the one it leaves
+    // change. The grid does the stacking (.dash-columns in dashboard.css): each
+    // card goes to the first free place of its column, and the cards that have
+    // none, folders and new notes, to the first free place of the grid. As long
+    // as nothing was ever dropped the cards just follow each other by row.
+    //
+    // The list, a phone (two columns at most) and the filtered views ignore the
+    // columns and follow the order of the notes, which a drop writes in reading
+    // order.
+
+    var phoneQuery = window.matchMedia ? window.matchMedia('(max-width: 800px)') : null;
+
+    function hasCardColumns() {
+        return !isFilteredView() && !isListLayout() && !(phoneQuery && phoneQuery.matches);
+    }
+
+    // { count, pitch, gap }: how many columns fit a grid, and the distance from
+    // one to the next. The same count as the grid's own auto-fill.
+    function gridColumns(section) {
+        var styles = window.getComputedStyle(section);
+        var width = parseFloat(styles.getPropertyValue('--dash-col-min')) || 190;
+        var gap = parseFloat(styles.columnGap) || 0;
+        var count = Math.floor((section.getBoundingClientRect().width + gap + 0.5) / (width + gap));
+        return { count: Math.max(1, count), pitch: width + gap, gap: gap };
+    }
+
+    function sectionCards(section, selector) {
+        return Array.prototype.slice.call(section.querySelectorAll((selector || '.dash-card') + ':not(.dash-card-ghost)'));
+    }
+
+    // Columns left without any card are closed up: a section holds the cards of
+    // one folder that are pinned, or that are not, never all those the columns
+    // were arranged with. Columns that do not fit the window go on under the
+    // others.
+    function applyCardColumns() {
+        var grid = document.getElementById('dashboardGrid');
+        if (!grid) return;
+        var notes = {};
+        if (hasCardColumns()) getAllNotes().forEach(function (note) { notes[note.id] = note; });
+        // With sections, the grid itself is only their wrapper
+        var sections = grid.classList.contains('dash-grid-sectioned')
+            ? Array.prototype.slice.call(grid.querySelectorAll('.dash-grid-section'))
+            : [grid];
+        sections.forEach(function (section) {
+            var cards = sectionCards(section);
+            var placed = cards.map(function (card) {
+                var note = notes[card.getAttribute('data-note-id')];
+                return note && note.column > 0 ? note.column : 0;
+            });
+            // The others fill the first row, hence the first columns
+            var taken = placed.filter(function (column) { return !column; }).length;
+            var used = placed.filter(function (column, i) {
+                return column > taken && placed.indexOf(column) === i;
+            }).sort(function (a, b) { return a - b; });
+            var count = gridColumns(section).count;
+            section.classList.toggle('dash-columns', placed.length > taken);
+            cards.forEach(function (card, i) {
+                var column = placed[i] > taken ? taken + used.indexOf(placed[i]) + 1 : placed[i];
+                card.style.gridColumnStart = column && column <= count ? String(column) : '';
+                card.style.order = column > count ? '1' : '';
+            });
+        });
+    }
+
+    // The columns that fit change with the window, the page width and the size
+    // of the cards; all of them show on the container's classes and styles
+    // (js/board-view-menu.js) or on the width of the grid.
+    function watchCardColumns() {
+        var container = document.querySelector('.dashboard-container');
+        var grid = document.getElementById('dashboardGrid');
+        if (!container || !grid) return;
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(applyCardColumns).observe(container, { attributes: true, attributeFilter: ['class', 'style'] });
+        }
+        if (typeof ResizeObserver === 'function') {
+            var width = 0;
+            new ResizeObserver(function () {
+                if (grid.clientWidth === width) return;
+                width = grid.clientWidth;
+                applyCardColumns();
+            }).observe(grid);
+        }
+    }
+
     // --- Card drag-and-drop (manual board order) ---
     //
     // Note cards can be dragged among their siblings: the same folder (or the
@@ -1035,16 +1123,109 @@
         return !!(container && container.classList.contains('view-layout-list'));
     }
 
-    // 'before' or 'after' from where the pointer is relative to a card: left or
-    // right half in the grid, top or bottom half in the list layout. Also
-    // valid for a pointer outside the card (over a gap), where the ratio just
-    // falls below 0 or above 1.
+    // 'before' (above the card) or 'after' (below it) from the half of the card
+    // the pointer is over. Also valid for a pointer outside the card (over a
+    // gap), where the ratio just falls below 0 or above 1.
     function cardDropPosition(e, card) {
         var rect = card.getBoundingClientRect();
-        var ratio = isListLayout()
-            ? (e.clientY - rect.top) / Math.max(rect.height, 1)
-            : (e.clientX - rect.left) / Math.max(rect.width, 1);
-        return ratio < 0.5 ? 'before' : 'after';
+        return (e.clientY - rect.top) / Math.max(rect.height, 1) < 0.5 ? 'before' : 'after';
+    }
+
+    // Nearest note card of the same column above (step -1) or below (step 1)
+    function columnNeighbour(card, step) {
+        var best = null;
+        Array.prototype.forEach.call(card.parentNode.querySelectorAll('.dash-note-card:not(.dash-card-ghost)'), function (other) {
+            if (other === card || Math.abs(other.offsetLeft - card.offsetLeft) > 2) return;
+            var distance = (other.offsetTop - card.offsetTop) * step;
+            if (distance > 0 && (!best || distance < best.distance)) best = { card: other, distance: distance };
+        });
+        return best ? best.card : null;
+    }
+
+    // Where a card dropped above or below another goes when the cards follow
+    // the order of the notes (list, phone): ahead of the card under the bar.
+    // { noteId, place } is the note it goes before or after, bar where the drop
+    // bar shows. Null when the card would not move.
+    function resolveCardDrop(card, position) {
+        var above = position === 'before' ? columnNeighbour(card, -1) : card;
+        var below = position === 'before' ? card : columnNeighbour(card, 1);
+        var section = card.parentNode;
+        var cards = sectionCards(section, '.dash-note-card');
+        // Nothing under the bar: the end of the cards
+        var next = below ? cards.indexOf(below) : cards.length;
+        var from = cards.findIndex(isDraggedCard);
+        if (from !== -1 && (cards[from] === above || from === next || from === next - 1)) return null;
+        var gap = parseFloat(window.getComputedStyle(section).rowGap) || gridColumns(section).gap;
+        return {
+            noteId: (below || cards[cards.length - 1]).getAttribute('data-note-id'),
+            place: below ? 'before' : 'after',
+            bar: {
+                section: section,
+                left: card.offsetLeft,
+                width: card.offsetWidth,
+                middle: position === 'before' ? card.offsetTop - gap / 2 : card.offsetTop + card.offsetHeight + gap / 2
+            }
+        };
+    }
+
+    function isDraggedCard(card) {
+        return !!card && card.getAttribute('data-note-id') === cardDrag.noteId;
+    }
+
+    // Column a card of the grid is displayed in, from 1
+    function displayedColumn(card, columns) {
+        return Math.round(card.offsetLeft / columns.pitch) + 1;
+    }
+
+    // Where a card dropped in a column of the grid goes: between the two cards
+    // the pointer is closest to, or in the next free column. Only the card's
+    // own section takes it.
+    function resolveColumnDrop(e) {
+        var section = e.target.closest('.dashboard-grid-container');
+        if (!section || section.classList.contains('dash-grid-sectioned')) return null;
+        var cards = sectionCards(section);
+        if (!cards.some(isDraggedCard)) return null;
+
+        var columns = gridColumns(section);
+        var rect = section.getBoundingClientRect();
+        var used = 0;
+        var usedByOthers = 0;
+        cards.forEach(function (card) {
+            var column = displayedColumn(card, columns);
+            used = Math.max(used, column);
+            if (!isDraggedCard(card)) usedByOthers = Math.max(usedByOthers, column);
+        });
+        // One free column at most: the empty ones are closed up
+        var column = Math.floor((e.clientX - rect.left + columns.gap / 2) / columns.pitch) + 1;
+        column = Math.max(1, Math.min(column, columns.count, Math.max(used, usedByOthers + 1)));
+
+        var above = null;
+        var below = null;
+        var y = e.clientY - rect.top;
+        cards.filter(function (card) {
+            return displayedColumn(card, columns) === column;
+        }).sort(function (a, b) {
+            return a.offsetTop - b.offsetTop;
+        }).forEach(function (card) {
+            if (below) return;
+            // The folders stay ahead of the notes
+            var isNote = card.classList.contains('dash-note-card');
+            if (isNote && y < card.offsetTop + card.offsetHeight / 2) below = card;
+            else above = card;
+        });
+        if ((above && isDraggedCard(above)) || (below && isDraggedCard(below))) return null;
+
+        return {
+            section: section,
+            column: column,
+            bar: {
+                section: section,
+                left: (column - 1) * columns.pitch,
+                width: columns.pitch - columns.gap,
+                middle: below ? below.offsetTop - columns.gap / 2
+                    : (above ? above.offsetTop + above.offsetHeight + columns.gap / 2 : 0)
+            }
+        };
     }
 
     // Whether a card can receive the dragged one: a sibling with the same
@@ -1065,8 +1246,10 @@
         if (!e.target || !e.target.closest) return null;
         if (e.target.closest('.dash-folder-card')) return null;
         var direct = e.target.closest('.dash-note-card');
+        if (direct && isDraggedCard(direct)) return null;
+        if (hasCardColumns()) return resolveColumnDrop(e);
         if (direct && isCardDropTarget(direct)) {
-            return { card: direct, position: cardDropPosition(e, direct) };
+            return resolveCardDrop(direct, cardDropPosition(e, direct));
         }
         var section = e.target.closest('.dashboard-grid-container');
         if (!section) return null;
@@ -1082,19 +1265,35 @@
             }
         });
         if (!best) return null;
-        return { card: best.card, position: cardDropPosition(e, best.card) };
+        return resolveCardDrop(best.card, cardDropPosition(e, best.card));
     }
+
+    var DROP_BAR_SIZE = 4; // thickness of the drop bar, in px
+    var cardDropBar = null;
 
     function clearCardDropIndicators() {
-        Array.prototype.forEach.call(document.querySelectorAll('.dash-note-card.drop-before, .dash-note-card.drop-after'), function (card) {
-            card.classList.remove('drop-before');
-            card.classList.remove('drop-after');
-        });
+        if (cardDropBar && cardDropBar.parentNode) cardDropBar.parentNode.removeChild(cardDropBar);
+        cardDropBar = null;
     }
 
+    // Bar in the middle of the gap the card would land in. Placed with the
+    // offsets of the cards, which the lift of a hovered card does not change.
     function showCardDropIndicator(target) {
-        clearCardDropIndicators();
-        if (target) target.card.classList.add(target.position === 'before' ? 'drop-before' : 'drop-after');
+        if (!target) {
+            clearCardDropIndicators();
+            return;
+        }
+        var bar = target.bar;
+        if (!cardDropBar || cardDropBar.parentNode !== bar.section) {
+            clearCardDropIndicators();
+            cardDropBar = document.createElement('div');
+            cardDropBar.className = 'dash-drop-bar';
+            bar.section.appendChild(cardDropBar);
+        }
+        cardDropBar.style.left = bar.left + 'px';
+        cardDropBar.style.top = (bar.middle - DROP_BAR_SIZE / 2) + 'px';
+        cardDropBar.style.width = bar.width + 'px';
+        cardDropBar.style.height = DROP_BAR_SIZE + 'px';
     }
 
     function endCardDrag() {
@@ -1105,34 +1304,84 @@
         cardDrag = null;
     }
 
-    // Move the dragged note next to the target in its level, re-rank the
-    // siblings and persist. The grid is redrawn at once; on failure the
-    // previous order comes back and the error is shown.
+    function dropCard(noteId, target) {
+        if (target.column) dropCardInColumn(noteId, target);
+        else reorderCard(noteId, target.noteId, target.place);
+    }
+
+    // Insert the dragged note in a column. Every card of the section is saved in
+    // the column it is displayed in, so the first drop keeps the others where
+    // they were, and the notes are ranked in reading order.
+    function dropCardInColumn(noteId, target) {
+        var level = findNoteLevel(noteId);
+        if (!level) return;
+        var columns = gridColumns(target.section);
+        var shown = sectionCards(target.section, '.dash-note-card').map(function (card) {
+            var dragged = card.getAttribute('data-note-id') === noteId;
+            return {
+                note: findNoteById(card.getAttribute('data-note-id')),
+                column: dragged ? target.column : displayedColumn(card, columns),
+                top: Math.round(dragged ? target.bar.middle : card.offsetTop)
+            };
+        }).sort(function (a, b) {
+            return (a.top - b.top) || (a.column - b.column);
+        });
+        var order = shown.map(function (entry) { return entry.note; });
+        var saved = {};
+        shown.forEach(function (entry) { saved[entry.note.id] = entry.column; });
+
+        saveCardOrder(level, order.concat(level.notes.filter(function (note) {
+            return order.indexOf(note) === -1;
+        })), saved, {
+            note_id: parseInt(noteId, 10),
+            visible_order: order.map(function (note) { return note.id; }),
+            columns: saved
+        });
+    }
+
+    // Move the dragged note next to the target in its level
     function reorderCard(noteId, targetNoteId, position) {
         var level = findNoteLevel(noteId);
         if (!level || level !== findNoteLevel(targetNoteId)) return;
 
-        var notes = level.notes;
+        var notes = level.notes.slice();
         var fromIndex = indexOfNote(notes, noteId);
         if (fromIndex === -1) return;
-        var previousNotes = notes.slice();
-        var previousOrders = notes.map(function (note) { return note.baseOrder; });
-
         var moved = notes.splice(fromIndex, 1)[0];
         var targetIndex = indexOfNote(notes, targetNoteId);
-        if (targetIndex === -1 || !!notes[targetIndex].pinned !== !!moved.pinned) {
-            level.notes = previousNotes;
-            return;
-        }
+        if (targetIndex === -1 || !!notes[targetIndex].pinned !== !!moved.pinned) return;
         notes.splice(position === 'before' ? targetIndex : targetIndex + 1, 0, moved);
+
+        saveCardOrder(level, notes, {}, {
+            note_id: parseInt(noteId, 10),
+            target_note_id: parseInt(targetNoteId, 10),
+            position: position
+        });
+    }
+
+    // Give a level its new order and columns (note id => column), and persist
+    // them. The grid is redrawn at once; on failure the previous arrangement
+    // comes back and the error is shown.
+    function saveCardOrder(level, notes, columns, body) {
+        var previousNotes = level.notes;
+        var previous = previousNotes.map(function (note) {
+            return { baseOrder: note.baseOrder, column: note.column };
+        });
         // Ranks follow the new arrangement, so a later pin toggle re-sorts on
         // this order rather than the one the page loaded with
-        notes.forEach(function (note, index) { note.baseOrder = index; });
+        notes.forEach(function (note, index) {
+            note.baseOrder = index;
+            if (columns[note.id]) note.column = columns[note.id];
+        });
+        level.notes = sortPinnedFirst(notes);
         renderAll();
 
         function restore(detail) {
             level.notes = previousNotes;
-            previousNotes.forEach(function (note, index) { note.baseOrder = previousOrders[index]; });
+            previousNotes.forEach(function (note, index) {
+                note.baseOrder = previous[index].baseOrder;
+                note.column = previous[index].column;
+            });
             renderAll();
             var message = (window.DASHBOARD_REORDER_TXT && window.DASHBOARD_REORDER_TXT.error) ||
                 'Could not save the card order.';
@@ -1141,13 +1390,8 @@
             }
         }
 
-        var body = {
-            scope: 'dashboard',
-            note_id: parseInt(noteId, 10),
-            target_note_id: parseInt(targetNoteId, 10),
-            position: position
-        };
-        if (moved.workspace) body.workspace = moved.workspace;
+        body.scope = 'dashboard';
+        if (notes[0] && notes[0].workspace) body.workspace = notes[0].workspace;
         fetch('api/v1/notes/reorder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -1215,7 +1459,7 @@
             // Cleared before the grid is redrawn: the source card is replaced
             // by the render, so its dragend never reaches the grid.
             endCardDrag();
-            if (target) reorderCard(dragged, target.card.getAttribute('data-note-id'), target.position);
+            if (target) dropCard(dragged, target);
         });
 
         // Cancelled drags (Escape, drop outside the grid)
@@ -1392,7 +1636,7 @@
         var target = drop ? drag.target : null;
         var dragged = cardDrag && cardDrag.noteId;
         endCardDrag();
-        if (target && dragged) reorderCard(dragged, target.card.getAttribute('data-note-id'), target.position);
+        if (target && dragged) dropCard(dragged, target);
     }
 
     function endTouchPress() {
@@ -2421,6 +2665,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         initNoteColorPicker();
         initFilterPanel();
+        watchCardColumns();
         initCardReorder();
         initTouchCards();
         window.addEventListener('pagehide', saveNavigationPath);

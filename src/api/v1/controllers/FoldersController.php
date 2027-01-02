@@ -33,6 +33,7 @@
 require_once __DIR__ . '/../../../note_loader.php';
 require_once __DIR__ . '/../../../lib/note-sort.php';
 require_once __DIR__ . '/../../../lib/speed-dial.php';
+require_once __DIR__ . '/../../../lib/board-columns.php';
 
 class FoldersController {
     // The speed dial a reorder happens on (scope speed_dial)
@@ -3356,7 +3357,9 @@ class FoldersController {
      *
      * With scope "dashboard" the rank goes to entries.dashboard_order, the
      * column the dashboard sorts its cards on, and nothing else changes (see
-     * reorderNoteOnBoard); the target must be a sibling. Scope "kanban" does
+     * reorderNoteOnBoard); the target must be a sibling. With "columns" it
+     * saves a drop in a column instead (see reorderDashboardColumns). Scope
+     * "kanban" does
      * the same with entries.kanban_order, the order of the cards inside a
      * Kanban column under the board's Custom sort. There an optional
      * "visible_order" (note ids) gives the order the siblings were shown in
@@ -3376,6 +3379,11 @@ class FoldersController {
 
         if ($scope === 'speed_dial') {
             $this->reorderSpeedDial($data, $noteId, $targetNoteId, $position, $workspaceParam);
+            return;
+        }
+
+        if ($scope === 'dashboard' && array_key_exists('columns', $data)) {
+            $this->reorderDashboardColumns($data, $noteId, $workspaceParam);
             return;
         }
 
@@ -3580,12 +3588,11 @@ class FoldersController {
         }
         $visibleOrder = [];
         if (array_key_exists('visible_order', $data)) {
-            $raw = $data['visible_order'];
-            if (!is_array($raw) || count($raw) > 2000 || array_filter($raw, static fn($id) => !is_int($id) && !(is_string($id) && ctype_digit($id)))) {
+            $visibleOrder = poznoteNormalizeVisibleOrder($data['visible_order']);
+            if ($visibleOrder === null) {
                 $this->sendError('visible_order must be a list of note ids', 400);
                 return;
             }
-            $visibleOrder = array_values(array_unique(array_map('intval', $raw)));
         }
         if ($noteId <= 0 || ($targetNoteId <= 0 && $columns === null && !$visibleOrder)) {
             $this->sendError('note_id, and target_note_id, columns or visible_order, are required', 400);
@@ -3672,6 +3679,87 @@ class FoldersController {
             'success' => true,
             'message' => 'Columns saved',
             'note' => ['id' => $noteId, 'workspace' => $workspace, 'scope' => 'speed_dial', 'speed_dial_column' => $columns[$noteId] ?? null],
+            'share_delta' => 0
+        ]);
+    }
+
+    /**
+     * A card dropped in a column of the dashboard. The body carries what the
+     * board shows once it is dropped, and no target note:
+     *
+     * - "visible_order": ids of the cards, the dropped one included, in reading
+     *   order. The siblings it leaves out follow in the saved order.
+     * - "columns": note id => column from 1 (entries.dashboard_column). Every
+     *   card shown is sent, so the first drop also fixes the columns the others
+     *   were laid out in.
+     *
+     * Ids that are not siblings of the note any more (moved or deleted from
+     * another tab) are left alone.
+     */
+    private function reorderDashboardColumns(array $data, int $noteId, ?string $workspaceParam): void {
+        $columns = poznoteNormalizeBoardColumns($data['columns'], POZNOTE_DASHBOARD_MAX_COLUMNS);
+        if ($columns === null) {
+            $this->sendError('columns must map note ids to a column from 1 to ' . POZNOTE_DASHBOARD_MAX_COLUMNS, 400);
+            return;
+        }
+        $visibleOrder = poznoteNormalizeVisibleOrder($data['visible_order'] ?? null);
+        if ($visibleOrder === null) {
+            $this->sendError('visible_order must be a list of note ids', 400);
+            return;
+        }
+        if ($noteId <= 0 || !isset($columns[$noteId]) || !in_array($noteId, $visibleOrder, true)) {
+            $this->sendError('note_id is required, in columns and in visible_order', 400);
+            return;
+        }
+
+        $stmt = $this->db->prepare('SELECT id, folder_id, workspace FROM entries WHERE id = ? AND trash = 0');
+        $stmt->execute([$noteId]);
+        $note = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$note) {
+            $this->sendError('Note not found', 404);
+            return;
+        }
+        $workspace = (string)$note['workspace'];
+        if ($workspaceParam !== null && $workspaceParam !== '' && $workspaceParam !== $workspace) {
+            $this->sendError('Workspace does not match the note', 400);
+            return;
+        }
+        $folderId = $note['folder_id'] !== null ? (int)$note['folder_id'] : null;
+
+        $siblings = $this->getOrderedBoardSiblingNoteIds('dashboard_order', $workspace, $folderId, 0);
+        $shown = array_values(array_intersect($visibleOrder, $siblings));
+        $orderedIds = array_merge($shown, array_values(array_diff($siblings, $shown)));
+
+        try {
+            $this->db->beginTransaction();
+            $order = $this->db->prepare('UPDATE entries SET dashboard_order = ? WHERE id = ?');
+            foreach ($orderedIds as $index => $id) {
+                $order->execute([$index + 1, $id]);
+            }
+            $place = $this->db->prepare('UPDATE entries SET dashboard_column = ? WHERE id = ?');
+            foreach (array_intersect_key($columns, array_flip($siblings)) as $id => $column) {
+                $place->execute([$column, $id]);
+            }
+            $this->db->commit();
+        } catch (Exception $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->sendError('Failed to reorder note: ' . $e->getMessage(), 500);
+            return;
+        }
+
+        $this->sendJson([
+            'success' => true,
+            'message' => 'Note reordered successfully',
+            'note' => [
+                'id' => $noteId,
+                'workspace' => $workspace,
+                'folder_id' => $folderId,
+                'scope' => 'dashboard',
+                'dashboard_order' => array_search($noteId, $orderedIds, true) + 1,
+                'dashboard_column' => $columns[$noteId],
+            ],
             'share_delta' => 0
         ]);
     }

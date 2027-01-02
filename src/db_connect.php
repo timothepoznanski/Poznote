@@ -280,6 +280,7 @@ try {
             title_size INTEGER,
             display_order INTEGER DEFAULT 0,
             dashboard_order INTEGER DEFAULT 0,
+            dashboard_column INTEGER DEFAULT 0,
             speed_dial_order INTEGER DEFAULT 0,
             speed_dial_column INTEGER DEFAULT 0,
             kanban_order INTEGER DEFAULT 0,
@@ -872,6 +873,18 @@ try {
             }
         } catch (Exception $e) {
             error_log('Could not add speed_dial_column column to entries: ' . $e->getMessage());
+        }
+
+        // Ensure dashboard_column column exists: the column a card was dropped
+        // in on the dashboard, 0 when it was never placed. Its rank in that
+        // column is dashboard_order.
+        try {
+            $cols = $con->query("PRAGMA table_info(entries)")->fetchAll(PDO::FETCH_ASSOC);
+            if (!in_array('dashboard_column', array_column($cols, 'name'))) {
+                $con->exec("ALTER TABLE entries ADD COLUMN dashboard_column INTEGER DEFAULT 0");
+            }
+        } catch (Exception $e) {
+            error_log('Could not add dashboard_column column to entries: ' . $e->getMessage());
         }
 
         // Ensure kanban_order column exists: the position of a card inside a
