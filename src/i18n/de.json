@@ -4445,7 +4445,8 @@
     "description": "Für den Zugriff auf die Einstellungsseite ist ein Passwort erforderlich.",
     "placeholder": "Passwort eingeben",
     "unlock": "Entsperren",
-    "error_incorrect": "Falsches Passwort. Bitte versuchen Sie es erneut."
+    "error_incorrect": "Falsches Passwort. Bitte versuchen Sie es erneut.",
+    "error_too_many": "Es wurden zu viele falsche Passwörter eingegeben. Warten Sie 15 Minuten und versuchen Sie es dann erneut."
   },
   "account_access": {
     "owner_only_settings": "Die Einstellungen dieses Kontos sind nicht zugänglich, da Sie nicht der Besitzer dieses Kontos sind.",
@@ -5654,7 +5655,10 @@
     "error_no_account": "Ihre Anmeldung hat kein aktives Konto, das diese App verwenden könnte.",
     "name_unverified": "Die App gibt diesen Namen selbst an; Poznote prüft ihn nicht.",
     "error_bad_request": "Die App hat eine unvollständige Anmeldeanfrage gesendet (sie muss den Authorization-Code-Flow mit PKCE S256 verwenden). Melden Sie das dem Entwickler der App.",
-    "error_bad_resource": "Die App verlangt Zugriff auf einen Server, der nicht der MCP-Server dieser Poznote-Instanz ist."
+    "error_bad_resource": "Die App verlangt Zugriff auf einen Server, der nicht der MCP-Server dieser Poznote-Instanz ist.",
+    "settings_password_label": "Einstellungspasswort",
+    "settings_password_help": "Der Vollzugriff umfasst, was dieses Passwort schützt.",
+    "settings_password_required": "Geben Sie das Einstellungspasswort ein, um Vollzugriff zu gewähren."
   },
   "connected_apps": {
     "status": {

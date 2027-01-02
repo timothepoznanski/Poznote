@@ -4144,7 +4144,8 @@
     "description": "A password is required to access the settings page.",
     "placeholder": "Enter settings password",
     "unlock": "Unlock",
-    "error_incorrect": "Incorrect password. Please try again."
+    "error_incorrect": "Incorrect password. Please try again.",
+    "error_too_many": "Too many wrong passwords were entered. Wait 15 minutes, then try again."
   },
   "account_access": {
     "owner_only_settings": "This account's settings are not accessible because you are not the owner of this account.",
@@ -5569,7 +5570,10 @@
     "error_no_account": "Your sign-in has no active account this app could use.",
     "name_unverified": "The app gives this name itself; Poznote does not verify it.",
     "error_bad_request": "The app sent an incomplete sign-in request (it must use the authorization code flow with PKCE S256). Report it to the app's developer.",
-    "error_bad_resource": "The app asked for access to a server that is not this Poznote instance's MCP server."
+    "error_bad_resource": "The app asked for access to a server that is not this Poznote instance's MCP server.",
+    "settings_password_label": "Settings password",
+    "settings_password_help": "Full access includes what this password protects.",
+    "settings_password_required": "Enter the settings password to give full access."
   },
   "connected_apps": {
     "status": {

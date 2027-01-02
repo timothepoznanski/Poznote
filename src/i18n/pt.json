@@ -4445,7 +4445,8 @@
     "description": "Uma senha é necessária para acessar a página de configurações.",
     "placeholder": "Digite a senha",
     "unlock": "Desbloquear",
-    "error_incorrect": "Senha incorreta. Tente novamente."
+    "error_incorrect": "Senha incorreta. Tente novamente.",
+    "error_too_many": "Muitas senhas incorretas foram digitadas. Aguarde 15 minutos e tente novamente."
   },
   "account_access": {
     "owner_only_settings": "As configurações desta conta não estão acessíveis porque você não é o proprietário desta conta.",
@@ -5654,7 +5655,10 @@
     "error_no_account": "Seu login não tem nenhuma conta ativa que este aplicativo possa usar.",
     "name_unverified": "O aplicativo dá esse nome a si mesmo; o Poznote não o verifica.",
     "error_bad_request": "O aplicativo enviou uma solicitação de login incompleta (ele deve usar o fluxo de código de autorização com PKCE S256). Informe isso ao desenvolvedor do aplicativo.",
-    "error_bad_resource": "O aplicativo pediu acesso a um servidor que não é o servidor MCP desta instância do Poznote."
+    "error_bad_resource": "O aplicativo pediu acesso a um servidor que não é o servidor MCP desta instância do Poznote.",
+    "settings_password_label": "Senha das configurações",
+    "settings_password_help": "O acesso total inclui o que esta senha protege.",
+    "settings_password_required": "Digite a senha das configurações para dar acesso total."
   },
   "connected_apps": {
     "status": {

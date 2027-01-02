@@ -22,6 +22,7 @@
 require_once __DIR__ . '/../../auth.php';
 require_once __DIR__ . '/../../functions.php';
 require_once __DIR__ . '/../../users/oauth.php';
+require_once __DIR__ . '/../../lib/settings-password.php';
 
 // Same policy as login.php, minus form-action: approving redirects the
 // form post to the app, another origin, and Chrome applies form-action to
@@ -192,23 +193,51 @@ if (!$account || empty($account['active'])) {
 $redirectUri = (string)$pendingRequest['redirect_uri'];
 $state = (string)$pendingRequest['state'];
 
+// The choice the page shows, and why the settings password was refused
+$level = OAUTH_DEFAULT_ACCESS_LEVEL;
+$settingsPasswordError = '';
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $csrf = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
     if (!hash_equals((string)$pendingRequest['csrf'], $csrf)) {
         oauthAuthorizeRenderError(oauthAuthorizeT('error_expired', [], 'This connection request has expired. Start again from the app.'));
     }
-    unset($_SESSION['oauth_pending'][$requestId]);
 
     if (($_POST['decision'] ?? '') !== 'allow') {
+        unset($_SESSION['oauth_pending'][$requestId]);
         oauthAuthorizeRedirect(oauthBuildRedirect($redirectUri, ['error' => 'access_denied', 'state' => $state]));
     }
+
+    // Full access asks for the settings password, unless this session gave it
+    // already. Refused, the request stays parked and the page is shown again.
+    $level = oauthNormalizeAccessLevel($_POST['access_level'] ?? null);
+    if (oauthLevelNeedsSettingsPassword($level, poznoteSettingsPasswordMissing())) {
+        $settingsPassword = $_POST['settings_password'] ?? '';
+        if ($settingsPassword === '') {
+            $settingsPasswordError = oauthAuthorizeT('settings_password_required', [], 'Enter the settings password to give full access.');
+        } else {
+            $result = poznoteTrySettingsPassword($settingsPassword, $loginUserId);
+            if ($result === POZNOTE_SETTINGS_PASSWORD_BLOCKED) {
+                http_response_code(429);
+                header('Retry-After: ' . LOGIN_ATTEMPT_WINDOW_SECONDS);
+                $settingsPasswordError = t_h('settings_password.error_too_many', [], 'Too many wrong passwords were entered. Wait 15 minutes, then try again.', $currentLang);
+            } elseif ($result !== POZNOTE_SETTINGS_PASSWORD_OK) {
+                $settingsPasswordError = t_h('settings_password.error_incorrect', [], 'Incorrect password. Please try again.', $currentLang);
+            }
+        }
+    }
+}
+
+// Asked again rather than read from the message above: what decides is the session
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && !oauthLevelNeedsSettingsPassword($level, poznoteSettingsPasswordMissing())) {
+    unset($_SESSION['oauth_pending'][$requestId]);
 
     // The signed-in person's own account, whatever the form says
     if ($account === null || !oauthGrantAccountStillAllowed($loginUserId, $loginUserId)) {
         oauthAuthorizeRedirect(oauthBuildRedirect($redirectUri, ['error' => 'access_denied', 'state' => $state]));
     }
     $accountId = $loginUserId;
-    $level = oauthNormalizeAccessLevel($_POST['access_level'] ?? null);
 
     $code = createOAuthAuthorizationCode(
         $client,
@@ -286,7 +315,7 @@ ob_start();
         <div class="oauth-choice-list">
             <?php foreach ($levels as $value => [$label, $help]): ?>
                 <label class="oauth-choice">
-                    <input type="radio" name="access_level" value="<?php echo $value; ?>"<?php echo $value === OAUTH_DEFAULT_ACCESS_LEVEL ? ' checked' : ''; ?>>
+                    <input type="radio" name="access_level" value="<?php echo $value; ?>"<?php echo $value === $level ? ' checked' : ''; ?>>
                     <span class="oauth-choice-text">
                         <span class="oauth-choice-title"><?php echo $label; ?></span>
                         <span class="oauth-choice-help"><?php echo $help; ?></span>
@@ -294,14 +323,29 @@ ob_start();
                 </label>
             <?php endforeach; ?>
         </div>
+        <?php if (poznoteSettingsPasswordMissing()): ?>
+            <?php /* Shown while Full access is chosen (css/oauth-authorize.css), so it cannot be "required" */ ?>
+            <div class="oauth-settings-password">
+                <label for="oauthSettingsPassword"><?php echo oauthAuthorizeT('settings_password_label', [], 'Settings password'); ?></label>
+                <input type="password" id="oauthSettingsPassword" name="settings_password" autocomplete="current-password" aria-describedby="oauthSettingsPasswordHelp"<?php echo $settingsPasswordError !== '' ? ' aria-invalid="true" autofocus' : ''; ?>>
+                <?php if ($settingsPasswordError !== ''): ?>
+                    <div class="error" role="alert"><?php echo $settingsPasswordError; ?></div>
+                <?php endif; ?>
+                <p class="oauth-choice-help" id="oauthSettingsPasswordHelp"><?php echo oauthAuthorizeT('settings_password_help', [], 'Full access includes what this password protects.'); ?></p>
+            </div>
+        <?php endif; ?>
     </fieldset>
 
+    <?php /* Cancel belongs to the form below: Enter in the password field presses the first button of its own form, which must be Allow */ ?>
     <div class="oauth-actions">
-        <button type="submit" name="decision" value="deny" class="login-button oauth-cancel-button"><?php echo oauthAuthorizeT('cancel', [], 'Cancel'); ?></button>
+        <button type="submit" form="oauthDenyForm" name="decision" value="deny" class="login-button oauth-cancel-button"><?php echo oauthAuthorizeT('cancel', [], 'Cancel'); ?></button>
         <button type="submit" name="decision" value="allow" class="login-button oauth-allow-button"><?php echo oauthAuthorizeT('allow', [], 'Allow'); ?></button>
     </div>
 
     <p class="oauth-footnote"><?php echo oauthAuthorizeT('footnote', [], 'You can disconnect it at any time in Settings, Connected apps.'); ?></p>
+</form>
+<form method="POST" action="authorize.php?request=<?php echo htmlspecialchars($requestId, ENT_QUOTES); ?>" id="oauthDenyForm">
+    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars((string)$pendingRequest['csrf'], ENT_QUOTES); ?>">
 </form>
 <?php
 oauthAuthorizeRenderPage(oauthAuthorizeT('title', [], 'Connect an app'), (string)ob_get_clean());

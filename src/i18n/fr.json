@@ -4445,7 +4445,8 @@
     "description": "Un mot de passe est requis pour accéder à la page des paramètres.",
     "placeholder": "Entrez le mot de passe",
     "unlock": "Déverrouiller",
-    "error_incorrect": "Mot de passe incorrect. Veuillez réessayer."
+    "error_incorrect": "Mot de passe incorrect. Veuillez réessayer.",
+    "error_too_many": "Trop de mots de passe incorrects ont été saisis. Attendez 15 minutes, puis réessayez."
   },
   "account_access": {
     "owner_only_settings": "Les paramètres de ce compte ne sont pas accessibles, car vous n'êtes pas le propriétaire de ce compte.",
@@ -5654,7 +5655,10 @@
     "error_no_account": "Votre connexion n'a aucun compte actif que cette application pourrait utiliser.",
     "name_unverified": "L'application donne ce nom elle-même ; Poznote ne le vérifie pas.",
     "error_bad_request": "L'application a envoyé une demande de connexion incomplète (elle doit utiliser le flux code d'autorisation avec PKCE S256). Signalez-le à son développeur.",
-    "error_bad_resource": "L'application demande l'accès à un serveur qui n'est pas le serveur MCP de cette instance Poznote."
+    "error_bad_resource": "L'application demande l'accès à un serveur qui n'est pas le serveur MCP de cette instance Poznote.",
+    "settings_password_label": "Mot de passe des paramètres",
+    "settings_password_help": "L'accès complet comprend ce que ce mot de passe protège.",
+    "settings_password_required": "Entrez le mot de passe des paramètres pour donner un accès complet."
   },
   "connected_apps": {
     "status": {

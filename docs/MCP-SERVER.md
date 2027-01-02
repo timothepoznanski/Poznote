@@ -232,7 +232,7 @@ Chat apps that connect to a remote MCP server, such as ChatGPT (and the Codex ap
 
 1. You add `https://mcp.example.com/mcp` as a connector in the app, leaving any client ID and secret fields empty: the app registers itself. Apps keep this in their settings, usually as custom connectors or remote MCP servers, and some only offer it on certain plans or in a developer mode.
 2. The app opens Poznote's sign-in page. You sign in the way you always do (password, two-factor or SSO).
-3. A consent page shows the app's name, where it will send you back and the account it will use, always your own (never an account you were given access to), and lets you pick the access level: **Read only**, **Read and edit** or **Full access**, the three [tool scope](#tool-scope) levels.
+3. A consent page shows the app's name, where it will send you back and the account it will use, always your own (never an account you were given access to), and lets you pick the access level: **Read only**, **Read and edit** or **Full access**, the three [tool scope](#tool-scope) levels. When `POZNOTE_SETTINGS_PASSWORD` is set and you have not entered it in this browser session yet, **Full access** also asks for that password.
 4. You click **Allow**, and the app only ever reaches that account, at that level.
 
 So one MCP server serves the whole instance, each person reaching only their own notes (and the workspaces shared with them). **Settings > My Account > Connected apps** lists the connections, disconnects any of them, and gives everyone the connector address to paste.

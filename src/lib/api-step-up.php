@@ -21,7 +21,14 @@
  * Neither applies to a request that brings its own credential (Basic, app
  * password, OIDC bearer, the MCP service token): a script or an app is not a
  * browser riding a cookie, and has no Settings page to unlock.
+ *
+ * That exemption is for the v1 router, which then checks the credential. An
+ * endpoint that only knows the session never does, so any made-up
+ * Authorization header would skip both checks there: it calls
+ * poznoteGuardSessionEndpoint() instead (found with GHSA-xcxx-fff2-47r7).
  */
+
+require_once __DIR__ . '/settings-password.php';
 
 /**
  * True when the request is authenticated by the session cookie and carries
@@ -103,9 +110,29 @@ function poznoteSessionSettingsLocked(): bool
 /** Answers 403 and stops when settings are locked for this session request. */
 function poznoteRequireSettingsUnlockForSession(): void
 {
-    if (!poznoteSessionSettingsLocked()) {
-        return;
+    if (poznoteSessionSettingsLocked()) {
+        poznoteAnswerSettingsLocked();
     }
+}
+
+/**
+ * Both checks, for an endpoint authenticated by requireAuth() (the session,
+ * nothing else), whatever headers the request carries.
+ */
+function poznoteGuardSessionEndpoint(): void
+{
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true) && poznoteIsCrossSiteRequest($_SERVER)) {
+        poznoteAnswerCrossSiteRequest();
+    }
+    if (poznoteSettingsPasswordMissing()) {
+        poznoteAnswerSettingsLocked();
+    }
+}
+
+/** @return never */
+function poznoteAnswerSettingsLocked(): void
+{
     http_response_code(403);
     header('Content-Type: application/json');
     echo json_encode([
@@ -126,9 +153,14 @@ function poznoteRejectCrossSiteSessionWrite(): void
     if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
         return;
     }
-    if (!poznoteIsCrossSiteRequest($_SERVER) || !poznoteApiRequestIsSessionOnly()) {
-        return;
+    if (poznoteIsCrossSiteRequest($_SERVER) && poznoteApiRequestIsSessionOnly()) {
+        poznoteAnswerCrossSiteRequest();
     }
+}
+
+/** @return never */
+function poznoteAnswerCrossSiteRequest(): void
+{
     http_response_code(403);
     header('Content-Type: application/json');
     echo json_encode([

@@ -24,8 +24,7 @@ require_once __DIR__ . '/../storage/AttachmentStorage.php';
 // Same gate as the pages that call this endpoint, and no state change sent
 // from another origin (GHSA-wgwc-mvq9-rmfh)
 require_once __DIR__ . '/../lib/api-step-up.php';
-poznoteRejectCrossSiteSessionWrite();
-poznoteRequireSettingsUnlockForSession();
+poznoteGuardSessionEndpoint();
 
 header('Content-Type: application/json');
 ini_set('display_errors', 0);

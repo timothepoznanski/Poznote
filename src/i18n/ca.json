@@ -4144,7 +4144,8 @@
     "description": "Cal una contrasenya per accedir a la pàgina de paràmetres.",
     "placeholder": "Introduïu la contrasenya dels paràmetres",
     "unlock": "Desbloqueja",
-    "error_incorrect": "La contrasenya no és correcta. Torneu-ho a provar."
+    "error_incorrect": "La contrasenya no és correcta. Torneu-ho a provar.",
+    "error_too_many": "S'han introduït massa contrasenyes incorrectes. Espereu 15 minuts i torneu-ho a provar."
   },
   "account_access": {
     "owner_only_settings": "Els paràmetres d'aquest compte no són accessibles perquè no en sou el propietari.",
@@ -5569,7 +5570,10 @@
     "error_no_account": "El vostre inici de sessió no té cap compte actiu que aquesta aplicació pugui fer servir.",
     "name_unverified": "L'aplicació indica aquest nom ella mateixa; el Poznote no el verifica.",
     "error_bad_request": "L'aplicació ha enviat una sol·licitud d'inici de sessió incompleta (ha de fer servir el flux de codi d'autorització amb PKCE S256). Comuniqueu-ho al desenvolupador de l'aplicació.",
-    "error_bad_resource": "L'aplicació ha demanat accés a un servidor que no és el servidor MCP d'aquesta instància del Poznote."
+    "error_bad_resource": "L'aplicació ha demanat accés a un servidor que no és el servidor MCP d'aquesta instància del Poznote.",
+    "settings_password_label": "Contrasenya dels paràmetres",
+    "settings_password_help": "L'accés complet inclou el que protegeix aquesta contrasenya.",
+    "settings_password_required": "Introduïu la contrasenya dels paràmetres per donar accés complet."
   },
   "connected_apps": {
     "status": {

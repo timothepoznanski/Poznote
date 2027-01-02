@@ -34,17 +34,18 @@ $customFonts = function_exists('poznoteCustomFonts') ? poznoteCustomFonts() : []
 // SETTINGS PASSWORD PROTECTION
 // ============================================================
 if (defined('SETTINGS_PASSWORD') && SETTINGS_PASSWORD !== '') {
-    $settingsPasswordError = false;
+    require_once __DIR__ . '/../lib/settings-password.php';
+    $settingsPasswordResult = null;
 
     if (isset($_POST['settings_password'])) {
-        if (hash_equals(SETTINGS_PASSWORD, $_POST['settings_password'])) {
-            $_SESSION['settings_password_authenticated'] = true;
-        } else {
-            $settingsPasswordError = true;
-        }
+        $settingsPasswordResult = poznoteTrySettingsPassword($_POST['settings_password'], (int)(getAuthenticatedUserId() ?? 0));
     }
 
-    if (empty($_SESSION['settings_password_authenticated'])) {
+    if (poznoteSettingsPasswordMissing()) {
+        if ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_BLOCKED) {
+            http_response_code(429);
+            header('Retry-After: ' . LOGIN_ATTEMPT_WINDOW_SECONDS);
+        }
         $spCacheV = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
         $spBackHref = $note_id
             ? 'index.php?note=' . intval($note_id)
@@ -65,7 +66,9 @@ if (defined('SETTINGS_PASSWORD') && SETTINGS_PASSWORD !== '') {
             <div class="password-container">
                 <h2><?php echo t_h('settings_password.heading', [], 'Settings Access', $currentLang); ?></h2>
                 <p><?php echo t_h('settings_password.description', [], 'A password is required to access the settings page.', $currentLang); ?></p>
-                <?php if ($settingsPasswordError): ?>
+                <?php if ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_BLOCKED): ?>
+                    <div class="error"><?php echo t_h('settings_password.error_too_many', [], 'Too many wrong passwords were entered. Wait 15 minutes, then try again.', $currentLang); ?></div>
+                <?php elseif ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_WRONG): ?>
                     <div class="error"><?php echo t_h('settings_password.error_incorrect', [], 'Incorrect password. Please try again.', $currentLang); ?></div>
                 <?php endif; ?>
                 <form method="POST" class="password-form">

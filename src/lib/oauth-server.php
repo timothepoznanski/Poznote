@@ -358,6 +358,21 @@ function oauthNormalizeAccessLevel($level): string
 }
 
 /**
+ * Whether the settings password has to be given before this level is granted.
+ *
+ * Full access reaches what POZNOTE_SETTINGS_PASSWORD guards for a browser
+ * session (deleting a workspace, backups, settings), through the MCP
+ * server's own credential, which that password does not apply to. The
+ * consent page is then the only place left to ask (GHSA-xcxx-fff2-47r7). The
+ * lower levels reach none of it and stay open to someone who does not have
+ * the password.
+ */
+function oauthLevelNeedsSettingsPassword(string $level, bool $settingsLocked): bool
+{
+    return $settingsLocked && $level === 'admin';
+}
+
+/**
  * A redirect URI with the response parameters added to its query, keeping
  * any query it already has.
  */
