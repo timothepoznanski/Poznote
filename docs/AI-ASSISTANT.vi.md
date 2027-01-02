@@ -70,7 +70,7 @@ Cấu hình này áp dụng cho toàn bộ instance, nhưng quyền truy cập �
 
 ### API key cá nhân
 
-Cùng trang đó có tùy chọn **Allow personal API keys**. Khi bật tùy chọn này, mỗi người dùng sẽ có thẻ **My AI Assistant** trong phần cài đặt riêng của mình để trỏ khung chat tới server, nhà cung cấp và API key của riêng họ thay cho cấu hình dùng chung của instance.
+Cùng trang đó có tùy chọn **Allow personal API keys**. Khi bật tùy chọn này, mỗi người dùng sẽ có thẻ **My AI Assistant** trong phần cài đặt riêng của mình để trỏ khung chat tới server, nhà cung cấp và API key của riêng họ thay cho cấu hình dùng chung của instance. Cấu hình riêng luôn đi theo bạn: trong workspace do người khác chia sẻ với bạn, khung chat dùng nhà cung cấp, công cụ bên ngoài, chỉ thị và prompt đã lưu của chính bạn, không bao giờ dùng của chủ sở hữu workspace.
 
 ## Chọn mô hình
 

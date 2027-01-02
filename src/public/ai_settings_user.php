@@ -48,7 +48,7 @@ if ($userKeysAllowed && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action
     $model = trim((string)($_POST['ai_model'] ?? ''));
     $apiKey = trim((string)($_POST['ai_api_key'] ?? ''));
     $reasoningEffort = poznoteAiNormalizeReasoningEffort($_POST['ai_reasoning_effort'] ?? 'auto');
-    $headersField = poznoteAiReadHeadersField((string)($_POST['ai_headers'] ?? ''), poznoteAiUserConfig($con)['headers'], $url);
+    $headersField = poznoteAiReadHeadersField((string)($_POST['ai_headers'] ?? ''), poznoteAiUserConfig()['headers'], $url);
 
     if ($enabled === '1' && ($url === '' || $model === '')) {
         $error = t('ai_settings_user.messages.incomplete', [], 'Enter a server URL and a model before enabling your own assistant.');
@@ -108,9 +108,9 @@ if ($aiMcpState !== null) {
     $error = $aiMcpState['error'];
 }
 
-$aiConfig = poznoteAiUserConfig($con);
-$aiCustomInstructions = poznoteAiCustomInstructions($con);
-$aiSavedPrompts = poznoteAiSavedPrompts($con);
+$aiConfig = poznoteAiUserConfig();
+$aiCustomInstructions = poznoteAiCustomInstructions();
+$aiSavedPrompts = poznoteAiSavedPrompts();
 $aiProvider = poznoteAiGuessProvider($aiConfig['provider'], $aiConfig['url']);
 $aiEnabled = $aiConfig['enabled'];
 $aiReasoningEffort = $aiConfig['reasoning_effort'];
@@ -122,7 +122,7 @@ $aiLocalHost = aiChatLocalDefaultHost();
 
 // What the AI chat button actually uses right now, so the page can say whether
 // this personal configuration is the one answering
-$effective = poznoteResolveAiChatConfig($con, (int)(getAuthenticatedUserId() ?? 0));
+$effective = poznoteResolveAiChatConfig((int)(getAuthenticatedUserId() ?? 0));
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo htmlspecialchars($currentLang, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
@@ -368,7 +368,7 @@ $effective = poznoteResolveAiChatConfig($con, (int)(getAuthenticatedUserId() ?? 
             </form>
         </div>
 
-        <?php poznoteAiMcpRenderBuiltinTools($con); ?>
+        <?php poznoteAiMcpRenderBuiltinTools(); ?>
 
         <?php poznoteAiMcpRenderSection('user', $con, $aiMcpState); ?>
 

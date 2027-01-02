@@ -109,9 +109,10 @@ function aiChatJsonError($httpCode, $message) {
 
 // Either the instance configuration (master.db, managed by an admin and
 // granted per user) or the user's own provider and API key when the admin
-// allows personal keys. See poznoteResolveAiChatConfig() in ai_config.php.
+// allows personal keys. Always those of the person signed in, in a shared
+// workspace too. See poznoteResolveAiChatConfig() in ai_config.php.
 $aiUserId = (int)(getAuthenticatedUserId() ?? 0);
-$aiConfig = poznoteResolveAiChatConfig($con, $aiUserId);
+$aiConfig = poznoteResolveAiChatConfig($aiUserId);
 $aiUrl = $aiConfig['url'];
 $aiModel = $aiConfig['model'];
 $aiApiKey = $aiConfig['api_key'];
@@ -119,7 +120,7 @@ $aiHeaders = $aiConfig['headers'];
 $aiReasoningEffort = $aiConfig['reasoning_effort'] ?? 'auto';
 // A personal configuration may only reach public hosts unless its account is
 // an admin's (GHSA-mr2c-9992-59wx); the instance one is an admin's choice.
-$aiOutboundRestricted = $aiConfig['source'] === 'user' && poznoteOutboundRestrictedForUser((int)(getCurrentUserId() ?? 0));
+$aiOutboundRestricted = $aiConfig['source'] === 'user' && poznoteOutboundRestrictedForUser(poznotePersonalSettingsUserId());
 
 if ($action === 'test') {
     // Probing arbitrary URLs from the server is reserved for admins, plus
@@ -147,15 +148,13 @@ if ($action === 'test') {
     //
     // Stored secrets follow the caller to the URL they typed only when the
     // configuration is theirs to edit: their own personal one, or the
-    // instance one for an administrator. In every other case (an account
-    // opened on someone else's behalf, a workspace shared with the caller, a
-    // request naming no configuration) they go to the server they are stored
-    // with and nowhere else.
+    // instance one for an administrator. In every other case (the MCP service
+    // token, a request naming no configuration) they go to the server they
+    // are stored with and nowhere else.
     $testScope = (string)($_POST['scope'] ?? '');
     if ($testScope === 'user' && poznoteAiUserKeysAllowed()) {
-        $storedConfig = poznoteAiUserConfig($con);
-        $ownsConfig = !function_exists('isActiveAccountOwnedByAuthenticatedUser') || isActiveAccountOwnedByAuthenticatedUser();
-        $storedFollows = $ownsConfig || aiUpstreamSameServer($testUrl, (string)$storedConfig['url']);
+        $storedConfig = poznoteAiUserConfig();
+        $storedFollows = !isApiServiceTokenRequest() || aiUpstreamSameServer($testUrl, (string)$storedConfig['url']);
     } elseif ($testScope === 'instance' && isCurrentUserAdmin()) {
         $storedConfig = poznoteAiInstanceConfig();
         $storedFollows = true;
@@ -839,7 +838,7 @@ $aiTools = [
 
 // Tools the user turned off in ai_settings_user.php: not offered to the model,
 // and refused in the loop below should it call one anyway
-$aiDisabledTools = array_values(array_intersect(array_keys(aiToolHandlers()), poznoteAiDisabledTools($con)));
+$aiDisabledTools = array_values(array_intersect(array_keys(aiToolHandlers()), poznoteAiDisabledTools()));
 if ($aiDisabledTools !== []) {
     $aiTools = array_values(array_filter($aiTools, function (array $tool) use ($aiDisabledTools): bool {
         return !in_array($tool['function']['name'], $aiDisabledTools, true);
@@ -864,7 +863,7 @@ if ($aiReadWorkspaces !== []) {
 }
 
 // External tools, when the panel asks for them (its globe button)
-$aiMcpServers = !empty($input['external_tools']) ? poznoteAiMcpServersForChat($con, $aiUserId) : [];
+$aiMcpServers = !empty($input['external_tools']) ? poznoteAiMcpServersForChat($aiUserId) : [];
 $aiMcp = aiMcpChatTools($aiMcpServers);
 $aiTools = array_merge($aiTools, $aiMcp['tools']);
 
@@ -1011,7 +1010,7 @@ if ($aiMcp['routes'] !== []) {
 // Custom instructions the user saved in ai_settings_user.php, sent with every
 // request (discussion #1613). They shape what the assistant writes, in the
 // chat and in the notes, but not when it is allowed to touch a note.
-$aiCustomInstructions = poznoteAiCustomInstructions($con);
+$aiCustomInstructions = poznoteAiCustomInstructions();
 if ($aiCustomInstructions !== '') {
     $system .= "\n\nThe user saved the custom instructions below in their settings. They apply to every "
         . 'request of this conversation: follow them in your answers and in the note content you write, '

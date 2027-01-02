@@ -225,10 +225,11 @@ function poznoteSttNormalizeLanguage($value): string {
 }
 
 /**
- * Personal configuration read from the user's own database.
+ * Personal configuration of the person signed in, whatever account is open.
  * The API key comes back decrypted.
  */
-function poznoteSttUserConfig(?PDO $con): array {
+function poznoteSttUserConfig(): array {
+    $con = poznotePersonalSettingsDb();
     $config = ['enabled' => false, 'provider' => '', 'url' => '', 'model' => '', 'api_key' => '', 'language' => ''];
     if (!$con) {
         return $config;
@@ -297,14 +298,14 @@ function poznoteSttConfigUsable(array $config): bool {
 }
 
 /**
- * The configuration transcription must use for this user.
+ * The configuration transcription must use for this user, the person signed in.
  * Returns ['available' => bool, 'source' => 'user'|'instance'|'', 'url', 'model', 'api_key', 'language'].
  */
-function poznoteResolveSttConfig(?PDO $con, ?int $userId): array {
+function poznoteResolveSttConfig(?int $userId): array {
     $none = ['available' => false, 'source' => '', 'url' => '', 'model' => '', 'api_key' => '', 'language' => ''];
 
     if (poznoteSttUserKeysAllowed()) {
-        $userConfig = poznoteSttUserConfig($con);
+        $userConfig = poznoteSttUserConfig();
         if (poznoteSttConfigUsable($userConfig)) {
             return [
                 'available' => true,

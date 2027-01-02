@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Persönliche Server
 
-Der Administrator kann **Persönliche Transkriptionsserver erlauben** aktivieren. Jeder Benutzer erhält dann in seinen eigenen Einstellungen eine Karte **Mein Transkriptionsserver** mit denselben Feldern für Server, URL, Schlüssel, Modell und Sprache. Aktiviert ein Benutzer sie, geht sein Audio an seinen eigenen Server statt an den der Instanz, unabhängig davon, ob er in der Liste der zugelassenen Benutzer steht.
+Der Administrator kann **Persönliche Transkriptionsserver erlauben** aktivieren. Jeder Benutzer erhält dann in seinen eigenen Einstellungen eine Karte **Mein Transkriptionsserver** mit denselben Feldern für Server, URL, Schlüssel, Modell und Sprache. Aktiviert ein Benutzer sie, geht sein Audio an seinen eigenen Server statt an den der Instanz, unabhängig davon, ob er in der Liste der zugelassenen Benutzer steht. Dieser Server begleitet seinen Benutzer: In einem Arbeitsbereich, den jemand mit Ihnen geteilt hat, wird Ihr eigener Server verwendet, nie der des Eigentümers des Arbeitsbereichs.
 
 Die maximale Aufnahmedauer bleibt die Einstellung des Administrators.
 

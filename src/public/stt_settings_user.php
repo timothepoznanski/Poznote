@@ -70,7 +70,7 @@ if ($userKeysAllowed && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action
     }
 }
 
-$sttConfig = poznoteSttUserConfig($con);
+$sttConfig = poznoteSttUserConfig();
 $sttProvider = poznoteSttGuessProvider($sttConfig['provider'], $sttConfig['url']);
 $sttEnabled = $sttConfig['enabled'];
 $sttLocalHost = aiChatLocalDefaultHost();
@@ -78,7 +78,7 @@ $sttSettingsScope = 'user';
 
 // What transcription actually uses right now, so the page can say whether this
 // personal configuration is the one answering
-$effective = poznoteResolveSttConfig($con, (int)(getAuthenticatedUserId() ?? 0));
+$effective = poznoteResolveSttConfig((int)(getAuthenticatedUserId() ?? 0));
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo htmlspecialchars($currentLang, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">

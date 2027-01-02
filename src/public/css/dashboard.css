@@ -576,10 +576,14 @@ html[data-theme='dark'] .dash-section-title {
     cursor: pointer;
 }
 
-.dash-card:hover {
-    border-color: var(--pz-accent);
-    box-shadow: 0 3px 12px rgba(var(--pz-accent-rgb), 0.14);
-    transform: translateY(-2px);
+/* Only with a mouse: a touch screen keeps :hover on the last card touched, even
+   by a finger that was scrolling. */
+@media (hover: hover) {
+    .dash-card:hover {
+        border-color: var(--pz-accent);
+        box-shadow: 0 3px 12px rgba(var(--pz-accent-rgb), 0.14);
+        transform: translateY(-2px);
+    }
 }
 
 /* ---------- Note color tint ----------
@@ -594,10 +598,12 @@ html[data-theme='dark'] .dash-section-title {
     border-color: color-mix(in srgb, var(--note-color) 45%, var(--pz-bg));
 }
 
-.dash-card.has-note-color:hover {
-    background: color-mix(in srgb, var(--note-color) 18%, var(--pz-bg));
-    border-color: color-mix(in srgb, var(--note-color) 70%, var(--pz-bg));
-    box-shadow: 0 3px 12px color-mix(in srgb, var(--note-color) 28%, transparent);
+@media (hover: hover) {
+    .dash-card.has-note-color:hover {
+        background: color-mix(in srgb, var(--note-color) 18%, var(--pz-bg));
+        border-color: color-mix(in srgb, var(--note-color) 70%, var(--pz-bg));
+        box-shadow: 0 3px 12px color-mix(in srgb, var(--note-color) 28%, transparent);
+    }
 }
 
 /* Tag chips sit on the tinted background, so lift them slightly */
@@ -1310,11 +1316,6 @@ html[data-theme='dark'] body.dashboard-page .modal-buttons button.dashboard-scop
         user-select: none;
         -webkit-touch-callout: none;
     }
-
-    /* A card selected by a long press never keeps the lifted hover look */
-    #dashboardGrid .dash-card:hover {
-        transform: none;
-    }
 }
 
 /* The id outweighs the dark theme's card and note color rules */
@@ -1576,9 +1577,11 @@ html[data-theme='dark'] .dash-card {
     border-color: var(--pz-border);
 }
 
-html[data-theme='dark'] .dash-card:hover {
-    border-color: var(--pz-accent);
-    box-shadow: 0 3px 12px rgba(var(--pz-shadow-rgb), 0.35);
+@media (hover: hover) {
+    html[data-theme='dark'] .dash-card:hover {
+        border-color: var(--pz-accent);
+        box-shadow: 0 3px 12px rgba(var(--pz-shadow-rgb), 0.35);
+    }
 }
 
 /* Note color tint, dark theme: the same hue mixed into the dark surface
@@ -1588,10 +1591,12 @@ html[data-theme='dark'] .dash-card.has-note-color {
     border-color: color-mix(in srgb, var(--note-color) 55%, var(--pz-surface));
 }
 
-html[data-theme='dark'] .dash-card.has-note-color:hover {
-    background: color-mix(in srgb, var(--note-color) 30%, var(--pz-surface));
-    border-color: color-mix(in srgb, var(--note-color) 75%, var(--pz-surface));
-    box-shadow: 0 3px 12px rgba(var(--pz-shadow-rgb), 0.45);
+@media (hover: hover) {
+    html[data-theme='dark'] .dash-card.has-note-color:hover {
+        background: color-mix(in srgb, var(--note-color) 30%, var(--pz-surface));
+        border-color: color-mix(in srgb, var(--note-color) 75%, var(--pz-surface));
+        box-shadow: 0 3px 12px rgba(var(--pz-shadow-rgb), 0.45);
+    }
 }
 
 html[data-theme='dark'] .dash-card.has-note-color .board-card-tag {

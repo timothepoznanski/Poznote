@@ -70,7 +70,7 @@ La configuració s'aplica a tota la instància, però l'accés es dona perfil pe
 
 ### Claus de l'API personals
 
-La mateixa pàgina té l'opció **Permet claus de l'API personals**. Quan està activada, cada usuari té una targeta **El meu assistent d'IA** als seus paràmetres per apuntar el xat al seu propi servidor, proveïdor i clau de l'API en lloc dels configurats per a la instància.
+La mateixa pàgina té l'opció **Permet claus de l'API personals**. Quan està activada, cada usuari té una targeta **El meu assistent d'IA** als seus paràmetres per apuntar el xat al seu propi servidor, proveïdor i clau de l'API en lloc dels configurats per a la instància. La vostra configuració us segueix: en un espai de treball que algú ha compartit amb vós, el xat fa servir el vostre proveïdor, les vostres eines externes, instruccions i indicacions desades, mai els del propietari de l'espai de treball.
 
 ## Tria d'un model
 

@@ -4144,7 +4144,8 @@
     "description": "Er is een wachtwoord nodig om de instellingenpagina te openen.",
     "placeholder": "Voer het wachtwoord voor de instellingen in",
     "unlock": "Ontgrendelen",
-    "error_incorrect": "Onjuist wachtwoord. Probeer het opnieuw."
+    "error_incorrect": "Onjuist wachtwoord. Probeer het opnieuw.",
+    "error_too_many": "Er zijn te veel verkeerde wachtwoorden ingevoerd. Wacht 15 minuten en probeer het opnieuw."
   },
   "account_access": {
     "owner_only_settings": "De instellingen van dit account zijn niet toegankelijk omdat je niet de eigenaar van dit account bent.",
@@ -5569,7 +5570,10 @@
     "error_no_account": "Je aanmelding heeft geen actief account dat deze app kan gebruiken.",
     "name_unverified": "De app geeft deze naam zelf op; Poznote controleert die niet.",
     "error_bad_request": "De app stuurde een onvolledig aanmeldverzoek (ze moet de authorization code flow met PKCE S256 gebruiken). Meld dit aan de ontwikkelaar van de app.",
-    "error_bad_resource": "De app vroeg toegang tot een server die niet de MCP-server van deze Poznote-instantie is."
+    "error_bad_resource": "De app vroeg toegang tot een server die niet de MCP-server van deze Poznote-instantie is.",
+    "settings_password_label": "Wachtwoord van de instellingen",
+    "settings_password_help": "Volledige toegang omvat wat dit wachtwoord beschermt.",
+    "settings_password_required": "Voer het wachtwoord van de instellingen in om volledige toegang te geven."
   },
   "connected_apps": {
     "status": {

@@ -34,17 +34,18 @@ $customFonts = function_exists('poznoteCustomFonts') ? poznoteCustomFonts() : []
 // SETTINGS PASSWORD PROTECTION
 // ============================================================
 if (defined('SETTINGS_PASSWORD') && SETTINGS_PASSWORD !== '') {
-    $settingsPasswordError = false;
+    require_once __DIR__ . '/../lib/settings-password.php';
+    $settingsPasswordResult = null;
 
     if (isset($_POST['settings_password'])) {
-        if (hash_equals(SETTINGS_PASSWORD, $_POST['settings_password'])) {
-            $_SESSION['settings_password_authenticated'] = true;
-        } else {
-            $settingsPasswordError = true;
-        }
+        $settingsPasswordResult = poznoteTrySettingsPassword($_POST['settings_password'], (int)(getAuthenticatedUserId() ?? 0));
     }
 
-    if (empty($_SESSION['settings_password_authenticated'])) {
+    if (poznoteSettingsPasswordMissing()) {
+        if ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_BLOCKED) {
+            http_response_code(429);
+            header('Retry-After: ' . LOGIN_ATTEMPT_WINDOW_SECONDS);
+        }
         $spCacheV = urlencode(poznoteBuildAssetCacheVersion(getAppVersion()));
         $spBackHref = $note_id
             ? 'index.php?note=' . intval($note_id)
@@ -65,7 +66,9 @@ if (defined('SETTINGS_PASSWORD') && SETTINGS_PASSWORD !== '') {
             <div class="password-container">
                 <h2><?php echo t_h('settings_password.heading', [], 'Settings Access', $currentLang); ?></h2>
                 <p><?php echo t_h('settings_password.description', [], 'A password is required to access the settings page.', $currentLang); ?></p>
-                <?php if ($settingsPasswordError): ?>
+                <?php if ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_BLOCKED): ?>
+                    <div class="error"><?php echo t_h('settings_password.error_too_many', [], 'Too many wrong passwords were entered. Wait 15 minutes, then try again.', $currentLang); ?></div>
+                <?php elseif ($settingsPasswordResult === POZNOTE_SETTINGS_PASSWORD_WRONG): ?>
                     <div class="error"><?php echo t_h('settings_password.error_incorrect', [], 'Incorrect password. Please try again.', $currentLang); ?></div>
                 <?php endif; ?>
                 <form method="POST" class="password-form">
@@ -1084,7 +1087,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                     <?php
                     require_once __DIR__ . '/../ai_config.php';
                     $aiUserKeysAllowedCard = poznoteAiUserKeysAllowed();
-                    $aiUserConfigCard = poznoteAiUserConfig($con);
+                    $aiUserConfigCard = poznoteAiUserConfig();
                     $aiUserHasConfigCard = $aiUserConfigCard['url'] !== '' && $aiUserConfigCard['model'] !== '';
                     $aiUserActiveCard = $aiUserKeysAllowedCard && poznoteAiConfigUsable($aiUserConfigCard);
                     ?>
@@ -1113,7 +1116,7 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
                     <?php
                     require_once __DIR__ . '/../stt_config.php';
                     $sttUserKeysAllowedCard = poznoteSttUserKeysAllowed();
-                    $sttUserConfigCard = poznoteSttUserConfig($con);
+                    $sttUserConfigCard = poznoteSttUserConfig();
                     $sttUserHasConfigCard = $sttUserConfigCard['url'] !== '' && $sttUserConfigCard['model'] !== '';
                     $sttUserActiveCard = $sttUserKeysAllowedCard && poznoteSttConfigUsable($sttUserConfigCard);
                     ?>
@@ -2507,31 +2510,33 @@ $localRestoreCardVisible = !empty(LocalBackupService::restorePageBackups());
 
     <!-- When the notes tree follows the open note (discussion 1865,
          sidebar_follow_note_cases, lib/tree-follow.php): one box per case -->
-    <div id="treeFollowModal" class="modal">
+    <div id="treeFollowModal" class="modal modal-fit-window">
         <div class="modal-content">
             <h3><?php echo t_h('sidebar.follow_note', [], 'Follow the open note'); ?></h3>
-            <p><?php echo t_h('sidebar.follow_note_description', [], 'When a note is opened in one of the ways ticked below, the list opens its folders and scrolls to it. Folders opened this way are not kept open for the next time.'); ?></p>
-            <div class="tree-follow-cases">
-                <?php
-                $treeFollowCaseLabels = [
-                    'favorites' => ['Click in Favorites', 'A note clicked in the Favorites section of the list.'],
-                    'recent' => ['Click in Recent notes', 'A note clicked in the Recent notes section of the list.'],
-                    'links' => ['Link followed from a note', 'A link to a note, a folder or a diary entry.'],
-                    'quick_open' => ['Quick switcher', 'A note or a folder picked with Ctrl+O.'],
-                    'mobile_landing' => ['Note shown when the app opens, on a phone', 'The note behind the list when the app loads or when you switch workspace.'],
-                    'other' => ['Any other way', 'A tab, Alt+Up/Down, Back and Forward, the note shown when the page loads.'],
-                ];
-                foreach (POZNOTE_TREE_FOLLOW_CASES as $treeFollowCase):
-                    [$treeFollowLabel, $treeFollowHelp] = $treeFollowCaseLabels[$treeFollowCase];
-                ?>
-                <label class="tree-follow-case">
-                    <input type="checkbox" data-tree-follow-case="<?php echo htmlspecialchars($treeFollowCase, ENT_QUOTES, 'UTF-8'); ?>">
-                    <span class="tree-follow-case-text">
-                        <span class="tree-follow-case-title"><?php echo t_h('sidebar.follow_note_cases.' . $treeFollowCase, [], $treeFollowLabel); ?></span>
-                        <span class="tree-follow-case-help"><?php echo t_h('sidebar.follow_note_cases.' . $treeFollowCase . '_help', [], $treeFollowHelp); ?></span>
-                    </span>
-                </label>
-                <?php endforeach; ?>
+            <div class="modal-body">
+                <p><?php echo t_h('sidebar.follow_note_description', [], 'When a note is opened in one of the ways ticked below, the list opens its folders and scrolls to it. Folders opened this way are not kept open for the next time.'); ?></p>
+                <div class="tree-follow-cases">
+                    <?php
+                    $treeFollowCaseLabels = [
+                        'favorites' => ['Click in Favorites', 'A note clicked in the Favorites section of the list.'],
+                        'recent' => ['Click in Recent notes', 'A note clicked in the Recent notes section of the list.'],
+                        'links' => ['Link followed from a note', 'A link to a note, a folder or a diary entry.'],
+                        'quick_open' => ['Quick switcher', 'A note or a folder picked with Ctrl+O.'],
+                        'mobile_landing' => ['Note shown when the app opens, on a phone', 'The note behind the list when the app loads or when you switch workspace.'],
+                        'other' => ['Any other way', 'A tab, Alt+Up/Down, Back and Forward, the note shown when the page loads.'],
+                    ];
+                    foreach (POZNOTE_TREE_FOLLOW_CASES as $treeFollowCase):
+                        [$treeFollowLabel, $treeFollowHelp] = $treeFollowCaseLabels[$treeFollowCase];
+                    ?>
+                    <label class="tree-follow-case">
+                        <input type="checkbox" data-tree-follow-case="<?php echo htmlspecialchars($treeFollowCase, ENT_QUOTES, 'UTF-8'); ?>">
+                        <span class="tree-follow-case-text">
+                            <span class="tree-follow-case-title"><?php echo t_h('sidebar.follow_note_cases.' . $treeFollowCase, [], $treeFollowLabel); ?></span>
+                            <span class="tree-follow-case-help"><?php echo t_h('sidebar.follow_note_cases.' . $treeFollowCase . '_help', [], $treeFollowHelp); ?></span>
+                        </span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
             </div>
             <div class="modal-buttons">
                 <button type="button" class="btn-cancel" data-action="close-modal" data-modal="treeFollowModal"><?php echo t_h('common.cancel'); ?></button>

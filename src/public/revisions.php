@@ -183,11 +183,13 @@ $description = preg_replace('/(?:Ctrl|Strg) \+ Alt \+ S/u', '<span class="revisi
                                         <i class="lucide lucide-copy"></i>
                                         <span><?php echo t_h('revisions.actions.copy', [], 'Copy content'); ?></span>
                                     </button>
+                                    <?php if (!isSharedWorkspaceScopeActive()): // the owner's to delete, see lib/api-routes.php ?>
                                     <div class="revisions-menu-separator" role="separator"></div>
                                     <button type="button" class="revisions-menu-item revisions-menu-danger" role="menuitem" id="revisionsDeleteBtn">
                                         <i class="lucide lucide-trash-2"></i>
                                         <span><?php echo t_h('revisions.actions.delete', [], 'Delete this revision'); ?></span>
                                     </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

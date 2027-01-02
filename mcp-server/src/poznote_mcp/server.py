@@ -624,7 +624,6 @@ TOOL_SCOPES: dict[str, str] = {
     "get_snapshot": "read",
     "get_git_sync_status": "read",
     "get_system_info": "read",
-    "list_backups": "read",
     "get_app_setting": "read",
     "get_backlinks": "read",
     "get_note_outline": "read",
@@ -665,6 +664,7 @@ TOOL_SCOPES: dict[str, str] = {
     "unshare_note": "admin",
     "git_push": "admin",
     "git_pull": "admin",
+    "list_backups": "admin",
     "create_backup": "admin",
     "restore_backup": "admin",
     "delete_backup": "admin",
@@ -683,6 +683,12 @@ DESTRUCTIVE_TOOLS = frozenset({
     "delete_trash_note", "unshare_note", "git_pull", "restore_backup",
     "delete_backup", "update_app_setting", "delete_workspace",
 })
+
+# Tools that change nothing but still need more than "read", for readOnlyHint.
+# list_backups: a browser session may not list the archives before giving the
+# settings password, and only "Full access" asks for it when an app connects
+# (GHSA-xcxx-fff2-47r7).
+READ_ONLY_ABOVE_READ = frozenset({"list_backups"})
 
 # Tools that reach a system outside Poznote, for openWorldHint.
 OPEN_WORLD_TOOLS = frozenset({"git_push", "git_pull"})
@@ -707,7 +713,7 @@ def _scope_allows(configured: str, required: str) -> bool:
 
 
 def _tool_annotations(name: str) -> ToolAnnotations:
-    read_only = TOOL_SCOPES[name] == "read"
+    read_only = TOOL_SCOPES[name] == "read" or name in READ_ONLY_ABOVE_READ
     return ToolAnnotations(
         readOnlyHint=read_only,
         destructiveHint=None if read_only else name in DESTRUCTIVE_TOOLS,

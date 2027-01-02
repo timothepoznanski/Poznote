@@ -4144,7 +4144,8 @@
     "description": "設定ページにアクセスするには、パスワードが必要です。",
     "placeholder": "設定のパスワードを入力",
     "unlock": "ロックを解除",
-    "error_incorrect": "パスワードが正しくありません。もう一度お試しください。"
+    "error_incorrect": "パスワードが正しくありません。もう一度お試しください。",
+    "error_too_many": "間違ったパスワードの入力回数が多すぎます。15分待ってから、もう一度お試しください。"
   },
   "account_access": {
     "owner_only_settings": "あなたはこのアカウントの所有者ではないため、このアカウントの設定にはアクセスできません。",
@@ -5569,7 +5570,10 @@
     "error_no_account": "ログイン中のアカウントには、このアプリが使える有効なアカウントがありません。",
     "name_unverified": "この名前はアプリ自身が名乗っているもので、Poznoteは確認していません。",
     "error_bad_request": "アプリから送られたログインの要求が不完全です（PKCE S256を使った認可コードフローが必要です）。アプリの開発者に報告してください。",
-    "error_bad_resource": "アプリが、このPoznoteインスタンスのMCPサーバーではないサーバーへのアクセスを求めました。"
+    "error_bad_resource": "アプリが、このPoznoteインスタンスのMCPサーバーではないサーバーへのアクセスを求めました。",
+    "settings_password_label": "設定のパスワード",
+    "settings_password_help": "フルアクセスには、このパスワードで保護されている操作が含まれます。",
+    "settings_password_required": "フルアクセスを許可するには、設定のパスワードを入力してください。"
   },
   "connected_apps": {
     "status": {

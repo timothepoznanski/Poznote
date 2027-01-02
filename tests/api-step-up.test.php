@@ -79,3 +79,19 @@ test('api step-up: the routes behind a settings page', function () {
         assertSame(false, (poznoteMatchApiRoute($method, $path)['settings_unlock'] ?? false), "$method $path");
     }
 });
+
+test('api step-up: the checks that trust a credential stay in the router that verifies it', function () {
+    // Outside it, a made-up Authorization header would skip them
+    $guarded = [];
+    foreach (glob(__DIR__ . '/../src/public/{,*/}*.php', GLOB_BRACE) ?: [] as $file) {
+        $code = (string)file_get_contents($file);
+        foreach (['poznoteRequireSettingsUnlockForSession', 'poznoteSessionSettingsLocked', 'poznoteRejectCrossSiteSessionWrite'] as $check) {
+            assertSame(false, strpos($code, $check . '(') !== false, basename($file) . ' calls ' . $check . '()');
+        }
+        if (strpos($code, 'poznoteGuardSessionEndpoint(') !== false) {
+            $guarded[] = basename($file);
+        }
+    }
+    sort($guarded);
+    assertSame(['api_local_backup.php', 'api_s3_backup.php', 'api_s3_storage.php'], $guarded, 'the session endpoints behind a settings page');
+});

@@ -791,6 +791,7 @@ html[data-theme='dark'] .shared-edit-token-modal .share-user-list-message.is-err
     border-bottom: 1px solid var(--pz-border-light);
 }
 
+#renameModal .buttons-with-margin,
 #deleteModal .workspace-delete-modal-actions {
     display: flex;
     justify-content: flex-end;

@@ -20,8 +20,8 @@ function poznoteAiMcpH(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function poznoteAiMcpLoadServers(string $scope, ?PDO $con): array {
-    return $scope === 'instance' ? poznoteAiMcpInstanceServers() : poznoteAiMcpUserServers($con);
+function poznoteAiMcpLoadServers(string $scope): array {
+    return $scope === 'instance' ? poznoteAiMcpInstanceServers() : poznoteAiMcpUserServers();
 }
 
 function poznoteAiMcpSaveServers(string $scope, ?PDO $con, array $servers): bool {
@@ -34,7 +34,7 @@ function poznoteAiMcpSaveServers(string $scope, ?PDO $con, array $servers): bool
  * The flag is never stored, the chat sets it again (poznoteAiMcpServersForChat).
  */
 function poznoteAiMcpCheckTarget(string $scope, array $server): array {
-    $restricted = $scope !== 'instance' && poznoteOutboundRestrictedForUser(function_exists('getCurrentUserId') ? (int)(getCurrentUserId() ?? 0) : 0);
+    $restricted = $scope !== 'instance' && poznoteOutboundRestrictedForUser(poznotePersonalSettingsUserId());
     return array_merge($server, ['restricted' => $restricted]);
 }
 
@@ -114,7 +114,7 @@ function poznoteAiMcpHandlePost(string $scope, ?PDO $con): ?array {
         return null;
     }
 
-    $servers = poznoteAiMcpLoadServers($scope, $con);
+    $servers = poznoteAiMcpLoadServers($scope);
 
     if ($action === 'mcp_add') {
         if (count($servers) >= AI_MCP_MAX_SERVERS) {
@@ -226,7 +226,7 @@ function poznoteAiMcpRenderSection(string $scope, ?PDO $con, ?array $state): voi
     if ($scope === 'user' && !poznoteAiMcpScopeAllowed($scope)) {
         return;
     }
-    $servers = poznoteAiMcpScopeAllowed($scope) ? poznoteAiMcpLoadServers($scope, $con) : [];
+    $servers = poznoteAiMcpScopeAllowed($scope) ? poznoteAiMcpLoadServers($scope) : [];
     $draft = !empty($state['draft']);
     ?>
         <div class="git-sync-section" id="ai-external-tools">
@@ -371,8 +371,8 @@ function poznoteAiMcpRenderSection(string $scope, ?PDO $con, ?array $state): voi
  * Render the list of the assistant's own tools, each one a checkbox the
  * user can clear (ai_settings_user.php, for every user).
  */
-function poznoteAiMcpRenderBuiltinTools(?PDO $con): void {
-    $disabled = poznoteAiDisabledTools($con);
+function poznoteAiMcpRenderBuiltinTools(): void {
+    $disabled = poznoteAiDisabledTools();
     $readOnly = aiReadOnlyToolNames();
     $groups = [
         t('ai_mcp.builtin_read_label', [], 'Reading your notes') => $readOnly,

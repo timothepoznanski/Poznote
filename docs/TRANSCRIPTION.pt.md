@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Servidores pessoais
 
-O administrador pode marcar **Permitir servidores de transcrição pessoais**. Cada usuário ganha então um cartão **Meu servidor de transcrição** nas próprias configurações, com os mesmos campos de servidor, URL, chave, modelo e idioma. Quando um usuário o ativa, o áudio dele vai para o servidor dele em vez do servidor da instância, esteja ele ou não na lista de usuários autorizados.
+O administrador pode marcar **Permitir servidores de transcrição pessoais**. Cada usuário ganha então um cartão **Meu servidor de transcrição** nas próprias configurações, com os mesmos campos de servidor, URL, chave, modelo e idioma. Quando um usuário o ativa, o áudio dele vai para o servidor dele em vez do servidor da instância, esteja ele ou não na lista de usuários autorizados. Esse servidor acompanha o usuário: em um espaço de trabalho que alguém compartilhou com você, é usado o seu próprio servidor, nunca o do proprietário do espaço de trabalho.
 
 A duração máxima da gravação continua sendo definida pelo administrador.
 

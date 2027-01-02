@@ -331,10 +331,14 @@
     box-shadow: 0 1px 3px rgba(var(--pz-shadow-rgb), 0.04);
 }
 
-.kanban-card:hover {
-    border-color: var(--pz-border-strong);
-    box-shadow: 0 4px 6px -1px rgba(var(--pz-shadow-rgb), 0.08);
-    transform: translateY(-2px);
+/* Only with a mouse, like the dashboard cards: a touch screen keeps :hover on
+   the last card touched, even by a finger that was scrolling. */
+@media (hover: hover) {
+    .kanban-card:hover {
+        border-color: var(--pz-border-strong);
+        box-shadow: 0 4px 6px -1px rgba(var(--pz-shadow-rgb), 0.08);
+        transform: translateY(-2px);
+    }
 }
 
 .kanban-card:active {
@@ -368,8 +372,10 @@
     border-color: color-mix(in srgb, var(--note-color) 45%, var(--pz-bg));
 }
 
-.kanban-card.has-note-color:not(.kanban-card-completed):hover {
-    border-color: color-mix(in srgb, var(--note-color) 70%, var(--pz-bg));
+@media (hover: hover) {
+    .kanban-card.has-note-color:not(.kanban-card-completed):hover {
+        border-color: color-mix(in srgb, var(--note-color) 70%, var(--pz-bg));
+    }
 }
 
 /* Touch drag (js/kanban.js setupTouchDrag): a finger holding a card must not
@@ -412,10 +418,15 @@
     transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.kanban-card:hover .kanban-card-complete-btn,
 .kanban-card-complete-btn:focus-visible,
 .kanban-card-complete-btn:hover {
     opacity: 1;
+}
+
+@media (hover: hover) {
+    .kanban-card:hover .kanban-card-complete-btn {
+        opacity: 1;
+    }
 }
 
 .kanban-card-complete-btn:hover {

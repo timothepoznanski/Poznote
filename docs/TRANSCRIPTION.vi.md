@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Server cá nhân
 
-Quản trị viên có thể đánh dấu **Allow personal transcription servers**. Khi đó mỗi người dùng sẽ có thẻ **My transcription server** trong phần cài đặt riêng của mình với các trường server, URL, API key, mô hình và ngôn ngữ tương tự. Khi người dùng bật mục này, âm thanh của họ sẽ đi tới server riêng thay cho server cấp instance, bất kể họ có nằm trong danh sách người dùng được phép hay không.
+Quản trị viên có thể đánh dấu **Allow personal transcription servers**. Khi đó mỗi người dùng sẽ có thẻ **My transcription server** trong phần cài đặt riêng của mình với các trường server, URL, API key, mô hình và ngôn ngữ tương tự. Khi người dùng bật mục này, âm thanh của họ sẽ đi tới server riêng thay cho server cấp instance, bất kể họ có nằm trong danh sách người dùng được phép hay không. Server này đi theo người dùng: trong workspace do người khác chia sẻ với bạn, server của chính bạn được dùng, không bao giờ là server của chủ sở hữu workspace.
 
 Thời lượng ghi âm tối đa vẫn tuân theo thiết lập của quản trị viên.
 

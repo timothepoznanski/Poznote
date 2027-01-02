@@ -1204,10 +1204,14 @@ paths:
           schema:
             type: boolean
             default: false
-          description: Permanently delete instead of moving to trash
+          description: >
+            Permanently delete instead of moving to trash. From a member of a
+            shared workspace the note goes to the trash all the same.
       responses:
         '200':
           description: Note deleted
+        '403':
+          description: A member of a shared workspace asked for a note already in the trash
         '423':
           description: Note is being edited by another user or session
 

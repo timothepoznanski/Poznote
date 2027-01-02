@@ -262,7 +262,7 @@ docker compose exec webserver curl -s -o /dev/null -w '%{http_code}\n' http://wh
 
 ## Persoonlijke servers
 
-De beheerder kan **Persoonlijke transcriptieservers toestaan** aanvinken. Elke gebruiker krijgt dan een kaart **Mijn transcriptieserver** in de eigen instellingen, met dezelfde velden voor server, URL, sleutel, model en taal. Schakelt een gebruiker die in, dan gaat zijn audio naar zijn eigen server in plaats van naar die van de instantie, of hij nu in de lijst met toegestane gebruikers staat of niet.
+De beheerder kan **Persoonlijke transcriptieservers toestaan** aanvinken. Elke gebruiker krijgt dan een kaart **Mijn transcriptieserver** in de eigen instellingen, met dezelfde velden voor server, URL, sleutel, model en taal. Schakelt een gebruiker die in, dan gaat zijn audio naar zijn eigen server in plaats van naar die van de instantie, of hij nu in de lijst met toegestane gebruikers staat of niet. Deze server gaat mee met de gebruiker: in een werkruimte die iemand met je heeft gedeeld, wordt je eigen server gebruikt, nooit die van de eigenaar van de werkruimte.
 
 De maximale opnameduur blijft de instelling van de beheerder.
 

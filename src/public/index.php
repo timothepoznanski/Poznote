@@ -850,7 +850,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     // personal server when the administrator allows one, otherwise the
     // instance one this profile was granted access to.
     require_once __DIR__ . '/../stt_config.php';
-    $sttConfig = poznoteResolveSttConfig($con, (int)(getAuthenticatedUserId() ?? 0));
+    $sttConfig = poznoteResolveSttConfig((int)(getAuthenticatedUserId() ?? 0));
     $sttEnabled = $sttConfig['available'];
     ?>
     <script type="application/json" id="poznote-config"><?php
@@ -923,7 +923,7 @@ $whats_new_preview_since = $whats_new_preview ? trim((string)@file_get_contents(
     // Either the user's own configuration (ai_settings_user.php) or the
     // instance one, which is opt-in per user (see the allowed-users list in
     // ai_settings.php).
-    $aiChatConfig = poznoteResolveAiChatConfig($con, (int)(getAuthenticatedUserId() ?? 0));
+    $aiChatConfig = poznoteResolveAiChatConfig((int)(getAuthenticatedUserId() ?? 0));
     // Its tools write to the workspace, which a read-only share refuses
     $aiChatEnabled = $aiChatConfig['available'] && !(function_exists('isSharedWorkspaceReadOnly') && isSharedWorkspaceReadOnly());
 

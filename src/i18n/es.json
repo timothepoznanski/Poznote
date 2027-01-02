@@ -4445,7 +4445,8 @@
     "description": "Se requiere una contraseña para acceder a la página de ajustes.",
     "placeholder": "Introduzca la contraseña",
     "unlock": "Desbloquear",
-    "error_incorrect": "Contraseña incorrecta. Inténtelo de nuevo."
+    "error_incorrect": "Contraseña incorrecta. Inténtelo de nuevo.",
+    "error_too_many": "Se han introducido demasiadas contraseñas incorrectas. Espera 15 minutos e inténtalo de nuevo."
   },
   "account_access": {
     "owner_only_settings": "Los ajustes de esta cuenta no son accesibles porque usted no es el propietario de esta cuenta.",
@@ -5654,7 +5655,10 @@
     "error_no_account": "Tu sesión no tiene ninguna cuenta activa que esta aplicación pueda usar.",
     "name_unverified": "La aplicación se da este nombre a sí misma; Poznote no lo verifica.",
     "error_bad_request": "La aplicación envió una solicitud de inicio de sesión incompleta (debe usar el flujo de código de autorización con PKCE S256). Comunícaselo a su desarrollador.",
-    "error_bad_resource": "La aplicación pide acceso a un servidor que no es el servidor MCP de esta instancia de Poznote."
+    "error_bad_resource": "La aplicación pide acceso a un servidor que no es el servidor MCP de esta instancia de Poznote.",
+    "settings_password_label": "Contraseña de los ajustes",
+    "settings_password_help": "El acceso completo incluye lo que protege esta contraseña.",
+    "settings_password_required": "Introduce la contraseña de los ajustes para dar acceso completo."
   },
   "connected_apps": {
     "status": {

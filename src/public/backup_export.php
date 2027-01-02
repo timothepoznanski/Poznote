@@ -55,6 +55,9 @@ $backupExportSection = in_array($backupExportPart, ['structured-export', 'attach
     ? 'settings-export-import-section-grid'
     : 'settings-backup-restore-section-grid';
 $backupExportTitle = $backupExportPart !== '' ? $backupExportParts[$backupExportPart]['title'] : t('settings.cards.backup_export', [], 'Backup / Export');
+// The archive lists need a wider frame than the rest, or they scroll sideways
+$backupExportShowsArchives = in_array($backupExportPart, ['local', 's3'], true)
+    || ($backupExportPart === '' && ($localBackupSectionVisible || $s3BackupSectionVisible));
 // The hidden attribute of the parts left out
 $backupPartHidden = function (string $id) use ($backupExportParts, $backupExportPart): string {
     return ($backupExportPart !== '' && $backupExportParts[$backupExportPart]['id'] !== $id) ? ' hidden' : '';
@@ -161,7 +164,7 @@ function createBackup() {
 </head>
 <body class="has-icon-sidebar" data-workspace="<?php echo htmlspecialchars($pageWorkspace, ENT_QUOTES, 'UTF-8'); ?>">
     <?php include __DIR__ . '/../icon_sidebar.php'; ?>
-    <?php poznoteSettingsShellOpen(['section' => $backupExportSection, 'title' => $backupExportTitle]); ?>
+    <?php poznoteSettingsShellOpen(['section' => $backupExportSection, 'title' => $backupExportTitle, 'roomy' => $backupExportShowsArchives]); ?>
     <div class="backup-container<?php echo $backupExportPart !== '' ? ' backup-part-view' : ''; ?>">
 
         <!-- Complete Backup Section -->
@@ -331,10 +334,20 @@ function createBackup() {
         body.dark-mode :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-status.is-success { background: rgba(99, 102, 241, 0.1); color: #a5b4fc; }
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table-wrap { overflow-x: auto; }
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.9rem; }
-        /* Borderless, one line per row: long archive names scroll sideways in
-           the wrapper rather than wrapping onto a second line */
+        /* Borderless, one line per row while the frame has the room */
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table th, :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table td { text-align: left; padding: 6px 10px; white-space: nowrap; }
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table td:last-child { text-align: right; }
+        /* A narrower window breaks the archive name rather than scrolling the
+           list sideways; a phone has no room for that and still scrolls */
+        @media (min-width: 801px) {
+            :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-table td:first-child { min-width: 9em; white-space: normal; overflow-wrap: anywhere; }
+        }
+        /* Tighter still: the two buttons of an S3 row go one under the other */
+        @media (min-width: 801px) and (max-width: 1000px) {
+            #s3-user-backup-section .s3-self-table td:last-child { white-space: normal; }
+            #s3-user-backup-section .s3-self-table .btn { white-space: nowrap; }
+            #s3-user-backup-section .s3-self-table td:last-child .btn + .btn { margin-top: 4px; }
+        }
         /* Sortable column headers */
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-sort-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
         :is(#s3-user-backup-section, #local-user-backup-section) .s3-self-sort-btn .s3-self-sort-icon { width: 12px; height: 12px; opacity: 0.35; }

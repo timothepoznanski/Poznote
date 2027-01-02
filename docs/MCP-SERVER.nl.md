@@ -232,7 +232,7 @@ Chat-apps die verbinding maken met een externe MCP-server, zoals ChatGPT (en de 
 
 1. Je voegt `https://mcp.example.com/mcp` als connector toe in de app en laat eventuele velden voor client-ID en secret leeg: de app registreert zichzelf. Apps bewaren dit in hun instellingen, meestal als aangepaste connectors of externe MCP-servers, en sommige bieden het alleen bij bepaalde abonnementen of in een ontwikkelaarsmodus.
 2. De app opent de inlogpagina van Poznote. Je logt in zoals altijd (wachtwoord, tweestapsverificatie of SSO).
-3. Een toestemmingspagina toont de naam van de app, waarheen die je terugstuurt en welk account hij gebruikt, altijd je eigen account (nooit een account waartoe je toegang hebt gekregen), en laat je het toegangsniveau kiezen: **Alleen lezen**, **Lezen en bewerken** of **Volledige toegang**, de drie niveaus van de [tool-scope](#tool-scope).
+3. Een toestemmingspagina toont de naam van de app, waarheen die je terugstuurt en welk account hij gebruikt, altijd je eigen account (nooit een account waartoe je toegang hebt gekregen), en laat je het toegangsniveau kiezen: **Alleen lezen**, **Lezen en bewerken** of **Volledige toegang**, de drie niveaus van de [tool-scope](#tool-scope). Als `POZNOTE_SETTINGS_PASSWORD` is ingesteld en je het in deze browsersessie nog niet hebt ingevoerd, vraagt **Volledige toegang** ook om dat wachtwoord.
 4. Je klikt op **Toestaan**, en de app komt alleen bij dat account, op dat niveau.
 
 Zo bedient één MCP-server de hele instantie, en komt iedereen alleen bij zijn eigen notities (en de werkruimten die met hem gedeeld zijn). **Instellingen > Mijn account > Verbonden apps** toont de verbindingen, verbreekt er naar keuze een, en geeft iedereen het connectoradres om te plakken.

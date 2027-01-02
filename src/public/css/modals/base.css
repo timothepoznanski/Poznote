@@ -340,6 +340,40 @@ html[data-theme='dark'] .modal .modal-info-note {
     margin: 0;
 }
 
+/* A dialog longer than a laptop screen (class on the .modal): centred in the
+   window and never taller than it (100% is the overlay without its padding),
+   only the .modal-body scrolls, title and buttons stay in view.
+   !important: modals/responsive.css forces the margin on a phone. */
+.modal.modal-fit-window {
+    padding-block: 18px;
+}
+
+.modal-fit-window .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    margin: auto !important;
+}
+
+.modal-fit-window .modal-content > h3 {
+    flex-shrink: 0;
+}
+
+.modal-fit-window .modal-body {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for the focus ring of the radio buttons, and for the scrollbar */
+    margin-left: -4px;
+    padding-left: 4px;
+    padding-right: 10px;
+}
+
+.modal-fit-window .modal-buttons {
+    margin-top: 16px;
+}
+
 /* Colored markdown per-element color pickers */
 .mdc-custom-row {
     display: none;

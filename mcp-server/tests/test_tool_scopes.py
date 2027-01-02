@@ -13,6 +13,7 @@ from poznote_mcp.server import (
     DESTRUCTIVE_TOOLS,
     OPEN_WORLD_TOOLS,
     SCOPE_LEVELS,
+    READ_ONLY_ABOVE_READ,
     TOOL_SCOPES,
     _load_scope,
     _scope_allows,
@@ -29,6 +30,8 @@ def test_every_registered_tool_is_classified_and_the_table_has_no_strays():
     assert set(TOOL_SCOPES.values()) <= set(SCOPE_LEVELS)
     assert DESTRUCTIVE_TOOLS <= set(TOOL_SCOPES)
     assert OPEN_WORLD_TOOLS <= set(TOOL_SCOPES)
+    assert READ_ONLY_ABOVE_READ <= {name for name, level in TOOL_SCOPES.items() if level != "read"}
+    assert not READ_ONLY_ABOVE_READ & DESTRUCTIVE_TOOLS
 
 
 def test_read_tools_are_never_flagged_destructive():
@@ -39,8 +42,9 @@ def test_annotations_follow_the_table():
     tools = _registered_tools()
     for name, level in TOOL_SCOPES.items():
         annotations = tools[name].annotations
-        assert annotations.readOnlyHint is (level == "read"), name
-        if level == "read":
+        read_only = level == "read" or name in READ_ONLY_ABOVE_READ
+        assert annotations.readOnlyHint is read_only, name
+        if read_only:
             assert annotations.destructiveHint is None, name
         else:
             assert annotations.destructiveHint is (name in DESTRUCTIVE_TOOLS), name
@@ -49,7 +53,7 @@ def test_annotations_follow_the_table():
 
 
 def test_irreversible_and_instance_wide_tools_need_admin():
-    for name in ("empty_trash", "delete_trash_note", "restore_backup", "delete_backup",
+    for name in ("empty_trash", "delete_trash_note", "list_backups", "create_backup", "restore_backup", "delete_backup",
                  "update_app_setting", "delete_workspace", "share_note", "git_pull"):
         assert TOOL_SCOPES[name] == "admin", name
 

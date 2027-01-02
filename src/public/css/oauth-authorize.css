@@ -122,6 +122,21 @@
     line-height: 1.4;
 }
 
+/* Only asked for with Full access. A browser without :has() always shows it. */
+.oauth-settings-password {
+    margin-top: 0.75rem;
+}
+
+@supports selector(:has(*)) {
+    .oauth-consent:not(:has(input[value='admin']:checked)) .oauth-settings-password {
+        display: none;
+    }
+}
+
+.oauth-settings-password .oauth-choice-help {
+    margin: 0.5rem 0 0;
+}
+
 .oauth-actions {
     display: flex;
     gap: 0.75rem;

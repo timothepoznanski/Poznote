@@ -88,7 +88,7 @@ For OIDC Bearer JWT requests, data endpoints default to the profile linked to th
 
 By default, the accepted JWT `aud` claim is the configured OIDC Client ID. If your identity provider issues API access tokens with a dedicated audience, set **API JWT audience** in `Settings > Admin Tools > OIDC / SSO`. Multiple accepted audiences can be separated with commas.
 
-**Calls made with the browser session.** The web interface calls the API with its session cookie. Such a call, with no credential of its own, has two more rules. A call that changes something (anything but `GET`, `HEAD` and `OPTIONS`) is refused with `403` and `"code": "cross_site_request"` when the browser says it comes from another origin (`Sec-Fetch-Site` other than `same-origin`, or an `Origin` that does not match the host). And when `POZNOTE_SETTINGS_PASSWORD` is set, the operations behind a page that asks for it also need the settings to be unlocked in that session, otherwise they answer `403` with `"code": "settings_locked"`: everything under `/api/v1/backups` and `/api/v1/admin`, `DELETE /api/v1/workspaces/{name}`, `/api/v1/workspaces/{name}/shares`, `PUT /api/v1/git-sync/config`, `POST /api/v1/users/me/app-passwords` and writing an instance-wide setting with `PUT /api/v1/settings/{key}`. Neither rule applies to a request that brings its own credential (Basic, app password, OIDC Bearer, MCP token).
+**Calls made with the browser session.** The web interface calls the API with its session cookie. Such a call, with no credential of its own, has two more rules. A call that changes something (anything but `GET`, `HEAD` and `OPTIONS`) is refused with `403` and `"code": "cross_site_request"` when the browser says it comes from another origin (`Sec-Fetch-Site` other than `same-origin`, or an `Origin` that does not match the host). And when `POZNOTE_SETTINGS_PASSWORD` is set, the operations behind a page that asks for it also need the settings to be unlocked in that session, otherwise they answer `403` with `"code": "settings_locked"`: everything under `/api/v1/backups` and `/api/v1/admin`, `DELETE /api/v1/workspaces/{name}`, `/api/v1/workspaces/{name}/shares`, `PUT /api/v1/git-sync/config`, `POST /api/v1/users/me/app-passwords` and writing an instance-wide setting with `PUT /api/v1/settings/{key}`. Neither rule applies to a request that brings its own credential (Basic, app password, OIDC Bearer, MCP token). An MCP token that reaches these operations (**Full access**) is only granted once the settings password has been given on the consent page.
 
 ### Authentication Levels
 
@@ -135,6 +135,7 @@ The request then runs exactly as the web interface does when you open that works
 
 - Every list is limited to that workspace (a `workspace` parameter is replaced by it), and a note, folder or attachment of another workspace of the owner answers `403`. A body that names another workspace is refused, so nothing can be moved out of it.
 - Notes, folders, tags, tasks and attachments work as usual. What belongs to the owner's account is refused with `403`: trash, settings changes, workspace management, public share links, backups, Git sync and admin routes.
+- Only the owner can erase a note for good. `DELETE /notes/{id}?permanent=true` moves the note to the trash instead (the answer says `"action": "moved_to_trash"`), and answers `403` for a note already in the trash. Deleting a snapshot is refused with `403`.
 - When the owner shared the workspace for reading only, every request that writes answers `403`.
 - The share is checked again on every request: once the owner stops sharing the workspace, the next request answers `403 This workspace is not shared with you`. That answer is the same whether the owner, the workspace or the share does not exist.
 
@@ -606,7 +607,7 @@ Move a note to trash (soft delete by default).
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `permanent` | boolean | If `true`, permanently delete (bypass trash) |
+| `permanent` | boolean | If `true`, permanently delete (bypass trash). In a [workspace shared with you](#workspaces-shared-with-you), the note goes to the trash all the same |
 
 Move to trash:
 ```bash
@@ -1452,7 +1453,7 @@ curl -X POST -u 'username:password' -H "X-User-ID: 1" \
 DELETE /notes/{id}/snapshot
 ```
 
-Delete one snapshot, manual or automatic. Attachments and images that only this snapshot still kept are deleted with it.
+Delete one snapshot, manual or automatic. Attachments and images that only this snapshot still kept are deleted with it. Only the owner can do it: a member of a shared workspace gets `403`.
 
 **Query Parameters:**
 

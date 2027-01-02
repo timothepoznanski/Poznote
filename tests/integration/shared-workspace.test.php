@@ -245,6 +245,56 @@ function checkMemberReferences(SharedWorkspaceContext $ctx): void
     }
 }
 
+/**
+ * In the workspace they may edit, a member deletes but never erases: what is
+ * gone must still be somewhere the owner can take it back from.
+ */
+function checkMemberCannotErase(SharedWorkspaceContext $ctx): void
+{
+    $permanent = ['query' => ['permanent' => 'true']];
+
+    foreach ($ctx->doors as $door => $send) {
+        test("member ($door): a permanent delete leaves the note in the owner's trash", function () use ($ctx, $send, $permanent) {
+            $id = (string)$ctx->shared['note'];
+            $revisions = $ctx->ownerApi->get("/notes/$id/snapshots")->json['snapshots'] ?? [];
+            $files = $ctx->ownerApi->get("/notes/$id/attachments")->json;
+            if ($revisions === []) {
+                fail('the shared note has no revision to lose');
+            }
+
+            $response = $send('DELETE', "/notes/$id", $permanent);
+            assertStatusIn([200], $response, 'permanent delete');
+            if (($response->json['note']['action'] ?? '') !== 'moved_to_trash') {
+                fail('the answer does not say the note went to the trash: ' . $response->summary());
+            }
+            // Once in the trash it is the owner's
+            assertStatusIn([403], $send('DELETE', "/notes/$id", $permanent), 'permanent delete of a trashed note');
+            assertStatusIn([403], $send('DELETE', '/notes/' . $ctx->shared['trashed_note'], $permanent), 'permanent delete of the owner\'s trashed note');
+
+            assertStatusIn([200], $ctx->ownerApi->request('POST', "/notes/$id/restore"), 'the owner restores it');
+            if (($ctx->ownerApi->get("/notes/$id/snapshots")->json['snapshots'] ?? []) != $revisions
+                || $ctx->ownerApi->get("/notes/$id/attachments")->json != $files) {
+                fail('the note came back without its revisions or its attachments');
+            }
+        });
+
+        test("member ($door): cannot delete a revision", function () use ($ctx, $send) {
+            $id = (string)$ctx->shared['note'];
+            $key = ['query' => ['snapshot_key' => $ctx->shared['snapshot']]];
+            assertStatusIn([403], $send('DELETE', "/notes/$id/snapshot", $key), 'DELETE a revision');
+            assertStatusIn([200], $ctx->ownerApi->get("/notes/$id/snapshot", $key), 'the revision is still there');
+        });
+    }
+
+    test('owner: still erases for good', function () use ($ctx, $permanent) {
+        $id = (string)$ctx->shared['trashed_note'];
+        assertStatusIn([200], $ctx->ownerApi->request('DELETE', "/notes/$id", $permanent), 'permanent delete');
+        assertStatusIn([404], $ctx->ownerApi->request('POST', "/notes/$id/restore"), 'restore');
+        $key = ['query' => ['snapshot_key' => $ctx->shared['snapshot']]];
+        assertStatusIn([200], $ctx->ownerApi->request('DELETE', '/notes/' . $ctx->shared['note'] . '/snapshot', $key), 'DELETE a revision');
+    });
+}
+
 /** Every page and script outside the API, opened from the session. */
 function checkMemberPages(SharedWorkspaceContext $ctx): void
 {
@@ -348,6 +398,7 @@ function runMemberTests(string $baseUrl, Fixtures $factory, bool $pages): void
     } else {
         checkMemberRoutes($ctx);
         checkMemberReferences($ctx);
+        checkMemberCannotErase($ctx);
     }
 
     test('member: the private workspace is untouched', function () use ($ctx, $before) {

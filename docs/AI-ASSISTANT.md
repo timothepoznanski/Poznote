@@ -70,7 +70,7 @@ The configuration applies to the whole instance, but access to it is granted pro
 
 ### Personal API keys
 
-The same page has an **Allow personal API keys** option. When it is enabled, each user gets a **My AI Assistant** card in their own settings, to point the chat at their own server, provider and API key instead of the ones configured for the instance.
+The same page has an **Allow personal API keys** option. When it is enabled, each user gets a **My AI Assistant** card in their own settings, to point the chat at their own server, provider and API key instead of the ones configured for the instance. Your own setup follows you: in a workspace someone shared with you, the chat uses your provider, external tools, instructions and saved prompts, never those of the workspace's owner.
 
 ## Choosing a model
 

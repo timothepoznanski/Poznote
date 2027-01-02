@@ -70,7 +70,7 @@ Die Konfiguration gilt für die gesamte Instanz, der Zugriff wird jedoch Profil 
 
 ### Persönliche API-Schlüssel
 
-Dieselbe Seite bietet die Option **Persönliche API-Schlüssel erlauben**. Ist sie aktiviert, erhält jeder Benutzer in seinen eigenen Einstellungen eine Karte **Mein KI-Assistent**, um den Chat statt auf die für die Instanz konfigurierten Werte auf seinen eigenen Server, Anbieter und API-Schlüssel zu richten.
+Dieselbe Seite bietet die Option **Persönliche API-Schlüssel erlauben**. Ist sie aktiviert, erhält jeder Benutzer in seinen eigenen Einstellungen eine Karte **Mein KI-Assistent**, um den Chat statt auf die für die Instanz konfigurierten Werte auf seinen eigenen Server, Anbieter und API-Schlüssel zu richten. Ihre eigene Konfiguration begleitet Sie: In einem Arbeitsbereich, den jemand mit Ihnen geteilt hat, verwendet der Chat Ihren Anbieter, Ihre externen Tools, Anweisungen und gespeicherten Prompts, nie die des Eigentümers des Arbeitsbereichs.
 
 ## Modell auswählen
 

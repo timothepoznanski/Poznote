@@ -70,7 +70,7 @@ La configuration s'applique à toute l'instance, mais l'accès se donne profil p
 
 ### Clés API personnelles
 
-La même page propose l'option **Autoriser les clés API personnelles**. Quand elle est activée, chaque utilisateur dispose d'une carte **Mon assistant IA** dans ses propres paramètres, pour faire pointer le chat vers son propre serveur, son propre fournisseur et sa propre clé API au lieu de ceux configurés pour l'instance.
+La même page propose l'option **Autoriser les clés API personnelles**. Quand elle est activée, chaque utilisateur dispose d'une carte **Mon assistant IA** dans ses propres paramètres, pour faire pointer le chat vers son propre serveur, son propre fournisseur et sa propre clé API au lieu de ceux configurés pour l'instance. Votre configuration vous suit : dans un espace de travail que quelqu'un a partagé avec vous, le chat utilise votre fournisseur, vos outils externes, vos instructions et vos prompts enregistrés, jamais ceux du propriétaire de l'espace de travail.
 
 ## Choisir un modèle
 
